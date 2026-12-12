@@ -51,6 +51,7 @@
 
 **Rede**
 - Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
+- Servidor FTP no celular: acesse as pastas pelo Explorador do Windows ou FileZilla (senha nova a cada início; use só em rede confiável).
   O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
 - **SFTP** (com verificação da identidade do servidor, como o OpenSSH), **WebDAV** (Nextcloud, ownCloud, NAS), FTP e SMB (**experimental**). Senhas nunca são salvas
 
@@ -116,7 +117,7 @@ O workflow `.github/workflows/build.yml` testa, compila APKs e o pacote do Windo
 ```
 lib/
   core/       lógica sem interface: arquivos, cópia/movimentação, lixeira, análise, ZIP, configurações
-  network/    servidor Wi-Fi, clientes FTP/SMB
+  network/    servidores Wi-Fi e FTP, clientes SFTP/WebDAV/FTP/SMB
   ui/         telas (início, arquivos, análise, rede, visualizadores, configurações)
 android/      código nativo mínimo (volumes, espaço livre, reindexação de mídia)
 test/         testes do núcleo

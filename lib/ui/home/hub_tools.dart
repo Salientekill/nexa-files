@@ -9,6 +9,7 @@ import '../analysis/cleaner_page.dart';
 import '../analysis/items_page.dart';
 import '../analysis/treemap_page.dart';
 import '../apps/apps_page.dart';
+import '../network/ftp_server_page.dart';
 import '../network/wifi_share_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
@@ -78,7 +79,7 @@ List<HubTool> hubTools() => [
     Icons.computer_rounded,
     'Ver no PC',
     const Color(0xFF26A69A),
-    (c) => _push(c, WifiSharePage(root: primaryRoot())),
+    (c) => _push(c, FtpServerPage(root: primaryRoot())),
   ),
   HubTool(
     Icons.dashboard_rounded,

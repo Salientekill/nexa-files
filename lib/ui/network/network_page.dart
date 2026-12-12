@@ -4,6 +4,7 @@ import '../../core/app_state.dart';
 import '../../network/remote_fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import 'ftp_server_page.dart';
 import 'remote_browser_page.dart';
 import 'wifi_share_page.dart';
 
@@ -92,6 +93,17 @@ class NetworkPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.dns_rounded),
+                title: const Text('Servidor FTP'),
+                subtitle: const Text('Abra a pasta no Explorador do Windows ou no FileZilla.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => FtpServerPage(root: BrowserController.instance.tab.path))),
               ),
             ),
             const SectionHeader('Servidores'),

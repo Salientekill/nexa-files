@@ -1,0 +1,134 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/fs.dart';
+import '../../network/ftp_server.dart';
+import '../widgets/common.dart';
+
+/// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
+class FtpServerPage extends StatefulWidget {
+  const FtpServerPage({super.key, required this.root});
+  final String root;
+
+  @override
+  State<FtpServerPage> createState() => _FtpServerPageState();
+}
+
+class _FtpServerPageState extends State<FtpServerPage> {
+  late final FtpServer _server = FtpServer(widget.root);
+  bool _starting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _server.stop(); // nunca deixa o servidor ligado depois de sair da tela
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_server.running) {
+      await _server.stop();
+      setState(() {});
+      return;
+    }
+    setState(() {
+      _starting = true;
+      _error = null;
+    });
+    try {
+      await _server.start();
+      if (_server.address == null) {
+        await _server.stop();
+        _error = 'Conecte-se a uma rede Wi-Fi para usar o FTP.';
+      }
+    } on Object catch (e) {
+      _error = 'Não foi possível iniciar: $e';
+    }
+    if (mounted) setState(() => _starting = false);
+  }
+
+  Widget _field(String label, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      title: Text(label, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
+      subtitle: SelectableText(value, style: Theme.of(context).textTheme.titleMedium),
+      trailing: IconButton(
+        tooltip: 'Copiar',
+        icon: const Icon(Icons.copy_rounded),
+        onPressed: () {
+          Clipboard.setData(ClipboardData(text: value));
+          showSnack(context, '$label copiado');
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final url = _server.url;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Servidor FTP')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
+              child: Column(
+                children: [
+                  Icon(url == null ? Icons.dns_rounded : Icons.cloud_done_rounded, size: 64, color: scheme.primary),
+                  const SizedBox(height: 12),
+                  if (url == null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Text(
+                        'Acesse "${baseName(widget.root)}" pelo Explorador de Arquivos do Windows, '
+                        'FileZilla ou outro cliente FTP na mesma rede.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    )
+                  else ...[
+                    _field('Endereço', url),
+                    _field('Usuário', FtpServer.user),
+                    _field('Senha', _server.password),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(_error!, style: TextStyle(color: scheme.error), textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _starting ? null : _toggle,
+                        style: url != null ? FilledButton.styleFrom(backgroundColor: scheme.error) : null,
+                        icon: Icon(url != null ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                        label: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Text(url != null ? 'Parar servidor' : 'Iniciar servidor'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.warning_amber_rounded),
+            title: const Text('Use só em rede confiável'),
+            subtitle: const Text(
+              'FTP não é criptografado. A senha muda a cada início e o servidor desliga ao sair desta tela.',
+            ),
+            tileColor: scheme.surfaceContainerLow,
+          ),
+        ],
+      ),
+    );
+  }
+}
