@@ -42,7 +42,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
         ..clearSelection()
         ..refresh();
       if (!mounted) return;
-      showSnack(context, '$n item(ns) renomeado(s)');
+      showSnack(context, '${plural(n, 'item', 'itens')} renomeados');
       Navigator.pop(context);
     } on Exception catch (e) {
       if (mounted) showSnack(context, 'Não foi possível renomear: $e');
@@ -155,7 +155,11 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                   icon: const Icon(Icons.drive_file_rename_outline_rounded),
                   label: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(errors > 0 ? 'Corrija $errors nome(s)' : 'Renomear $changes item(ns)'),
+                    child: Text(
+                      errors > 0
+                          ? 'Corrija ${plural(errors, 'nome', 'nomes')}'
+                          : 'Renomear ${plural(changes, 'item', 'itens')}',
+                    ),
                   ),
                 ),
               ),

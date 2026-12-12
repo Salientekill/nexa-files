@@ -161,7 +161,7 @@ class PasteBar extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '${formatCount(clip.paths.length)} item(ns) para ${clip.cut ? 'mover' : 'copiar'}',
+                  '${plural(clip.paths.length, 'item', 'itens')} para ${clip.cut ? 'mover' : 'copiar'}',
                   style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
                 ),
               ),

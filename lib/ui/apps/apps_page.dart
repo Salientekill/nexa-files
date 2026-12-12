@@ -221,7 +221,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                     return Padding(
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                       child: Text(
-                        '${formatCount(visible.length)} app(s) • ${formatBytes(total)} em APKs',
+                        '${plural(visible.length, 'app', 'apps')} • ${formatBytes(total)} em APKs',
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     );

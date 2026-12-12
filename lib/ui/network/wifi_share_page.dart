@@ -29,7 +29,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
   Future<void> _toggle() async {
     if (_server.running) {
       await _server.stop();
-      setState(() {});
+      if (mounted) setState(() {});
       return;
     }
     setState(() {
@@ -38,6 +38,8 @@ class _WifiSharePageState extends State<WifiSharePage> {
     });
     try {
       await _server.start();
+      // Saiu da tela enquanto ligava: o dispose já rodou, então desliga aqui (senão o servidor fica aberto).
+      if (!mounted) return await _server.stop();
       if (_server.address == null) {
         await _server.stop();
         _error = 'Conecte-se a uma rede Wi-Fi para compartilhar.';

@@ -101,7 +101,7 @@ List<HubTool> hubTools() {
     HubTool(
       'zip',
       Icons.folder_zip_rounded,
-      'Compactados',
+      'ZIP/RAR',
       const Color(0xFF2A78D6),
       ToolCategory.files,
       (c) => _push(c, ItemsPage.kind(primaryRoot(), FileKind.archive)),

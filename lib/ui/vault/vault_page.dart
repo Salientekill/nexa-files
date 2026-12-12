@@ -131,7 +131,7 @@ Future<void> hideFlow(BuildContext context, List<String> paths) async {
   BrowserController.instance
     ..clearSelection()
     ..refresh();
-  if (context.mounted && ok) showSnack(context, '${formatCount(removed.length)} arquivo(s) no cofre');
+  if (context.mounted && ok) showSnack(context, '${plural(removed.length, 'arquivo', 'arquivos')} no cofre');
 }
 
 class VaultPage extends StatefulWidget {

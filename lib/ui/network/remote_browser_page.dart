@@ -55,7 +55,10 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
     super.dispose();
   }
 
+  int _loadId = 0; // navegação rápida: uma listagem antiga não pode sobrescrever a nova
+
   Future<void> _load() async {
+    final id = ++_loadId;
     setState(() {
       _entries = null;
       _error = null;
@@ -65,9 +68,9 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       list.sort(
         (a, b) => a.isDir != b.isDir ? (a.isDir ? -1 : 1) : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
       );
-      if (mounted) setState(() => _entries = list);
+      if (mounted && id == _loadId) setState(() => _entries = list);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && id == _loadId) setState(() => _error = '$e');
     }
   }
 
@@ -104,7 +107,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       for (final p in clip.paths) {
         await widget.fs.upload(p, _path);
       }
-    }, '${formatCount(clip.paths.length)} arquivo(s) enviado(s)');
+    }, '${plural(clip.paths.length, 'arquivo', 'arquivos')} enviados');
     _load();
   }
 

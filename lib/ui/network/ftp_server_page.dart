@@ -28,7 +28,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
   Future<void> _toggle() async {
     if (_server.running) {
       await _server.stop();
-      setState(() {});
+      if (mounted) setState(() {});
       return;
     }
     setState(() {
@@ -37,6 +37,8 @@ class _FtpServerPageState extends State<FtpServerPage> {
     });
     try {
       await _server.start();
+      // Saiu da tela enquanto ligava: o dispose já rodou, então desliga aqui (senão o servidor fica aberto).
+      if (!mounted) return await _server.stop();
       if (_server.address == null) {
         await _server.stop();
         _error = 'Conecte-se a uma rede Wi-Fi para usar o FTP.';
@@ -96,7 +98,11 @@ class _FtpServerPageState extends State<FtpServerPage> {
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(_error!, style: TextStyle(color: scheme.error), textAlign: TextAlign.center),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: scheme.error),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   const SizedBox(height: 20),
                   Padding(

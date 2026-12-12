@@ -152,7 +152,7 @@ class _TreemapPageState extends State<TreemapPage> {
               ),
               if (items != null)
                 Text(
-                  '${formatBytes(total)} em ${formatCount(items.length)} item(ns)',
+                  '${formatBytes(total)} em ${plural(items.length, 'item', 'itens')}',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
             ],
@@ -179,7 +179,7 @@ class _TreemapPageState extends State<TreemapPage> {
             ? EmptyState(
                 icon: Icons.donut_large_rounded,
                 title: 'Medindo pastas…',
-                message: '${formatCount(_scanned)} arquivo(s)',
+                message: plural(_scanned, 'arquivo', 'arquivos'),
                 action: const SizedBox(width: 200, child: LinearProgressIndicator()),
               )
             : items.isEmpty

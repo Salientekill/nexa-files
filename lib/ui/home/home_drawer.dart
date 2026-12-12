@@ -78,9 +78,8 @@ class HomeDrawer extends StatelessWidget {
           ListTile(
             leading: Icon(k.icon, color: k.color(Theme.of(context).brightness)),
             title: Text(k.label),
-            onTap: () => go(
-              () => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k))),
-            ),
+            onTap: () =>
+                go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k)))),
           ),
         header('Rede'),
         ListTile(

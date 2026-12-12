@@ -59,7 +59,7 @@ class _ZipViewerState extends State<ZipViewer> {
             itemBuilder: (context, i) {
               if (i == 0) {
                 return ListTile(
-                  title: Text('${formatCount(files.length)} arquivo(s) • ${formatBytes(total)} descompactado'),
+                  title: Text('${plural(files.length, 'arquivo', 'arquivos')} • ${formatBytes(total)} descompactado'),
                 );
               }
               final e = files[i - 1];

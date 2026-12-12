@@ -19,12 +19,11 @@ Future<List<String>?> pickFiles(
   bool multiple = false,
   String? title,
   Set<String>? exts,
-}) =>
-    Navigator.of(context).push<List<String>>(
-      MaterialPageRoute(
-        builder: (_) => _PickerPage(kind: kind, multiple: multiple, title: title, exts: exts),
-      ),
-    );
+}) => Navigator.of(context).push<List<String>>(
+  MaterialPageRoute(
+    builder: (_) => _PickerPage(kind: kind, multiple: multiple, title: title, exts: exts),
+  ),
+);
 
 class _PickerPage extends StatefulWidget {
   const _PickerPage({required this.kind, required this.multiple, this.title, this.exts});
@@ -48,7 +47,8 @@ class _PickerPageState extends State<_PickerPage> {
     super.initState();
     _job.result.then((items) {
       final exts = widget.exts;
-      final sorted = [...items.where((i) => exts == null || exts.contains(extensionOf(i.path)))]..sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
+      final sorted = [...items.where((i) => exts == null || exts.contains(extensionOf(i.path)))]
+        ..sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
       if (mounted) setState(() => _items = sorted);
     }, onError: (_) => mounted ? setState(() => _items = const []) : null);
   }

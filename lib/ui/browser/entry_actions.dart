@@ -177,7 +177,7 @@ Future<bool> transferFlow(BuildContext context, List<String> paths, String targe
           children: [
             ListTile(
               title: Text(
-                '${formatCount(conflicts)} item(ns) já existe(m) aqui',
+                '${plural(conflicts, 'item', 'itens')} já existem aqui',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -410,7 +410,7 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
                 !snap.hasData
                     ? 'Calculando…'
                     : e.isDir
-                    ? '${formatBytes(snap.data!.$1)} em ${formatCount(snap.data!.$2)} arquivo(s)'
+                    ? '${formatBytes(snap.data!.$1)} em ${plural(snap.data!.$2, 'arquivo', 'arquivos')}'
                     : '${formatBytes(snap.data!.$1)} (${formatCount(snap.data!.$1)} bytes)',
               ),
             ),

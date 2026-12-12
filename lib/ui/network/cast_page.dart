@@ -24,7 +24,7 @@ class _CastPageState extends State<CastPage> {
   DlnaControl? _ctl;
   Timer? _poll;
   Duration _pos = Duration.zero, _dur = Duration.zero;
-  bool _playing = false, _busy = false;
+  bool _playing = false, _busy = false, _polling = false;
   String? _error;
 
   @override
@@ -36,7 +36,9 @@ class _CastPageState extends State<CastPage> {
   @override
   void dispose() {
     _poll?.cancel();
-    _ctl?.close();
+    // O servidor de mídia fecha junto com a tela: a TV não teria mais de onde ler, então para.
+    final ctl = _ctl;
+    if (ctl != null) ctl.stop().catchError((_) {}).whenComplete(ctl.close);
     _server.close();
     super.dispose();
   }
@@ -64,12 +66,14 @@ class _CastPageState extends State<CastPage> {
         await Future<void>.delayed(const Duration(seconds: 2)); // a TV precisa começar antes de aceitar o avanço
         await ctl.seek(widget.startAt!).catchError((_) {});
       }
+      if (!mounted) return ctl.close();
       _ctl?.close();
       setState(() {
         _ctl = ctl;
         _playing = true;
       });
-      _poll = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
+      _poll?.cancel();
+      _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
     } on Object catch (e) {
       ctl.close();
       if (mounted) showSnack(context, '$e');
@@ -80,7 +84,8 @@ class _CastPageState extends State<CastPage> {
 
   Future<void> _refresh() async {
     final ctl = _ctl;
-    if (ctl == null) return;
+    if (ctl == null || _polling) return; // TV lenta: não empilha consultas
+    _polling = true;
     try {
       final p = await ctl.position();
       final state = await ctl.state();
@@ -93,7 +98,9 @@ class _CastPageState extends State<CastPage> {
         _playing = state == 'PLAYING' || state == 'TRANSITIONING';
       });
     } on Object {
-      // TV ocupada ou desligada: tenta de novo no próximo segundo
+      // TV ocupada ou desligada: tenta de novo na próxima rodada
+    } finally {
+      _polling = false;
     }
   }
 

@@ -54,7 +54,7 @@ Future<void> mergePdfsFlow(BuildContext context, List<String> paths, String dir)
 Future<void> imagesToPdfFlow(BuildContext context, List<String> paths, String dir) async {
   final name = await promptText(
     context,
-    'Criar PDF com ${paths.length} imagem(ns)',
+    'Criar PDF com ${plural(paths.length, 'imagem', 'imagens')}',
     initial: 'Documento.pdf',
     ok: 'Criar',
     validate: validateName,

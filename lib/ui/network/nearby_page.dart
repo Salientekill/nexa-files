@@ -144,7 +144,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
             child: Column(
               children: [
                 ListTile(
-                  title: Text('${formatCount(_paths.length)} item(ns)'),
+                  title: Text(plural(_paths.length, 'item', 'itens')),
                   trailing: TextButton(onPressed: () => setState(_paths.clear), child: const Text('Limpar')),
                 ),
                 for (final p in _paths.take(6))
@@ -226,10 +226,11 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
   }
 
   Future<void> _start() async {
+    NearbyReceiver? r;
     try {
       final name = await deviceName();
       await setMulticastLock(true);
-      final r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
+      r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
         ..onProgress = (got, total, file) {
           if (mounted) {
             setState(() {
@@ -254,6 +255,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
         _name = name;
       });
     } on Object catch (e) {
+      await r?.stop(); // o servidor HTTP pode ter subido antes da falha (ex.: porta UDP ocupada)
       if (mounted) setState(() => _error = 'Não foi possível ficar visível na rede: $e');
     }
   }
@@ -263,7 +265,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     final ok = await confirm(
       context,
       'Receber de ${offer.sender}?',
-      '${formatCount(offer.files.length)} arquivo(s), ${formatBytes(offer.totalSize)}.\n'
+      '${plural(offer.files.length, 'arquivo', 'arquivos')}, ${formatBytes(offer.totalSize)}.\n'
           '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
           '${offer.files.length > 5 ? '\n…' : ''}',
       ok: 'Aceitar',

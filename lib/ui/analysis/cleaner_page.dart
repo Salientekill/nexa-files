@@ -76,7 +76,7 @@ class _CleanerPageState extends State<CleanerPage> {
     final ok = await confirm(
       context,
       'Limpar ${formatBytes(_checkedSize)}?',
-      '${formatCount(_checked.length)} arquivo(s) serão apagados permanentemente.',
+      '${plural(_checked.length, 'arquivo', 'arquivos')} serão apagados permanentemente.',
       ok: 'Limpar',
       destructive: true,
     );
@@ -128,7 +128,7 @@ class _CleanerPageState extends State<CleanerPage> {
           ? EmptyState(
               icon: Icons.cleaning_services_rounded,
               title: 'Procurando lixo…',
-              message: '${formatCount(_scanned)} arquivo(s) verificados',
+              message: '${plural(_scanned, 'arquivo', 'arquivos')} verificados',
               action: const SizedBox(width: 200, child: LinearProgressIndicator()),
             )
           : groups.isEmpty
@@ -156,7 +156,7 @@ class _CleanerPageState extends State<CleanerPage> {
                       ),
                       title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        '${formatBytes(g.size)} • ${formatCount(g.items.length)} arquivo(s)\n${g.description}',
+                        '${formatBytes(g.size)} • ${plural(g.items.length, 'arquivo', 'arquivos')}\n${g.description}',
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
                       children: [
@@ -172,7 +172,7 @@ class _CleanerPageState extends State<CleanerPage> {
                             ),
                           ),
                         if (g.items.length > 200)
-                          ListTile(title: Text('+ ${formatCount(g.items.length - 200)} arquivo(s)')),
+                          ListTile(title: Text('+ ${plural(g.items.length - 200, 'arquivo', 'arquivos')}')),
                       ],
                     ),
                   ),

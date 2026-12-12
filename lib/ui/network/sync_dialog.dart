@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../network/folder_sync.dart';
 import '../../network/remote_fs.dart';
 import '../browser/browser_controller.dart';
+import '../widgets/common.dart';
 
 /// Sincroniza a pasta aberta em Arquivos com [remoteDir]: compara, mostra o plano e copia o que falta.
 Future<void> syncFlow(BuildContext context, RemoteFs fs, String remoteDir) async {
@@ -142,7 +143,7 @@ class _SyncProgressState extends State<_SyncProgress> {
       _finished = true;
       _status = failed.isEmpty
           ? 'Sincronização concluída.'
-          : 'Concluída com ${formatCount(failed.length)} falha(s): ${failed.take(3).join(', ')}';
+          : 'Concluída com ${plural(failed.length, 'falha', 'falhas')}: ${failed.take(3).join(', ')}';
     });
   }
 

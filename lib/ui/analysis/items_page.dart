@@ -167,7 +167,7 @@ class _ItemsPageState extends State<ItemsPage> {
     final size = plan.fold<int>(0, (t, i) => t + i.size);
     final ok = await confirm(
       context,
-      'Mover ${formatCount(plan.length)} cópia(s) para a lixeira?',
+      'Mover ${plural(plan.length, 'cópia', 'cópias')} para a lixeira?',
       'Libera ${formatBytes(size)}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.',
       ok: 'Mover',
     );
@@ -198,8 +198,8 @@ class _ItemsPageState extends State<ItemsPage> {
     });
     showSnack(
       context,
-      '${formatCount(moved.length)} cópia(s) na lixeira'
-      '${skipped > 0 ? ' • $skipped ignorada(s) porque mudaram desde a análise' : ''}',
+      '${plural(moved.length, 'cópia', 'cópias')} na lixeira'
+      '${skipped > 0 ? ' • $skipped ignoradas porque mudaram desde a análise' : ''}',
     );
   }
 
@@ -262,7 +262,7 @@ class _ItemsPageState extends State<ItemsPage> {
       return EmptyState(
         icon: Icons.manage_search_rounded,
         title: 'Analisando…',
-        message: '${formatCount(_scanned)} arquivo(s) verificados',
+        message: '${plural(_scanned, 'arquivo', 'arquivos')} verificados',
         action: const SizedBox(width: 200, child: LinearProgressIndicator()),
       );
     }
@@ -296,11 +296,11 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   Widget _summary(List<AnalysisItem> items, int total) {
-    var text = '${formatCount(items.length)} item(ns) • ${formatBytes(total)}';
+    var text = '${plural(items.length, 'item', 'itens')} • ${formatBytes(total)}';
     if (widget.mode == ItemsMode.duplicates) {
       final onePerGroup = {for (final i in items) i.group: i.size}; // o que sobra mantendo 1 cópia
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
-      text = '${onePerGroup.length} grupo(s) • ${formatBytes(waste)} podem ser liberados';
+      text = '${plural(onePerGroup.length, 'grupo', 'grupos')} • ${formatBytes(waste)} podem ser liberados';
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),

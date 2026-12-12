@@ -63,6 +63,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   }
 
   Future<void> _runNow(BackupRule r) async {
+    if (_running.containsKey(r.id)) return; // toque duplo não roda dois envios juntos
     var password = await ServerPasswords.read(r.server);
     if (!mounted) return;
     password ??= await promptText(context, 'Senha de ${r.server.title}', label: 'Senha', obscure: true);

@@ -47,7 +47,7 @@ class _TrashPageState extends State<TrashPage> {
     final ok = await confirm(
       context,
       'Esvaziar a lixeira?',
-      '${formatCount(items.length)} item(ns) serão apagados para sempre.',
+      '${plural(items.length, 'item', 'itens')} serão apagados para sempre.',
       ok: 'Esvaziar',
       destructive: true,
     );
@@ -91,7 +91,7 @@ class _TrashPageState extends State<TrashPage> {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                     child: Text(
-                      '${formatCount(items.length)} item(ns) • ${formatBytes(total)}',
+                      '${plural(items.length, 'item', 'itens')} • ${formatBytes(total)}',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   );

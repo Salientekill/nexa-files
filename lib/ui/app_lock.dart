@@ -19,12 +19,12 @@ Future<bool> authenticateDevice(String reason) async {
   }
 }
 
-/// O aparelho ainda tem algum bloqueio de tela? Sem ele não há como desbloquear o app.
-Future<bool> deviceLockAvailable() async {
+/// O aparelho ainda tem algum bloqueio de tela? null = não deu para saber (erro passageiro).
+Future<bool?> deviceLockAvailable() async {
   try {
     return await _auth.isDeviceSupported();
   } on Object {
-    return false;
+    return null;
   }
 }
 
@@ -59,7 +59,8 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!AppState.instance.settings.appLock || _asking) return;
-    if (state == AppLifecycleState.paused) _leftAt = DateTime.now();
+    // Windows não passa por "paused": minimizar chega como "hidden".
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _leftAt ??= DateTime.now();
     if (state == AppLifecycleState.resumed && _leftAt != null) {
       final away = DateTime.now().difference(_leftAt!);
       _leftAt = null;
@@ -73,7 +74,8 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
   Future<void> _unlock() async {
     if (_asking) return;
     // A pessoa tirou o PIN/digital do aparelho depois de ligar o bloqueio: não pode ficar trancada fora.
-    if (!await deviceLockAvailable()) {
+    // Só desliga com um "não" explícito: um erro passageiro não pode remover a proteção.
+    if (await deviceLockAvailable() == false) {
       final app = AppState.instance;
       app.updateSettings(app.settings.copyWith(appLock: false));
       if (mounted) setState(() => _locked = false);
