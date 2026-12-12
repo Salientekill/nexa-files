@@ -18,6 +18,27 @@ class WindowsPage extends StatelessWidget {
           title: Text('Janelas (${ctrl.tabs.length})'),
           actions: [
             if (ctrl.tabs.length > 1) TextButton(onPressed: ctrl.closeOthers, child: const Text('Fechar as outras')),
+            ListenableBuilder(
+              listenable: AppState.instance,
+              builder: (context, _) {
+                final app = AppState.instance;
+                final fixed = app.defaultTabs.isNotEmpty;
+                return PopupMenuButton<bool>(
+                  tooltip: 'Janelas ao iniciar',
+                  onSelected: (keep) {
+                    app.setDefaultTabs(keep ? [for (final t in ctrl.tabs) t.path] : const []);
+                    showSnack(
+                      context,
+                      keep ? 'Estas janelas abrem ao iniciar o app' : 'Ao iniciar, reabre as janelas da última vez',
+                    );
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: true, child: Text('Abrir estas janelas ao iniciar')),
+                    if (fixed) const PopupMenuItem(value: false, child: Text('Reabrir as da última vez ao iniciar')),
+                  ],
+                );
+              },
+            ),
           ],
         ),
         floatingActionButton: FloatingActionButton.extended(

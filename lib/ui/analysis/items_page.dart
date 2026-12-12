@@ -19,6 +19,7 @@ import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import 'albums_page.dart';
 import 'search_filter_bar.dart';
 
 enum ItemsMode { search, kind, large, duplicates, recent }
@@ -413,6 +414,18 @@ class _ItemsPageState extends State<ItemsPage> {
           ],
         ),
         actions: [
+          if (!selecting &&
+              widget.mode == ItemsMode.kind &&
+              (widget.kind == FileKind.image || widget.kind == FileKind.video))
+            IconButton(
+              tooltip: 'Álbuns',
+              icon: const Icon(Icons.photo_album_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AlbumsPage(root: widget.root, kind: widget.kind!),
+                ),
+              ),
+            ),
           if (items != null && items.isNotEmpty)
             IconButton(
               tooltip: _selected.length == items.length ? 'Limpar seleção' : 'Selecionar tudo',

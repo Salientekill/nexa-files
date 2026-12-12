@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/batch_rename.dart';
@@ -5,7 +7,9 @@ import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 
-/// Renomear vários itens de uma vez (numerar ou localizar/substituir), com prévia de cada nome.
+enum _Mode { number, replace, template }
+
+/// Renomear vários itens de uma vez (numerar, localizar/substituir ou modelo com marcadores), com prévia.
 class BatchRenamePage extends StatefulWidget {
   const BatchRenamePage({super.key, required this.dir, required this.names});
   final String dir;
@@ -16,23 +20,46 @@ class BatchRenamePage extends StatefulWidget {
 }
 
 class _BatchRenamePageState extends State<BatchRenamePage> {
-  bool _numbering = true;
+  _Mode _mode = _Mode.number;
   final _base = TextEditingController(text: 'Arquivo');
+  final _template = TextEditingController(text: '{nome} {n}');
+  final _pad = TextEditingController(text: '0');
+  final _ext = TextEditingController();
+  bool _changeExt = false;
+  NameCase _case = NameCase.keep;
+  List<DateTime>? _dates;
   final _start = TextEditingController(text: '1');
   final _find = TextEditingController(), _replace = TextEditingController();
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Datas de modificação para o marcador {data}.
+    Future.wait([for (final n in widget.names) FileStat.stat(joinPath(widget.dir, n))]).then((st) {
+      if (mounted) setState(() => _dates = [for (final s in st) s.modified]);
+    });
+  }
+
+  @override
   void dispose() {
-    for (final c in [_base, _start, _find, _replace]) {
+    for (final c in [_base, _start, _find, _replace, _template, _pad, _ext]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  RenameRule get _rule => _numbering
-      ? NumberRule(_base.text, start: int.tryParse(_start.text) ?? 1)
-      : ReplaceRule(_find.text, _replace.text);
+  RenameRule get _rule => switch (_mode) {
+    _Mode.number => NumberRule(_base.text, start: int.tryParse(_start.text) ?? 1),
+    _Mode.replace => ReplaceRule(_find.text, _replace.text),
+    _Mode.template => TemplateRule(
+      _template.text,
+      start: int.tryParse(_start.text) ?? 1,
+      pad: int.tryParse(_pad.text) ?? 0,
+      nameCase: _case,
+      newExt: _changeExt ? _ext.text : null,
+    ),
+  };
 
   Future<void> _apply(List<(String, String?)> plan) async {
     setState(() => _busy = true);
@@ -50,9 +77,94 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
     }
   }
 
+  Widget _templateFields(void Function(String) refresh) {
+    void insert(String token) {
+      final sel = _template.selection;
+      final t = _template.text;
+      final at = sel.isValid ? sel.start : t.length;
+      final end = sel.isValid ? sel.end : t.length;
+      _template.value = TextEditingValue(
+        text: t.replaceRange(at, end, token),
+        selection: TextSelection.collapsed(offset: at + token.length),
+      );
+      setState(() {});
+    }
+
+    return Column(
+      children: [
+        TextField(
+          controller: _template,
+          decoration: const InputDecoration(labelText: 'Modelo do nome'),
+          onChanged: refresh,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final (token, label) in const [
+              ('{nome}', 'Nome original'),
+              ('{n}', 'Contador'),
+              ('{data}', 'Data'),
+              ('{ext}', 'Extensão'),
+            ])
+              ActionChip(label: Text(label), onPressed: () => insert(token)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _start,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Início'),
+                onChanged: refresh,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _pad,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Dígitos (0 = auto)'),
+                onChanged: refresh,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: DropdownButtonFormField<NameCase>(
+                initialValue: _case,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Letras'),
+                items: [for (final c in NameCase.values) DropdownMenuItem(value: c, child: Text(c.label))],
+                onChanged: (v) => setState(() => _case = v ?? NameCase.keep),
+              ),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Checkbox(value: _changeExt, onChanged: (v) => setState(() => _changeExt = v ?? false)),
+            const Text('Trocar extensão'),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: _ext,
+                enabled: _changeExt,
+                decoration: const InputDecoration(hintText: 'ex.: jpg (vazio tira)', isDense: true),
+                onChanged: refresh,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final plan = planRename(widget.names, _rule);
+    final plan = planRename(widget.names, _rule, dates: _dates);
     final errors = plan.where((p) => p.$2 != null).length;
     final changes = [for (var i = 0; i < plan.length; i++) plan[i].$1 != widget.names[i]].where((c) => c).length;
     final scheme = Theme.of(context).colorScheme;
@@ -67,21 +179,29 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
               children: [
                 SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<bool>(
+                  child: SegmentedButton<_Mode>(
+                    showSelectedIcon: false,
                     segments: const [
                       ButtonSegment(
-                        value: true,
+                        value: _Mode.number,
                         label: Text('Numerar'),
                         icon: Icon(Icons.format_list_numbered_rounded),
                       ),
-                      ButtonSegment(value: false, label: Text('Substituir'), icon: Icon(Icons.find_replace_rounded)),
+                      ButtonSegment(
+                        value: _Mode.replace,
+                        label: Text('Substituir'),
+                        icon: Icon(Icons.find_replace_rounded),
+                      ),
+                      ButtonSegment(value: _Mode.template, label: Text('Modelo'), icon: Icon(Icons.tune_rounded)),
                     ],
-                    selected: {_numbering},
-                    onSelectionChanged: (v) => setState(() => _numbering = v.first),
+                    selected: {_mode},
+                    onSelectionChanged: (v) => setState(() => _mode = v.first),
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (_numbering)
+                if (_mode == _Mode.template)
+                  _templateFields(refresh)
+                else if (_mode == _Mode.number)
                   Row(
                     children: [
                       Expanded(

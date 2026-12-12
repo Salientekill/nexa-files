@@ -13,6 +13,7 @@ import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
+import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/transfer.dart';
 import '../editors/docx_editor_page.dart';
@@ -20,6 +21,7 @@ import '../editors/image_editor_page.dart';
 import '../editors/video_editor_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
+import '../viewers/music_actions.dart';
 import '../viewers/pdf_viewer_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
@@ -27,6 +29,7 @@ import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
 import '../network/cast_page.dart';
 import '../network/nearby_page.dart';
+import '../shell.dart';
 import 'browser_controller.dart';
 import 'details_sheet.dart';
 import 'entry_more_actions.dart';
@@ -195,7 +198,14 @@ Future<void> pasteFlow(BuildContext context, String targetDir) async {
 }
 
 /// Copia/move [paths] para [targetDir], perguntando o que fazer com nomes repetidos. false = cancelou.
-Future<bool> transferFlow(BuildContext context, List<String> paths, String targetDir, {required bool move}) async {
+/// [onFinished]: chamado quando a transferência termina (concluída, falha ou cancelada).
+Future<bool> transferFlow(
+  BuildContext context,
+  List<String> paths,
+  String targetDir, {
+  required bool move,
+  VoidCallback? onFinished,
+}) async {
   final app = AppState.instance;
   final names = paths.map(baseName).toSet();
   final existing = await listDirectory(targetDir, showHidden: true);
@@ -237,7 +247,16 @@ Future<bool> transferFlow(BuildContext context, List<String> paths, String targe
     if (chosen == null) return false;
     policy = chosen;
   }
-  app.startTransfer(paths, targetDir, move: move, policy: policy);
+  final task = app.startTransfer(paths, targetDir, move: move, policy: policy);
+  if (onFinished != null) {
+    void check() {
+      if (!task.finished) return;
+      task.removeListener(check);
+      onFinished();
+    }
+
+    task.addListener(check);
+  }
   return true;
 }
 
@@ -420,12 +439,16 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
       ),
     ),
   );
+  final notice = TaskNotice(title, onCancel: job.cancel)..progress('Em andamento…');
   try {
     await job.result;
     ok = true;
+    notice.finish(ok: true);
   } on JobCancelled {
     ok = false;
+    notice.finish(ok: null);
   } catch (e) {
+    notice.finish(ok: false, text: '$e');
     if (onError != null) {
       onError(e);
     } else if (context.mounted) {
@@ -535,6 +558,25 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   openAsFlow(context, e);
                 },
               ),
+            if (!e.isDir && FileKind.of(e.path) == FileKind.audio) ...[
+              ListTile(
+                leading: const Icon(Icons.playlist_add_rounded),
+                title: const Text('Adicionar à playlist'),
+                onTap: () {
+                  close();
+                  addToPlaylist(context, [e.path]);
+                },
+              ),
+              if (Platform.isAndroid)
+                ListTile(
+                  leading: const Icon(Icons.ring_volume_rounded),
+                  title: const Text('Definir como toque'),
+                  onTap: () {
+                    close();
+                    setAsRingtone(context, e.path);
+                  },
+                ),
+            ],
             if (Platform.isAndroid)
               ListTile(
                 leading: const Icon(Icons.add_to_home_screen_rounded),
@@ -605,6 +647,15 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NearbyPage(paths: [e.path])));
               },
             ),
+            if (e.ext == 'apk')
+              ListTile(
+                leading: const Icon(Icons.folder_zip_outlined),
+                title: const Text('Ver conteúdo'),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ZipViewer(path: e.path)));
+                },
+              ),
             if (isArchivePath(e.path)) ...[
               ListTile(
                 leading: const Icon(Icons.unarchive_rounded),
@@ -631,15 +682,23 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   compressFlow(context, [e], parentOf(e.path));
                 },
               ),
-            if (e.isDir)
-              ListTile(
-                leading: Icon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
-                title: Text(app.isBookmarked(e.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
-                onTap: () {
-                  close();
-                  app.toggleBookmark(e.path);
-                },
-              ),
+            ListTile(
+              leading: Icon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
+              title: Text(app.isBookmarked(e.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
+              onTap: () {
+                close();
+                app.toggleBookmark(e.path);
+              },
+            ),
+            ListTile(
+              leading: Icon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+              title: Text(app.isPinned(e.path) ? 'Desafixar do topo' : 'Fixar no topo'),
+              onTap: () {
+                close();
+                app.togglePinned(e.path);
+                BrowserController.instance.refresh();
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.visibility_off_rounded),
               title: const Text('Ocultar da lista'),
@@ -669,4 +728,12 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
       ),
     ),
   );
+}
+
+/// Abre um favorito: pasta no navegador, arquivo no visualizador certo.
+Future<void> openBookmark(BuildContext context, String path) async {
+  final e = await statEntry(path);
+  if (!context.mounted) return;
+  if (e == null) return showSnack(context, 'Não encontrado: ${AppState.instance.friendlyPath(path)}');
+  e.isDir ? Nav.instance.openFolder(path) : await openEntry(context, e);
 }

@@ -27,9 +27,18 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
       .push<(CompleteParameters, bool)>(MaterialPageRoute(builder: (_) => VideoEditorPage(path: path)));
   if (result == null || !context.mounted) return;
   final (params, audioOn) = result;
-  final options = await _askExport(context);
+  final trimmed = (params.startTime ?? Duration.zero) > Duration.zero || params.endTime != null;
+  final options = await _askExport(context, trimmed: trimmed);
   if (options == null || !context.mounted) return;
-  final (speed, music, keepOriginal) = options;
+  final (speed, music, keepOriginal, removeMiddle) = options;
+  final total = removeMiddle
+      ? (await ProVideoEditor.instance.getMetadata(EditorVideo.file(File(path)))).duration
+      : null;
+  if (!context.mounted) return;
+  final spans = removeMiddle
+      ? outsideSpans(params.startTime, params.endTime, total: total)
+      : [(params.startTime, params.endTime)];
+  if (spans.isEmpty) return showSnack(context, 'O trecho marcado é o vídeo inteiro: não sobraria nada');
   final name = baseName(path);
   final dot = name.lastIndexOf('.');
   final target = await uniquePath(parentOf(path), '${dot > 0 ? name.substring(0, dot) : name} (editado).mp4');
@@ -38,14 +47,15 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
     id: taskId,
     // O corte vai no próprio trecho: com velocidade no trecho, o corte global é ignorado.
     videoSegments: [
-      VideoSegment(
-        video: EditorVideo.file(File(path)),
-        startTime: params.startTime,
-        endTime: params.endTime,
-        playbackSpeed: speed == 1 ? null : speed,
-        // Com música: som original mais baixo (ou mudo) para a música aparecer.
-        volume: music == null ? null : (keepOriginal ? .35 : 0),
-      ),
+      for (final (start, end) in spans)
+        VideoSegment(
+          video: EditorVideo.file(File(path)),
+          startTime: start,
+          endTime: end,
+          playbackSpeed: speed == 1 ? null : speed,
+          // Com música: som original mais baixo (ou mudo) para a música aparecer.
+          volume: music == null ? null : (keepOriginal ? .35 : 0),
+        ),
     ],
     audioTracks: music == null
         ? const []
@@ -77,12 +87,22 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
   }
 }
 
-/// Opções de exportação: velocidade, música de fundo (opcional) e se mantém o som original.
-Future<(double, String?, bool)?> _askExport(BuildContext context) {
+/// Trechos que sobram ao remover o meio [start]..[end] (null = começo/fim do vídeo): o início até
+/// [start] e de [end] até o fim, sem trechos vazios.
+/// [total]: duração do vídeo; um [end] a menos de 100 ms do fim conta como o fim.
+List<(Duration?, Duration?)> outsideSpans(Duration? start, Duration? end, {Duration? total}) => [
+  if (start != null && start > Duration.zero) (null, start),
+  if (end != null && (total == null || end < total - const Duration(milliseconds: 100))) (end, null),
+];
+
+/// Opções de exportação: velocidade, música de fundo (opcional), se mantém o som original e, com um
+/// trecho marcado ([trimmed]), se exporta só ele ou o vídeo sem ele.
+Future<(double, String?, bool, bool)?> _askExport(BuildContext context, {required bool trimmed}) {
   var speed = 1.0;
   String? music;
   var keepOriginal = true;
-  return showModalBottomSheet<(double, String?, bool)>(
+  var removeMiddle = false;
+  return showModalBottomSheet<(double, String?, bool, bool)>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
@@ -95,6 +115,22 @@ Future<(double, String?, bool)?> _askExport(BuildContext context) {
             children: [
               Text('Exportar vídeo', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 12),
+              if (trimmed) ...[
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Manter o trecho')),
+                    ButtonSegment(value: true, label: Text('Remover o trecho')),
+                  ],
+                  selected: {removeMiddle},
+                  onSelectionChanged: (v) => setState(() => removeMiddle = v.first),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  removeMiddle ? 'Junta o início e o fim, sem o trecho marcado' : 'Exporta só o trecho marcado',
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+              ],
               const Text('Velocidade'),
               const SizedBox(height: 8),
               Wrap(
@@ -139,7 +175,7 @@ Future<(double, String?, bool)?> _askExport(BuildContext context) {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal)),
+                  onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal, removeMiddle)),
                   icon: const Icon(Icons.movie_creation_rounded),
                   label: const Text('Exportar'),
                 ),

@@ -1,21 +1,27 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
+import '../../core/app_state.dart' hide ClipboardData;
 import '../../core/downloader.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/notifications.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
+import '../shell.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
 
 /// Pasta de downloads das configurações (padrão: Download/ do armazenamento principal).
 String downloadDir() => configuredDir(AppState.instance.settings.downloadDir, joinPath(primaryRoot(), 'Download'));
 
 /// Começa a baixar [uri] para a pasta de downloads; o progresso aparece no Downloader.
-void startDownload(Uri uri) {
-  final task = DownloadTask(uri, downloadDir());
+void startDownload(Uri uri, {String? dir, String? name}) =>
+    _enqueue(DownloadTask(uri, dir ?? downloadDir(), fileName: name));
+
+void _enqueue(DownloadTask task) {
   downloads.value = [task, ...downloads.value];
+  notifyDownload(task);
   task.run();
 }
 
@@ -29,6 +35,8 @@ class DownloaderPage extends StatefulWidget {
 
 class _DownloaderPageState extends State<DownloaderPage> {
   final _url = TextEditingController();
+  final _name = TextEditingController();
+  String _dir = downloadDir();
   String? _error;
 
   @override
@@ -44,17 +52,27 @@ class _DownloaderPageState extends State<DownloaderPage> {
   @override
   void dispose() {
     _url.dispose();
+    _name.dispose();
     super.dispose();
   }
 
   void _start() {
     final uri = DownloadTask.parse(_url.text);
     if (uri == null) return setState(() => _error = 'Digite um link http:// ou https://');
-    startDownload(uri);
+    final name = _name.text.trim();
+    final nameError = name.isEmpty ? null : validateName(name);
+    if (nameError != null) return setState(() => _error = nameError);
+    startDownload(uri, dir: _dir, name: name.isEmpty ? null : name);
     setState(() {
       _error = null;
       _url.clear();
+      _name.clear();
     });
+  }
+
+  Future<void> _pickDir() async {
+    final dir = await pickFolder(context, title: 'Salvar downloads em', start: _dir);
+    if (dir != null && mounted) setState(() => _dir = dir);
   }
 
   @override
@@ -74,12 +92,30 @@ class _DownloaderPageState extends State<DownloaderPage> {
           onSubmitted: (_) => _start(),
         ),
         const SizedBox(height: 12),
+        TextField(
+          controller: _name,
+          decoration: const InputDecoration(
+            hintText: 'Nome do arquivo (opcional, senão vem do link)',
+            prefixIcon: Icon(Icons.drive_file_rename_outline_rounded),
+          ),
+          onSubmitted: (_) => _start(),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: FileIcon(path: _dir, isDir: true, size: 36),
+            title: const Text('Destino'),
+            subtitle: Text(AppState.instance.friendlyPath(_dir), maxLines: 2, overflow: TextOverflow.ellipsis),
+            trailing: TextButton(onPressed: _pickDir, child: const Text('Alterar')),
+          ),
+        ),
+        const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: _start,
           icon: const Icon(Icons.download_rounded),
           label: Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('Baixar para ${AppState.instance.displayName(downloadDir())}'),
+            child: Text('Baixar para ${AppState.instance.displayName(_dir)}'),
           ),
         ),
         const SectionHeader('Downloads'),
@@ -99,6 +135,21 @@ class _DownloaderPageState extends State<DownloaderPage> {
 class _DownloadTile extends StatelessWidget {
   const _DownloadTile({required this.task});
   final DownloadTask task;
+
+  Future<void> _menu(BuildContext context, String v) async {
+    switch (v) {
+      case 'open':
+        openExternally(context, task.path!);
+      case 'again':
+        _enqueue(task.again());
+      case 'url':
+        await Clipboard.setData(ClipboardData(text: task.url.toString()));
+        if (context.mounted) showSnack(context, 'Link copiado');
+      case 'folder':
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        Nav.instance.openFolder(task.dir);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -127,19 +178,19 @@ class _DownloadTile extends StatelessWidget {
               ],
             ],
           ),
-          trailing: switch (task.state) {
-            DownloadState.running => IconButton(
-              tooltip: 'Cancelar',
-              icon: const Icon(Icons.close_rounded),
-              onPressed: task.cancel,
-            ),
-            DownloadState.done => IconButton(
-              tooltip: 'Abrir',
-              icon: const Icon(Icons.open_in_new_rounded),
-              onPressed: () => openExternally(context, task.path!),
-            ),
-            _ => null,
-          },
+          onTap: task.state == DownloadState.done ? () => openExternally(context, task.path!) : null,
+          trailing: task.state == DownloadState.running
+              ? IconButton(tooltip: 'Cancelar', icon: const Icon(Icons.close_rounded), onPressed: task.cancel)
+              : PopupMenuButton<String>(
+                  tooltip: 'Opções do download',
+                  onSelected: (v) => _menu(context, v),
+                  itemBuilder: (_) => [
+                    if (task.state == DownloadState.done) const PopupMenuItem(value: 'open', child: Text('Abrir')),
+                    const PopupMenuItem(value: 'again', child: Text('Baixar de novo')),
+                    const PopupMenuItem(value: 'url', child: Text('Copiar o link')),
+                    const PopupMenuItem(value: 'folder', child: Text('Abrir a pasta')),
+                  ],
+                ),
         ),
       );
     },

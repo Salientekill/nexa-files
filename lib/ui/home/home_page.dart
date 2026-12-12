@@ -482,7 +482,7 @@ class _FavoritesState extends State<_Favorites> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, right: 12),
                 child: Text(
-                  'No menu ⋮ de uma pasta, toque em "Adicionar aos favoritos".',
+                  'No menu ⋮ de uma pasta ou arquivo, toque em "Adicionar aos favoritos".',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -490,10 +490,11 @@ class _FavoritesState extends State<_Favorites> {
               for (final b in app.bookmarks)
                 ListTile(
                   contentPadding: const EdgeInsets.only(right: 4),
-                  leading: const FileIcon(path: '', isDir: true, size: 40),
+                  // Favorito pode ser arquivo: sem extensão conhecida, mostra como pasta.
+                  leading: FileIcon(path: b, isDir: !FileSystemEntity.isFileSync(b), size: 40),
                   title: Text(app.displayName(b)),
                   subtitle: Text(app.friendlyPath(b), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  onTap: () => Nav.instance.openFolder(b),
+                  onTap: () => openBookmark(context, b),
                 ),
           ],
         ),

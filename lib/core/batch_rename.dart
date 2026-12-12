@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'fs.dart';
 
-/// Como gerar os novos nomes. A extensão é sempre preservada.
+/// Como gerar os novos nomes. A extensão é preservada, salvo em [TemplateRule.newExt].
 sealed class RenameRule {
   const RenameRule();
 }
@@ -21,14 +21,54 @@ class NumberRule extends RenameRule {
   final int start;
 }
 
+enum NameCase {
+  keep('Manter'),
+  lower('minúsculas'),
+  upper('MAIÚSCULAS'),
+  title('Iniciais Maiúsculas');
+
+  const NameCase(this.label);
+  final String label;
+
+  String apply(String s) => switch (this) {
+    keep => s,
+    lower => s.toLowerCase(),
+    upper => s.toUpperCase(),
+    title => s.toLowerCase().replaceAllMapped(
+      RegExp(r'(^|[\s_\-.])(\p{L})', unicode: true),
+      (m) => '${m[1]}${m[2]!.toUpperCase()}',
+    ),
+  };
+}
+
+/// Modelo com marcadores (como o renomear em lote do ES): `{nome}` nome original sem extensão,
+/// `{n}` contador, `{data}` data de modificação (AAAA-MM-DD), `{ext}` extensão original sem ponto.
+/// [pad]: dígitos do contador (0 = conforme a quantidade). [newExt]: null mantém a extensão; '' tira.
+class TemplateRule extends RenameRule {
+  const TemplateRule(this.template, {this.start = 1, this.pad = 0, this.nameCase = NameCase.keep, this.newExt});
+  final String template;
+  final int start, pad;
+  final NameCase nameCase;
+  final String? newExt;
+}
+
+String _date(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 (String, String) _split(String name) {
   final dot = name.lastIndexOf('.');
   return dot > 0 ? (name.substring(0, dot), name.substring(dot)) : (name, '');
 }
 
 /// Novos nomes para [names] (mesma ordem). Erro por item: nome inválido ou repetido no resultado.
-List<(String newName, String? error)> planRename(List<String> names, RenameRule rule) {
-  final width = '${names.length + (rule is NumberRule ? rule.start : 0)}'.length.clamp(2, 6);
+/// [dates]: data de modificação de cada item, para `{data}` (sem ela, a data de hoje).
+List<(String newName, String? error)> planRename(List<String> names, RenameRule rule, {List<DateTime>? dates}) {
+  final start = switch (rule) {
+    NumberRule(:final start) || TemplateRule(:final start) => start,
+    _ => 0,
+  };
+  final autoWidth = '${names.length + start}'.length.clamp(2, 6);
+  final width = rule is TemplateRule && rule.pad > 0 ? rule.pad.clamp(1, 9) : autoWidth;
   final out = <(String, String?)>[];
   for (var i = 0; i < names.length; i++) {
     final (stem, ext) = _split(names[i]);
@@ -39,8 +79,25 @@ List<(String newName, String? error)> planRename(List<String> names, RenameRule 
       ),
       ReplaceRule() => stem,
       NumberRule(:final base, :final start) => '${base.trim()} ${'${start + i}'.padLeft(width, '0')}'.trim(),
+      TemplateRule(:final template, :final start, :final nameCase) =>
+        nameCase
+            .apply(
+              template.replaceAllMapped(RegExp(r'\{(nome|n|data|ext)\}', caseSensitive: false), (m) {
+                return switch (m[1]!.toLowerCase()) {
+                  'nome' => stem,
+                  'n' => '${start + i}'.padLeft(width, '0'),
+                  'data' => _date(dates != null && i < dates.length ? dates[i] : DateTime.now()),
+                  _ => ext.isEmpty ? '' : ext.substring(1),
+                };
+              }),
+            )
+            .trim(),
     };
-    final name = '$newStem$ext';
+    final newExt = switch (rule) {
+      TemplateRule(newExt: final e?) => e.trim().isEmpty ? '' : '.${e.trim().replaceFirst(RegExp(r'^\.+'), '')}',
+      _ => ext,
+    };
+    final name = '$newStem$newExt';
     out.add((name, validateName(name)));
   }
   // Dois itens com o mesmo nome final sobrescreveriam um ao outro.

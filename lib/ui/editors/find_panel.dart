@@ -1,11 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../../core/text_encoding.dart' show expandReplacement, regexReplaceAll;
+
 /// Barra de localizar/substituir do editor (o re_editor só traz o controlador, não a interface).
 class FindPanel extends StatelessWidget implements PreferredSizeWidget {
-  const FindPanel({super.key, required this.controller, required this.readOnly});
+  const FindPanel({super.key, required this.controller, required this.readOnly, this.editing});
   final CodeFindController controller;
   final bool readOnly;
+  // Para substituir com grupos ($1, $&) no modo regex: o re_editor só troca pelo texto literal.
+  final CodeLineEditingController? editing;
+
+  RegExp? get _regex {
+    final option = controller.value?.option;
+    return option != null && option.regex && editing != null ? option.regExp : null;
+  }
+
+  void _replaceOne() {
+    final re = _regex, sel = controller.currentMatchSelection, ed = editing;
+    if (re == null || sel == null || ed == null) return controller.replaceMatch();
+    ed.selection = sel;
+    final m = re.firstMatch(ed.selectedText);
+    final with_ = controller.replaceInputController.text;
+    ed.replaceSelection(m == null ? with_ : expandReplacement(m, with_), sel);
+  }
+
+  void _replaceAll() {
+    final re = _regex, ed = editing;
+    if (re == null || ed == null) return controller.replaceAllMatches();
+    final out = regexReplaceAll(ed.text, re, controller.replaceInputController.text);
+    if (out == ed.text) return;
+    ed
+      ..selectAll()
+      ..replaceSelection(out);
+  }
 
   @override
   Size get preferredSize {
@@ -37,41 +65,58 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: controller.findInputController,
-                    focusNode: controller.findInputFocusNode,
-                    decoration: deco('Localizar').copyWith(suffixText: count),
-                    onSubmitted: (_) => controller.nextMatch(),
+            // Botões compactos: em tela de celular, 6 botões de 48dp deixavam ~100dp para o texto.
+            IconButtonTheme(
+              data: IconButtonThemeData(
+                style: IconButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(36, 40),
+                  padding: const EdgeInsets.all(6),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller.findInputController,
+                      focusNode: controller.findInputFocusNode,
+                      decoration: deco(value.option.regex ? 'Localizar (regex)' : 'Localizar')
+                          .copyWith(suffixText: count.isEmpty ? null : ' $count'),
+                      onSubmitted: (_) => controller.nextMatch(),
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Diferenciar maiúsculas',
-                  isSelected: value.option.caseSensitive,
-                  icon: const Icon(Icons.text_fields_rounded),
-                  onPressed: controller.toggleCaseSensitive,
-                ),
-                IconButton(
-                  tooltip: 'Anterior',
-                  icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                  onPressed: controller.previousMatch,
-                ),
-                IconButton(
-                  tooltip: 'Próximo',
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                  onPressed: controller.nextMatch,
-                ),
-                if (!readOnly)
                   IconButton(
-                    tooltip: 'Substituir',
-                    isSelected: value.replaceMode,
-                    icon: const Icon(Icons.find_replace_rounded),
-                    onPressed: controller.toggleMode,
+                    tooltip: 'Diferenciar maiúsculas',
+                    isSelected: value.option.caseSensitive,
+                    icon: const Icon(Icons.text_fields_rounded),
+                    onPressed: controller.toggleCaseSensitive,
                   ),
-                IconButton(tooltip: 'Fechar', icon: const Icon(Icons.close_rounded), onPressed: controller.close),
-              ],
+                  IconButton(
+                    tooltip: 'Expressão regular',
+                    isSelected: value.option.regex,
+                    icon: const Icon(Icons.data_object_rounded),
+                    onPressed: controller.toggleRegex,
+                  ),
+                  IconButton(
+                    tooltip: 'Anterior',
+                    icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                    onPressed: controller.previousMatch,
+                  ),
+                  IconButton(
+                    tooltip: 'Próximo',
+                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    onPressed: controller.nextMatch,
+                  ),
+                  if (!readOnly)
+                    IconButton(
+                      tooltip: 'Substituir',
+                      isSelected: value.replaceMode,
+                      icon: const Icon(Icons.find_replace_rounded),
+                      onPressed: controller.toggleMode,
+                    ),
+                  IconButton(tooltip: 'Fechar', icon: const Icon(Icons.close_rounded), onPressed: controller.close),
+                ],
+              ),
             ),
             if (value.replaceMode && !readOnly) ...[
               const SizedBox(height: 6),
@@ -81,11 +126,11 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                     child: TextField(
                       controller: controller.replaceInputController,
                       focusNode: controller.replaceInputFocusNode,
-                      decoration: deco('Substituir por'),
+                      decoration: deco(value.option.regex ? r'Substituir por ($1, $&)' : 'Substituir por'),
                     ),
                   ),
-                  TextButton(onPressed: controller.replaceMatch, child: const Text('Substituir')),
-                  TextButton(onPressed: controller.replaceAllMatches, child: const Text('Todos')),
+                  TextButton(onPressed: _replaceOne, child: const Text('Substituir')),
+                  TextButton(onPressed: _replaceAll, child: const Text('Todos')),
                 ],
               ),
             ],

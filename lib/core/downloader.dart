@@ -9,10 +9,11 @@ enum DownloadState { running, done, failed, cancelled }
 
 /// Download HTTP(S) com progresso. O nome vem do Content-Disposition ou do fim da URL.
 class DownloadTask extends ChangeNotifier {
-  DownloadTask(this.url, this.dir);
+  DownloadTask(this.url, this.dir, {this.fileName});
 
   final Uri url;
   final String dir;
+  final String? fileName; // escolhido pela pessoa; null = do servidor ou da URL
   String name = '';
   String? path;
   int received = 0;
@@ -44,9 +45,17 @@ class DownloadTask extends ChangeNotifier {
 
     // pathSegments já vem decodificado; só o filename do cabeçalho pode vir em %XX.
     var name = m != null ? decode(m.group(1)!) : url.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
-    name = baseName(name.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')).trim();
+    return safeName(name);
+  }
+
+  /// Nome que não sai da pasta de destino nem usa caracteres proibidos.
+  static String safeName(String raw) {
+    final name = baseName(raw.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '_')).trim();
     return name.isEmpty || name == '.' || name == '..' ? 'download' : name;
   }
+
+  /// Mesmo link, nome e pasta, do zero.
+  DownloadTask again() => DownloadTask(url, dir, fileName: fileName);
 
   Future<void> run() async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
@@ -55,9 +64,11 @@ class DownloadTask extends ChangeNotifier {
       final res = await (await client.getUrl(url)).close();
       if (res.statusCode >= 400) throw HttpException('Servidor respondeu ${res.statusCode}', uri: url);
       total = res.contentLength >= 0 ? res.contentLength : null;
-      name = nameFrom(url, res.headers.value('content-disposition'));
+      final chosen = fileName?.trim() ?? '';
+      name = chosen.isNotEmpty ? safeName(chosen) : nameFrom(url, res.headers.value('content-disposition'));
       await Directory(dir).create(recursive: true);
       path = await uniquePath(dir, name);
+      name = baseName(path!); // "arquivo (1).zip" quando já existe: a lista mostra o nome real
       out = File(path!).openWrite();
       var unflushed = 0;
       await for (final chunk in res) {

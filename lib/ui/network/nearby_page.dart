@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../core/jobs.dart';
+import '../../core/notifications.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../network/nearby_share.dart';
@@ -90,12 +92,19 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
       _progress = 0;
       _status = 'Aguardando ${peer.name} aceitar…';
     });
+    var cancelled = false;
+    final notice = TaskNotice('Enviando para ${peer.name}', onCancel: () => cancelled = true);
     try {
       await sendToPeer(
         peer,
         _paths,
         senderName: await deviceName(),
         onProgress: (sent, total, name) {
+          if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
+          notice.progress(
+            '$name • ${formatBytes(sent)} de ${formatBytes(total)}',
+            fraction: total == 0 ? 1 : sent / total,
+          );
           if (mounted) {
             setState(() {
               _progress = total == 0 ? 1 : sent / total;
@@ -104,8 +113,13 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
           }
         },
       );
+      notice.finish(ok: true, text: plural(_paths.length, 'item', 'itens'));
       if (mounted) setState(() => _status = 'Enviado para ${peer.name}');
+    } on JobCancelled {
+      notice.finish(ok: null);
+      if (mounted) setState(() => _status = 'Envio cancelado');
     } on Object catch (e) {
+      notice.finish(ok: false, text: e is NearbyRejected ? e.message : '$e');
       if (mounted) setState(() => _status = e is NearbyRejected ? e.message : 'Falha no envio: $e');
     } finally {
       if (mounted) setState(() => _progress = null);
@@ -228,6 +242,9 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     super.dispose();
   }
 
+  TaskNotice? _notice;
+  bool _cancelReceive = false;
+
   Future<void> _start() async {
     NearbyReceiver? r;
     try {
@@ -235,6 +252,14 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       await setMulticastLock(true);
       r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
         ..onProgress = (got, total, file) {
+          final n = _notice ??= TaskNotice('Recebendo arquivos', onCancel: () => _cancelReceive = true);
+          if (_cancelReceive) {
+            _cancelReceive = false;
+            _notice = null;
+            n.finish(ok: null);
+            throw const JobCancelled(); // derruba o arquivo atual; o remetente vê a falha
+          }
+          n.progress('$file • ${formatBytes(got)} de ${formatBytes(total)}', fraction: total == 0 ? 1 : got / total);
           if (mounted) {
             setState(() {
               _progress = total == 0 ? 1 : got / total;
@@ -243,6 +268,8 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
           }
         }
         ..onDone = (offer, saved) {
+          _notice?.finish(ok: true, text: 'Recebidos ${formatCount(saved.length)} de ${offer.sender}');
+          _notice = null;
           if (!mounted) return;
           setState(() {
             _progress = null;

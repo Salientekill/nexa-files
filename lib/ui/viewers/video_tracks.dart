@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 const subtitleOff = -2;
 const subtitleExternal = -1;
 
+/// Valor devolvido pela folha quando o usuário toca em "Importar legenda…".
+const subtitleImport = -3;
+
 const _languages = {
   'por': 'Português',
   'pt': 'Português',
@@ -109,6 +112,12 @@ Future<(int, int)?> showTracksSheet(
                   subtitleExternal,
                 ), icon: Icons.description_rounded),
               for (var i = 0; i < tracks.subtitles.length; i++) option(tracks.subtitles[i], i == subtitle, (audio, i)),
+              ListTile(
+                leading: const Icon(Icons.file_open_rounded),
+                title: const Text('Importar legenda…'),
+                subtitle: const Text('Arquivo .srt ou .vtt de qualquer pasta'),
+                onTap: () => Navigator.pop(ctx, (audio, subtitleImport)),
+              ),
             ],
           ),
         ),

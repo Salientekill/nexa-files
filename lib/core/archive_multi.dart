@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:koni_archive/io.dart';
 
-import 'archive_ops.dart' show ZipEntryInfo;
+import 'archive_ops.dart' show ZipEntryInfo, isEntrySelected;
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
@@ -65,7 +65,15 @@ Future<List<ZipEntryInfo>> listMulti(String path, {String? password}) async {
 const maxArchiveEntries = 500000;
 
 /// [maxBytes] limita o total extraído (contra "bombas" que explodem para dezenas de GB).
-Future<String> extractMulti(String path, String destDir, Report report, {String? password, int? maxBytes}) async {
+/// [only]: extrai só essas entradas (e o que houver dentro das pastas escolhidas).
+Future<String> extractMulti(
+  String path,
+  String destDir,
+  Report report, {
+  String? password,
+  int? maxBytes,
+  Set<String>? only,
+}) async {
   final existed = Directory(destDir).existsSync();
   final archive = await openArchiveFile(path, options: ArchiveReadOptions(password: password));
   try {
@@ -73,7 +81,7 @@ Future<String> extractMulti(String path, String destDir, Report report, {String?
     var n = 0, total = 0;
     for (final e in archive.entries) {
       if (n > maxArchiveEntries) throw const FileSystemException('Arquivo com itens demais');
-      if (e.pathEscapedRoot || !(e.isFile || e.isDirectory)) continue;
+      if (e.pathEscapedRoot || !(e.isFile || e.isDirectory) || !isEntrySelected(e.path, only)) continue;
       final target = e.path.split('/').where((p) => p.isNotEmpty).fold(destDir, joinPath);
       if (!isWithin(destDir, target) || target == destDir) continue;
       if (e.isDirectory) {

@@ -464,11 +464,27 @@ class EntryListTile extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            entry.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                          ),
+                        ),
+                        if (AppState.instance.isPinned(entry.path))
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4),
+                            child: Icon(
+                              Icons.push_pin_rounded,
+                              size: 14,
+                              color: scheme.primary,
+                              semanticLabel: 'Fixado',
+                            ),
+                          ),
+                      ],
                     ),
                     if (!compact) ...[
                       const SizedBox(height: 2),
@@ -552,6 +568,12 @@ class EntryGridTile extends StatelessWidget {
                         )
                       else
                         FileIcon(path: entry.path, isDir: entry.isDir, size: c.maxHeight.clamp(40, 76)),
+                      if (AppState.instance.isPinned(entry.path))
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          child: Icon(Icons.push_pin_rounded, size: 16, color: scheme.primary, semanticLabel: 'Fixado'),
+                        ),
                       if (selected)
                         Positioned(
                           top: 0,

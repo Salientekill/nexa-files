@@ -178,6 +178,9 @@ class _BrowserPageState extends State<BrowserPage> {
           tooltip: 'Mais opções',
           onSelected: (v) => _menu(v, t),
           itemBuilder: (_) => [
+            if (t.history.isNotEmpty) const PopupMenuItem(value: 'back', child: Text('Voltar')),
+            if (t.forward.isNotEmpty) const PopupMenuItem(value: 'forward', child: Text('Avançar')),
+            const PopupMenuItem(value: 'recent', child: Text('Pastas recentes')),
             const PopupMenuItem(value: 'tab', child: Text('Nova janela')),
             PopupMenuItem(value: 'windows', child: Text('Janelas (${_ctrl.tabs.length})')),
             PopupMenuItem(
@@ -209,12 +212,19 @@ class _BrowserPageState extends State<BrowserPage> {
     title: Text(plural(t.selected.length, 'selecionado', 'selecionados')),
     actions: [
       IconButton(tooltip: 'Selecionar tudo', icon: const Icon(Icons.select_all_rounded), onPressed: _ctrl.selectAll),
+      IconButton(tooltip: 'Inverter seleção', icon: const Icon(Icons.flip_rounded), onPressed: _ctrl.invertSelection),
     ],
   );
 
   void _menu(String v, BrowserTab t) {
     final s = _app.settings;
     switch (v) {
+      case 'back':
+        _ctrl.back();
+      case 'forward':
+        _ctrl.goForward();
+      case 'recent':
+        _recentDirs();
       case 'tab':
         _ctrl.open(t.path, newTab: true);
       case 'windows':
@@ -262,6 +272,56 @@ class _BrowserPageState extends State<BrowserPage> {
       ),
     );
     if (picked != null && picked != path) _ctrl.open(picked);
+  }
+
+  /// Histórico de pastas visitadas (como o "Histórico" do ES), com Limpar.
+  Future<void> _recentDirs() async {
+    final dirs = _app.recentDirs.where((p) => p != _ctrl.tab.path).toList();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SectionHeader(
+                'Pastas recentes',
+                trailing: dirs.isEmpty
+                    ? null
+                    : TextButton(
+                        onPressed: () {
+                          _app.clearRecentDirs();
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text('Limpar'),
+                      ),
+              ),
+              if (dirs.isEmpty)
+                const Padding(padding: EdgeInsets.all(24), child: Text('Nenhuma pasta visitada ainda'))
+              else
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final p in dirs)
+                        ListTile(
+                          leading: FileIcon(path: p, isDir: true, size: 36),
+                          title: Text(_app.displayName(p), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(_app.friendlyPath(p), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          onTap: () => Navigator.pop(ctx, p),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked != null) _ctrl.open(picked);
   }
 
   void _deepSearch(String dir, String query, {bool content = false}) {

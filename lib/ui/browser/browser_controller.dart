@@ -11,6 +11,7 @@ class BrowserTab {
 
   String path;
   final List<String> history = [];
+  final List<String> forward = []; // "Avançar": pastas de onde se voltou
   List<FsEntry> entries = const [];
   bool loading = false;
   String? error;
@@ -46,7 +47,7 @@ class BrowserController extends ChangeNotifier {
   /// Reabre as janelas da última vez (as que ainda existem); senão, a pasta inicial.
   void _restoreTabs() {
     final app = AppState.instance;
-    for (final p in app.openTabs) {
+    for (final p in app.defaultTabs.isNotEmpty ? app.defaultTabs : app.openTabs) {
       if (Directory(p).existsSync()) tabs.add(BrowserTab(p));
     }
     if (tabs.isEmpty) tabs.add(BrowserTab(app.startDir));
@@ -82,8 +83,9 @@ class BrowserController extends ChangeNotifier {
       final all = await listDirectory(t.path, showHidden: s.showHidden);
       // "Ocultar da lista" segue a mesma chave de "Mostrar arquivos ocultos".
       final list = s.showHidden ? all : withoutHiddenPaths(all, AppState.instance.hiddenPaths);
-      t.entries = sortEntries(list, s.sortBy, descending: s.sortDesc);
+      t.entries = pinnedFirst(sortEntries(list, s.sortBy, descending: s.sortDesc), AppState.instance.pinnedPaths);
       t.error = null;
+      AppState.instance.addRecentDir(t.path);
       t.selected.removeWhere((p) => !t.entries.any((e) => e.path == p));
     } on FileSystemException catch (e) {
       t.entries = const [];
@@ -101,6 +103,7 @@ class BrowserController extends ChangeNotifier {
       index = tabs.length - 1;
     } else if (tab.path != path) {
       tab.history.add(tab.path);
+      tab.forward.clear();
       tab
         ..path = path
         ..filter = ''
@@ -127,9 +130,22 @@ class BrowserController extends ChangeNotifier {
       return true;
     }
     if (t.history.isEmpty) return false;
+    t.forward.add(t.path);
     t.path = t.history.removeLast();
     await refresh();
     return true;
+  }
+
+  /// Desfaz o último "voltar" no histórico da janela.
+  Future<void> goForward() async {
+    final t = tab;
+    if (t.forward.isEmpty) return;
+    t.history.add(t.path);
+    t.path = t.forward.removeLast();
+    t
+      ..filter = ''
+      ..selected.clear();
+    await refresh();
   }
 
   void switchTab(int i) {
@@ -171,6 +187,17 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Marca os não selecionados e desmarca os selecionados (só entre os visíveis).
+  void invertSelection() {
+    final s = tab.selected;
+    final visible = tab.visible.map((e) => e.path).toList();
+    final next = visible.where((p) => !s.contains(p)).toList();
+    s
+      ..clear()
+      ..addAll(next);
+    notifyListeners();
+  }
+
   /// Há ao menos dois selecionados com itens não selecionados entre eles.
   bool get canSelectRange {
     final idx = _selectedIndexes;
@@ -200,4 +227,11 @@ class BrowserController extends ChangeNotifier {
   }
 
   List<FsEntry> get selectedEntries => tab.entries.where((e) => tab.selected.contains(e.path)).toList();
+}
+
+/// "Fixar no topo": os itens fixados vêm primeiro, na ordem em que já estavam.
+List<FsEntry> pinnedFirst(List<FsEntry> entries, List<String> pinned) {
+  if (pinned.isEmpty) return entries;
+  final set = pinned.toSet();
+  return [...entries.where((e) => set.contains(e.path)), ...entries.where((e) => !set.contains(e.path))];
 }

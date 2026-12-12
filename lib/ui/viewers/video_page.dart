@@ -10,12 +10,15 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
+import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
 import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
 import 'player_menu.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
@@ -39,6 +42,7 @@ class _VideoPageState extends State<VideoPage> {
   List<String> _queue = const [];
   int _index = 0;
   VideoPlayerController? _ctrl;
+  (bool, int, int)? _sentMedia; // último estado mandado à MediaSession (só com segundo plano ligado)
   // Legendas: arquivo .srt/.vtt ao lado ou faixa embutida (MKV/MP4); áudio: faixa escolhida.
   bool _hasExternalSubs = false;
   String? _externalSubName;
@@ -106,8 +110,53 @@ class _VideoPageState extends State<VideoPage> {
     });
   }
 
+  /// Segundo plano ligado: mesma MediaSession da música (tela de bloqueio, notificação, fone).
+  void _syncMedia(VideoPlayerValue v) {
+    if (!_background) {
+      if (_sentMedia != null) _stopMedia();
+      return;
+    }
+    if (!v.isInitialized) return;
+    final key = (v.isPlaying, _index, v.duration.inMilliseconds);
+    if (key == _sentMedia) return; // o sistema extrapola a posição; só manda quando algo muda
+    if (_sentMedia == null) Notifications.setMediaHandler(_onMediaCommand);
+    _sentMedia = key;
+    Notifications.media(
+      title: _title,
+      artist: _queue.length > 1 ? 'Vídeo ${_index + 1} de ${_queue.length}' : 'Nexa Files',
+      playing: v.isPlaying,
+      duration: v.duration,
+      position: v.position,
+    );
+  }
+
+  void _stopMedia() {
+    _sentMedia = null;
+    Notifications.setMediaHandler(null);
+    Notifications.mediaStop();
+  }
+
+  void _onMediaCommand(String cmd, int? positionMs) {
+    final c = _ctrl;
+    if (!mounted || c == null) return;
+    switch (cmd) {
+      case 'play':
+        c.play();
+      case 'pause' || 'stop':
+        c.pause();
+      case 'next':
+        if (_index + 1 < _queue.length) unawaited(_load(_index + 1));
+      case 'previous':
+        if (_index > 0) unawaited(_load(_index - 1));
+      case 'seek':
+        c.seekTo(Duration(milliseconds: positionMs ?? 0));
+        _sentMedia = null;
+    }
+  }
+
   @override
   void dispose() {
+    if (_sentMedia != null) _stopMedia();
     _saveResume();
     pipMode.removeListener(_onPip);
     audioNoisy.removeListener(_onNoisy);
@@ -142,14 +191,36 @@ class _VideoPageState extends State<VideoPage> {
       final f = File('$stem.$ext');
       if (!f.existsSync()) continue;
       _externalSubName = baseName(f.path);
-      return f.readAsBytes().then((bytes) {
-        // Muitas legendas brasileiras antigas são Latin-1, não UTF-8.
-        final text = utf8.decode(bytes, allowMalformed: true);
-        final fixed = text.contains('�') ? latin1.decode(bytes) : text;
-        return ext.toLowerCase() == 'srt' ? SubRipCaptionFile(fixed) : WebVTTCaptionFile(fixed);
-      });
+      return _captionFile(f);
     }
     return null;
+  }
+
+  Future<ClosedCaptionFile> _captionFile(File f) => f.readAsBytes().then((bytes) {
+    // Muitas legendas brasileiras antigas são Latin-1, não UTF-8.
+    final text = utf8.decode(bytes, allowMalformed: true);
+    final fixed = text.contains('�') ? latin1.decode(bytes) : text;
+    return extensionOf(f.path) == 'vtt' ? WebVTTCaptionFile(fixed) : SubRipCaptionFile(fixed);
+  });
+
+  /// "Importar legenda…": .srt/.vtt de qualquer pasta, aplicada sem reabrir o vídeo.
+  Future<void> _importSubtitle(VideoPlayerController c) async {
+    final picked = await pickFilesInFolders(
+      context,
+      title: 'Importar legenda',
+      accept: (p) => const {'srt', 'vtt'}.contains(extensionOf(p)),
+      start: parentOf(_current),
+    );
+    final path = picked?.firstOrNull;
+    if (path == null || !mounted || !identical(c, _ctrl)) return;
+    await c.setClosedCaptionFile(_captionFile(File(path)));
+    if (!mounted) return;
+    setState(() {
+      _externalSubName = baseName(path);
+      _hasExternalSubs = true;
+      _subtitle = subtitleExternal;
+    });
+    if (_tracks.subtitles.isNotEmpty) c.setSubtitleTracks(const []);
   }
 
   Future<void> _load(int i, {Duration? at}) async {
@@ -258,7 +329,8 @@ class _VideoPageState extends State<VideoPage> {
       subtitle: _subtitle,
       externalName: _hasExternalSubs ? _externalSubName : null,
     );
-    if (choice != null && mounted && identical(c, _ctrl)) _applyTracks(c, choice.$1, choice.$2);
+    if (choice == null || !mounted || !identical(c, _ctrl)) return;
+    choice.$2 == subtitleImport ? await _importSubtitle(c) : _applyTracks(c, choice.$1, choice.$2);
   }
 
   String _captionText(VideoPlayerValue v) => switch (_subtitle) {
@@ -281,6 +353,7 @@ class _VideoPageState extends State<VideoPage> {
   void _onTick(VideoPlayerController c) {
     if (!mounted || !identical(c, _ctrl)) return;
     final v = c.value;
+    _syncMedia(v);
     if (v.isPlaying != _wasPlaying) {
       _wasPlaying = v.isPlaying;
       keepScreenOn(v.isPlaying); // tela não apaga só enquanto toca
@@ -525,7 +598,7 @@ class _VideoPageState extends State<VideoPage> {
     value: v,
     speed: _speed,
     fit: _fit,
-    hasSubtitles: _hasExternalSubs || _tracks.subtitles.isNotEmpty || _tracks.audio.length > 1,
+    hasSubtitles: !widget.isStream || _tracks.subtitles.isNotEmpty || _tracks.audio.length > 1, // local: importar
     subtitlesOn: _subtitle != subtitleOff,
     hasPrevious: _index > 0,
     hasNext: _index < _queue.length - 1,

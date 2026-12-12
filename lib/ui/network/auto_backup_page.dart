@@ -6,6 +6,8 @@ import '../../core/app_state.dart';
 import '../../core/auto_clean_scheduler.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/jobs.dart';
+import '../../core/notifications.dart';
 import '../../network/auto_backup.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
@@ -71,18 +73,27 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     if (password == null) return;
     setState(() => _running[r.id] = 'Conectando…');
     String result;
+    var cancelled = false;
+    final notice = TaskNotice('Backup: ${r.server.title}', onCancel: () => cancelled = true);
     try {
       result = await runBackup(
         r,
         password: password,
         knownHosts: AppState.instance.knownHosts,
         onProgress: (done, total, name) {
+          if (cancelled) throw const JobCancelled(); // interrompe antes do próximo arquivo
+          notice.progress('$done de $total • $name', fraction: total == 0 ? null : done / total);
           if (mounted) setState(() => _running[r.id] = '$done de $total • $name');
         },
       );
       await ServerPasswords.save(r.server, password);
+      notice.finish(ok: true, text: result);
+    } on JobCancelled {
+      result = 'Cancelado';
+      notice.finish(ok: null);
     } on Object catch (e) {
       result = 'Falhou: $e';
+      notice.finish(ok: false, text: '$e');
     }
     final updated = r.withResult(DateTime.now(), result);
     await (await backupStore()).update(updated);

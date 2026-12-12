@@ -9,6 +9,7 @@ import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
 import '../core/resume_store.dart';
 import '../network/server_passwords.dart';
+import 'app_lock.dart' show authenticateDevice;
 import 'hidden_items_page.dart';
 import 'home/hub_tools.dart';
 import 'network/nearby_page.dart';
@@ -56,7 +57,12 @@ class DisplaySection extends StatelessWidget {
                 : '${plural(_app.hiddenPaths.length, 'item', 'itens')} fora da lista do navegador',
           ),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HiddenItemsPage())),
+          onTap: () async {
+            final nav = Navigator.of(context);
+            // Com o bloqueio do app ligado, a lista do que foi escondido também pede a digital/PIN.
+            if (_app.settings.appLock && !await authenticateDevice('Abrir os itens ocultos')) return;
+            nav.push(MaterialPageRoute<void>(builder: (_) => const HiddenItemsPage()));
+          },
         ),
         SwitchListTile(
           secondary: IconBadge(Icons.image_rounded, toolColor('gif'), size: 36),
@@ -401,6 +407,13 @@ class EditorSection extends StatelessWidget {
           title: const Text('Números de linha'),
           value: s.editorLineNumbers,
           onChanged: (v) => _set(s.copyWith(editorLineNumbers: v)),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.save_as_rounded, Color(0xFF3D8BFD), size: 36),
+          title: const Text('Salvar automaticamente'),
+          subtitle: const Text('Grava o arquivo alguns segundos depois de cada mudança'),
+          value: s.editorAutoSave,
+          onChanged: (v) => _set(s.copyWith(editorAutoSave: v)),
         ),
       ],
     ),

@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
+import 'notifications.dart' show notifyTransfer;
 import 'storage_index_service.dart';
 import 'platform_bridge.dart';
 import 'transfer.dart';
@@ -77,6 +78,7 @@ class Settings {
     this.editorFontSize = 14,
     this.editorWrap = true,
     this.editorLineNumbers = true,
+    this.editorAutoSave = false,
     this.ftpPort = 0,
     this.lockServers = false,
     this.syncEdited = true,
@@ -126,6 +128,7 @@ class Settings {
   final int editorFontSize;
   final bool editorWrap;
   final bool editorLineNumbers;
+  final bool editorAutoSave; // editor de texto salva sozinho alguns segundos depois de cada mudança
   final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
@@ -173,6 +176,7 @@ class Settings {
     int? editorFontSize,
     bool? editorWrap,
     bool? editorLineNumbers,
+    bool? editorAutoSave,
     int? ftpPort,
     bool? lockServers,
     bool? syncEdited,
@@ -219,6 +223,7 @@ class Settings {
     editorFontSize: editorFontSize ?? this.editorFontSize,
     editorWrap: editorWrap ?? this.editorWrap,
     editorLineNumbers: editorLineNumbers ?? this.editorLineNumbers,
+    editorAutoSave: editorAutoSave ?? this.editorAutoSave,
     ftpPort: ftpPort ?? this.ftpPort,
     lockServers: lockServers ?? this.lockServers,
     syncEdited: syncEdited ?? this.syncEdited,
@@ -267,6 +272,7 @@ class Settings {
     'editorFontSize': editorFontSize,
     'editorWrap': editorWrap,
     'editorLineNumbers': editorLineNumbers,
+    'editorAutoSave': editorAutoSave,
     'ftpPort': ftpPort,
     'lockServers': lockServers,
     'syncEdited': syncEdited,
@@ -319,6 +325,7 @@ class Settings {
       editorFontSize: ((j['editorFontSize'] as num?)?.toInt() ?? d.editorFontSize).clamp(12, 20),
       editorWrap: j['editorWrap'] as bool? ?? d.editorWrap,
       editorLineNumbers: j['editorLineNumbers'] as bool? ?? d.editorLineNumbers,
+      editorAutoSave: j['editorAutoSave'] as bool? ?? d.editorAutoSave,
       ftpPort: clampFtpPort((j['ftpPort'] as num?)?.toInt() ?? d.ftpPort),
       lockServers: j['lockServers'] as bool? ?? d.lockServers,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
@@ -392,6 +399,10 @@ List<ClipboardData> pushClipHistory(List<ClipboardData> history, ClipboardData e
   ...history.where((c) => c.cut != entry.cut || !listEquals(c.paths, entry.paths)),
 ].take(clipHistoryMax).toList(growable: false);
 
+/// [item] no início de [list], sem repetir, com no máximo [max] itens.
+List<String> pushRecent(List<String> list, String item, int max) =>
+    [item, ...list.where((p) => p != item)].take(max).toList(growable: false);
+
 class AppState extends ChangeNotifier {
   AppState._();
   static final instance = AppState._();
@@ -408,6 +419,10 @@ class AppState extends ChangeNotifier {
   List<ClipboardData> clipHistory =
       const []; // últimos conjuntos copiados/recortados, mais novo primeiro (só na memória)
   List<String> hiddenPaths = const []; // "Ocultar da lista": some do navegador sem renomear (não é segurança)
+  List<String> pinnedPaths = const []; // "Fixar no topo": aparecem primeiro na pasta
+  List<String> recentDirs = const []; // pastas visitadas, mais nova primeiro
+  List<String> recentFiles = const []; // últimos arquivos abertos no editor de texto, mais novo primeiro
+  List<String> defaultTabs = const []; // "Janelas padrão": abertas ao iniciar no lugar das últimas
   final List<TransferTask> tasks = [];
   String home = '';
 
@@ -427,6 +442,11 @@ class AppState extends ChangeNotifier {
             .copyWith(appLock: settings.appLock);
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
         hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
+        List<String> strings(String k) => List<String>.from(j[k] as List? ?? const []);
+        pinnedPaths = strings('pinnedPaths');
+        recentDirs = strings('recentDirs');
+        recentFiles = strings('recentFiles');
+        defaultTabs = strings('defaultTabs');
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
@@ -465,6 +485,10 @@ class AppState extends ChangeNotifier {
       'settings': settings.toJson(),
       'bookmarks': bookmarks,
       'hiddenPaths': hiddenPaths,
+      'pinnedPaths': pinnedPaths,
+      'recentDirs': recentDirs,
+      'recentFiles': recentFiles,
+      'defaultTabs': defaultTabs,
       'openTabs': openTabs,
       'activeTab': activeTab,
       'homeTools': ?homeTools,
@@ -596,6 +620,38 @@ class AppState extends ChangeNotifier {
     _save();
   }
 
+  bool isPinned(String path) => pinnedPaths.contains(path);
+
+  void togglePinned(String path) {
+    pinnedPaths = List.unmodifiable(isPinned(path) ? pinnedPaths.where((p) => p != path) : [...pinnedPaths, path]);
+    notifyListeners();
+    _save();
+  }
+
+  /// Pasta visitada no navegador (sem avisar as telas: muda a cada navegação).
+  void addRecentDir(String path) {
+    if (recentDirs.isNotEmpty && recentDirs.first == path) return;
+    recentDirs = List.unmodifiable(pushRecent(recentDirs, path, 30));
+    _save();
+  }
+
+  void clearRecentDirs() {
+    recentDirs = const [];
+    notifyListeners();
+    _save();
+  }
+
+  void addRecentFile(String path) {
+    recentFiles = List.unmodifiable(pushRecent(recentFiles, path, 15));
+    _save();
+  }
+
+  void setDefaultTabs(List<String> paths) {
+    defaultTabs = List.unmodifiable(paths);
+    notifyListeners();
+    _save();
+  }
+
   void clearClipboard() {
     clipboard = null;
     notifyListeners();
@@ -611,6 +667,7 @@ class AppState extends ChangeNotifier {
     final task = TransferTask(sources: sources, targetDir: targetDir, move: move, policy: policy);
     tasks.add(task);
     task.addListener(notifyListeners);
+    notifyTransfer(task);
     notifyListeners();
     task.run().then((_) {
       // Destinos (inclusive os sobrescritos, que não mudam o mtime da pasta) e, ao mover, as origens.

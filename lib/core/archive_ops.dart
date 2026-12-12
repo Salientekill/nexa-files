@@ -41,7 +41,40 @@ bool isArchivePath(String path) => archiveSuffixes.any(path.toLowerCase().endsWi
 
 bool isZipPath(String path) {
   final p = path.toLowerCase();
-  return p.endsWith('.zip') || p.endsWith('.cbz');
+  return p.endsWith('.zip') || p.endsWith('.cbz') || p.endsWith('.apk');
+}
+
+/// true se a entrada [name] foi escolhida em [only] (ela mesma ou uma pasta que a contém). null = tudo.
+bool isEntrySelected(String name, Set<String>? only) {
+  if (only == null) return true;
+  final n = name.endsWith('/') ? name.substring(0, name.length - 1) : name;
+  return only.any((s) => n == s || n.startsWith('$s/'));
+}
+
+/// Conteúdo imediato da pasta [dir] ('' = raiz) de um compactado: pastas (inclusive as que só
+/// aparecem no caminho dos arquivos) e arquivos, pastas primeiro e em ordem alfabética.
+List<ZipEntryInfo> archiveChildren(List<ZipEntryInfo> entries, String dir) {
+  final prefix = dir.isEmpty ? '' : '$dir/';
+  final dirs = <String, int>{};
+  final files = <ZipEntryInfo>[];
+  for (final e in entries) {
+    final name = e.name.replaceAll(r'\', '/');
+    if (!name.startsWith(prefix)) continue;
+    final rest = name.substring(prefix.length).replaceAll(RegExp(r'/+$'), '');
+    if (rest.isEmpty) continue;
+    final slash = rest.indexOf('/');
+    if (slash >= 0 || e.isDir) {
+      final sub = slash >= 0 ? rest.substring(0, slash) : rest;
+      dirs[sub] = (dirs[sub] ?? 0) + (e.isDir ? 0 : e.size);
+    } else {
+      files.add(ZipEntryInfo(name, e.size, false));
+    }
+  }
+  int byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+  return [
+    for (final d in (dirs.keys.toList()..sort(byName))) ZipEntryInfo('$prefix$d', dirs[d]!, true),
+    ...files..sort((a, b) => byName(a.name, b.name)),
+  ];
 }
 
 /// "fotos.tar.gz" -> "fotos" (nome da pasta ao extrair).
@@ -87,11 +120,18 @@ String createZip(List<String> sources, String zipPath, Report report, {String? p
 
 /// Extrai em [destDir]. A biblioteca recusa entradas que apontam para fora do destino ("zip slip").
 /// [maxBytes] limita o total extraído (contra "bombas" que explodem para dezenas de GB).
-String extractZip(String zipPath, String destDir, {String? password, int? maxBytes}) {
+/// [only]: extrai só essas entradas (e o que houver dentro das pastas escolhidas).
+String extractZip(String zipPath, String destDir, {String? password, int? maxBytes, Set<String>? only}) {
   final input = InputFileStream(zipPath);
   final existed = Directory(destDir).existsSync();
   try {
-    final archive = ZipDecoder().decodeStream(input, password: password);
+    final all = ZipDecoder().decodeStream(input, password: password);
+    final archive = only == null ? all : Archive();
+    if (only != null) {
+      for (final f in all) {
+        if (isEntrySelected(f.name, only)) archive.addFile(f);
+      }
+    }
     Directory(destDir).createSync(recursive: true);
     extractArchiveToDiskSync(archive, destDir, throwOnError: true, maxSize: maxBytes);
   } catch (_) {

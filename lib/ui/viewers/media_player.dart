@@ -7,7 +7,11 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
+import '../../core/play_queue.dart';
+import '../widgets/common.dart';
+import 'music_actions.dart';
 
 const _replayIcons = {5: Icons.replay_5_rounded, 10: Icons.replay_10_rounded, 30: Icons.replay_30_rounded};
 const _forwardIcons = {5: Icons.forward_5_rounded, 10: Icons.forward_10_rounded, 30: Icons.forward_30_rounded};
@@ -15,8 +19,11 @@ const _forwardIcons = {5: Icons.forward_5_rounded, 10: Icons.forward_10_rounded,
 /// Player de áudio (e vídeo simples). Áudio vira playlist com as músicas da mesma pasta e continua
 /// tocando em segundo plano. Android e Windows (pelo fvp).
 class MediaPlayer extends StatefulWidget {
-  const MediaPlayer({super.key, required this.path});
+  const MediaPlayer({super.key, required this.path, this.queue});
   final String path;
+
+  /// Fila inicial (ex.: uma playlist). Sem ela, o áudio usa as músicas da mesma pasta.
+  final List<String>? queue;
 
   static bool get supported => Platform.isAndroid || Platform.isWindows; // Windows via fvp
 
@@ -26,30 +33,75 @@ class MediaPlayer extends StatefulWidget {
 
 class _MediaPlayerState extends State<MediaPlayer> {
   late final bool _isAudio = FileKind.of(widget.path) == FileKind.audio;
-  List<String> _queue = const [];
-  int _index = 0;
+  late PlayQueue _q = PlayQueue([widget.path], 0);
   VideoPlayerController? _ctrl;
   bool _ended = false;
   String? _error;
+  (bool, int, int)? _sentMedia; // último estado enviado à MediaSession
 
-  String get _current => _queue.isEmpty ? widget.path : _queue[_index];
-  bool get _hasNext => _index < _queue.length - 1;
+  List<String> get _queue => _q.items;
+  int get _index => _q.index;
+  String get _current => _q.current;
+  bool get _hasNext => _q.nextIndex() != null;
 
   @override
   void initState() {
     super.initState();
-    _queue = [widget.path];
     audioNoisy.addListener(_onNoisy);
-    _load(0);
-    if (_isAudio) {
-      siblingsOfKind(widget.path).then((list) {
-        if (!mounted) return;
-        setState(() {
-          _queue = list;
-          _index = list.indexOf(widget.path);
-        });
-      });
+    final initial = widget.queue;
+    if (initial != null && initial.isNotEmpty) {
+      _q = PlayQueue(initial, initial.indexOf(widget.path).clamp(0, initial.length - 1));
     }
+    _load(_index);
+    if (_isAudio) {
+      Notifications.setMediaHandler(_onMediaCommand);
+      if (initial == null) {
+        siblingsOfKind(widget.path).then((list) {
+          if (!mounted || list.isEmpty) return;
+          final i = list.indexOf(_current);
+          if (i < 0) return;
+          setState(() => _q = PlayQueue(list, i, repeat: _q.repeat).withShuffle(_q.shuffle));
+        });
+      }
+    }
+  }
+
+  /// Tela de bloqueio, notificação e botões do fone.
+  void _onMediaCommand(String cmd, int? positionMs) {
+    final c = _ctrl;
+    if (!mounted || c == null) return;
+    switch (cmd) {
+      case 'play':
+        if (!c.value.isPlaying) _togglePlay(c.value);
+      case 'pause' || 'stop':
+        c.pause();
+      case 'next':
+        _next();
+      case 'previous':
+        _previous();
+      case 'seek':
+        c.seekTo(Duration(milliseconds: positionMs ?? 0));
+        _sentMedia = null;
+    }
+  }
+
+  void _syncMedia(VideoPlayerValue v) {
+    if (!_isAudio || !v.isInitialized) return;
+    final key = (v.isPlaying, _index, v.duration.inMilliseconds);
+    if (key == _sentMedia) return; // o sistema extrapola a posição; só manda quando algo muda
+    _sentMedia = key;
+    Notifications.media(
+      title: baseName(_current),
+      artist: _queue.length > 1 ? 'Faixa ${_index + 1} de ${_queue.length}' : 'Nexa Files',
+      playing: v.isPlaying,
+      duration: v.duration,
+      position: v.position,
+    );
+  }
+
+  void _next() {
+    final n = _q.nextIndex();
+    if (n != null) _load(n);
   }
 
   void _load(int i) {
@@ -59,7 +111,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
       videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _isAudio),
     );
     setState(() {
-      _index = i;
+      _q = _q.jump(i);
       _ctrl = c;
       _ended = false;
       _error = null;
@@ -69,7 +121,8 @@ class _MediaPlayerState extends State<MediaPlayer> {
     c.initialize().then((_) => c.play()).catchError((Object e) {
       if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
       setState(() => _error = 'Formato não suportado pelo player embutido.');
-      if (_isAudio && _hasNext) _load(_index + 1); // pula a faixa ruim
+      final n = _q.nextIndex();
+      if (_isAudio && n != null && n != _index) _load(n); // pula a faixa ruim
     });
   }
 
@@ -79,18 +132,26 @@ class _MediaPlayerState extends State<MediaPlayer> {
     final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
     if (finished && !_ended) {
       _ended = true;
-      if (_isAudio && _hasNext) return _load(_index + 1);
+      final n = _isAudio ? _q.nextIndex(auto: true) : null;
+      if (n == _index) {
+        _ended = false;
+        c.seekTo(Duration.zero).then((_) => c.play());
+      } else if (n != null) {
+        return _load(n);
+      }
     }
+    _syncMedia(v);
     setState(() {});
   }
 
   void _previous() {
     final pos = _ctrl?.value.position ?? Duration.zero;
     // Como nos players comuns: depois de 3 s, "anterior" volta ao início da faixa.
-    if (pos > const Duration(seconds: 3) || _index == 0) {
+    final p = _q.previousIndex();
+    if (pos > const Duration(seconds: 3) || p == null) {
       _ctrl?.seekTo(Duration.zero);
     } else {
-      _load(_index - 1);
+      _load(p);
     }
   }
 
@@ -110,6 +171,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
   @override
   void dispose() {
     audioNoisy.removeListener(_onNoisy);
+    if (_isAudio) {
+      Notifications.setMediaHandler(null);
+      Notifications.mediaStop();
+    }
     _ctrl?.dispose();
     super.dispose();
   }
@@ -131,8 +196,22 @@ class _MediaPlayerState extends State<MediaPlayer> {
         foregroundColor: _isAudio ? null : Colors.white,
         title: Text(_isAudio ? 'Tocando agora' : baseName(_current), style: const TextStyle(fontSize: 16)),
         actions: [
-          if (_isAudio && _queue.length > 1)
-            IconButton(tooltip: 'Playlist', icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
+          if (_isAudio) ...[
+            IconButton(tooltip: 'Fila', icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
+            PopupMenuButton<String>(
+              tooltip: 'Mais opções',
+              onSelected: (a) => switch (a) {
+                'playlists' => _openPlaylists(),
+                'add' => addToPlaylist(context, [_current]),
+                _ => setAsRingtone(context, _current),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'playlists', child: Text('Playlists')),
+                PopupMenuItem(value: 'add', child: Text('Adicionar à playlist')),
+                PopupMenuItem(value: 'ringtone', child: Text('Definir como toque')),
+              ],
+            ),
+          ],
         ],
       ),
       body: Column(
@@ -201,6 +280,13 @@ class _MediaPlayerState extends State<MediaPlayer> {
               children: [
                 Text(_time(v.position), style: TextStyle(color: fg)),
                 const Spacer(),
+                if (_isAudio)
+                  IconButton(
+                    tooltip: _q.shuffle ? 'Aleatório: ligado' : 'Aleatório: desligado',
+                    color: _q.shuffle ? scheme.primary : fg,
+                    icon: const Icon(Icons.shuffle_rounded),
+                    onPressed: () => setState(() => _q = _q.withShuffle(!_q.shuffle)),
+                  ),
                 IconButton(
                   color: fg,
                   tooltip: playlist ? 'Anterior' : 'Voltar $step s',
@@ -220,9 +306,20 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   onPressed: !playlist
                       ? () => _ctrl!.seekTo(v.position + Duration(seconds: step))
                       : _hasNext
-                      ? () => _load(_index + 1)
+                      ? _next
                       : null,
                 ),
+                if (_isAudio)
+                  IconButton(
+                    tooltip: switch (_q.repeat) {
+                      LoopMode.off => 'Repetir: desligado',
+                      LoopMode.all => 'Repetir: todas',
+                      LoopMode.one => 'Repetir: esta faixa',
+                    },
+                    color: _q.repeat == LoopMode.off ? fg : scheme.primary,
+                    icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+                    onPressed: () => setState(() => _q = _q.cycleRepeat()),
+                  ),
                 const Spacer(),
                 Text(_time(v.duration), style: TextStyle(color: fg)),
               ],
@@ -233,25 +330,79 @@ class _MediaPlayerState extends State<MediaPlayer> {
     );
   }
 
+  Future<void> _openPlaylists() async {
+    final p = await pickPlaylist(context);
+    if (p == null || !mounted) return;
+    final files = [
+      for (final f in p.paths)
+        if (File(f).existsSync()) f,
+    ];
+    if (files.isEmpty) return showSnack(context, 'Nenhuma música de "${p.name}" foi encontrada.');
+    setState(() => _q = PlayQueue(files, 0, repeat: _q.repeat).withShuffle(_q.shuffle));
+    _load(_q.index);
+  }
+
+  /// Fila editável: tocar, arrastar para reordenar, deslizar para remover, salvar como playlist.
   void _showQueue() => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      builder: (ctx, scroll) => ListView.builder(
-        controller: scroll,
-        itemCount: _queue.length,
-        itemBuilder: (ctx, i) => ListTile(
-          leading: Icon(i == _index ? Icons.equalizer_rounded : Icons.music_note_rounded),
-          title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
-          selected: i == _index,
-          onTap: () {
-            Navigator.pop(ctx);
-            if (i != _index) _load(i);
-          },
-        ),
-      ),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) {
+        void edit(PlayQueue next) {
+          final changedCurrent = next.current != _current;
+          setState(() => _q = next);
+          setSheet(() {});
+          if (changedCurrent) _load(next.index);
+        }
+
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          builder: (ctx, scroll) => Column(
+            children: [
+              ListTile(
+                title: Text(
+                  'Fila • ${plural(_queue.length, 'faixa', 'faixas')}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                trailing: TextButton.icon(
+                  icon: const Icon(Icons.playlist_add_rounded),
+                  label: const Text('Salvar'),
+                  onPressed: () => addToPlaylist(ctx, [..._queue]),
+                ),
+              ),
+              Expanded(
+                child: ReorderableListView.builder(
+                  scrollController: scroll,
+                  itemCount: _queue.length,
+                  onReorderItem: (from, to) => edit(_q.move(from, to)),
+                  itemBuilder: (ctx, i) => Dismissible(
+                    key: ValueKey('${_queue[i]}#$i'),
+                    // A última faixa não sai: a fila nunca fica vazia.
+                    direction: _queue.length > 1 ? DismissDirection.endToStart : DismissDirection.none,
+                    onDismissed: (_) => edit(_q.removeAt(i)),
+                    background: Container(
+                      color: Theme.of(ctx).colorScheme.errorContainer,
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(right: 24),
+                      child: const Icon(Icons.delete_rounded),
+                    ),
+                    child: ListTile(
+                      leading: Icon(i == _index ? Icons.equalizer_rounded : Icons.music_note_rounded),
+                      title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      selected: i == _index,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        if (i != _index) _load(i);
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     ),
   );
 }

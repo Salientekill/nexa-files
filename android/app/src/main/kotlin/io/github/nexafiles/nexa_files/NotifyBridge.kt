@@ -1,0 +1,259 @@
+package io.github.nexafiles.nexa_files
+
+import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.MediaScannerConnection
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import io.flutter.plugin.common.MethodCall
+import java.util.UUID
+import io.flutter.plugin.common.MethodChannel
+import androidx.media.app.NotificationCompat as MediaNotificationCompat
+
+/**
+ * Notificações (progresso de tarefas, servidor ligado), MediaSession do player e "Definir como toque".
+ * Canal "nexa/notify". Os botões das notificações voltam ao Dart por "action" e "media".
+ */
+class NotifyBridge(private val activity: Activity, private val channel: MethodChannel) :
+    MethodChannel.MethodCallHandler {
+    private val nm = NotificationManagerCompat.from(activity)
+    private val main = Handler(Looper.getMainLooper())
+    private val shown = mutableSetOf<Int>()
+    private var session: MediaSessionCompat? = null
+    // Segredo por processo nos PendingIntents (imutáveis): um broadcast forjado não o conhece.
+    private val token = UUID.randomUUID().toString()
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getStringExtra(EXTRA_TOKEN) != token) return
+            val id = intent.getIntExtra(EXTRA_ID, 0)
+            when (intent.action) {
+                ACTION_TASK -> channel.invokeMethod("action", mapOf("id" to id, "action" to intent.getStringExtra(EXTRA_KEY)))
+                ACTION_MEDIA -> channel.invokeMethod("media", mapOf("cmd" to intent.getStringExtra(EXTRA_KEY)))
+            }
+        }
+    }
+
+    init {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val sys = activity.getSystemService(NotificationManager::class.java)
+            sys.createNotificationChannel(NotificationChannel(CH_TASKS, "Tarefas", NotificationManager.IMPORTANCE_LOW))
+            sys.createNotificationChannel(NotificationChannel(CH_SERVERS, "Servidores", NotificationManager.IMPORTANCE_LOW))
+            sys.createNotificationChannel(NotificationChannel(CH_MEDIA, "Reprodução", NotificationManager.IMPORTANCE_LOW))
+        }
+        val filter = IntentFilter().apply {
+            addAction(ACTION_TASK)
+            addAction(ACTION_MEDIA)
+        }
+        // Só os PendingIntents do próprio app chegam aqui: abaixo do Android 13 o ContextCompat
+        // protege o receiver com uma permissão de assinatura (senão outro app forjaria Parar/Cancelar).
+        ContextCompat.registerReceiver(activity, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+    }
+
+    /** O motor Dart morre com a Activity: nenhuma notificação pode ficar com botões mortos. */
+    fun dispose() {
+        activity.unregisterReceiver(receiver)
+        shown.forEach { nm.cancel(it) }
+        nm.cancel(MEDIA_ID)
+        session?.release()
+        session = null
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        try {
+            when (call.method) {
+                "enabled" -> result.success(nm.areNotificationsEnabled())
+                "show" -> {
+                    show(call)
+                    result.success(null)
+                }
+                "cancel" -> {
+                    val id = call.argument<Int>("id") ?: 0
+                    nm.cancel(id)
+                    shown.remove(id)
+                    result.success(null)
+                }
+                "media" -> {
+                    media(call)
+                    result.success(null)
+                }
+                "mediaStop" -> {
+                    nm.cancel(MEDIA_ID)
+                    session?.release()
+                    session = null
+                    result.success(null)
+                }
+                "canWriteSettings" -> result.success(canWriteSettings())
+                "openWriteSettings" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        activity.startActivity(
+                            Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${activity.packageName}")),
+                        )
+                    }
+                    result.success(null)
+                }
+                "setRingtone" -> setRingtone(call, result)
+                else -> result.notImplemented()
+            }
+        } catch (e: Exception) {
+            result.error("notify_error", e.message, null)
+        }
+    }
+
+    private fun pending(action: String, id: Int, key: String): PendingIntent {
+        val intent = Intent(action).setPackage(activity.packageName).putExtra(EXTRA_ID, id).putExtra(EXTRA_KEY, key)
+            .putExtra(EXTRA_TOKEN, token)
+        // requestCode único por botão: senão o Android reaproveita o mesmo PendingIntent com outros extras.
+        return PendingIntent.getBroadcast(
+            activity, (id * 31 + key.hashCode()), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun openApp(): PendingIntent? = activity.packageManager.getLaunchIntentForPackage(activity.packageName)?.let {
+        PendingIntent.getActivity(activity, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    @Suppress("MissingPermission") // areNotificationsEnabled() cobre o POST_NOTIFICATIONS negado
+    private fun show(call: MethodCall) {
+        if (!nm.areNotificationsEnabled()) return
+        val id = requireNotNull(call.argument<Int>("id")) { "id ausente" }
+        val progress = call.argument<Double>("progress") // null = sem barra; < 0 = indeterminada
+        val ongoing = call.argument<Boolean>("ongoing") == true
+        val b = NotificationCompat.Builder(activity, if (call.argument<Boolean>("server") == true) CH_SERVERS else CH_TASKS)
+            .setSmallIcon(R.drawable.ic_stat_nexa)
+            .setContentTitle(call.argument<String>("title"))
+            .setContentText(call.argument<String>("text"))
+            .setOngoing(ongoing)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(!ongoing)
+            .setContentIntent(openApp())
+        if (progress != null) b.setProgress(1000, (progress.coerceIn(0.0, 1.0) * 1000).toInt(), progress < 0)
+        call.argument<String>("action")?.let { label -> b.addAction(0, label, pending(ACTION_TASK, id, "action")) }
+        nm.notify(id, b.build())
+        shown.add(id)
+    }
+
+    private fun ensureSession(): MediaSessionCompat = session ?: MediaSessionCompat(activity, "nexa").also { s ->
+        s.setCallback(object : MediaSessionCompat.Callback() {
+            override fun onPlay() = send("play")
+            override fun onPause() = send("pause")
+            override fun onSkipToNext() = send("next")
+            override fun onSkipToPrevious() = send("previous")
+            override fun onStop() = send("stop")
+            override fun onSeekTo(pos: Long) {
+                channel.invokeMethod("media", mapOf("cmd" to "seek", "position" to pos))
+            }
+        })
+        s.isActive = true
+        session = s
+    }
+
+    private fun send(cmd: String) {
+        channel.invokeMethod("media", mapOf("cmd" to cmd))
+    }
+
+    /** Atualiza a sessão (tela de bloqueio, fone, Bluetooth) e a notificação de mídia. */
+    @Suppress("MissingPermission") // notificações de mídia são isentas do POST_NOTIFICATIONS
+    private fun media(call: MethodCall) {
+        val s = ensureSession()
+        val playing = call.argument<Boolean>("playing") == true
+        val title = call.argument<String>("title") ?: ""
+        val artist = call.argument<String>("artist") ?: ""
+        val duration = (call.argument<Number>("duration") ?: 0).toLong()
+        val position = (call.argument<Number>("position") ?: 0).toLong()
+        s.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
+                .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
+                .build(),
+        )
+        s.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(
+                    PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
+                        PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                        PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_SEEK_TO or
+                        PlaybackStateCompat.ACTION_STOP,
+                )
+                .setState(
+                    if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
+                    position, if (playing) 1f else 0f,
+                )
+                .build(),
+        )
+        val n = NotificationCompat.Builder(activity, CH_MEDIA)
+            .setSmallIcon(R.drawable.ic_stat_nexa)
+            .setContentTitle(title)
+            .setContentText(artist)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(playing)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(openApp())
+            .setDeleteIntent(pending(ACTION_MEDIA, MEDIA_ID, "stop"))
+            .addAction(android.R.drawable.ic_media_previous, "Anterior", pending(ACTION_MEDIA, MEDIA_ID, "previous"))
+            .addAction(
+                if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+                if (playing) "Pausar" else "Tocar",
+                pending(ACTION_MEDIA, MEDIA_ID, if (playing) "pause" else "play"),
+            )
+            .addAction(android.R.drawable.ic_media_next, "Próxima", pending(ACTION_MEDIA, MEDIA_ID, "next"))
+            .setStyle(MediaNotificationCompat.MediaStyle().setMediaSession(s.sessionToken).setShowActionsInCompactView(0, 1, 2))
+            .build()
+        nm.notify(MEDIA_ID, n)
+    }
+
+    private fun canWriteSettings() = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(activity)
+
+    /** Retorna "ok", "permission" (falta WRITE_SETTINGS) ou erro. O arquivo entra no MediaStore antes. */
+    private fun setRingtone(call: MethodCall, result: MethodChannel.Result) {
+        if (!canWriteSettings()) return result.success("permission")
+        val path = requireNotNull(call.argument<String>("path")) { "path ausente" }
+        val type = when (call.argument<String>("type")) {
+            "notification" -> RingtoneManager.TYPE_NOTIFICATION
+            "alarm" -> RingtoneManager.TYPE_ALARM
+            else -> RingtoneManager.TYPE_RINGTONE
+        }
+        MediaScannerConnection.scanFile(activity, arrayOf(path), null) { _, uri ->
+            val outcome = runCatching {
+                requireNotNull(uri) { "o Android não indexou o arquivo" }
+                RingtoneManager.setActualDefaultRingtoneUri(activity, type, uri)
+            }
+            main.post {
+                outcome.fold(
+                    onSuccess = { result.success("ok") },
+                    onFailure = { result.error("ringtone_error", it.message, null) },
+                )
+            }
+        }
+    }
+
+    companion object {
+        private const val CH_TASKS = "tasks"
+        private const val CH_SERVERS = "servers"
+        private const val CH_MEDIA = "media"
+        private const val MEDIA_ID = 7001
+        private const val ACTION_TASK = "io.github.nexafiles.NOTIFY_ACTION"
+        private const val ACTION_MEDIA = "io.github.nexafiles.MEDIA_ACTION"
+        private const val EXTRA_ID = "id"
+        private const val EXTRA_KEY = "key"
+        private const val EXTRA_TOKEN = "token"
+    }
+}

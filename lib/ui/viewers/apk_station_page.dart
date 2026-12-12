@@ -7,6 +7,7 @@ import '../browser/details_sheet.dart';
 import '../browser/entry_actions.dart';
 import '../incoming_flows.dart';
 import '../widgets/common.dart';
+import 'zip_viewer.dart';
 
 /// "Estação" de um APK aberto por outro app (como a "file transfer station" do ES): cartão com ícone,
 /// nome, versão, pacote, versão instalada e tamanho; Instalar, Compartilhar, Copiar para… e Detalhes.
@@ -90,6 +91,13 @@ class ApkStationPage extends StatelessWidget {
                 onPressed: () => showDetails(context, entry),
                 icon: const Icon(Icons.info_outline_rounded),
                 label: const Text('Detalhes'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ZipViewer(path: entry.path))),
+                icon: const Icon(Icons.folder_zip_outlined),
+                label: const Text('Ver conteúdo'),
               ),
             ],
           );

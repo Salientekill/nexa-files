@@ -31,6 +31,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var autoPip: Rational? = null
     private var multicast: WifiManager.MulticastLock? = null
     private var audioChannel: MethodChannel? = null
+    private var notify: NotifyBridge? = null
     // statfs e StorageManager passam pelo FUSE/binder: lentos com o Media Provider ocupado, fora da principal.
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -57,6 +58,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         unregisterReceiver(noisyReceiver)
+        notify?.dispose()
         watchdog.interrupt()
         io.shutdown()
         super.onDestroy()
@@ -102,6 +104,9 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/pip")
         audioChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/audio")
+        val notifyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/notify")
+        notify?.dispose()
+        notify = NotifyBridge(this, notifyChannel).also { notifyChannel.setMethodCallHandler(it) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/platform").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {

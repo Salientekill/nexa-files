@@ -6,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../analysis/items_page.dart';
+import '../browser/entry_actions.dart' show openBookmark;
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'hub_tools.dart';
@@ -75,7 +76,7 @@ class HomeDrawer extends StatelessWidget {
             ListTile(
               leading: const IconBadge(Icons.star_rounded, Color(0xFFF2A900), size: 32),
               title: Text(app.displayName(b), maxLines: 1, overflow: TextOverflow.ellipsis),
-              onTap: () => go(() => Nav.instance.openFolder(b)),
+              onTap: () => go(() => openBookmark(outer, b)),
             ),
         ],
         header('Biblioteca'),

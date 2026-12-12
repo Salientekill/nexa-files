@@ -1,5 +1,6 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:re_highlight/styles/atom-one-light.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/text_encoding.dart';
 import '../editors/code_languages.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
@@ -40,6 +42,10 @@ class _TextEditorState extends State<TextEditor> {
   String _saved = '';
   // Formato original, devolvido ao salvar: o editor trabalha só com LF e sem BOM.
   bool _crlf = false, _bom = false;
+  TextEnc _enc = TextEnc.utf8;
+  Uint8List _bytes = Uint8List(0); // conteúdo lido, para "Reabrir com codificação"
+  bool _formatChanged = false; // codificação ou fim de linha trocados: salvar regrava mesmo sem editar
+  Timer? _autoSave;
   String? _error;
   bool _loading = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
   // Valores iniciais vêm das Configurações; o menu muda só o arquivo aberto.
@@ -58,6 +64,7 @@ class _TextEditorState extends State<TextEditor> {
   @override
   void dispose() {
     _ctrl.removeListener(_onChanged);
+    _autoSave?.cancel();
     _find.dispose();
     _ctrl.dispose();
     super.dispose();
@@ -65,7 +72,11 @@ class _TextEditorState extends State<TextEditor> {
 
   void _onChanged() {
     // O controlador também avisa mudanças de seleção: só redesenha quando algo da barra muda.
-    final dirty = _ctrl.text != _saved;
+    final dirty = _formatChanged || _ctrl.text != _saved;
+    if (dirty && !_readOnly && AppState.instance.settings.editorAutoSave) {
+      _autoSave?.cancel();
+      _autoSave = Timer(const Duration(seconds: 3), () => _save(quiet: true));
+    }
     final undo = _ctrl.canUndo, redo = _ctrl.canRedo;
     if (dirty == _dirty && undo == _canUndo && redo == _canRedo) return;
     setState(() {
@@ -99,20 +110,117 @@ class _TextEditorState extends State<TextEditor> {
       if (await f.length() > _maxEditableBytes) {
         _error = 'Arquivo grande demais para o editor (máximo 5 MB).';
       } else {
-        // allowMalformed: um byte inválido não impede de ler o resto do arquivo.
-        var raw = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-        _bom = raw.startsWith('﻿');
-        if (_bom) raw = raw.substring(1);
-        _crlf = raw.contains('\r\n');
-        _ctrl.text = raw.replaceAll('\r\n', '\n');
-        _ctrl.clearHistory(); // "desfazer" não pode voltar ao editor vazio
-        _saved = _ctrl.text;
+        _bytes = await f.readAsBytes();
+        final (enc, bom) = detectEncoding(_bytes);
+        _bom = bom;
+        _decode(enc);
+        // Cópias temporárias (item aberto de dentro de um ZIP, no cache do app) não entram nos recentes.
+        if (!_readOnly && !widget.path.startsWith('/data/')) AppState.instance.addRecentFile(widget.path);
         _preview = _isMarkdown && _readOnly;
       }
     } on FileSystemException catch (e) {
       _error = 'Não foi possível abrir: ${e.message}';
     }
     if (mounted) setState(() => _loading = false);
+  }
+
+  void _decode(TextEnc enc) {
+    _enc = enc;
+    final raw = decodeText(_bytes, enc);
+    _crlf = raw.contains('\r\n');
+    _formatChanged = false;
+    _saved = raw.replaceAll('\r\n', '\n'); // antes do text=: o listener não vê o arquivo como alterado
+    _ctrl.text = _saved;
+    _ctrl.clearHistory(); // "desfazer" não pode voltar ao editor vazio
+    _saved = _ctrl.text;
+    _dirty = false;
+  }
+
+  Future<void> _chooseEncoding() async {
+    final picked = await showDialog<TextEnc>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Codificação'),
+        children: [
+          for (final e in TextEnc.values)
+            ListTile(
+              leading: Icon(e == _enc ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
+              title: Text(e.label),
+              onTap: () => Navigator.pop(ctx, e),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || picked == _enc || !mounted) return;
+    // Sem alterações: relê o arquivo nessa codificação. Com alterações: só vale ao salvar.
+    final utf16 = picked == TextEnc.utf16le || picked == TextEnc.utf16be;
+    if (!_dirty) {
+      setState(() {
+        _decode(picked);
+        _bom = utf16 || (_bom && picked == TextEnc.utf8);
+      });
+      return;
+    }
+    setState(() {
+      _enc = picked;
+      _bom = utf16 || (_bom && picked == TextEnc.utf8);
+      _formatChanged = true;
+      _dirty = true;
+    });
+    showSnack(context, 'Será salvo em ${picked.label}');
+  }
+
+  void _toggleLineEnding() {
+    setState(() {
+      _crlf = !_crlf;
+      _formatChanged = true;
+    });
+    _onChanged();
+  }
+
+  Future<void> _goToLine() async {
+    final total = _ctrl.lineCount;
+    final text = await promptText(
+      context,
+      'Ir para a linha',
+      label: 'Linha (1 a $total)',
+      validate: (v) {
+        final n = int.tryParse(v.trim());
+        return n == null || n < 1 || n > total ? 'Digite um número de 1 a $total' : null;
+      },
+    );
+    final n = int.tryParse(text?.trim() ?? '');
+    if (n == null) return;
+    _ctrl.selection = CodeLineSelection.collapsed(index: n - 1, offset: 0);
+    _ctrl.makeCursorCenterIfInvisible();
+  }
+
+  Future<void> _recentFiles() async {
+    final files = AppState.instance.recentFiles.where((p) => p != widget.path && File(p).existsSync()).toList();
+    if (files.isEmpty) return showSnack(context, 'Nenhum outro arquivo aberto recentemente');
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const SectionHeader('Abertos recentemente'),
+            for (final p in files)
+              ListTile(
+                leading: FileIcon(path: p, isDir: false, size: 36),
+                title: Text(baseName(p), maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(AppState.instance.friendlyPath(p), maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => Navigator.pop(ctx, p),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (_dirty) await _save(quiet: true);
+    if (!mounted || _dirty) return; // não salvou: fica no arquivo atual
+    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => TextEditor(path: picked)));
   }
 
   Future<void> _saveCopy() async {
@@ -126,16 +234,22 @@ class _TextEditorState extends State<TextEditor> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool quiet = false}) async {
+    _autoSave?.cancel();
     final text = _ctrl.text;
-    final out = '${_bom ? '﻿' : ''}${_crlf ? text.replaceAll('\n', '\r\n') : text}';
     try {
-      await File(widget.path).writeAsString(out, flush: true);
+      final bytes = encodeText(_crlf ? text.replaceAll('\n', '\r\n') : text, _enc, bom: _bom);
+      await File(widget.path).writeAsBytes(bytes, flush: true);
+      _bytes = bytes;
+      if (!mounted) return;
       setState(() {
         _saved = text;
-        _dirty = false;
+        _formatChanged = false;
+        _dirty = _ctrl.text != text;
       });
-      if (mounted) showSnack(context, 'Salvo');
+      if (!quiet) showSnack(context, 'Salvo');
+    } on FormatException catch (e) {
+      if (mounted) showSnack(context, 'Não salvo: ${e.message}. Escolha UTF-8 em Codificação.');
     } on FileSystemException catch (e) {
       if (mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
     }
@@ -144,6 +258,11 @@ class _TextEditorState extends State<TextEditor> {
   Future<void> _onPop(bool didPop) async {
     if (didPop) return;
     final nav = Navigator.of(context);
+    if (AppState.instance.settings.editorAutoSave && !_readOnly) {
+      await _save(quiet: true);
+      if (!_dirty) nav.pop();
+      return;
+    }
     final discard = await confirm(
       context,
       'Descartar alterações?',
@@ -173,7 +292,11 @@ class _TextEditorState extends State<TextEditor> {
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
-                [_language?.$1 ?? 'Texto', if (_readOnly) 'somente leitura'].join(' • '),
+                [
+                  _language?.$1 ?? 'Texto',
+                  if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
+                  if (_readOnly) 'somente leitura',
+                ].join(' • '),
                 style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
@@ -219,6 +342,10 @@ class _TextEditorState extends State<TextEditor> {
       onSelected: (v) => switch (v) {
         'find' => _find.findMode(),
         'replace' => _find.replaceMode(),
+        'goto' => _goToLine(),
+        'encoding' => _chooseEncoding(),
+        'eol' => _toggleLineEnding(),
+        'recent' => _recentFiles(),
         'wrap' => setState(() => _wrap = !_wrap),
         'bigger' => setState(() => _fontSize = (_fontSize + 2).clamp(10, 32)),
         'smaller' => setState(() => _fontSize = (_fontSize - 2).clamp(10, 32)),
@@ -235,6 +362,33 @@ class _TextEditorState extends State<TextEditor> {
             value: 'replace',
             child: ListTile(leading: Icon(Icons.find_replace_rounded), title: Text('Substituir')),
           ),
+        if (!_preview)
+          const PopupMenuItem(
+            value: 'goto',
+            child: ListTile(leading: Icon(Icons.low_priority_rounded), title: Text('Ir para a linha')),
+          ),
+        if (!_readOnly) ...[
+          PopupMenuItem(
+            value: 'encoding',
+            child: ListTile(
+              leading: const Icon(Icons.translate_rounded),
+              title: const Text('Codificação'),
+              subtitle: Text(_enc.label),
+            ),
+          ),
+          PopupMenuItem(
+            value: 'eol',
+            child: ListTile(
+              leading: const Icon(Icons.keyboard_return_rounded),
+              title: Text(_crlf ? 'Usar fim de linha LF' : 'Usar fim de linha CRLF'),
+              subtitle: Text(_crlf ? 'Agora: CRLF (Windows)' : 'Agora: LF (Linux, Android)'),
+            ),
+          ),
+          const PopupMenuItem(
+            value: 'recent',
+            child: ListTile(leading: Icon(Icons.history_rounded), title: Text('Abertos recentemente')),
+          ),
+        ],
         PopupMenuItem(
           value: 'wrap',
           child: ListTile(
@@ -280,7 +434,8 @@ class _TextEditorState extends State<TextEditor> {
           DefaultCodeChunkIndicator(width: 18, controller: chunk, notifier: notifier),
         ],
       ),
-      findBuilder: (context, controller, readOnly) => FindPanel(controller: controller, readOnly: readOnly),
+      findBuilder: (context, controller, readOnly) =>
+          FindPanel(controller: controller, readOnly: readOnly, editing: _ctrl),
       toolbarController: EditorMenu(readOnly: _readOnly),
       padding: const EdgeInsets.only(right: 12, top: 8, bottom: 48),
     );

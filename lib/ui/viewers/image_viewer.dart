@@ -1,13 +1,27 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/image_rotate.dart';
+import '../../core/platform_bridge.dart';
+import '../../core/storage_index_service.dart';
+import '../../core/trash.dart';
+import '../browser/browser_controller.dart';
+import '../browser/details_sheet.dart';
+import '../browser/entry_more_actions.dart';
 import '../editors/image_editor_page.dart';
+import '../widgets/common.dart';
 
-/// Galeria em tela cheia: deslize entre as imagens da pasta, pinça para zoom, toque para esconder a barra.
+/// Intervalos do slideshow, em segundos (os mesmos do ES).
+const slideIntervals = [1, 3, 5, 10, 15];
+
+/// Galeria em tela cheia: deslize entre as imagens da pasta, pinça ou toque duplo para zoom,
+/// toque para esconder a barra. Slideshow, girar, "Definir como", detalhes e excluir com desfazer.
 class ImageViewer extends StatefulWidget {
   const ImageViewer({super.key, required this.paths, required this.initial});
   final List<String> paths;
@@ -19,25 +33,144 @@ class ImageViewer extends StatefulWidget {
 
 class _ImageViewerState extends State<ImageViewer> {
   late final PageController _pages;
+  late List<String> _paths = List.of(widget.paths);
   late int _index;
   bool _chrome = true;
+  final _zoom = TransformationController();
+  bool _zoomed = false;
+  Timer? _slideshow;
+  int _version = 0; // muda depois de girar: força recarregar a imagem do disco
+  Offset _tapAt = Offset.zero;
+  late final _stripScroll = ScrollController(initialScrollOffset: (_index * 52.0 - 120).clamp(0, double.infinity));
+
+  String get _path => _paths[_index];
 
   @override
   void initState() {
     super.initState();
-    _index = widget.paths.indexOf(widget.initial).clamp(0, widget.paths.length - 1);
+    _index = _paths.indexOf(widget.initial).clamp(0, _paths.length - 1);
     _pages = PageController(initialPage: _index);
   }
 
   @override
   void dispose() {
+    _slideshow?.cancel();
     _pages.dispose();
+    _zoom.dispose();
+    _stripScroll.dispose();
     super.dispose();
   }
 
+  void _resetZoom() {
+    _zoom.value = Matrix4.identity();
+    if (_zoomed) setState(() => _zoomed = false);
+  }
+
+  void _toggleZoom() {
+    if (_zoomed) return _resetZoom();
+    const scale = 2.5;
+    final p = _tapAt;
+    _zoom.value = Matrix4.identity()
+      ..translateByDouble(-p.dx * (scale - 1), -p.dy * (scale - 1), 0, 1)
+      ..scaleByDouble(scale, scale, 1, 1);
+    setState(() => _zoomed = true);
+  }
+
+  void _startSlideshow(int seconds) {
+    _slideshow?.cancel();
+    _resetZoom();
+    setState(() => _chrome = false);
+    _slideshow = Timer.periodic(Duration(seconds: seconds), (_) {
+      if (!mounted || _paths.length < 2) return _stopSlideshow();
+      final next = (_index + 1) % _paths.length;
+      next == 0
+          ? _pages.jumpToPage(0)
+          : _pages.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.easeInOut);
+    });
+  }
+
+  void _stopSlideshow() {
+    _slideshow?.cancel();
+    _slideshow = null;
+    if (mounted) setState(() => _chrome = true);
+  }
+
+  Future<void> _rotate() async {
+    final path = _path;
+    try {
+      await rotateImageFile(path, 90);
+    } on Object catch (e) {
+      if (mounted) showSnack(context, 'Não foi possível girar: $e');
+      return;
+    }
+    PaintingBinding.instance.imageCache
+      ..clear()
+      ..clearLiveImages(); // a foto aberta é "viva": sem isso o Image.file reaproveita a versão antiga
+    await scanMedia([path]);
+    StorageIndexService.instance.markDirty([path]);
+    if (mounted) setState(() => _version++);
+  }
+
+  Future<void> _details() async {
+    final e = await statEntry(_path);
+    if (e != null && mounted) await showDetails(context, e);
+  }
+
+  /// Sempre para a lixeira (dá para desfazer); some da galeria na hora.
+  Future<void> _delete() async {
+    final path = _path;
+    final at = _index;
+    final app = AppState.instance;
+    final messenger = ScaffoldMessenger.of(context);
+    final TrashItem item;
+    try {
+      item = await app.trash.moveToTrash(path);
+    } on FileSystemException catch (e) {
+      if (mounted) showSnack(context, 'Não foi possível excluir: ${e.message}');
+      return;
+    }
+    StorageIndexService.instance.markDirty([path]);
+    BrowserController.instance.refresh();
+    if (_paths.length == 1) {
+      if (mounted) Navigator.pop(context);
+    } else {
+      setState(() {
+        _paths = [..._paths]..removeAt(at);
+        _index = at.clamp(0, _paths.length - 1);
+      });
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('"${baseName(path)}" movido para a lixeira'),
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              final back = await app.trash.restore(item);
+              StorageIndexService.instance.markDirty([back]);
+              BrowserController.instance.refresh();
+              if (!mounted) return;
+              setState(() => _paths = [..._paths]..insert(at.clamp(0, _paths.length), back));
+              _pages.jumpToPage(at.clamp(0, _paths.length - 1));
+            },
+          ),
+        ),
+      );
+  }
+
+  void _menu(String action) => switch (action) {
+    'rotate' => _rotate(),
+    'setAs' => setAsFlow(context, _path),
+    'details' => _details(),
+    'delete' => _delete(),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final path = widget.paths[_index];
+    final path = _path;
+    final ext = extensionOf(path);
     return Scaffold(
       backgroundColor: Colors.black,
       extendBodyBehindAppBar: true,
@@ -48,42 +181,105 @@ class _ImageViewerState extends State<ImageViewer> {
               title: Text(baseName(path), style: const TextStyle(color: Colors.white, fontSize: 16)),
               actions: [
                 Center(
-                  child: Text('${_index + 1}/${widget.paths.length}', style: const TextStyle(color: Colors.white70)),
+                  child: Text('${_index + 1}/${_paths.length}', style: const TextStyle(color: Colors.white70)),
                 ),
-                if (editableImageExts.contains(extensionOf(path)))
-                  IconButton(
-                    tooltip: 'Editar',
-                    icon: const Icon(Icons.edit_rounded),
-                    onPressed: () => editImageFlow(context, path),
+                if (_paths.length > 1)
+                  PopupMenuButton<int>(
+                    tooltip: 'Slideshow',
+                    icon: const Icon(Icons.slideshow_rounded),
+                    onSelected: _startSlideshow,
+                    itemBuilder: (_) => [
+                      for (final s in slideIntervals) PopupMenuItem(value: s, child: Text('Slideshow a cada $s s')),
+                    ],
                   ),
                 IconButton(
                   tooltip: 'Compartilhar',
                   icon: const Icon(Icons.share_rounded),
                   onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(path)])),
                 ),
+                if (editableImageExts.contains(ext))
+                  IconButton(
+                    tooltip: 'Editar',
+                    icon: const Icon(Icons.edit_rounded),
+                    onPressed: () => editImageFlow(context, path),
+                  ),
+                PopupMenuButton<String>(
+                  tooltip: 'Mais opções',
+                  onSelected: _menu,
+                  itemBuilder: (_) => [
+                    if (rotatableExts.contains(ext))
+                      const PopupMenuItem(value: 'rotate', child: Text('Girar 90° e salvar')),
+                    if (Platform.isAndroid) const PopupMenuItem(value: 'setAs', child: Text('Definir como…')),
+                    const PopupMenuItem(value: 'details', child: Text('Detalhes')),
+                    const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                  ],
+                ),
               ],
             )
           : null,
-      body: GestureDetector(
-        onTap: () => setState(() => _chrome = !_chrome),
-        child: PageView.builder(
-          controller: _pages,
-          itemCount: widget.paths.length,
-          onPageChanged: (i) => setState(() => _index = i),
-          itemBuilder: (context, i) => InteractiveViewer(
-            maxScale: 8,
-            child: Center(
-              child: Image.file(
-                File(widget.paths[i]),
-                fit: BoxFit.contain,
-                // Limita a decodificação à resolução da tela (fotos enormes não estouram a memória).
-                cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2).round(),
-                errorBuilder: (_, _, _) => const Icon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
+      body: Stack(
+        children: [
+          GestureDetector(
+            onTap: () => _slideshow != null ? _stopSlideshow() : setState(() => _chrome = !_chrome),
+            onDoubleTapDown: (d) => _tapAt = d.localPosition,
+            onDoubleTap: _toggleZoom,
+            child: PageView.builder(
+              controller: _pages,
+              // Com zoom, arrastar move a foto em vez de trocar de página.
+              physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+              itemCount: _paths.length,
+              onPageChanged: (i) {
+                _resetZoom();
+                setState(() => _index = i);
+              },
+              itemBuilder: (context, i) => InteractiveViewer(
+                transformationController: i == _index ? _zoom : null,
+                maxScale: 8,
+                onInteractionEnd: (_) {
+                  final zoomed = _zoom.value.getMaxScaleOnAxis() > 1.01;
+                  if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+                },
+                child: Center(
+                  child: Image.file(
+                    File(_paths[i]),
+                    key: ValueKey('${_paths[i]}#$_version'),
+                    fit: BoxFit.contain,
+                    // Limita a decodificação à resolução da tela (fotos enormes não estouram a memória).
+                    cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2).round(),
+                    errorBuilder: (_, _, _) => const Icon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+          if (_chrome && _paths.length > 1) Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(child: _strip())),
+        ],
       ),
     );
   }
+
+  /// Tira de miniaturas: toque para pular para a foto.
+  Widget _strip() => Container(
+    height: 64,
+    color: Colors.black54,
+    child: ListView.builder(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      itemCount: _paths.length,
+      controller: _stripScroll,
+      itemBuilder: (context, i) => Padding(
+        padding: const EdgeInsets.only(right: 4),
+        child: GestureDetector(
+          onTap: () => _pages.jumpToPage(i),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: i == _index ? Colors.white : Colors.transparent, width: 2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: FileIcon(path: _paths[i], isDir: false, size: 48),
+          ),
+        ),
+      ),
+    ),
+  );
 }

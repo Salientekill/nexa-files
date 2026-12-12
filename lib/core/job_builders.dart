@@ -27,9 +27,11 @@ Job<String> zipJob(List<String> sources, String zipPath, {String? password}) =>
     packJob(sources, zipPath, PackFormat.zip, password: password);
 
 /// Extrai ZIP, 7z, RAR, TAR ou GZ (o formato vem da extensão).
-Job<String> unzipJob(String path, String destDir, {String? password, int? maxBytes}) => isZipPath(path)
-    ? Job.start((_) => extractZip(path, destDir, password: password, maxBytes: maxBytes))
-    : Job.start((r) => extractMulti(path, destDir, r, password: password, maxBytes: maxBytes));
+/// [only]: só essas entradas (caminhos dentro do compactado; pastas levam o conteúdo).
+Job<String> unzipJob(String path, String destDir, {String? password, int? maxBytes, Set<String>? only}) =>
+    isZipPath(path)
+    ? Job.start((_) => extractZip(path, destDir, password: password, maxBytes: maxBytes, only: only))
+    : Job.start((r) => extractMulti(path, destDir, r, password: password, maxBytes: maxBytes, only: only));
 
 Job<List<ZipEntryInfo>> listZipJob(String path, {String? password}) => isZipPath(path)
     ? Job.start((_) => listZip(path, password: password))

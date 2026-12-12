@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_state.dart' show AppState;
+import '../../core/notifications.dart';
 import '../../network/wifi_server.dart';
 import '../widgets/common.dart';
 
@@ -23,12 +26,33 @@ class _WifiSharePageState extends State<WifiSharePage> {
   @override
   void dispose() {
     _server.stop(); // nunca deixa o servidor ligado depois de sair da tela
+    Notifications.cancel(_noticeId);
     super.dispose();
+  }
+
+  final int _noticeId = Notifications.newId();
+
+  /// Notificação fixa enquanto o servidor estiver ligado, com "Parar".
+  void _syncNotice() {
+    if (!_server.running) return unawaited(Notifications.cancel(_noticeId));
+    Notifications.askOnce();
+    Notifications.show(
+      _noticeId,
+      title: 'Compartilhamento por Wi-Fi ligado',
+      text: _server.url ?? '',
+      ongoing: true,
+      server: true,
+      action: 'Parar',
+      onAction: () {
+        if (_server.running) _toggle();
+      },
+    );
   }
 
   Future<void> _toggle() async {
     if (_server.running) {
       await _server.stop();
+      _syncNotice();
       if (mounted) setState(() {});
       return;
     }
@@ -47,6 +71,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
     } on Object catch (e) {
       _error = 'Não foi possível iniciar: $e';
     }
+    _syncNotice();
     if (mounted) setState(() => _starting = false);
   }
 
