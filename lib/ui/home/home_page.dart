@@ -15,6 +15,7 @@ import '../apps/apps_page.dart';
 import '../browser/entry_actions.dart';
 import '../settings_page.dart';
 import '../shell.dart';
+import '../update_prompt.dart';
 import '../widgets/common.dart';
 import 'hub_tools.dart';
 
@@ -64,10 +65,14 @@ class HomePage extends StatelessWidget {
                 },
               ),
               PopupMenuButton<String>(
-                onSelected: (v) =>
-                    v == 'settings' ? _push(context, const SettingsPage()) : _push(context, const AllToolsPage()),
+                onSelected: (v) => switch (v) {
+                  'settings' => _push(context, const SettingsPage()),
+                  'update' => checkForUpdates(context, manual: true),
+                  _ => _push(context, const AllToolsPage()),
+                },
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'tools', child: Text('Todas as ferramentas')),
+                  PopupMenuItem(value: 'update', child: Text('Verificar atualização')),
                   PopupMenuItem(value: 'settings', child: Text('Configurações')),
                 ],
               ),
