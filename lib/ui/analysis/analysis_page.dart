@@ -6,6 +6,8 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/insights_service.dart';
+import '../../core/overview.dart';
+import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
@@ -80,6 +82,9 @@ class _AnalysisPageState extends State<AnalysisPage> {
         _ensureIndex(root, visible);
         final idx = index.indexFor(root);
         if (idx != null) insights.update(root, idx); // recalcula só quando o índice muda
+        final summary = index.summaryOf(root);
+        final whole = vol != null && vol.total > 0 ? vol.total : summary?.size ?? 0;
+        final top = index.watch('top3:$root:$whole', root, _top(root, whole));
         final recs = idx != null ? insights.recommendations : const <Never>[];
         final overview = idx != null ? insights.insights : null;
         return Scaffold(
@@ -92,6 +97,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 root: root,
                 volume: vol,
                 index: idx,
+                summary: summary,
                 freeable: insights.freeable,
                 ready: insights.ready,
                 onSelect: (p) => setState(() => _root = p),
@@ -99,14 +105,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 onReview: _review,
                 onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
               ),
-              if (idx != null) ...[
-                const SizedBox(height: 12),
-                AllFilesCard(
-                  root: root,
-                  index: idx,
-                  whole: vol != null && vol.total > 0 ? vol.total : idx.nodeAt(root)?.size ?? 0,
-                ),
-              ],
+              if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
               if (overview != null && overview.recent.count > 0) ...[
                 const SizedBox(height: 10),
                 RecentCard(root: root, recent: overview.recent),
@@ -130,13 +129,17 @@ class _AnalysisPageState extends State<AnalysisPage> {
               const SectionHeader('Ferramentas'),
               _tools(root),
               const SectionHeader('Por tipo de arquivo'),
-              _KindList(kinds: idx?.sizeByKind(root) ?? const {}, onOpen: (k) => _push(ItemsPage.kind(root, k))),
+              _KindList(kinds: summary?.kinds ?? const {}, onOpen: (k) => _push(ItemsPage.kind(root, k))),
             ],
           ),
         );
       },
     );
   }
+
+  // Estático: a closure vai para o isolate do índice (nada do State junto).
+  static FolderChunk Function(StorageIndex) _top(String root, int whole) =>
+      (i) => folderPage(i, root, whole: whole, limit: 3);
 
   Widget _tools(String root) {
     final scheme = Theme.of(context).colorScheme;

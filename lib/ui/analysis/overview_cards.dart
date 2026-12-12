@@ -6,7 +6,6 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/overview.dart';
-import '../../core/storage_index.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
@@ -198,17 +197,16 @@ String _where(String path) => AppState.instance.friendlyPath(parentOf(path));
 /// "Todos os arquivos": os 3 maiores itens da raiz com tamanho, fatia do armazenamento e mini barra
 /// (relativa à raiz analisada); "Ver tudo" abre a lista completa na raiz.
 class AllFilesCard extends StatelessWidget {
-  const AllFilesCard({super.key, required this.root, required this.index, required this.whole});
+  const AllFilesCard({super.key, required this.root, required this.top});
   final String root;
-  final StorageIndex index;
-  final int whole; // capacidade do volume (ou o tamanho da raiz)
+  final FolderChunk top; // os maiores itens da raiz (fatia do volume, ou do tamanho da raiz)
 
   @override
   Widget build(BuildContext context) {
-    final entries = folderSizes(index, root, whole: whole);
+    final entries = top.entries;
     if (entries.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final total = index.nodeAt(root)?.size ?? 0;
+    final total = top.bytes;
     return PreviewCard(
       icon: Icons.folder_copy_rounded,
       color: toolColor('map'),

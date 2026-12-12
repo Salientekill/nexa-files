@@ -134,63 +134,52 @@ class StorageIndex {
   }
 
   /// Os [limit] maiores arquivos com pelo menos [minBytes], maiores primeiro.
-  List<AnalysisItem> largest(String path, {int limit = 1000, int minBytes = 0}) {
-    var floor = minBytes;
-    var out = <AnalysisItem>[];
-    void trim() {
-      out.sort((a, b) => b.size.compareTo(a.size));
-      if (out.length > limit) out = out.sublist(0, limit);
-      if (out.length == limit) floor = max(floor, out.last.size);
-    }
-
+  FileHits largest(String path, {int limit = 1000, int minBytes = 0}) {
+    final out = HitsBuilder();
     _files(path, (d, dirPath, i) {
-      if (d.files.sizes[i] < floor) return;
-      out.add(_item(d, dirPath, i));
-      if (out.length >= limit * 4) trim();
+      if (d.files.sizes[i] >= minBytes) out.add(d, dirPath, i);
     });
-    trim();
-    return out;
+    return out.done(FileHits.bySize, limit);
   }
 
   /// Arquivos de uma categoria, mais novos primeiro. [skipNomedia]: como as galerias, pula pastas
   /// com .nomedia (e as subpastas).
-  List<AnalysisItem> filesOfKind(String path, FileKind kind, {bool skipNomedia = false}) {
+  FileHits filesOfKind(String path, FileKind kind, {bool skipNomedia = false}) {
     final start = nodeAt(path);
-    if (start == null || (skipNomedia && start.hasNomedia)) return const [];
-    final out = <AnalysisItem>[];
+    if (start == null || (skipNomedia && start.hasNomedia)) return FileHits.none;
+    final out = HitsBuilder();
     _visit(start, path, (d, dirPath) {
       for (var i = 0; i < d.files.length; i++) {
-        if (d.files.kinds[i] == kind.index) out.add(_item(d, dirPath, i));
+        if (d.files.kinds[i] == kind.index) out.add(d, dirPath, i);
       }
     }, skipNomedia ? (d) => !d.hasNomedia : null);
-    return out..sort((a, b) => b.modified!.compareTo(a.modified!));
+    return out.done(FileHits.newest);
   }
 
   /// Alterados nos últimos [days] dias, mais novos primeiro. Ignora ocultos e dados internos de
   /// apps (Android/), que mudam o tempo todo e não interessam a quem procura "o que eu mexi".
-  List<AnalysisItem> recent(String path, int days, {int limit = 500, DateTime? now}) {
+  FileHits recent(String path, int days, {int? limit, DateTime? now}) {
     final start = nodeAt(path);
-    if (start == null) return const [];
+    if (start == null) return FileHits.none;
     final cutoff = (now ?? DateTime.now()).subtract(Duration(days: days)).millisecondsSinceEpoch;
-    final out = <AnalysisItem>[];
+    final out = HitsBuilder();
     _visit(start, path, (d, dirPath) {
       if (d.newest <= cutoff) return;
       for (var i = 0; i < d.files.length; i++) {
-        if (d.files.mtimes[i] > cutoff && !d.files.name(i).startsWith('.')) out.add(_item(d, dirPath, i));
+        if (d.files.mtimes[i] > cutoff && !d.files.name(i).startsWith('.')) out.add(d, dirPath, i);
       }
     }, (d) => d.newest > cutoff && !d.name.startsWith('.') && d.name.toLowerCase() != 'android');
-    out.sort((a, b) => b.modified!.compareTo(a.modified!));
-    return out.take(limit).toList();
+    return out.done(FileHits.newest, limit);
   }
 
   /// Arquivos sem alteração há mais de [days] dias, mais antigos primeiro.
-  List<AnalysisItem> olderThan(String path, int days, {DateTime? now}) {
+  FileHits olderThan(String path, int days, {DateTime? now}) {
     final cutoff = (now ?? DateTime.now()).subtract(Duration(days: days)).millisecondsSinceEpoch;
-    final out = <AnalysisItem>[];
+    final out = HitsBuilder();
     _files(path, (d, dirPath, i) {
-      if (d.files.mtimes[i] < cutoff) out.add(_item(d, dirPath, i));
+      if (d.files.mtimes[i] < cutoff) out.add(d, dirPath, i);
     });
-    return out..sort((a, b) => a.modified!.compareTo(b.modified!));
+    return out.done((h, a, b) => h.mtime(a).compareTo(h.mtime(b)));
   }
 
   /// Candidatos a duplicado: grupos de arquivos (não vazios) com o mesmo tamanho. Só eles são lidos
@@ -284,6 +273,81 @@ DateTime _now() => _date(DateTime.now().millisecondsSinceEpoch);
 
 AnalysisItem _item(IndexDir d, String dirPath, int i) =>
     AnalysisItem(path: joinPath(dirPath, d.files.name(i)), size: d.files.sizes[i], modified: _date(d.files.mtimes[i]));
+
+/// Arquivos achados por uma consulta sem um objeto por arquivo: cada um é (pasta, posição) em listas
+/// compactas. Os [AnalysisItem]s só são criados para o trecho pedido ([page]).
+class FileHits extends Iterable<AnalysisItem> {
+  FileHits._(this._dirs, this._paths, this._dir, this._file);
+
+  static final none = FileHits._(const [], const [], Int32List(0), Int32List(0));
+
+  static int bySize(FileHits h, int a, int b) => h.size(b).compareTo(h.size(a));
+  static int newest(FileHits h, int a, int b) => h.mtime(b).compareTo(h.mtime(a));
+
+  final List<IndexDir> _dirs;
+  final List<String> _paths;
+  final Int32List _dir, _file;
+
+  @override
+  int get length => _dir.length;
+  @override
+  Iterator<AnalysisItem> get iterator => Iterable.generate(length, item).iterator;
+  @override
+  AnalysisItem elementAt(int index) => item(index);
+
+  IndexDir dir(int k) => _dirs[_dir[k]];
+  String dirPath(int k) => _paths[_dir[k]];
+  int fileIndex(int k) => _file[k];
+  String name(int k) => dir(k).files.name(_file[k]);
+  int size(int k) => dir(k).files.sizes[_file[k]];
+  int mtime(int k) => dir(k).files.mtimes[_file[k]];
+
+  late final int totalBytes = () {
+    var t = 0;
+    for (var k = 0; k < length; k++) {
+      t += size(k);
+    }
+    return t;
+  }();
+
+  AnalysisItem item(int k) => _item(dir(k), dirPath(k), _file[k]);
+
+  /// Até [limit] itens a partir de [offset].
+  List<AnalysisItem> page(int offset, int limit) => [
+    for (var k = offset; k < min(length, offset + limit); k++) item(k),
+  ];
+}
+
+class HitsBuilder {
+  final _dirs = <IndexDir>[];
+  final _paths = <String>[];
+  final _dir = <int>[], _file = <int>[];
+
+  void add(IndexDir d, String dirPath, int i) {
+    if (_dirs.isEmpty || !identical(_dirs.last, d)) {
+      _dirs.add(d);
+      _paths.add(dirPath);
+    }
+    _dir.add(_dirs.length - 1);
+    _file.add(i);
+  }
+
+  /// Ordena por [compare] (se houver) e guarda só os [limit] primeiros.
+  FileHits done([int Function(FileHits h, int a, int b)? compare, int? limit]) {
+    var h = FileHits._(_dirs, _paths, Int32List.fromList(_dir), Int32List.fromList(_file));
+    final n = min(h.length, limit ?? h.length);
+    if (compare == null && n == h.length) return h;
+    final order = List.generate(h.length, (k) => k);
+    if (compare != null) order.sort((a, b) => compare(h, a, b));
+    h = FileHits._(
+      _dirs,
+      _paths,
+      Int32List.fromList([for (var k = 0; k < n; k++) h._dir[order[k]]]),
+      Int32List.fromList([for (var k = 0; k < n; k++) h._file[order[k]]]),
+    );
+    return h;
+  }
+}
 
 // ---------------------------------------------------------------------------------------------
 // Varredura
@@ -501,16 +565,28 @@ String _key(String path) {
 
 /// Relista só as pastas cujo mtime mudou (entrou, saiu ou foi renomeado algo nelas) e recalcula os
 /// totais para cima. [dirty]: caminhos alterados pelo app; cada um é revarrido inteiro e a pasta
-/// onde está é relistada.
+/// onde está é relistada. Cede a vez de tempos em tempos: no isolate do índice, as consultas seguem
+/// respondendo (com o índice antigo) enquanto ela roda. [cancelled] interrompe com [JobCancelled].
 // Limitação conhecida: arquivo que cresce no lugar (sem mudar a pasta) só aparece numa varredura completa.
-StorageIndex refreshIndexSync(StorageIndex old, {Iterable<String> dirty = const [], Report? report}) {
+Future<StorageIndex> refreshIndex(
+  StorageIndex old, {
+  Iterable<String> dirty = const [],
+  Report? report,
+  bool Function()? cancelled,
+}) async {
   final started = _now();
   final rescan = {for (final d in dirty) _key(d)};
   final relist = {for (final d in dirty) _key(parentOf(d))};
   var checked = 0;
   final tick = _Ticker((n, _) => report?.call(checked + n));
+  final pause = Stopwatch()..start();
 
-  IndexDir visit(IndexDir node, String path) {
+  Future<IndexDir> visit(IndexDir node, String path) async {
+    if (cancelled?.call() ?? false) throw const JobCancelled();
+    if (pause.elapsedMilliseconds >= 8) {
+      await Future<void>.delayed(Duration.zero); // deixa as consultas pendentes rodarem
+      pause.reset();
+    }
     final key = _key(path);
     if (rescan.contains(key)) return _scanTree(path, node.name, tick);
     report?.call(++checked);
@@ -521,24 +597,18 @@ StorageIndex refreshIndexSync(StorageIndex old, {Iterable<String> dirty = const 
       final byName = {for (final c in node.dirs) c.name: c};
       return IndexDir(node.name, l.mtime, l.flags, l.files, [
         for (final s in l.subdirs)
-          byName[s] != null ? visit(byName[s]!, joinPath(path, s)) : _scanTree(joinPath(path, s), s, tick),
+          byName[s] != null ? await visit(byName[s]!, joinPath(path, s)) : _scanTree(joinPath(path, s), s, tick),
       ]);
     }
-    final kids = [for (final c in node.dirs) visit(c, joinPath(path, c.name))];
+    final kids = [for (final c in node.dirs) await visit(c, joinPath(path, c.name))];
     for (var i = 0; i < kids.length; i++) {
       if (!identical(kids[i], node.dirs[i])) return node.withDirs(kids);
     }
     return node;
   }
 
-  return StorageIndex(old.root, visit(old.tree, old.root), started);
+  return StorageIndex(old.root, await visit(old.tree, old.root), started);
 }
-
-/// Atualização incremental num isolate (só stat de pastas; relista o que mudou).
-Job<StorageIndex> refreshIndexJob(StorageIndex old, List<String> dirty, {Report? onProgress}) => Job.start(
-  (r) => refreshIndexSync(old, dirty: dirty, report: r),
-  onProgress: onProgress,
-);
 
 // ---------------------------------------------------------------------------------------------
 // Persistência: binário compacto + gzip. Cabeçalho fora do gzip para checar a versão antes.
@@ -648,17 +718,17 @@ StorageIndex? decodeIndex(Uint8List bytes) {
 String indexFilePath(String dir, String root) =>
     joinPath(dir, 'storage_index_${md5.convert(utf8.encode(_key(root)))}.bin');
 
-/// Grava de forma atômica (temporário + rename), fora da thread da interface.
-Future<void> saveIndex(StorageIndex idx, String dir) => Isolate.run(() {
+/// Grava de forma atômica (temporário + rename). Síncrono: roda no isolate do índice.
+void saveIndexSync(StorageIndex idx, String dir) {
   Directory(dir).createSync(recursive: true);
   final path = indexFilePath(dir, idx.root);
   final tmp = File('$path.$pid.${DateTime.now().microsecondsSinceEpoch}.tmp')
     ..writeAsBytesSync(encodeIndex(idx), flush: true);
   tmp.renameSync(path);
-});
+}
 
 /// Índice salvo de [root], ou null (sem arquivo, versão antiga ou corrompido: o arquivo é descartado).
-Future<StorageIndex?> loadIndex(String root, String dir) => Isolate.run(() {
+StorageIndex? loadIndexSync(String root, String dir) {
   final file = File(indexFilePath(dir, root));
   if (!file.existsSync()) return null;
   try {
@@ -669,4 +739,4 @@ Future<StorageIndex?> loadIndex(String root, String dir) => Isolate.run(() {
   }
   file.deleteSync();
   return null;
-});
+}

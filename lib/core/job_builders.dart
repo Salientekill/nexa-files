@@ -5,7 +5,6 @@ import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
-import 'storage_index.dart';
 import 'vault.dart';
 
 // Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
@@ -52,17 +51,9 @@ Job<List<AnalysisItem>> searchJob(
 
 Job<(int, int, int)> treeStatsJob(List<String> paths) => Job.start((r) => treeStats(paths, r));
 
-/// [index]: com ele, os arquivos de [root] vêm do índice (só as pastas de cache são percorridas).
-Job<List<JunkGroup>> junkJob(
-  String root,
-  List<String> tempDirs,
-  Set<String> installed,
-  OnProgress p, {
-  StorageIndex? index,
-}) => Job.start(
-  (r) => findJunk(root, tempDirs, r, installed: installed, rootFiles: index?.files(root)),
-  onProgress: p,
-);
+/// Sem índice: percorre [root] no disco (com índice, ver [junkQuery]).
+Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, Set<String> installed, OnProgress p) =>
+    Job.start((r) => findJunk(root, tempDirs, r, installed: installed), onProgress: p);
 
 Job<Uint8List> createVaultJob(String dir, String password) => Job.start((_) => createVault(dir, password));
 

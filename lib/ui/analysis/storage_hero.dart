@@ -7,7 +7,6 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/insights.dart';
 import '../../core/platform_bridge.dart';
-import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
@@ -21,6 +20,7 @@ class StorageHero extends StatelessWidget {
     required this.root,
     required this.volume,
     required this.index,
+    required this.summary,
     required this.freeable,
     required this.ready,
     required this.onSelect,
@@ -32,7 +32,8 @@ class StorageHero extends StatelessWidget {
   final List<StorageVolume> volumes;
   final String root;
   final StorageVolume? volume;
-  final StorageIndex? index;
+  final IndexInfo? index;
+  final NodeSummary? summary; // totais de [root] (null até chegarem do índice)
   final int freeable;
   final bool ready; // recomendações calculadas
   final void Function(String) onSelect;
@@ -69,7 +70,7 @@ class StorageHero extends StatelessWidget {
                       Text(
                         [
                           if (v != null) '${formatBytes(v.used)} de ${formatBytes(v.total)} usados',
-                          if (v == null && idx?.nodeAt(root) != null) formatBytes(idx!.nodeAt(root)!.size),
+                          if (v == null && summary != null) formatBytes(summary!.size),
                           if (idx != null) analyzedAgo(idx.scannedAt),
                         ].join(' • '),
                         style: muted,
@@ -87,7 +88,7 @@ class StorageHero extends StatelessWidget {
                 children: [
                   const SizedBox(height: 14),
                   if (idx != null) ...[
-                    _UsageDonut(kinds: idx.sizeByKind(root), volume: v, onOpenKind: onOpenKind),
+                    _UsageDonut(kinds: summary?.kinds ?? const {}, volume: v, onOpenKind: onOpenKind),
                   ] else
                     Text(
                       busy ? 'Analisando o armazenamento…' : 'Ainda não analisado. Toque em atualizar para começar.',

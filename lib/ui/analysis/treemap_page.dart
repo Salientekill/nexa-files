@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/overview.dart';
 import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
@@ -15,6 +16,9 @@ import 'folder_sizes_page.dart';
 import 'index_status.dart';
 
 const _maxBlocks = 60;
+
+/// Itens pedidos ao índice por pasta: os maiores; o resto entra somado no bloco "outros".
+const _fetchLimit = 200;
 
 /// "O que ocupa espaço": cada item é um bloco proporcional ao tamanho, colorido pelo tipo. A versão em
 /// lista é "Todos os arquivos" ([FolderSizesPage]).
@@ -166,10 +170,42 @@ class _TreemapPageState extends State<TreemapPage> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: _index, builder: (context, _) => _page(context));
 
+  FolderChunk? _chunk;
+  (String, IndexInfo)? _shown, _asked; // pasta e geração de [_chunk] / do último pedido
+
+  /// Pede ao isolate do índice os maiores itens de [_path] quando a pasta ou a geração mudam.
+  void _fetch(IndexInfo? idx) {
+    if (idx == null) return;
+    final key = (_path, idx);
+    if (key == _asked) return;
+    _asked = key;
+    _children(_path).then(
+      (c) {
+        if (!mounted || key != _asked) return;
+        setState(() {
+          _chunk = c;
+          _shown = key;
+        });
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _error = '$e');
+      },
+    );
+  }
+
+  // Estático: a closure vai para o isolate do índice (nada do State junto).
+  static Future<FolderChunk> _children(String path) =>
+      StorageIndexService.instance.query(path, (i) => folderPage(i, path, whole: 0, limit: _fetchLimit));
+
   Widget _page(BuildContext context) {
     final idx = _index.indexFor(_path);
-    final items = idx?.children(_path).where((i) => !_removed.contains(i.path)).toList();
-    final total = items?.fold<int>(0, (s, i) => s + i.size) ?? 0;
+    _fetch(idx);
+    final chunk = _shown?.$1 == _path ? _chunk : null;
+    final items = chunk?.entries.map((e) => e.item).where((i) => !_removed.contains(i.path)).toList();
+    final more = chunk == null
+        ? (0, 0)
+        : (chunk.total - chunk.entries.length, chunk.bytes - chunk.entries.fold<int>(0, (s, e) => s + e.item.size));
+    final total = (items?.fold<int>(0, (s, i) => s + i.size) ?? 0) + more.$2;
     final busy = items != null && _index.isBusy(_path);
     return PopScope(
       canPop: _history.isEmpty,
@@ -187,7 +223,7 @@ class _TreemapPageState extends State<TreemapPage> {
               ),
               if (items != null)
                 Text(
-                  '${formatBytes(total)} em ${plural(items.length, 'item', 'itens')} • ${analyzedAgo(idx!.scannedAt)}',
+                  '${formatBytes(total)} em ${plural(items.length + more.$1, 'item', 'itens')} • ${analyzedAgo(idx!.scannedAt)}',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
             ],
@@ -245,7 +281,7 @@ class _TreemapPageState extends State<TreemapPage> {
                       child: Column(
                         children: [
                           Expanded(
-                            child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu),
+                            child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu, more: more),
                           ),
                           const SizedBox(height: 10),
                           _Legend(items: items),
@@ -270,8 +306,11 @@ Color _colorFor(BuildContext context, AnalysisItem? item) {
 }
 
 class Treemap extends StatelessWidget {
-  const Treemap({super.key, required this.items, required this.onTap, this.onLongPress});
+  const Treemap({super.key, required this.items, required this.onTap, this.onLongPress, this.more = (0, 0)});
   final List<AnalysisItem> items;
+
+  /// Itens que não vieram em [items] (a pasta tem mais): quantos e quanto somam. Entram no bloco "outros".
+  final (int, int) more;
   final void Function(AnalysisItem?) onTap;
   final void Function(AnalysisItem)? onLongPress;
 
@@ -279,7 +318,7 @@ class Treemap extends StatelessWidget {
   Widget build(BuildContext context) {
     final sorted = items.where((i) => i.size > 0).toList()..sort((a, b) => b.size.compareTo(a.size));
     final shown = sorted.take(_maxBlocks).toList();
-    final restSize = sorted.skip(_maxBlocks).fold<int>(0, (s, i) => s + i.size);
+    final restSize = sorted.skip(_maxBlocks).fold<int>(0, (s, i) => s + i.size) + more.$2;
     final blocks = <(int, AnalysisItem?)>[for (final i in shown) (i.size, i), if (restSize > 0) (restSize, null)]
       ..sort((a, b) => b.$1.compareTo(a.$1));
     return LayoutBuilder(
@@ -296,7 +335,7 @@ class Treemap extends StatelessWidget {
                 child: _Block(
                   item: blocks[i].$2,
                   size: blocks[i].$1,
-                  rest: sorted.length - shown.length,
+                  rest: sorted.length - shown.length + more.$1,
                   color: _colorFor(context, blocks[i].$2),
                   onTap: () => onTap(blocks[i].$2),
                   onLongPress: blocks[i].$2 == null || onLongPress == null ? null : () => onLongPress!(blocks[i].$2!),

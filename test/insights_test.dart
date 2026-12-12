@@ -60,7 +60,9 @@ void main() {
       expect(sc(RecKind.junk), (25, 2)); // log + miniatura; o APK tem card próprio
       expect(of(insights, RecKind.duplicates).estimate, (2 * mb, 2));
       expect([for (final a in insights.apkFiles) a.name], ['app.apk']);
-      expect(insights.junk.any((g) => g.title == junkApkGroupTitle), isTrue); // a limpeza segue mostrando
+      final idx = scanIndexSync(root);
+      computeInsights(idx, root, now: now);
+      expect(cachedJunk(idx, root)!.any((g) => g.title == junkApkGroupTitle), isTrue); // a limpeza segue mostrando
 
       final shares = of(insights, RecKind.messengers).breakdown;
       expect(
@@ -69,10 +71,33 @@ void main() {
       );
     });
 
+    test('só resumos saem do isolate; listas completas e o total com extras ficam lá', () {
+      final idx = scanIndexSync(root);
+      final insights = computeInsights(idx, root, now: now);
+      for (final r in insights.recommendations) {
+        expect(r.items, isEmpty);
+        expect(r.preview.length, lessThanOrEqualTo(3));
+      }
+      final m = of(insights, RecKind.messengers);
+      expect(m.preview.map((i) => i.size), [90, 70, 40]);
+      final full = insightList(idx, root, RecKind.messengers);
+      expect((full.length, full.fold<int>(0, (s, i) => s + i.size)), (m.count, m.size));
+      expect(filesUnder(idx, p('Telegram')).single.name, 'd.pdf');
+
+      // Extra já contado (o vídeo grande) não soma de novo; um de fora soma.
+      final video = AnalysisItem(path: p('Movies/grande.mp4'), size: 120 * mb);
+      final outside = AnalysisItem(path: p('Lixeira/z.bin'), size: 7);
+      expect(freeableWith(idx, root, [video, outside]), insights.freeable + 7);
+
+      final newer = scanIndexSync(root); // outra geração: a lista é refeita, o total não existe mais
+      expect(freeableWith(newer, root, const []), isNull);
+      expect(insightList(newer, root, RecKind.large).length, 1);
+    });
+
     test('o total a liberar não conta o mesmo arquivo duas vezes nem estimativas', () {
       final insights = computeInsights(scanIndexSync(root), root, now: now);
       // O vídeo grande e antigo está em três cards; os duplicados (estimativa) ficam de fora.
-      expect(freeableBytes(insights.recommendations), 120 * mb + 300 + 50 + 230 + 25);
+      expect(insights.freeable, 120 * mb + 300 + 50 + 230 + 25);
       final shown = ranked(insights.recommendations);
       expect(shown.first.size, 120 * mb);
       expect(shown.every((r) => r.size > 0), isTrue);

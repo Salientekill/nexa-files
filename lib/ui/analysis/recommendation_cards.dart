@@ -122,8 +122,13 @@ class _RecCard extends StatelessWidget {
     RecKind.duplicates => ItemsPage.duplicates(root),
     RecKind.large => ItemsPage.large(root),
     RecKind.trash => const TrashPage(),
-    RecKind.screenshots => ItemsPage.list(root, s.title, s.why, rec.items, kind: FileKind.image),
-    _ => ItemsPage.list(root, s.title, s.why, rec.items),
+    // Listas pequenas montadas aqui (APKs instalados); as do índice vêm em páginas do isolate.
+    RecKind.installedApks => ItemsPage.list(root, s.title, s.why, rec.items),
+    RecKind.screenshots => ItemsPage.insight(root, rec.kind, s.title, s.why, kind: FileKind.image),
+    _ =>
+      rec.items.isNotEmpty
+          ? ItemsPage.list(root, s.title, s.why, rec.items)
+          : ItemsPage.insight(root, rec.kind, s.title, s.why),
   };
 
   @override
@@ -136,7 +141,7 @@ class _RecCard extends StatelessWidget {
     final rows = rec.kind == RecKind.messengers
         ? [for (final share in rec.breakdown.take(3)) _shareRow(context, share)]
         : [
-            for (final i in rec.items.take(3))
+            for (final i in rec.preview)
               rec.kind == RecKind.trash ||
                       i
                           .isDir // lixeira e restos de apps: revisa na tela própria
@@ -169,10 +174,12 @@ class _RecCard extends StatelessWidget {
     ].join(' • '),
     onTap: () => _push(
       context,
-      ItemsPage.list(root, share.label, share.sent > 0 ? '${formatBytes(share.sent)} enviados por você' : 'Recebidos', [
-        for (final i in rec.items)
-          if (isWithin(share.path, i.path)) i,
-      ]),
+      ItemsPage.under(
+        root,
+        share.path,
+        share.label,
+        share.sent > 0 ? '${formatBytes(share.sent)} enviados por você' : 'Recebidos',
+      ),
     ),
   );
 }

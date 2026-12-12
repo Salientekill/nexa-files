@@ -1,5 +1,9 @@
+import 'dart:math';
+import 'dart:typed_data';
+
 import 'analysis.dart';
 import 'fs.dart';
+import 'index_isolate.dart';
 import 'storage_index.dart';
 
 // Cards "Todos os arquivos", "Criados recentemente" e "Pastas de apps" da Análise (como no ES),
@@ -18,13 +22,30 @@ class SizedEntry {
 
 /// Itens imediatos de [path], maiores primeiro, com a fatia de [whole] (o uso do volume, ou o
 /// tamanho da raiz analisada). Só lê os totais já guardados nos nós: custa o número de filhos.
-List<SizedEntry> folderSizes(StorageIndex idx, String path, {required int whole}) {
+List<SizedEntry> folderSizes(StorageIndex idx, String path, {required int whole}) =>
+    folderPage(idx, path, whole: whole, limit: 1 << 30).entries;
+
+/// Uma página de [folderSizes]: total de itens, soma dos tamanhos e as [limit] entradas a partir de
+/// [offset]. Roda no isolate do índice; a ordem fica em cache para as páginas seguintes.
+typedef FolderChunk = ({int total, int bytes, List<SizedEntry> entries});
+
+FolderChunk folderPage(StorageIndex idx, String path, {required int whole, int offset = 0, int limit = 500}) {
   final node = idx.nodeAt(path);
-  if (node == null) return const [];
+  if (node == null) return (total: 0, bytes: 0, entries: const []);
+  final nd = node.dirs.length;
+  int sizeOf(int k) => k < nd ? node.dirs[k].size : node.files.sizes[k - nd];
+  final order = cachedIn(
+    idx,
+    'children:$path',
+    () => Int32List.fromList(
+      List.generate(nd + node.files.length, (k) => k)..sort((a, b) => sizeOf(b).compareTo(sizeOf(a))),
+    ),
+  );
   double share(int size) => whole > 0 ? size / whole : 0;
-  final out = [
-    for (final d in node.dirs)
-      SizedEntry(
+  SizedEntry entry(int k) {
+    if (k < nd) {
+      final d = node.dirs[k];
+      return SizedEntry(
         AnalysisItem(
           path: joinPath(path, d.name),
           size: d.size,
@@ -35,26 +56,32 @@ List<SizedEntry> folderSizes(StorageIndex idx, String path, {required int whole}
         share(d.size),
         files: d.fileCount,
         dirs: d.dirCount,
+      );
+    }
+    final i = k - nd;
+    return SizedEntry(
+      AnalysisItem(
+        path: joinPath(path, node.files.name(i)),
+        size: node.files.sizes[i],
+        modified: DateTime.fromMillisecondsSinceEpoch(node.files.mtimes[i]),
       ),
-    for (var i = 0; i < node.files.length; i++)
-      SizedEntry(
-        AnalysisItem(
-          path: joinPath(path, node.files.name(i)),
-          size: node.files.sizes[i],
-          modified: DateTime.fromMillisecondsSinceEpoch(node.files.mtimes[i]),
-        ),
-        share(node.files.sizes[i]),
-      ),
-  ];
-  return out..sort((a, b) => b.item.size.compareTo(a.item.size));
+      share(node.files.sizes[i]),
+    );
+  }
+
+  return (
+    total: order.length,
+    bytes: node.size,
+    entries: [for (var j = offset; j < min(order.length, offset + limit); j++) entry(order[j])],
+  );
 }
 
 /// Novos (ou alterados) nos últimos [days] dias: quantos, quanto ocupam e os mais novos para a prévia.
 typedef RecentSummary = ({int count, int size, List<AnalysisItem> newest});
 
 RecentSummary recentSummary(StorageIndex idx, String root, {int days = recentCreatedDays, DateTime? now}) {
-  final all = idx.recent(root, days, limit: 1 << 30, now: now);
-  return (count: all.length, size: all.fold(0, (s, i) => s + i.size), newest: all.take(3).toList());
+  final all = idx.recent(root, days, now: now);
+  return (count: all.length, size: all.totalBytes, newest: all.page(0, 3));
 }
 
 /// Pastas criadas por um app: `Android/{data,obb,media}/<pacote>` e pastas da raiz com o nome do app.

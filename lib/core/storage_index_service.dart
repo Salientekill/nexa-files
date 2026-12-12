@@ -1,17 +1,21 @@
 import 'dart:async';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
 import 'analysis.dart';
 import 'fs.dart';
+import 'index_isolate.dart';
 import 'job_builders.dart';
 import 'jobs.dart';
 import 'perf_log.dart';
+import 'storage_history.dart';
 import 'storage_index.dart';
 
-/// Dono único dos índices de armazenamento (um por raiz). Carrega o salvo na hora, varre quando não
-/// há nenhum e atualiza em segundo plano o que ficou velho ou foi alterado pelo app.
+export 'index_isolate.dart' show IndexInfo, ItemsChunk, NodeSummary, QueryContext, IndexQuery;
+
+/// Dono único dos índices de armazenamento (um por raiz). Os índices moram no isolate do índice;
+/// aqui ficam só os metadados ([IndexInfo]). Carrega o salvo na hora, varre quando não há nenhum e
+/// atualiza em segundo plano o que ficou velho ou foi alterado pelo app.
 class StorageIndexService extends ChangeNotifier {
   StorageIndexService({this.staleAfter = const Duration(minutes: 5)});
 
@@ -24,20 +28,21 @@ class StorageIndexService extends ChangeNotifier {
   List<String> Function() volumeRoots = () => const [];
 
   /// Chamado a cada varredura/atualização concluída (ex.: grava o histórico de uso).
-  void Function(StorageIndex idx)? onIndexed;
+  void Function(IndexInfo info)? onIndexed;
 
   /// Idade a partir da qual abrir uma tela dispara uma atualização incremental em segundo plano.
   final Duration staleAfter;
 
-  final _indexes = <String, StorageIndex>{};
-  final _pending = <String, Future<StorageIndex>>{};
+  final _client = IndexClient(folders: historyFolders);
+  final _indexes = <String, IndexInfo>{};
+  final _pending = <String, Future<IndexInfo>>{};
   final _dirty = <String>{};
   Future<void> _tail = Future.value();
-  Job<StorageIndex>? _job;
+  Job<IndexInfo>? _job;
   String? _busyRoot;
   Timer? _dirtyTimer;
 
-  /// Última gravação em disco (feita sem bloquear quem pediu o índice).
+  /// Última gravação em disco (feita no isolate do índice, depois de responder).
   Future<void> saved = Future.value();
 
   /// Arquivos vistos na varredura em andamento e a pasta atual.
@@ -45,8 +50,8 @@ class StorageIndexService extends ChangeNotifier {
   String currentDir = '';
 
   /// Índice carregado que cobre [path] (o de raiz mais próxima), se houver.
-  StorageIndex? indexFor(String path) {
-    StorageIndex? best;
+  IndexInfo? indexFor(String path) {
+    IndexInfo? best;
     for (final i in _indexes.values) {
       if (i.covers(path) && (best == null || i.root.length > best.root.length)) best = i;
     }
@@ -59,7 +64,7 @@ class StorageIndexService extends ChangeNotifier {
   bool isBusy(String path) => _busyRoot != null && (isWithin(_busyRoot!, path) || isWithin(path, _busyRoot!));
 
   /// Índice que cobre [path]: o da memória, o salvo (do volume ou da própria pasta) ou uma varredura nova.
-  Future<StorageIndex> ensureLoaded(String path) {
+  Future<IndexInfo> ensureLoaded(String path) {
     final have = indexFor(path);
     if (have != null) {
       _maybeRefresh(have);
@@ -71,50 +76,51 @@ class StorageIndexService extends ChangeNotifier {
     });
   }
 
-  Future<StorageIndex> _load(String path) async =>
-      await _loadSaved(path) ?? await _run(path, () => scanIndexJob(path, onProgress: _progress));
+  Future<IndexInfo> _load(String path) async => await _loadSaved(path) ?? await _run(path, () => _scan(path));
+
+  Job<IndexInfo> _scan(String root) => _client.scan(root, storeDir, _progress);
 
   /// Só carrega o índice salvo, sem varrer (ex.: a aba Análise mostra números sem iniciar uma varredura).
   Future<void> preload(String path) async {
     if (indexFor(path) == null && !_pending.containsKey(path)) await _loadSaved(path);
   }
 
-  Future<StorageIndex?> _loadSaved(String path) async {
+  Future<IndexInfo?> _loadSaved(String path) async {
     final dir = storeDir;
     if (dir == null) return null;
     final volume = volumeRoots().where((v) => isWithin(v, path)).firstOrNull;
     for (final root in {?volume, path}) {
-      final idx = await loadIndex(root, dir).catchError((Object e) {
+      final info = await _client.load(root, dir).catchError((Object e) {
         debugPrint('Índice ilegível ($root): $e');
         return null;
       });
-      if (idx != null && idx.covers(path)) {
-        _indexes[idx.root] = idx;
+      if (info != null && info.covers(path)) {
+        _install(info);
         notifyListeners();
-        _maybeRefresh(idx);
-        return idx;
+        _maybeRefresh(info);
+        return info;
       }
     }
     return null;
   }
 
+  void _install(IndexInfo info) {
+    _indexes.removeWhere((r, _) => isWithin(info.root, r)); // um índice maior substitui os de dentro
+    _indexes[info.root] = info;
+  }
+
   /// Atualiza o índice que cobre [path]: incremental (só pastas alteradas) ou varredura completa.
-  Future<StorageIndex> refresh(String path, {bool incremental = true}) {
+  Future<IndexInfo> refresh(String path, {bool incremental = true}) {
     final old = indexFor(path);
     if (old == null) {
-      return incremental ? ensureLoaded(path) : _run(path, () => scanIndexJob(path, onProgress: _progress));
+      return incremental ? ensureLoaded(path) : _run(path, () => _scan(path));
     }
     final root = old.root;
     final running = _pending[root];
     if (running != null) return running;
     final dirty = _dirty.where(old.covers).toList();
     _dirty.removeAll(dirty);
-    final f = _run(
-      root,
-      () => incremental
-          ? refreshIndexJob(old, dirty, onProgress: (n) => _progress(n, root))
-          : scanIndexJob(root, onProgress: _progress),
-    );
+    final f = _run(root, () => incremental ? _client.refresh(root, dirty, storeDir, _progress) : _scan(root));
     f.catchError((Object _) {
       _dirty.addAll(dirty); // falhou: tenta de novo na próxima
       return old;
@@ -124,7 +130,7 @@ class StorageIndexService extends ChangeNotifier {
     });
   }
 
-  Future<StorageIndex> fullRescan(String path) => refresh(path, incremental: false);
+  Future<IndexInfo> fullRescan(String path) => refresh(path, incremental: false);
 
   /// O app alterou [paths] (excluir, mover, copiar, extrair): a próxima tela os atualiza.
   void markDirty(Iterable<String> paths) {
@@ -141,7 +147,7 @@ class StorageIndexService extends ChangeNotifier {
   void cancel() => _job?.cancel();
 
   /// Atualiza em segundo plano se o app alterou algo dentro dele ou (sem [onlyDirty]) se envelheceu.
-  void _maybeRefresh(StorageIndex idx, {bool onlyDirty = false}) {
+  void _maybeRefresh(IndexInfo idx, {bool onlyDirty = false}) {
     if (_pending.containsKey(idx.root)) return;
     final dirty = _dirty.any(idx.covers);
     if (!dirty && (onlyDirty || DateTime.now().difference(idx.scannedAt) < staleAfter)) return;
@@ -151,7 +157,7 @@ class StorageIndexService extends ChangeNotifier {
   void _progress(int files, String dir) {
     scanned = files;
     currentDir = dir;
-    // Vários isolates mandam progresso: no máximo ~4 reconstruções por segundo das telas que ouvem.
+    // No máximo ~4 reconstruções por segundo das telas que ouvem.
     final now = DateTime.now();
     if (now.difference(_lastNotify) < const Duration(milliseconds: 250)) return;
     _lastNotify = now;
@@ -161,7 +167,7 @@ class StorageIndexService extends ChangeNotifier {
   var _lastNotify = DateTime(0);
 
   /// Um trabalho por vez: varreduras simultâneas só disputariam o mesmo disco.
-  Future<StorageIndex> _run(String root, Job<StorageIndex> Function() start) {
+  Future<IndexInfo> _run(String root, Job<IndexInfo> Function() start) {
     final f = _tail.then((_) async {
       final job = _job = start();
       _busyRoot = root;
@@ -169,15 +175,13 @@ class StorageIndexService extends ChangeNotifier {
       currentDir = root;
       notifyListeners();
       try {
-        final idx = await job.result;
-        _indexes.removeWhere((r, _) => isWithin(idx.root, r)); // um índice maior substitui os de dentro
-        _indexes[idx.root] = idx;
-        onIndexed?.call(idx);
-        final dir = storeDir;
-        if (dir != null) {
-          saved = saveIndex(idx, dir).catchError((Object e) => debugPrint('Falha ao salvar o índice: $e'));
+        final info = await job.result;
+        _install(info);
+        onIndexed?.call(info);
+        if (storeDir != null) {
+          saved = _client.query(info.root, _waitSaved).result.catchError((Object _) {});
         }
-        return idx;
+        return info;
       } finally {
         _job = null;
         _busyRoot = null;
@@ -187,61 +191,112 @@ class StorageIndexService extends ChangeNotifier {
     _tail = f.then((_) {}, onError: (_) {});
     return f;
   }
+
+  /// Roda [query] no isolate do índice que cobre [path] (carrega/varre antes, se preciso).
+  /// [query] não pode capturar estado da UI (State, AppState): só valores simples.
+  Job<T> queryJob<T>(String path, IndexQuery<T> query, {Report? onProgress}) {
+    Job<T>? inner;
+    var cancelled = false;
+    void tick() => onProgress?.call(scanned);
+    if (onProgress != null) addListener(tick);
+    final sw = Stopwatch()..start();
+    final work = ensureLoaded(path)
+        .then((info) {
+          if (cancelled) throw const JobCancelled();
+          return (inner = _client.query(info.root, query, onProgress: onProgress)).result;
+        })
+        .whenComplete(() {
+          removeListener(tick);
+          if (sw.elapsedMilliseconds >= 1000) PerfLog.instance.log('consulta ao índice: ${sw.elapsedMilliseconds}ms');
+        });
+    return Job.wrap(
+      work,
+      onCancel: () {
+        cancelled = true;
+        inner?.cancel();
+        removeListener(tick);
+      },
+    );
+  }
+
+  Future<T> query<T>(String path, T Function(StorageIndex idx) query) => queryJob(path, _plain(query)).result;
+
+  final _watched = <String, (IndexInfo, Object?)>{};
+  final _wanted = <String>{};
+
+  /// Resultado (pequeno) de [query] sobre o índice que cobre [path], na geração atual. Síncrono para
+  /// o build: pede ao isolate quando falta (avisa os ouvintes ao chegar) e até lá devolve o da
+  /// geração anterior, ou null. [key] identifica a consulta (inclua os parâmetros).
+  T? watch<T>(String key, String path, T Function(StorageIndex idx) query) {
+    final info = indexFor(path);
+    if (info == null) return null;
+    final have = _watched[key];
+    if ((have == null || !identical(have.$1, info)) && _wanted.add(key)) {
+      this
+          .query(path, query)
+          .then<void>(
+            (v) => _watched[key] = (info, v),
+            onError: (Object e) {
+              debugPrint('Consulta "$key" falhou: $e');
+              _watched[key] = (info, have?.$2); // não repete na mesma geração
+            },
+          )
+          .whenComplete(() {
+            _wanted.remove(key);
+            notifyListeners();
+          });
+    }
+    return have?.$2 as T?;
+  }
+
+  /// Totais de [path] (ver [watch]); os da raiz do índice já vêm com ele.
+  NodeSummary? summaryOf(String path) {
+    final info = indexFor(path);
+    if (info == null) return null;
+    return info.root == path ? info.summary : watch('summary:$path', path, _summaryQuery(path));
+  }
+
+  /// Encerra o isolate do índice (testes).
+  @override
+  void dispose() {
+    _client.dispose();
+    super.dispose();
+  }
 }
+
+// Funções de nível superior: a closure enviada ao isolate só leva o que recebeu (nada de `this`).
+Future<void> _waitSaved(StorageIndex _, QueryContext _) => indexSaved();
+
+IndexQuery<T> _plain<T>(T Function(StorageIndex idx) f) =>
+    (idx, _) => f(idx);
+
+NodeSummary Function(StorageIndex) _summaryQuery(String path) => (idx) {
+  final node = idx.nodeAt(path);
+  return node == null ? const NodeSummary() : NodeSummary.of(node);
+};
 
 /// Consulta ao índice com a cara de um [Job]: espera carregar/varrer (com progresso) e roda [query].
-Job<T> indexJob<T>(String path, T Function(StorageIndex idx) query, OnProgress onProgress) {
-  final s = StorageIndexService.instance;
-  void tick() => onProgress(s.scanned);
-  s.addListener(tick);
-  return Job.wrap(
-    s.ensureLoaded(path).then((idx) => queryIndex(idx, query)).whenComplete(() => s.removeListener(tick)),
-    onCancel: () => s.removeListener(tick),
-  );
-}
+Job<T> indexJob<T>(String path, T Function(StorageIndex idx) query, OnProgress onProgress) =>
+    StorageIndexService.instance.queryJob(path, _plain(query), onProgress: onProgress);
 
-/// Duplicados: candidatos de mesmo tamanho vêm do índice; só eles são lidos para o hash.
-Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) {
-  Job<List<AnalysisItem>>? hashing;
-  var cancelled = false;
-  final s = StorageIndexService.instance;
-  final work = s
-      .ensureLoaded(path)
-      .then((idx) {
-        if (cancelled) throw const JobCancelled();
-        return _sizeGroups(idx, path); // closure própria: não leva onProgress (UI) ao isolate
-      })
-      .then((candidates) {
-        if (cancelled) throw const JobCancelled();
-        hashing = duplicatesJob(candidates, onProgress);
-        return hashing!.result;
-      });
-  return Job.wrap(
-    work,
-    onCancel: () {
-      cancelled = true;
-      hashing?.cancel();
-    },
-  );
-}
+/// Página de uma lista do índice. [key] identifica a lista (com os filtros): as páginas seguintes
+/// reaproveitam a lista já montada no isolate enquanto o índice não muda.
+Job<ItemsChunk> indexPageJob(
+  String path,
+  String key,
+  Iterable<AnalysisItem> Function(StorageIndex idx) build,
+  int offset,
+  int limit,
+  OnProgress onProgress,
+) => indexJob(path, (idx) => pageOf(idx, key, build, offset, limit), onProgress);
 
-/// Roda [query] num isolate. Consultas percorrem o índice inteiro (O(arquivos)) e, com centenas de
-/// milhares de arquivos, travariam a thread da interface (que no Android é a principal: ANR).
-/// [query] não pode capturar estado da UI (State, AppState): só valores simples.
-Future<T> queryIndex<T>(StorageIndex idx, T Function(StorageIndex idx) query) {
-  final sw = Stopwatch()..start();
-  final result = _runQuery(idx, query);
-  // A cópia do índice para o isolate acontece aqui, na thread da interface: vale medir.
-  final sendMs = sw.elapsedMilliseconds;
-  return result.whenComplete(() {
-    if (sendMs >= 50 || sw.elapsedMilliseconds >= 1000) {
-      PerfLog.instance.log('consulta ao índice: ${sw.elapsedMilliseconds}ms (envio ${sendMs}ms)');
-    }
-  });
-}
+/// Duplicados: candidatos de mesmo tamanho vêm do índice e o hash roda num isolate criado pelo do
+/// índice; só o resultado (grupos de cópias) chega à interface.
+Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) =>
+    StorageIndexService.instance.queryJob(path, _duplicates(path), onProgress: onProgress);
 
-// Função própria: a closure enviada ao isolate só leva [idx] e [query] (nada do contexto de quem chamou).
-Future<T> _runQuery<T>(StorageIndex idx, T Function(StorageIndex idx) query) => Isolate.run(() => query(idx));
-
-Future<List<AnalysisItem>> _sizeGroups(StorageIndex idx, String path) =>
-    queryIndex(idx, (i) => [for (final g in i.sizeGroups(path)) ...g]);
+IndexQuery<List<AnalysisItem>> _duplicates(String path) => (idx, ctx) {
+  final job = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], ctx.report);
+  ctx.onCancel(job.cancel);
+  return job.result;
+};

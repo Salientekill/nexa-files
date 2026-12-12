@@ -87,8 +87,8 @@ void main() {
   test('salvar e carregar devolvem o mesmo índice; corrompido ou de outra versão é descartado', () async {
     final store = joinPath(tmp.path, 'store');
     final idx = scanIndexSync(root);
-    await saveIndex(idx, store);
-    final back = (await loadIndex(root, store))!;
+    saveIndexSync(idx, store);
+    final back = loadIndexSync(root, store)!;
     expect(back.root, idx.root);
     expect(back.scannedAt, idx.scannedAt);
     expect(dump(back), dump(idx));
@@ -98,11 +98,11 @@ void main() {
     final file = File(indexFilePath(store, root));
     final bytes = file.readAsBytesSync();
     file.writeAsBytesSync([...bytes.take(8), 1, 2, 3]); // cabeçalho certo, corpo inválido
-    expect(await loadIndex(root, store), isNull);
+    expect(loadIndexSync(root, store), isNull);
     expect(file.existsSync(), isFalse);
     file.writeAsBytesSync([...bytes.take(4), 99, 0, 0, 0, ...bytes.skip(8)]); // versão futura
-    expect(await loadIndex(root, store), isNull);
-    expect(await loadIndex(root, store), isNull); // sem arquivo
+    expect(loadIndexSync(root, store), isNull);
+    expect(loadIndexSync(root, store), isNull); // sem arquivo
   });
 
   test('atualização incremental relista só pastas alteradas e as marcadas pelo app', () async {
@@ -111,7 +111,7 @@ void main() {
     put('Photos/Old/w.jpg', 300);
     File(p('Music/s.mp3')).deleteSync();
     put('Music/Nova/n.mp3', 11);
-    final r1 = refreshIndexSync(idx);
+    final r1 = await refreshIndex(idx);
     expect(r1.nodeAt(p('Photos/Old'))!.files.length, 2);
     expect(r1.nodeAt(p('Photos'))!.size, 480);
     expect(r1.nodeAt(p('Music'))!.size, 51);
@@ -121,38 +121,37 @@ void main() {
 
     // Arquivo sobrescrito no lugar não muda a pasta: só a marcação do app o pega.
     File(p('Docs/d1.bin')).writeAsBytesSync(List.filled(500, 1));
-    final r2 = refreshIndexSync(r1, dirty: [p('Docs/d1.bin')]);
+    final r2 = await refreshIndex(r1, dirty: [p('Docs/d1.bin')]);
     expect(r2.nodeAt(p('Docs'))!.size, 500);
-    final r3 = refreshIndexSync(r2, dirty: [p('Photos')]); // pasta marcada: revarrida inteira
+    final r3 = await refreshIndex(r2, dirty: [p('Photos')]); // pasta marcada: revarrida inteira
     expect(dump(r3), dump(scanIndexSync(root)));
-    expect((await refreshIndexJob(r3, const []).result).tree.size, r3.tree.size);
   });
 
   test('varredura e atualização podem ser canceladas', () async {
     final scan = scanIndexJob(root, workers: 2);
     scan.cancel();
     await expectLater(scan.result, throwsA(isA<JobCancelled>()));
-    final refresh = refreshIndexJob(scanIndexSync(root), const []);
-    refresh.cancel();
-    await expectLater(refresh.result, throwsA(isA<JobCancelled>()));
+    await expectLater(refreshIndex(scanIndexSync(root), cancelled: () => true), throwsA(isA<JobCancelled>()));
   });
 
   test('serviço: carrega o salvo, usa o índice do volume e atualiza o que o app marcou', () async {
     final store = joinPath(tmp.path, 'store');
     final first = StorageIndexService()..storeDir = store;
+    addTearDown(first.dispose);
     final idx = await first.ensureLoaded(root); // nada salvo: varre e salva
     expect(first.lastScan(root), idx.scannedAt);
     await first.saved;
     final second = StorageIndexService(staleAfter: const Duration(days: 1))
       ..storeDir = store
       ..volumeRoots = () => [root];
+    addTearDown(second.dispose);
     final loaded = await second.ensureLoaded(p('Photos')); // pasta dentro do volume: índice do volume
     expect(loaded.root, root);
     expect(loaded.scannedAt, idx.scannedAt);
     File(p('a.txt')).writeAsBytesSync(List.filled(25, 1));
     second.markDirty([p('a.txt')]);
     final updated = await second.refresh(root);
-    expect(updated.tree.size, idx.tree.size + 15);
+    expect(updated.summary.size, idx.summary.size + 15);
     expect(second.indexFor(p('Photos/Old')), same(updated));
     await second.saved;
   });
@@ -179,15 +178,17 @@ void main() {
     final sw = Stopwatch()..start();
     final idx = await scanIndexJob(big).result;
     final parallel = sw.elapsed;
-    final refresh = time(() => refreshIndexSync(idx));
+    final sw2 = Stopwatch()..start();
+    await refreshIndex(idx);
+    final refresh = sw2.elapsed;
     final queries = time(() {
       idx.children(big);
       idx.largest(big, limit: 100);
       idx.sizeGroups(big);
     });
     sw.reset();
-    await saveIndex(idx, joinPath(tmp.path, 'bstore'));
-    await loadIndex(big, joinPath(tmp.path, 'bstore'));
+    saveIndexSync(idx, joinPath(tmp.path, 'bstore'));
+    loadIndexSync(big, joinPath(tmp.path, 'bstore'));
     final persist = sw.elapsed;
     // ignore: avoid_print
     print(

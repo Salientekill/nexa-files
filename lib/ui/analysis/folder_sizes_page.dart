@@ -20,6 +20,9 @@ const _flex = (4, 4, 3);
 const _iconGap = 52.0; // ícone 40 + 12
 const _checkWidth = 48.0;
 
+/// Itens por página pedidos ao índice.
+const _pageSize = 500;
+
 /// "Todos os arquivos" (ES All Files): pastas e arquivos da pasta aberta, maiores primeiro, com a fatia
 /// do armazenamento e quantos arquivos/pastas há dentro. Entrar numa pasta é só consultar o índice.
 /// Segurar seleciona; com seleção: tudo, intervalo, Mover para, Excluir.
@@ -111,14 +114,59 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: _index, builder: (context, _) => _page(context));
 
+  // Itens de [_path] em páginas vindas do isolate do índice (uma pasta pode ter centenas de milhares).
+  List<SizedEntry>? _entries;
+  int _total = 0, _bytes = 0;
+  (String, IndexInfo, int)? _shown, _asked; // pasta, geração e total de [_entries] / do último pedido
+  bool _loadingMore = false;
+
+  void _fetch(IndexInfo? idx, int whole) {
+    if (idx == null) return;
+    final key = (_path, idx, whole);
+    if (key == _asked) return;
+    _asked = key;
+    _load(key, 0);
+  }
+
+  void _load((String, IndexInfo, int) key, int offset) {
+    _folderPage(key.$1, key.$3, offset).then(
+      (c) {
+        if (!mounted || key != _asked) return;
+        setState(() {
+          _entries = offset == 0 ? c.entries : [...?_entries, ...c.entries];
+          _total = c.total;
+          _bytes = c.bytes;
+          _shown = key;
+          _loadingMore = false;
+        });
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _error = '$e');
+      },
+    );
+  }
+
+  void _loadMore() {
+    final key = _shown, have = _entries?.length ?? 0;
+    if (_loadingMore || key == null || key != _asked || have >= _total) return;
+    _loadingMore = true;
+    _load(key, have);
+  }
+
+  // Estático: a closure vai para o isolate do índice (nada do State junto).
+  static Future<FolderChunk> _folderPage(String path, int whole, int offset) => StorageIndexService.instance.query(
+    path,
+    (i) => folderPage(i, path, whole: whole, offset: offset, limit: _pageSize),
+  );
+
   Widget _page(BuildContext context) {
     final idx = _index.indexFor(widget.root);
     final vol = AppState.instance.volumeOf(widget.root);
-    final whole = vol != null && vol.total > 0 ? vol.total : idx?.nodeAt(widget.root)?.size ?? 0;
-    final entries = idx == null
-        ? null
-        : folderSizes(idx, _path, whole: whole).where((e) => !_removed.contains(e.item.path)).toList();
-    final parent = entries?.fold<int>(0, (s, e) => s + e.item.size) ?? 0;
+    final whole = vol != null && vol.total > 0 ? vol.total : _index.summaryOf(widget.root)?.size ?? 0;
+    _fetch(idx, whole);
+    final here = _shown?.$1 == _path;
+    final entries = here ? _entries?.where((e) => !_removed.contains(e.item.path)).toList() : null;
+    final parent = here ? _bytes : 0;
     final selecting = _selected.isNotEmpty;
     return PopScope(
       canPop: _history.isEmpty && !selecting,
@@ -169,6 +217,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
                 itemCount: entries.length,
                 itemBuilder: (context, i) {
+                  if (i >= entries.length - 50) _loadMore();
                   return _Row(
                     entry: entries[i],
                     ofParent: parent > 0 ? entries[i].item.size / parent : 0,

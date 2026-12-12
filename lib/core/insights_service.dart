@@ -29,23 +29,25 @@ Future<(List<String>, Map<String, String>)> junkInputs() async {
 }
 
 /// Recomendações da Análise, calculadas uma vez por geração do índice (cada atualização cria um
-/// [StorageIndex] novo; a identidade dele é a geração).
+/// [IndexInfo] novo; a identidade dele é a geração). O cálculo e as listas completas ficam no isolate
+/// do índice; aqui chegam só os resumos (totais e os 3 primeiros de cada card).
 class InsightsService extends ChangeNotifier {
   static final instance = InsightsService();
 
   String? _root;
-  StorageIndex? _idx; // geração pedida
-  StorageIndex? _doneIdx; // geração de [_insights]
+  IndexInfo? _idx; // geração pedida
+  IndexInfo? _doneIdx; // geração de [_insights]
   Insights? _insights;
   Job<Insights>? _job;
   List<AnalysisItem> _apks = const [];
   List<AnalysisItem> _trash = const [];
-  (String, StorageIndex?, List<AnalysisItem>)? _dupes; // raiz, geração e cópias extras conferidas
+  (String, IndexInfo?, List<AnalysisItem>)? _dupes; // raiz, geração e cópias extras conferidas
+  var _freeableAsk = 0; // descarta respostas de pedidos antigos do total
 
   /// Visíveis, maiores primeiro (vazio até o primeiro cálculo).
   List<Recommendation> recommendations = const [];
 
-  /// Soma sem repetir arquivos (ver [freeableBytes]).
+  /// Soma sem repetir arquivos (ver [freeableTotal]).
   int freeable = 0;
 
   bool get computing => _job != null;
@@ -55,7 +57,7 @@ class InsightsService extends ChangeNotifier {
   Insights? get insights => _insights;
 
   /// Pede as recomendações de [root]; só recalcula quando o índice mudou. Pode ser chamado no build.
-  void update(String root, StorageIndex idx) {
+  void update(String root, IndexInfo idx) {
     if (root == _root && identical(idx, _idx)) return;
     if (root != _root) {
       _insights = null;
@@ -70,22 +72,18 @@ class InsightsService extends ChangeNotifier {
     unawaited(_compute(root, idx));
   }
 
-  /// Resultado da limpeza já calculado para este índice (a tela de limpeza evita varrer de novo).
-  List<JunkGroup>? junkFor(String root, StorageIndex? idx) =>
-      root == _root && idx != null && identical(idx, _doneIdx) ? _insights?.junk : null;
-
   /// A tela de duplicados conferiu o conteúdo: o card passa a mostrar o valor real.
   void confirmDuplicates(String root, List<AnalysisItem> dupes) {
     _dupes = (root, StorageIndexService.instance.indexFor(root), planDuplicateRemoval(dupes));
     _rebuild();
   }
 
-  Future<void> _compute(String root, StorageIndex idx) async {
+  Future<void> _compute(String root, IndexInfo idx) async {
     Job<Insights>? job;
     try {
       final (temps, apps) = await junkInputs();
       if (!identical(idx, _idx)) return;
-      job = _job = insightsJob(idx, root, temps, apps);
+      job = _job = StorageIndexService.instance.queryJob(root, insightsQuery(root, temps, apps));
       notifyListeners();
       final insights = await job.result;
       if (!identical(idx, _idx)) return;
@@ -112,17 +110,26 @@ class InsightsService extends ChangeNotifier {
 
   void _rebuild() {
     final insights = _insights;
-    if (insights == null) return;
+    final root = _root;
+    if (insights == null || root == null) return;
     final d = _dupes;
-    final confirmed = d != null && d.$1 == _root && identical(d.$2, _doneIdx) ? d.$3 : null;
+    final confirmed = d != null && d.$1 == root && identical(d.$2, _doneIdx) ? d.$3 : null;
     recommendations = ranked([
       for (final r in insights.recommendations)
         if (r.kind == RecKind.duplicates && confirmed != null) Recommendation(RecKind.duplicates, confirmed) else r,
       Recommendation(RecKind.installedApks, _apks),
       Recommendation(RecKind.trash, _trash),
     ]);
-    freeable = freeableBytes(recommendations);
+    final extras = [...?confirmed, ..._apks, ..._trash];
+    freeable = insights.freeable + freeableTotal(extras, const []); // provisório, até o isolate somar sem repetir
     notifyListeners();
+    if (extras.isEmpty) return;
+    final ask = ++_freeableAsk;
+    StorageIndexService.instance.query(root, _freeableQuery(root, extras)).then((total) {
+      if (total == null || ask != _freeableAsk || root != _root) return;
+      freeable = total;
+      notifyListeners();
+    }, onError: (Object e) => debugPrint('Falha ao somar o total a liberar: $e'));
   }
 
   static Future<List<AnalysisItem>> _trashItems(String root) async {
@@ -149,3 +156,7 @@ class InsightsService extends ChangeNotifier {
     return out;
   }
 }
+
+// Nível superior: a closure vai para o isolate do índice e só leva estes valores.
+int? Function(StorageIndex) _freeableQuery(String root, List<AnalysisItem> extras) =>
+    (idx) => freeableWith(idx, root, extras);

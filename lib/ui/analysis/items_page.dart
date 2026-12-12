@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/insights.dart';
 import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
@@ -21,58 +23,89 @@ import 'search_filter_bar.dart';
 
 enum ItemsMode { search, kind, large, duplicates, recent }
 
-/// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão.
+/// Itens por página vindos do isolate do índice ("carregar mais" automático ao rolar).
+const _pageSize = 500;
+
+/// Lado de cada item aberto no visualizador a partir da grade (a lista inteira pode ter 300 mil).
+const _siblingWindow = 250;
+
+/// Busca uma página (a partir de [offset]) com o filtro atual.
+typedef ChunkFetch = Job<ItemsChunk> Function(int offset, OnProgress p, SearchFilter filter);
+
+/// Lista calculada de uma vez (disco, hash, lista pronta) como uma única página.
+Job<ItemsChunk> _whole(Job<List<AnalysisItem>> job) => Job.wrap(
+  job.result.then((l) => (total: l.length, bytes: l.fold<int>(0, (s, i) => s + i.size), items: l)),
+  onCancel: job.cancel,
+);
+
+// Montadores das listas do índice: funções de nível superior para que a closure que vai ao isolate
+// só leve estes parâmetros.
+Iterable<AnalysisItem> Function(StorageIndex) _searchList(String dir, String query, SearchFilter f) =>
+    (i) => i.search(dir, query, filter: f);
+Iterable<AnalysisItem> Function(StorageIndex) _kindList(String root, FileKind kind, bool skipNomedia) =>
+    (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia);
+Iterable<AnalysisItem> Function(StorageIndex) _recentList(String root, int days) =>
+    (i) => i.recent(root, days);
+Iterable<AnalysisItem> Function(StorageIndex) _largeList(String root, int minBytes) =>
+    (i) => i.largest(root, minBytes: minBytes, limit: 10000);
+Iterable<AnalysisItem> Function(StorageIndex) _insightList(String root, RecKind kind) =>
+    (i) => insightList(i, root, kind);
+Iterable<AnalysisItem> Function(StorageIndex) _underList(String path) =>
+    (i) => filesUnder(i, path);
+
+String _filterKey(SearchFilter f) => '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}';
+
+/// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão. Listas do
+/// índice chegam em páginas; as demais, inteiras.
 class ItemsPage extends StatefulWidget {
   const ItemsPage._(
     this.mode,
     this.root,
     this.title,
     this.subtitle,
-    this.starter, {
+    this.fetch, {
     this.kind,
-    this.filtered,
+    this.filterable = false,
     this.live = false,
   });
 
   /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
   /// Dentro de uma pasta já indexada consulta o índice; fora dele percorre o disco.
-  factory ItemsPage.search(String dir, String query) {
-    Job<List<AnalysisItem>> run(OnProgress p, SearchFilter f) => StorageIndexService.instance.indexFor(dir) != null
-        ? indexJob(dir, (i) => i.search(dir, query, filter: f), p)
-        : searchJob(dir, query, p, filter: f);
+  factory ItemsPage.search(String dir, String query) => ItemsPage._(
+    ItemsMode.search,
+    dir,
+    'Busca: "$query"',
+    baseName(dir),
+    (o, p, f) => StorageIndexService.instance.indexFor(dir) != null
+        ? indexPageJob(dir, 'search:$dir:$query:${_filterKey(f)}', _searchList(dir, query, f), o, _pageSize, p)
+        : _whole(searchJob(dir, query, p, filter: f)),
+    filterable: true,
+  );
+
+  factory ItemsPage.kind(String root, FileKind kind) {
+    // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
+    // Lido aqui: a consulta roda no isolate do índice, onde o AppState não está carregado.
+    final skipNomedia =
+        AppState.instance.settings.respectNomedia &&
+        const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind);
+    final key = 'kind:$root:${kind.name}:$skipNomedia';
     return ItemsPage._(
-      ItemsMode.search,
-      dir,
-      'Busca: "$query"',
-      baseName(dir),
-      (p) => run(p, const SearchFilter()),
-      filtered: run,
+      ItemsMode.kind,
+      root,
+      kind.label,
+      'Mais recentes primeiro',
+      (o, p, _) => indexPageJob(root, key, _kindList(root, kind, skipNomedia), o, _pageSize, p),
+      kind: kind,
+      live: true,
     );
   }
-
-  factory ItemsPage.kind(String root, FileKind kind) => ItemsPage._(
-    ItemsMode.kind,
-    root,
-    kind.label,
-    'Mais recentes primeiro',
-    (p) {
-      // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
-      // Lido aqui: a consulta roda num isolate, onde o AppState não está carregado.
-      final skipNomedia =
-          AppState.instance.settings.respectNomedia &&
-          const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind);
-      return indexJob(root, (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia), p);
-    },
-    kind: kind,
-    live: true,
-  );
 
   factory ItemsPage.content(String dir, String query) => ItemsPage._(
     ItemsMode.search,
     dir,
     'Conteúdo: "$query"',
     'Arquivos de texto em ${baseName(dir)}',
-    (p) => contentSearchJob(dir, query, p),
+    (_, p, _) => _whole(contentSearchJob(dir, query, p)),
   );
 
   factory ItemsPage.recent(String root, {int days = 7}) => ItemsPage._(
@@ -80,7 +113,7 @@ class ItemsPage extends StatefulWidget {
     root,
     'Recentes',
     'Alterados nos últimos $days dias',
-    (p) => indexJob(root, (i) => i.recent(root, days), p),
+    (o, p, _) => indexPageJob(root, 'recent:$root:$days', _recentList(root, days), o, _pageSize, p),
     live: true,
   );
 
@@ -89,7 +122,7 @@ class ItemsPage extends StatefulWidget {
     root,
     'Arquivos grandes',
     'Com ${formatBytes(minBytes)} ou mais',
-    (p) => indexJob(root, (i) => i.largest(root, minBytes: minBytes, limit: 10000), p),
+    (o, p, _) => indexPageJob(root, 'large:$root:$minBytes', _largeList(root, minBytes), o, _pageSize, p),
     live: true,
   );
 
@@ -98,20 +131,50 @@ class ItemsPage extends StatefulWidget {
     root,
     'Duplicados',
     'Conteúdo idêntico (SHA-256)',
-    (p) => indexDuplicatesJob(root, p),
+    (_, p, _) => _whole(indexDuplicatesJob(root, p)),
   );
 
-  /// Lista já calculada (ex.: recomendações da Análise), com seleção e exclusão. [kind] imagem = grade.
+  /// Lista já calculada (ex.: lixeira, APKs instalados), com seleção e exclusão. [kind] imagem = grade.
   factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items, {FileKind? kind}) =>
-      ItemsPage._(ItemsMode.recent, root, title, subtitle, (_) => Job.wrap(Future.value(items)), kind: kind);
+      ItemsPage._(
+        ItemsMode.recent,
+        root,
+        title,
+        subtitle,
+        (_, _, _) => _whole(Job.wrap(Future.value(items))),
+        kind: kind,
+      );
+
+  /// Lista completa de um card da Análise, em páginas (fica no isolate do índice).
+  factory ItemsPage.insight(String root, RecKind rec, String title, String subtitle, {FileKind? kind}) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    title,
+    subtitle,
+    (o, p, _) => indexPageJob(root, 'rec:$root:${rec.name}', _insightList(root, rec), o, _pageSize, p),
+    kind: kind,
+    live: true,
+  );
+
+  /// Arquivos sob [path] (ex.: uma subpasta do WhatsApp), maiores primeiro.
+  factory ItemsPage.under(String root, String path, String title, String subtitle) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    title,
+    subtitle,
+    (o, p, _) => indexPageJob(path, 'under:$path', _underList(path), o, _pageSize, p),
+    live: true,
+  );
 
   final ItemsMode mode;
   final String root;
   final String title;
   final String subtitle;
   final FileKind? kind;
-  final Job<List<AnalysisItem>> Function(OnProgress) starter;
-  final Job<List<AnalysisItem>> Function(OnProgress, SearchFilter)? filtered;
+  final ChunkFetch fetch;
+
+  /// Mostra os filtros (tipo, tamanho, data) acima dos resultados.
+  final bool filterable;
 
   /// Resultado vem do índice: refaz a consulta quando ele é atualizado.
   final bool live;
@@ -121,8 +184,9 @@ class ItemsPage extends StatefulWidget {
 }
 
 class _ItemsPageState extends State<ItemsPage> {
-  Job<List<AnalysisItem>>? _job;
-  List<AnalysisItem>? _items;
+  Job<ItemsChunk>? _job, _moreJob;
+  List<AnalysisItem>? _items; // páginas já carregadas
+  int _total = 0, _bytes = 0; // da lista inteira
   String? _error;
   int _scanned = 0;
   final Set<String> _selected = {};
@@ -132,7 +196,7 @@ class _ItemsPageState extends State<ItemsPage> {
   SearchFilter _filter = const SearchFilter();
 
   final _index = StorageIndexService.instance;
-  StorageIndex? _seen;
+  IndexInfo? _seen;
 
   @override
   void initState() {
@@ -148,6 +212,7 @@ class _ItemsPageState extends State<ItemsPage> {
   void dispose() {
     _index.removeListener(_onIndex);
     _job?.cancel();
+    _moreJob?.cancel();
     super.dispose();
   }
 
@@ -179,22 +244,43 @@ class _ItemsPageState extends State<ItemsPage> {
     }
 
     _job?.cancel();
-    final filtered = widget.filtered;
-    final job = filtered != null ? filtered(progress, _filter) : widget.starter(progress);
-    _job = job;
+    _moreJob?.cancel();
+    _moreJob = null;
+    final job = _job = widget.fetch(0, progress, _filter);
     try {
-      final items = await job.result;
+      final chunk = await job.result;
       if (mounted) {
         setState(() {
-          _items = items;
-          if (widget.mode == ItemsMode.duplicates) _keepers = duplicateKeepers(items);
+          _items = chunk.items;
+          _total = chunk.total;
+          _bytes = chunk.bytes;
+          if (widget.mode == ItemsMode.duplicates) _keepers = duplicateKeepers(chunk.items);
         });
-        if (widget.mode == ItemsMode.duplicates) InsightsService.instance.confirmDuplicates(widget.root, items);
+        if (widget.mode == ItemsMode.duplicates) InsightsService.instance.confirmDuplicates(widget.root, chunk.items);
       }
     } on JobCancelled {
       // Saiu da tela: nada a fazer.
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  /// Próxima página, quando a rolagem chega perto do fim do que já veio.
+  Future<void> _more() async {
+    final have = _items;
+    if (have == null || _moreJob != null || have.length >= _total) return;
+    final job = _moreJob = widget.fetch(have.length, (_) {}, _filter);
+    try {
+      final chunk = await job.result;
+      if (mounted && identical(_moreJob, job) && identical(_items, have)) {
+        setState(() => _items = [...have, ...chunk.items]);
+      }
+    } on JobCancelled {
+      // Lista refeita ou tela fechada.
+    } catch (e) {
+      if (mounted) showSnack(context, 'Falha ao carregar mais: $e');
+    } finally {
+      if (identical(_moreJob, job)) _moreJob = null;
     }
   }
 
@@ -208,17 +294,33 @@ class _ItemsPageState extends State<ItemsPage> {
       Nav.instance.openFolder(i.path);
       return;
     }
-    final siblings = _gridMode ? _items!.map(_entry).toList() : const <FsEntry>[];
+    // Só uma janela em volta do item vai para o visualizador (nada de uma lista de 300 mil por toque).
+    final items = _items!;
+    final at = items.indexOf(i);
+    final siblings = _gridMode && at >= 0
+        ? [
+            for (final s in items.sublist(max(0, at - _siblingWindow), min(items.length, at + _siblingWindow + 1)))
+              _entry(s),
+          ]
+        : const <FsEntry>[];
     openEntry(context, _entry(i), siblings: siblings);
   }
 
   void _toggle(String p) => setState(() => _selected.contains(p) ? _selected.remove(p) : _selected.add(p));
 
+  /// Tira [gone] do que já foi carregado (e dos totais da lista inteira).
+  void _drop(Set<String> gone) {
+    final removed = _items!.where((i) => gone.contains(i.path)).toList();
+    _items = _items!.where((i) => !gone.contains(i.path)).toList();
+    _total -= removed.length;
+    _bytes -= removed.fold<int>(0, (s, i) => s + i.size);
+  }
+
   Future<void> _delete(List<String> paths) async {
     if (await deleteFlow(context, paths)) {
       final gone = paths.toSet();
       setState(() {
-        _items = _items!.where((i) => !gone.contains(i.path)).toList();
+        _drop(gone);
         if (widget.mode == ItemsMode.duplicates) {
           _items = _dropLonelyGroups(_items!);
           _keepers = duplicateKeepers(_items!);
@@ -337,7 +439,7 @@ class _ItemsPageState extends State<ItemsPage> {
               label: Text(selecting ? 'Remover cópias selecionadas' : 'Remover cópias extras'),
             )
           : null,
-      body: widget.filtered == null
+      body: !widget.filterable
           ? _body(items)
           : Column(
               children: [
@@ -387,8 +489,7 @@ class _ItemsPageState extends State<ItemsPage> {
       );
     }
     if (items.isEmpty) return const EmptyState(icon: Icons.check_circle_outline_rounded, title: 'Nada encontrado');
-    final total = items.fold<int>(0, (s, i) => s + i.size);
-    final header = _summary(items, total);
+    final header = _summary(items);
     if (_gridMode) {
       return CustomScrollView(
         slivers: [
@@ -402,7 +503,10 @@ class _ItemsPageState extends State<ItemsPage> {
                 mainAxisSpacing: 4,
               ),
               itemCount: items.length,
-              itemBuilder: (_, i) => _gridTile(items[i]),
+              itemBuilder: (_, i) {
+                if (i >= items.length - 60) _more();
+                return _gridTile(items[i]);
+              },
             ),
           ),
         ],
@@ -411,16 +515,20 @@ class _ItemsPageState extends State<ItemsPage> {
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 96),
       itemCount: items.length + 1,
-      itemBuilder: (_, i) => i == 0 ? header : _tile(items, i - 1),
+      itemBuilder: (_, i) {
+        if (i >= items.length - 30) _more();
+        return i == 0 ? header : _tile(items, i - 1);
+      },
     );
   }
 
-  Widget _summary(List<AnalysisItem> items, int total) {
+  Widget _summary(List<AnalysisItem> items) {
     var text = widget.mode == ItemsMode.large
-        ? '${plural(items.length, 'arquivo', 'arquivos')} ${widget.subtitle.replaceFirst('Com', 'com')} • '
-              '${formatBytes(total)} no total'
-        : '${plural(items.length, 'item', 'itens')} • ${formatBytes(total)}';
+        ? '${plural(_total, 'arquivo', 'arquivos')} ${widget.subtitle.replaceFirst('Com', 'com')} • '
+              '${formatBytes(_bytes)} no total'
+        : '${plural(_total, 'item', 'itens')} • ${formatBytes(_bytes)}';
     if (widget.mode == ItemsMode.duplicates) {
+      final total = items.fold<int>(0, (s, i) => s + i.size);
       final onePerGroup = {for (final i in items) i.group: i.size}; // o que sobra mantendo 1 cópia
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
       text = '${plural(onePerGroup.length, 'grupo', 'grupos')} • ${formatBytes(waste)} podem ser liberados';

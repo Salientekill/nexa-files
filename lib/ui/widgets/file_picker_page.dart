@@ -37,11 +37,18 @@ class _PickerPage extends StatefulWidget {
 }
 
 class _PickerPageState extends State<_PickerPage> {
-  late final Job<List<AnalysisItem>> _job = _kindJob(primaryRoot(), widget.kind);
+  late final Job<List<AnalysisItem>> _job = _kindJob(primaryRoot(), widget.kind, widget.exts);
 
-  // Fora do State: a consulta roda num isolate e não pode levar o widget junto.
-  static Job<List<AnalysisItem>> _kindJob(String root, FileKind kind) =>
-      indexJob(root, (i) => i.filesOfKind(root, kind), (_) {});
+  /// Só os mais novos chegam à interface (o filtro por nome vale sobre eles).
+  static const _max = 5000;
+
+  // Fora do State: a consulta roda no isolate do índice e não pode levar o widget junto.
+  static Job<List<AnalysisItem>> _kindJob(String root, FileKind kind, Set<String>? exts) => indexJob(
+    root,
+    (i) =>
+        i.filesOfKind(root, kind).where((f) => exts == null || exts.contains(extensionOf(f.path))).take(_max).toList(),
+    (_) {},
+  );
   List<AnalysisItem>? _items;
   final _chosen = <String>[];
   String _filter = '';
@@ -50,10 +57,7 @@ class _PickerPageState extends State<_PickerPage> {
   void initState() {
     super.initState();
     _job.result.then((items) {
-      final exts = widget.exts;
-      final sorted = [...items.where((i) => exts == null || exts.contains(extensionOf(i.path)))]
-        ..sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
-      if (mounted) setState(() => _items = sorted);
+      if (mounted) setState(() => _items = items); // já vêm mais novos primeiro
     }, onError: (_) => mounted ? setState(() => _items = const []) : null);
   }
 

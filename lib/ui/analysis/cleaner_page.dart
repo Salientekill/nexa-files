@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analysis.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/insights.dart';
 import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
@@ -31,9 +32,7 @@ class _CleanerPageState extends State<CleanerPage> {
   @override
   void initState() {
     super.initState();
-    // A Análise já calculou a limpeza para esta versão do índice: mostra na hora.
-    final cached = InsightsService.instance.junkFor(widget.root, StorageIndexService.instance.indexFor(widget.root));
-    cached != null ? _apply(cached) : _scan();
+    _scan();
   }
 
   @override
@@ -43,12 +42,18 @@ class _CleanerPageState extends State<CleanerPage> {
   }
 
   Future<void> _scan() async {
-    // Com o índice carregado, só as pastas de cache fora dele são percorridas.
-    final index = StorageIndexService.instance.indexFor(widget.root);
+    // Com o índice carregado, só as pastas de cache fora dele são percorridas (e a Análise já pode
+    // ter calculado tudo para esta versão do índice).
+    final index = StorageIndexService.instance;
     final (temps, apps) = await junkInputs();
-    final job = junkJob(widget.root, temps, apps.keys.toSet(), (n) {
+    void progress(int n) {
       if (mounted) setState(() => _scanned = n);
-    }, index: index);
+    }
+
+    if (!mounted) return;
+    final job = index.indexFor(widget.root) != null
+        ? index.queryJob(widget.root, junkQuery(widget.root, temps, apps.keys.toSet()), onProgress: progress)
+        : junkJob(widget.root, temps, apps.keys.toSet(), progress);
     _job = job;
     try {
       _show(await job.result);

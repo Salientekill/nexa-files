@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'file_kinds.dart';
 import 'fs.dart';
+import 'index_isolate.dart';
 import 'platform_bridge.dart';
 import 'storage_index.dart';
 
@@ -60,8 +61,8 @@ List<StorageSnapshot> appendSnapshot(List<StorageSnapshot> history, StorageSnaps
   ];
 }
 
-/// Foto do índice de um volume: uso real do volume, bytes por tipo e as maiores pastas.
-StorageSnapshot snapshotOf(StorageIndex idx, StorageVolume volume, {DateTime? now}) {
+/// As maiores pastas (até 2 níveis abaixo da raiz) -> bytes. Roda no isolate do índice.
+Map<String, int> historyFolders(StorageIndex idx) {
   final folders = <String, int>{};
   for (final a in idx.tree.dirs) {
     folders[a.name] = a.size;
@@ -70,17 +71,17 @@ StorageSnapshot snapshotOf(StorageIndex idx, StorageVolume volume, {DateTime? no
     }
   }
   final top = folders.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-  return StorageSnapshot(
-    date: now ?? DateTime.now(),
-    used: volume.used,
-    total: volume.total,
-    kinds: {
-      for (final k in FileKind.values)
-        if (idx.tree.kindSizes[k.index] > 0) k: idx.tree.kindSizes[k.index],
-    },
-    folders: Map.fromEntries(top.take(historyTopFolders)),
-  );
+  return Map.fromEntries(top.take(historyTopFolders));
 }
+
+/// Foto do índice de um volume: uso real do volume, bytes por tipo e as maiores pastas.
+StorageSnapshot snapshotOf(IndexInfo info, StorageVolume volume, {DateTime? now}) => StorageSnapshot(
+  date: now ?? DateTime.now(),
+  used: volume.used,
+  total: volume.total,
+  kinds: info.summary.kinds,
+  folders: info.folders,
+);
 
 /// Quanto o uso mudou em [days] dias e a pasta que mais cresceu (só pastas presentes nas duas fotos).
 typedef Growth = ({int delta, String? folder, int folderDelta});
@@ -133,7 +134,7 @@ class StorageHistory extends ChangeNotifier {
   }();
 
   /// Registra o índice recém-atualizado, se ele for de um volume inteiro.
-  Future<void> record(StorageIndex idx, List<StorageVolume> volumes) async {
+  Future<void> record(IndexInfo idx, List<StorageVolume> volumes) async {
     final volume = volumes.where((v) => v.path == idx.root && v.total > 0).firstOrNull;
     if (volume == null) return;
     await load();

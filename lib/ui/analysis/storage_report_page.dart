@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
-import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart';
 import '../browser/browser_controller.dart';
@@ -31,8 +30,8 @@ class StorageReportPage extends StatefulWidget {
 
 class _StorageReportPageState extends State<StorageReportPage> {
   final _index = StorageIndexService.instance;
-  StorageIndex? _source; // índice de onde saiu o relatório atual
-  StorageIndex? _computing; // índice cujo relatório está sendo calculado
+  IndexInfo? _source; // geração do índice de onde saiu o relatório atual
+  IndexInfo? _computing; // geração cujo relatório está sendo calculado
   StorageReport? _report;
   String? _error;
   List<(AnalysisItem, String)>? _appFolders;
@@ -68,7 +67,7 @@ class _StorageReportPageState extends State<StorageReportPage> {
     if (idx == null || identical(idx, _source) || identical(idx, _computing)) return setState(() {});
     _computing = idx;
     // Percorre o índice inteiro: num isolate, para não travar a interface.
-    _reportOf(idx, widget.root).then(
+    _reportOf(widget.root).then(
       (r) {
         if (!mounted || !identical(idx, _computing)) return;
         setState(() {
@@ -83,8 +82,8 @@ class _StorageReportPageState extends State<StorageReportPage> {
     );
   }
 
-  static Future<StorageReport> _reportOf(StorageIndex idx, String root) =>
-      queryIndex(idx, (i) => reportFromIndex(i, root));
+  static Future<StorageReport> _reportOf(String root) =>
+      StorageIndexService.instance.query(root, (i) => reportFromIndex(i, root));
 
   Future<void> _findAppFolders(StorageReport r) async {
     final apps = <(AnalysisItem, String)>[];
