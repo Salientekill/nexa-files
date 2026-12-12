@@ -84,7 +84,7 @@ class VideoControls extends StatelessWidget {
                   ),
                   if (hasSubtitles)
                     IconButton(
-                      tooltip: 'Legendas',
+                      tooltip: 'Áudio e legendas',
                       icon: Icon(subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_rounded),
                       onPressed: onSubtitles,
                     ),

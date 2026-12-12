@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   dynamic_color
+  fvp
   permission_handler_windows
   pro_video_editor
   url_launcher_windows

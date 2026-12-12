@@ -1,5 +1,6 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:fvp/fvp.dart' as fvp;
 import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
@@ -10,6 +11,9 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
+  // e vídeo também no Windows.
+  fvp.registerWith();
   await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
   await AppState.instance.load();
   runApp(const NexaApp());

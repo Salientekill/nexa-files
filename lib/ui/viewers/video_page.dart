@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:fvp/fvp.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/fs.dart';
@@ -12,6 +13,7 @@ import '../../core/resume_store.dart';
 import '../editors/video_editor_page.dart';
 import '../widgets/common.dart';
 import 'video_controls.dart';
+import 'video_tracks.dart';
 
 enum _Drag { none, seek, brightness, volume }
 
@@ -32,7 +34,13 @@ class _VideoPageState extends State<VideoPage> {
   List<String> _queue = const [];
   int _index = 0;
   VideoPlayerController? _ctrl;
-  bool _hasSubs = false, _subsOn = true;
+  // Legendas: arquivo .srt/.vtt ao lado ou faixa embutida (MKV/MP4); áudio: faixa escolhida.
+  bool _hasExternalSubs = false;
+  String? _externalSubName;
+  MediaTracks _tracks = const MediaTracks();
+  int _audioTrack = 0, _subtitle = subtitleOff;
+  String _embeddedText = '';
+  double _embeddedEnd = 0;
   bool _controls = true, _locked = false, _wasPlaying = false, _ended = false, _landscape = true;
   bool _pip = false;
   Timer? _hideTimer, _feedbackTimer;
@@ -110,6 +118,7 @@ class _VideoPageState extends State<VideoPage> {
     for (final ext in ['srt', 'vtt', 'SRT', 'VTT']) {
       final f = File('$stem.$ext');
       if (!f.existsSync()) continue;
+      _externalSubName = baseName(f.path);
       return f.readAsBytes().then((bytes) {
         // Muitas legendas brasileiras antigas são Latin-1, não UTF-8.
         final text = utf8.decode(bytes, allowMalformed: true);
@@ -131,7 +140,9 @@ class _VideoPageState extends State<VideoPage> {
     setState(() {
       _index = i;
       _ctrl = c;
-      _hasSubs = subs != null;
+      _hasExternalSubs = subs != null;
+      _tracks = const MediaTracks();
+      _embeddedText = '';
       _ended = false;
       _error = null;
       _zoom = 1;
@@ -151,6 +162,7 @@ class _VideoPageState extends State<VideoPage> {
       return;
     }
     if (!mounted || !identical(c, _ctrl)) return;
+    _readTracks(c);
     final size = c.value.size;
     _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
@@ -162,6 +174,64 @@ class _VideoPageState extends State<VideoPage> {
     await c.play();
     _scheduleHide();
   }
+
+  /// Lê as faixas do arquivo (fvp) e escolhe áudio/legenda em português quando houver.
+  void _readTracks(VideoPlayerController c) {
+    MediaTracks tracks;
+    try {
+      tracks = MediaTracks.of(c.getMediaInfo());
+    } on Object {
+      tracks = const MediaTracks(); // player sem suporte a faixas: segue só com o arquivo .srt
+    }
+    c.onSubtitleText((start, end, text) {
+      if (!mounted || !identical(c, _ctrl)) return;
+      setState(() {
+        _embeddedText = text.map(cleanSubtitleLine).where((l) => l.isNotEmpty).join('\n');
+        _embeddedEnd = end;
+      });
+    });
+    _tracks = tracks;
+    final audio = tracks.audio.length > 1 ? MediaTracks.preferred(tracks.audio) : 0;
+    final subtitle = _hasExternalSubs
+        ? subtitleExternal
+        : tracks.subtitles.isNotEmpty
+        ? MediaTracks.preferred(tracks.subtitles)
+        : subtitleOff;
+    _applyTracks(c, audio, subtitle);
+  }
+
+  void _applyTracks(VideoPlayerController c, int audio, int subtitle) {
+    if (_tracks.audio.length > 1) c.setAudioTracks([audio]);
+    if (_tracks.subtitles.isNotEmpty) {
+      c.setSubtitleTracks(subtitle >= 0 ? [subtitle] : const []);
+      // O player já leu adiante sem a faixa nova: reposiciona para reler e não perder a fala atual.
+      if (subtitle >= 0) c.seekTo(c.value.position);
+    }
+    setState(() {
+      _audioTrack = audio;
+      _subtitle = subtitle;
+      _embeddedText = '';
+    });
+  }
+
+  Future<void> _openTracks() async {
+    final c = _ctrl;
+    if (c == null) return;
+    final choice = await showTracksSheet(
+      context,
+      tracks: _tracks,
+      audio: _audioTrack,
+      subtitle: _subtitle,
+      externalName: _hasExternalSubs ? _externalSubName : null,
+    );
+    if (choice != null && mounted && identical(c, _ctrl)) _applyTracks(c, choice.$1, choice.$2);
+  }
+
+  String _captionText(VideoPlayerValue v) => switch (_subtitle) {
+    subtitleExternal => v.caption.text,
+    subtitleOff => '',
+    _ => _embeddedText,
+  };
 
   void _offerRestart(Duration from) {
     ScaffoldMessenger.of(context)
@@ -183,6 +253,8 @@ class _VideoPageState extends State<VideoPage> {
       final size = v.size;
       setAutoPip(v.isPlaying, w: size.width.round(), h: size.height.round());
     }
+    // A faixa embutida avisa quando um texto começa; some sozinho ao passar do fim dele.
+    if (_embeddedText.isNotEmpty && v.position.inMilliseconds / 1000 > _embeddedEnd) _embeddedText = '';
     final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
     if (finished && !_ended) {
       _ended = true;
@@ -338,13 +410,13 @@ class _VideoPageState extends State<VideoPage> {
             onScaleEnd: _onScaleEnd,
             child: ClipRect(child: _video(v, c)),
           ),
-          if (_hasSubs && _subsOn && v.caption.text.isNotEmpty)
+          if (_captionText(v).isNotEmpty)
             Positioned(
               left: 24,
               right: 24,
               bottom: _controls && !_pip ? 96 : 24,
               child: Text(
-                v.caption.text,
+                _captionText(v),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
@@ -413,8 +485,8 @@ class _VideoPageState extends State<VideoPage> {
     value: v,
     speed: _speed,
     fit: _fit,
-    hasSubtitles: _hasSubs,
-    subtitlesOn: _subsOn,
+    hasSubtitles: _hasExternalSubs || _tracks.subtitles.isNotEmpty || _tracks.audio.length > 1,
+    subtitlesOn: _subtitle != subtitleOff,
     hasPrevious: _index > 0,
     hasNext: _index < _queue.length - 1,
     onPlayPause: _togglePlay,
@@ -437,10 +509,7 @@ class _VideoPageState extends State<VideoPage> {
       _show(_fit.label);
       _scheduleHide();
     },
-    onSubtitles: () {
-      setState(() => _subsOn = !_subsOn);
-      _show(_subsOn ? 'Legendas ligadas' : 'Legendas desligadas');
-    },
+    onSubtitles: _openTracks,
     onRotate: () => _setLandscape(!_landscape),
     onPip: _enterPip,
     onLock: () {

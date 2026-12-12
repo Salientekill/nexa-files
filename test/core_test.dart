@@ -14,6 +14,7 @@ import 'package:nexa_files/core/job_builders.dart';
 import 'package:nexa_files/core/jobs.dart';
 import 'package:nexa_files/core/page_ranges.dart';
 import 'package:nexa_files/core/pdf_tools.dart';
+import 'package:nexa_files/ui/viewers/video_tracks.dart';
 import 'package:nexa_files/core/resume_store.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
@@ -340,5 +341,11 @@ void main() {
     expect((out[1].$2, out[1].$3), (300, 400));
     expect(out[0].$1.sublist(0, 2), [0xFF, 0xD8]); // assinatura JPEG
     expect(() => prepareImagesForPdf(['${tmp.path}/nao-existe.png'], (_) {}), throwsA(anything));
+  });
+
+  test('legenda embutida: limpa evento ASS, tags e quebras', () {
+    expect(cleanSubtitleLine('1,0,Default,,0,0,0,,Segunda fala, ação!'), 'Segunda fala, ação!');
+    expect(cleanSubtitleLine(r'3,0,Default,,0,0,0,,{\i1}Itálico{\i0}\NLinha 2'), 'Itálico\nLinha 2');
+    expect(cleanSubtitleLine('Texto simples, sem evento'), 'Texto simples, sem evento');
   });
 }

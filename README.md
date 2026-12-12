@@ -55,6 +55,9 @@
 - **Editor de código**: destaque de sintaxe (~30 linguagens), números de linha, localizar/substituir, desfazer/refazer
 - **Markdown** com pré-visualização
 - **Editor de imagem**: cortar, girar, ajustes, filtros, desfoque, desenho, texto e emojis
+- **Editor de vídeo**: cortar trecho, silenciar, cortar/girar, ajustes, filtros, texto/desenho por cima, velocidade 0,5×–2× na exportação
+- **PDF**: leitor com busca e modo noturno; juntar PDFs, extrair páginas e criar PDF a partir de fotos
+- **Player com motor próprio (fvp/FFmpeg)**: MKV, AVI, áudio AC3/DTS, escolha de **faixa de áudio e de legenda embutida**; vídeo também no Windows
 - **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
 - ZIP: ver o conteúdo, extrair e compactar
 

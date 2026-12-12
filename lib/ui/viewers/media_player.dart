@@ -7,14 +7,13 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 
-/// Player de vídeo e áudio. Áudio vira playlist com as músicas da mesma pasta e continua
-/// tocando em segundo plano. No Windows o video_player não tem implementação oficial,
-/// então lá a mídia abre no player do sistema.
+/// Player de áudio (e vídeo simples). Áudio vira playlist com as músicas da mesma pasta e continua
+/// tocando em segundo plano. Android e Windows (pelo fvp).
 class MediaPlayer extends StatefulWidget {
   const MediaPlayer({super.key, required this.path});
   final String path;
 
-  static bool get supported => Platform.isAndroid;
+  static bool get supported => Platform.isAndroid || Platform.isWindows; // Windows via fvp
 
   @override
   State<MediaPlayer> createState() => _MediaPlayerState();
@@ -122,11 +121,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
         title: Text(_isAudio ? 'Tocando agora' : baseName(_current), style: const TextStyle(fontSize: 16)),
         actions: [
           if (_isAudio && _queue.length > 1)
-            IconButton(
-              tooltip: 'Playlist',
-              icon: const Icon(Icons.queue_music_rounded),
-              onPressed: _showQueue,
-            ),
+            IconButton(tooltip: 'Playlist', icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
         ],
       ),
       body: Column(
@@ -169,9 +164,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
         child: Text(baseName(_current), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
       ),
       Text(
-        _queue.length > 1
-            ? 'Faixa ${_index + 1} de ${_queue.length}'
-            : formatBytes(File(_current).lengthSync()),
+        _queue.length > 1 ? 'Faixa ${_index + 1} de ${_queue.length}' : formatBytes(File(_current).lengthSync()),
         style: TextStyle(color: scheme.onSurfaceVariant),
       ),
     ],

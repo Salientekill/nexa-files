@@ -1,0 +1,131 @@
+import 'package:fvp/mdk.dart' as fvp;
+import 'package:material_ui/material_ui.dart';
+
+/// Legenda escolhida: desligada, arquivo .srt/.vtt ao lado do vídeo ou uma faixa embutida (índice >= 0).
+const subtitleOff = -2;
+const subtitleExternal = -1;
+
+const _languages = {
+  'por': 'Português',
+  'pt': 'Português',
+  'eng': 'Inglês',
+  'en': 'Inglês',
+  'spa': 'Espanhol',
+  'es': 'Espanhol',
+  'fre': 'Francês',
+  'fra': 'Francês',
+  'ger': 'Alemão',
+  'deu': 'Alemão',
+  'ita': 'Italiano',
+  'jpn': 'Japonês',
+  'kor': 'Coreano',
+  'chi': 'Chinês',
+  'zho': 'Chinês',
+  'rus': 'Russo',
+};
+
+/// "Português • AC3 5.1" a partir dos metadados da faixa (título, idioma, codec, canais).
+String trackLabel(fvp.StreamInfo s, int i, {String? codec, int channels = 0}) {
+  final title = s.metadata['title']?.trim();
+  final lang = s.metadata['language']?.trim().toLowerCase();
+  final name = (title != null && title.isNotEmpty)
+      ? title
+      : (_languages[lang] ?? (lang?.toUpperCase() ?? 'Faixa ${i + 1}'));
+  final details = [
+    // Sem repetir o codec quando o título já o cita ("English AC3 • AC3").
+    if (codec != null && codec.isNotEmpty && !name.toUpperCase().contains(codec.toUpperCase())) codec.toUpperCase(),
+    if (channels == 1) 'mono' else if (channels == 2) 'estéreo' else if (channels > 2) '${channels - 1}.1',
+  ];
+  return details.isEmpty ? name : '$name • ${details.join(' ')}';
+}
+
+/// Faixas disponíveis no arquivo aberto (só com o fvp; o player padrão não informa faixas).
+class MediaTracks {
+  const MediaTracks({this.audio = const [], this.subtitles = const []});
+  final List<String> audio;
+  final List<String> subtitles;
+
+  static MediaTracks of(fvp.MediaInfo? info) {
+    if (info == null) return const MediaTracks();
+    final audio = info.audio ?? const [];
+    final subs = info.subtitle ?? const [];
+    return MediaTracks(
+      audio: [
+        for (var i = 0; i < audio.length; i++)
+          trackLabel(audio[i], i, codec: audio[i].codec.codec, channels: audio[i].codec.channels),
+      ],
+      subtitles: [for (var i = 0; i < subs.length; i++) trackLabel(subs[i], i)],
+    );
+  }
+
+  /// Faixa preferida: a primeira em português, senão a primeira.
+  static int preferred(List<String> labels) {
+    final i = labels.indexWhere((l) => l.startsWith('Português'));
+    return i < 0 ? 0 : i;
+  }
+}
+
+/// Folha "Áudio e legendas". Devolve (áudio, legenda) escolhidos, ou null se fechou.
+Future<(int, int)?> showTracksSheet(
+  BuildContext context, {
+  required MediaTracks tracks,
+  required int audio,
+  required int subtitle,
+  required String? externalName,
+}) {
+  return showModalBottomSheet<(int, int)>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) {
+      Widget option(String label, bool selected, (int, int) value, {IconData? icon}) => ListTile(
+        leading: Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
+        title: Text(label),
+        trailing: icon == null ? null : Icon(icon, size: 18),
+        selected: selected,
+        onTap: () => Navigator.pop(ctx, value),
+      );
+      final header = Theme.of(ctx).textTheme.titleSmall;
+      return SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .8),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              if (tracks.audio.length > 1) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                  child: Text('Áudio', style: header),
+                ),
+                for (var i = 0; i < tracks.audio.length; i++) option(tracks.audio[i], i == audio, (i, subtitle)),
+              ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                child: Text('Legendas', style: header),
+              ),
+              option('Desligadas', subtitle == subtitleOff, (audio, subtitleOff)),
+              if (externalName != null)
+                option(externalName, subtitle == subtitleExternal, (
+                  audio,
+                  subtitleExternal,
+                ), icon: Icons.description_rounded),
+              for (var i = 0; i < tracks.subtitles.length; i++) option(tracks.subtitles[i], i == subtitle, (audio, i)),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+final _assEvent = RegExp(r'^\d+,-?\d+,[^,]*,[^,]*,-?\d+,-?\d+,-?\d+,[^,]*,');
+final _assTags = RegExp(r'\{[^}]*\}');
+
+/// Texto de legenda embutida pronto para exibir. Legendas em MKV chegam no formato de evento ASS
+/// ("ordem,camada,estilo,nome,margens…,efeito,texto"), com tags {\i1} e quebras \N.
+String cleanSubtitleLine(String line) => line
+    .replaceFirst(_assEvent, '')
+    .replaceAll(_assTags, '')
+    .replaceAll(r'\N', '\n')
+    .replaceAll(r'\n', '\n')
+    .replaceAll(r'\h', ' ')
+    .trim();
