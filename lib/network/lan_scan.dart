@@ -40,7 +40,10 @@ Future<List<LanHost>> scanLan(
   bool Function()? cancelled,
 }) async {
   final hosts = <String, LanHost>{};
-  final jobs = [for (final ip in ips) for (final port in ports.keys) (ip, port)];
+  final jobs = [
+    for (final ip in ips)
+      for (final port in ports.keys) (ip, port),
+  ];
   var next = 0, done = 0;
   Future<void> worker() async {
     while (next < jobs.length && !(cancelled?.call() ?? false)) {

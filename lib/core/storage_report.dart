@@ -102,9 +102,8 @@ StorageReport buildStorageReport(String root, Report report, {DateTime? now}) {
       }
     }
   }
-  final top = [
-    for (final e in topSize.entries) AnalysisItem(path: joinPath(root, e.key), size: e.value, isDir: true),
-  ]..sort((a, b) => b.size.compareTo(a.size));
+  final top = [for (final e in topSize.entries) AnalysisItem(path: joinPath(root, e.key), size: e.value, isDir: true)]
+    ..sort((a, b) => b.size.compareTo(a.size));
   redundant.sort((a, b) => b.size.compareTo(a.size));
   return StorageReport(
     files: files,

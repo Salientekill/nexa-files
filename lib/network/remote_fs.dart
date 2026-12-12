@@ -5,6 +5,8 @@ import 'package:smb_connect/smb_connect.dart';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import 'drive_fs.dart';
+import 'google_auth.dart';
 import 's3_fs.dart';
 import 'sftp_webdav.dart';
 
@@ -50,6 +52,10 @@ abstract class RemoteFs {
       case RemoteKind.s3:
         final fs = S3Fs(endpoint: server.host, accessKey: server.user, secretKey: password);
         await fs.list('/'); // valida endereço e chaves já na conexão
+        return fs;
+      case RemoteKind.gdrive:
+        final fs = DriveFs(googleTokens(password));
+        await fs.list('/');
         return fs;
       case RemoteKind.ftp:
         final ftp = FTPConnect(

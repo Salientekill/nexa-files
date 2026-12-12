@@ -47,7 +47,6 @@ bool isSafeRelativeName(String name) {
   return name.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
 }
 
-
 class _Session {
   _Session(this.token, this.offer) : pending = {for (final f in offer.files) f.name: f.size};
   final String token;

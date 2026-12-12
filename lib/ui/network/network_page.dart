@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../network/drive_fs.dart';
+import '../../network/google_auth.dart';
 import '../../network/remote_fs.dart';
 import '../../network/server_passwords.dart';
 import '../browser/browser_controller.dart';
@@ -18,15 +20,7 @@ class NetworkPage extends StatelessWidget {
   Future<void> _connect(BuildContext context, RemoteServer server) async {
     final saved = await ServerPasswords.read(server);
     if (!context.mounted) return;
-    final password =
-        saved ??
-        await promptText(
-          context,
-          server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
-          label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
-          obscure: true,
-          ok: 'Conectar',
-        );
+    final password = saved ?? await _askCredential(context, server);
     if (password == null || !context.mounted) return;
     showDialog<void>(
       context: context,
@@ -141,6 +135,7 @@ class NetworkPage extends StatelessWidget {
                           RemoteKind.webdav => Icons.cloud_rounded,
                           RemoteKind.ftp => Icons.dns_rounded,
                           RemoteKind.s3 => Icons.inventory_2_rounded,
+                          RemoteKind.gdrive => Icons.add_to_drive_rounded,
                         }),
                         // Sem apelido, o título já é o endereço: o subtítulo não o repete.
                         title: Text(
@@ -331,6 +326,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Wrap(
                 spacing: 8,
@@ -347,6 +343,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.smb => 'Pastas compartilhadas do Windows (experimental).',
                 RemoteKind.ftp => 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.',
                 RemoteKind.s3 => 'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.',
+                RemoteKind.gdrive => 'Ao salvar, abre o login da sua conta Google.',
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
               if (_presets[kind] case final presets?) ...[
                 const SizedBox(height: 8),
@@ -366,35 +363,37 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 ),
               ],
               const SizedBox(height: 16),
-              TextField(
-                controller: host,
-                keyboardType: kind == RemoteKind.webdav || kind == RemoteKind.s3
-                    ? TextInputType.url
-                    : TextInputType.text,
-                decoration: InputDecoration(
-                  labelText: switch (kind) {
-                    RemoteKind.webdav => 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)',
-                    RemoteKind.s3 => 'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)',
-                    _ => 'Endereço (ex.: 192.168.0.10)',
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (kind == RemoteKind.sftp || kind == RemoteKind.ftp) ...[
+              if (kind != RemoteKind.gdrive) ...[
                 TextField(
-                  controller: port,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: 'Porta (padrão ${kind.defaultPort})'),
+                  controller: host,
+                  keyboardType: kind == RemoteKind.webdav || kind == RemoteKind.s3
+                      ? TextInputType.url
+                      : TextInputType.text,
+                  decoration: InputDecoration(
+                    labelText: switch (kind) {
+                      RemoteKind.webdav => 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)',
+                      RemoteKind.s3 => 'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)',
+                      _ => 'Endereço (ex.: 192.168.0.10)',
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (kind == RemoteKind.sftp || kind == RemoteKind.ftp) ...[
+                  TextField(
+                    controller: port,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: 'Porta (padrão ${kind.defaultPort})'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  controller: user,
+                  decoration: InputDecoration(
+                    labelText: kind == RemoteKind.s3 ? 'Chave de acesso (Access Key ID)' : 'Usuário',
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
-              TextField(
-                controller: user,
-                decoration: InputDecoration(
-                  labelText: kind == RemoteKind.s3 ? 'Chave de acesso (Access Key ID)' : 'Usuário',
-                ),
-              ),
-              const SizedBox(height: 12),
               TextField(
                 controller: label,
                 decoration: const InputDecoration(labelText: 'Apelido (opcional)'),
@@ -409,6 +408,10 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
       ),
     ),
   );
+  if (saved == true && kind == RemoteKind.gdrive) {
+    if (context.mounted) await _addGoogleDrive(context, label.text.trim(), existing);
+    return;
+  }
   final h = host.text.trim();
   if (saved != true || h.isEmpty) return;
   final p = int.tryParse(port.text.trim());
@@ -423,3 +426,45 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     replacing: existing,
   );
 }
+
+/// Login Google com aviso de progresso; devolve a credencial ou null (cancelado/erro já avisado).
+Future<String?> _googleLogin(BuildContext context) async {
+  try {
+    return await googleSignIn();
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, 'Não foi possível entrar no Google: $e');
+    return null;
+  }
+}
+
+Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? existing) async {
+  final credential = await _googleLogin(context);
+  if (credential == null) return;
+  final fs = DriveFs(googleTokens(credential));
+  try {
+    final email = await fs.email();
+    final server = RemoteServer(
+      kind: RemoteKind.gdrive,
+      host: 'drive.google.com',
+      user: email,
+      label: label.isEmpty ? 'Google Drive • $email' : label,
+    );
+    await ServerPasswords.save(server, credential);
+    AppState.instance.saveServer(server, replacing: existing);
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, 'Falha ao acessar o Google Drive: $e');
+  } finally {
+    await fs.close();
+  }
+}
+
+/// Senha digitada ou, no Google Drive, o login na conta.
+Future<String?> _askCredential(BuildContext context, RemoteServer server) => server.kind == RemoteKind.gdrive
+    ? _googleLogin(context)
+    : promptText(
+        context,
+        server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
+        label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
+        obscure: true,
+        ok: 'Conectar',
+      );

@@ -22,7 +22,19 @@ bool isPasswordError(Object e) {
 
 /// Extensões que o app abre como compactado (as duplas como .tar.gz vêm primeiro).
 const archiveSuffixes = [
-  '.tar.gz', '.tar.bz2', '.tar.xz', '.zip', '.7z', '.rar', '.tar', '.tgz', '.gz', '.cbz', '.cb7', '.cbr', '.cbt',
+  '.tar.gz',
+  '.tar.bz2',
+  '.tar.xz',
+  '.zip',
+  '.7z',
+  '.rar',
+  '.tar',
+  '.tgz',
+  '.gz',
+  '.cbz',
+  '.cb7',
+  '.cbr',
+  '.cbt',
 ];
 
 bool isArchivePath(String path) => archiveSuffixes.any(path.toLowerCase().endsWith);

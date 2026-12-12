@@ -25,14 +25,21 @@ class SyncPlan {
 
 /// [local] e [remote]: caminho relativo ("a/b.jpg") -> tamanho.
 SyncPlan planSync(Map<String, int> local, Map<String, int> remote, SyncMode mode) {
-  final up = mode == SyncMode.download ? <String>[] : [
-    for (final p in local.keys) if (!remote.containsKey(p)) p,
-  ];
-  final down = mode == SyncMode.upload ? <String>[] : [
-    for (final p in remote.keys) if (!local.containsKey(p)) p,
-  ];
+  final up = mode == SyncMode.download
+      ? <String>[]
+      : [
+          for (final p in local.keys)
+            if (!remote.containsKey(p)) p,
+        ];
+  final down = mode == SyncMode.upload
+      ? <String>[]
+      : [
+          for (final p in remote.keys)
+            if (!local.containsKey(p)) p,
+        ];
   final conflicts = [
-    for (final e in local.entries) if (remote[e.key] != null && remote[e.key] != e.value) e.key,
+    for (final e in local.entries)
+      if (remote[e.key] != null && remote[e.key] != e.value) e.key,
   ];
   return SyncPlan(up..sort(), down..sort(), conflicts..sort());
 }

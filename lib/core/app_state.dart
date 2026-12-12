@@ -128,7 +128,8 @@ enum RemoteKind {
   ftp('FTP', 21),
   smb('SMB', 445),
   webdav('WebDAV', 443),
-  s3('S3', 443); // Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO
+  s3('S3', 443), // Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO
+  gdrive('Google Drive', 443); // "senha" = credencial do login Google (ver google_auth.dart)
 
   const RemoteKind(this.label, this.defaultPort);
   final String label;

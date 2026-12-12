@@ -20,7 +20,9 @@ class AutoCleanResult {
   static AutoCleanResult? fromJson(Object? j) {
     if (j is! Map) return null;
     final at = DateTime.tryParse(j['at'] as String? ?? '');
-    return at == null ? null : AutoCleanResult(at, (j['freed'] as num?)?.toInt() ?? 0, (j['files'] as num?)?.toInt() ?? 0);
+    return at == null
+        ? null
+        : AutoCleanResult(at, (j['freed'] as num?)?.toInt() ?? 0, (j['files'] as num?)?.toInt() ?? 0);
   }
 }
 

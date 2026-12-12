@@ -81,7 +81,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=GDRIVE_DESKTOP_SECRET=${{ secrets.GDRIVE_DESKTOP_SECRET }}
       - name: Compactar
         shell: pwsh
         run: |

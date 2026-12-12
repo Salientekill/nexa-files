@@ -53,3 +53,6 @@ app.*.map.json
 # Chaves de assinatura nunca vão para o repositório
 *.jks
 *.keystore
+
+# Segredo do cliente OAuth do Google (app para computador)
+secrets.json

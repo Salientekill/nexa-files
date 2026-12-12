@@ -16,10 +16,7 @@ List<int> parsePageRanges(String text, int total) {
     final dash = p.indexOf('-');
     final (from, to) = dash < 0
         ? (page(p), page(p))
-        : (
-            dash == 0 ? 1 : page(p.substring(0, dash)),
-            dash == p.length - 1 ? total : page(p.substring(dash + 1)),
-          );
+        : (dash == 0 ? 1 : page(p.substring(0, dash)), dash == p.length - 1 ? total : page(p.substring(dash + 1)));
     if (from > to) throw FormatException('Intervalo invertido: $p');
     for (var i = from; i <= to; i++) {
       if (seen.add(i)) out.add(i);

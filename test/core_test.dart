@@ -30,6 +30,7 @@ import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/core/app_state.dart';
+import 'package:nexa_files/network/drive_fs.dart';
 import 'package:nexa_files/network/auto_backup.dart';
 import 'package:nexa_files/network/dlna.dart';
 import 'package:nexa_files/network/folder_sync.dart';
@@ -43,6 +44,12 @@ import 'package:nexa_files/network/wifi_server.dart';
 void _noReport(int _) {}
 
 void main() {
+  test('nomes do Google Drive: sem barra e com a extensão do formato exportado', () {
+    expect(driveDisplayName('Relatório', 'application/vnd.google-apps.document'), 'Relatório.docx');
+    expect(driveDisplayName('Contas.xlsx', 'application/vnd.google-apps.spreadsheet'), 'Contas.xlsx');
+    expect(driveDisplayName('a/b.jpg', 'image/jpeg'), 'a／b.jpg');
+  });
+
   late Directory tmp;
   String p(String rel) => joinPath(tmp.path, rel.replaceAll('/', Platform.pathSeparator));
   void write(String rel, String content) => File(p(rel))

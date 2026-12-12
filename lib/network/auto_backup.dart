@@ -1,4 +1,3 @@
-
 import '../core/app_state.dart';
 import '../core/fs.dart';
 import 'folder_sync.dart';

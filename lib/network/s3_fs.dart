@@ -114,10 +114,8 @@ class S3Fs implements RemoteFs {
     Stream<List<int>>? body,
     int? length,
   }) async {
-    final path = '/${[
-      if (bucket.isNotEmpty) bucket,
-      if (key.isNotEmpty) key,
-    ].map((s) => awsEncode(s, keepSlash: true)).join('/')}';
+    final path =
+        '/${[if (bucket.isNotEmpty) bucket, if (key.isNotEmpty) key].map((s) => awsEncode(s, keepSlash: true)).join('/')}';
     final date = amzDate(DateTime.now());
     final payload = body == null ? emptySha256 : unsignedPayload;
     final host = _base.hasPort ? '${_base.host}:${_base.port}' : _base.host;
