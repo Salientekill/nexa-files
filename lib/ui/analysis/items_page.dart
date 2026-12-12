@@ -13,7 +13,7 @@ import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 
-enum ItemsMode { search, kind, large, duplicates }
+enum ItemsMode { search, kind, large, duplicates, recent }
 
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão.
 class ItemsPage extends StatefulWidget {
@@ -29,6 +29,14 @@ class ItemsPage extends StatefulWidget {
     'Mais recentes primeiro',
     (p) => kindJob(root, kind, p),
     kind: kind,
+  );
+
+  factory ItemsPage.recent(String root, {int days = 7}) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    'Recentes',
+    'Alterados nos últimos $days dias',
+    (p) => recentJob(root, days, p),
   );
 
   factory ItemsPage.large(String root, {int minBytes = 100 * 1024 * 1024}) => ItemsPage._(

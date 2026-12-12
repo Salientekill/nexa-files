@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Abrir um .apk inicia a instalação (o Android ainda pede confirmação). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Gerenciador de apps: ver todos os apps instalados (Android 11+) e pedir a desinstalação. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <application
         android:label="Nexa Files"
         android:requestLegacyExternalStorage="true"

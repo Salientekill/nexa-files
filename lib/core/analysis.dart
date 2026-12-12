@@ -110,6 +110,19 @@ List<AnalysisItem> filesOfKind(String folder, FileKind kind, Report report) => [
     if (FileKind.of(path) == kind) AnalysisItem(path: path, size: st.size, modified: st.modified),
 ]..sort((a, b) => b.modified!.compareTo(a.modified!));
 
+/// Arquivos alterados nos últimos [days] dias, mais novos primeiro. Ignora pastas ocultas e dados
+/// internos de apps (Android/), que mudam o tempo todo e não interessam a quem procura "o que eu mexi".
+List<AnalysisItem> recentFiles(String root, int days, Report report, {int limit = 500}) {
+  final cutoff = DateTime.now().subtract(Duration(days: days));
+  bool noise(String rel) => rel.split(RegExp(r'[\\/]')).any((p) => p.startsWith('.') || p.toLowerCase() == 'android');
+  final out = [
+    for (final (path, st) in walkFiles(root, report))
+      if (st.modified.isAfter(cutoff) && !noise(path.substring(root.length)))
+        AnalysisItem(path: path, size: st.size, modified: st.modified),
+  ]..sort((a, b) => b.modified!.compareTo(a.modified!));
+  return out.take(limit).toList();
+}
+
 /// Busca recursiva por nome (sem diferenciar maiúsculas). Inclui pastas.
 List<AnalysisItem> searchByName(String folder, String query, Report report, {int limit = 3000}) {
   final q = query.toLowerCase();
@@ -277,7 +290,8 @@ List<JunkGroup> findJunk(String root, List<String> cacheDirs, Report report) {
     final item = AnalysisItem(path: path, size: st.size, modified: st.modified);
     if (path.split(RegExp(r'[\\/]')).contains('.thumbnails')) {
       thumbs.add(item);
-    } else if (_inSystemFolder(path.substring(root.length))) { // só abaixo da pasta escolhida
+    } else if (_inSystemFolder(path.substring(root.length))) {
+      // só abaixo da pasta escolhida
       continue;
     } else if (_junkExts.contains(extensionOf(path))) {
       loose.add(item);

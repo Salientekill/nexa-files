@@ -30,6 +30,9 @@ Job<List<AnalysisItem>> duplicatesJob(String folder, OnProgress p) =>
 Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p) =>
     Job.start((r) => filesOfKind(folder, kind, r), onProgress: p);
 
+Job<List<AnalysisItem>> recentJob(String root, int days, OnProgress p) =>
+    Job.start((r) => recentFiles(root, days, r), onProgress: p);
+
 Job<List<AnalysisItem>> searchJob(String folder, String query, OnProgress p) =>
     Job.start((r) => searchByName(folder, query, r), onProgress: p);
 

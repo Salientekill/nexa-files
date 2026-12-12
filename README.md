@@ -29,6 +29,14 @@
   e nunca toca em pastas de projeto (`.git`, `node_modules`…)
 - Limpeza: miniaturas em cache, temporários/logs e instaladores APK, com revisão antes de apagar
 
+**Apps (Android)**
+- Gerenciador de apps: busca, ordenação por nome/tamanho/atualização, apps do sistema opcionais
+- Backup do APK para `Download/Nexa Files Apps` (apps divididos viram `.apks`, instaláveis com SAI)
+- Compartilhar APK, abrir, desinstalar e atalho para os detalhes do app no sistema
+
+**Recentes**
+- Arquivos alterados nos últimos 7 dias, sem o ruído de pastas ocultas e dados internos de apps
+
 **Visualizadores**
 - Galeria com zoom e deslize entre as fotos da pasta
 - Editor de texto (até 2 MB) com aviso de alterações não salvas

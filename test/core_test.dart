@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/analysis.dart';
+import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
@@ -107,7 +108,12 @@ void main() {
     test('substituir troca o conteúdo e não deixa temporários', () async {
       write('src/a.txt', 'novo');
       write('dst/a.txt', 'antigo');
-      final t = TransferTask(sources: [p('src/a.txt')], targetDir: p('dst'), move: false, policy: ConflictPolicy.overwrite);
+      final t = TransferTask(
+        sources: [p('src/a.txt')],
+        targetDir: p('dst'),
+        move: false,
+        policy: ConflictPolicy.overwrite,
+      );
       await t.run();
       expect(t.state, TransferState.done);
       expect(File(p('dst/a.txt')).readAsStringSync(), 'novo');
@@ -176,6 +182,15 @@ void main() {
       expect(groups.firstWhere((g) => g.title.startsWith('Logs')).preselect, isFalse);
     });
 
+    test('recentes ignora antigos, ocultos e dados de apps', () {
+      write('Documents/novo.txt', 'x');
+      write('Documents/velho.txt', 'x');
+      File(p('Documents/velho.txt')).setLastModifiedSync(DateTime.now().subtract(const Duration(days: 30)));
+      write('.cache/oculto.bin', 'x');
+      write('Android/data/app/x.db', 'x');
+      expect(recentFiles(tmp.path, 7, _noReport).map((i) => baseName(i.path)), ['novo.txt']);
+    });
+
     test('tipos e pastas', () {
       write('v.mp4', 'v' * 300);
       write('sub/i.jpg', 'i' * 100);
@@ -217,6 +232,20 @@ void main() {
     final job = duplicatesJob(tmp.path, (_) {});
     job.cancel();
     await expectLater(job.result, throwsA(isA<JobCancelled>()));
+  });
+
+  test('nome de backup de app é um nome de arquivo válido', () {
+    final app = AppInfo.fromMap({
+      'package': 'com.x',
+      'label': 'Meu App: Pro/2',
+      'version': '1.2 beta',
+      'apk': '/a.apk',
+      'size': 1,
+      'installed': 0,
+      'updated': 0,
+    });
+    expect(backupName(app), 'Meu_App_Pro2_1.2_beta');
+    expect(validateName('${backupName(app)}.apk'), isNull);
   });
 
   test('servidor Wi-Fi não sai da pasta compartilhada', () {

@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../analysis/cleaner_page.dart';
+import '../apps/apps_page.dart';
 import '../analysis/items_page.dart';
 import '../analysis/treemap_page.dart';
 import '../network/wifi_share_page.dart';
@@ -76,8 +77,20 @@ class HomePage extends StatelessWidget {
                       _CategoryGrid(onOpen: (k) => _push(context, ItemsPage.kind(primary, k))),
                       if (folders.isNotEmpty) ...[const SectionHeader('Acesso rápido'), _FolderChips(folders: folders)],
                       const SectionHeader('Ferramentas'),
-                      Row(
+                      GridView.count(
+                        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 6 : 4,
+                        shrinkWrap: true,
+                        padding: EdgeInsets.zero,
+                        physics: const NeverScrollableScrollPhysics(),
+                        childAspectRatio: .95,
                         children: [
+                          _ToolButton(
+                            Icons.history_rounded,
+                            'Recentes',
+                            () => _push(context, ItemsPage.recent(primary)),
+                          ),
+                          if (Platform.isAndroid)
+                            _ToolButton(Icons.apps_rounded, 'Apps', () => _push(context, const AppsPage())),
                           _ToolButton(
                             Icons.cleaning_services_rounded,
                             'Limpar',
@@ -279,24 +292,22 @@ class _ToolButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(18)),
-                child: Icon(icon, color: scheme.onSecondaryContainer),
-              ),
-              const SizedBox(height: 8),
-              Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-            ],
-          ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(18)),
+              child: Icon(icon, color: scheme.onSecondaryContainer),
+            ),
+            const SizedBox(height: 8),
+            Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ],
         ),
       ),
     );
