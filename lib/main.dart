@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +15,7 @@ import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
+import 'ui/update_prompt.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,11 +44,13 @@ class NexaApp extends StatelessWidget {
         listenable: state,
         builder: (context, _) {
           final s = state.settings;
-          final useDynamic = s.dynamicColor && lightDynamic != null && darkDynamic != null;
-          final light = useDynamic ? lightDynamic.harmonized() : ColorScheme.fromSeed(seedColor: seedColor);
+          // Papel de parede só no Android (a chave só existe lá); no Windows vale a "Cor do app".
+          final useDynamic = Platform.isAndroid && s.dynamicColor && lightDynamic != null && darkDynamic != null;
+          final seed = Color(s.seedColor);
+          final light = useDynamic ? lightDynamic.harmonized() : ColorScheme.fromSeed(seedColor: seed);
           final dark = useDynamic
               ? darkDynamic.harmonized()
-              : ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark);
+              : ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
           return MaterialApp(
             localizationsDelegates: const [FlutterQuillLocalizations.delegate],
             title: 'Nexa Files',
@@ -56,7 +60,9 @@ class NexaApp extends StatelessWidget {
             darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
             builder: (context, child) => AppLock(child: child ?? const SizedBox.shrink()),
-            home: const PermissionGate(child: IncomingHandler(child: Shell())),
+            home: const PermissionGate(
+              child: IncomingHandler(child: UpdateOnStart(child: Shell())),
+            ),
           );
         },
       ),

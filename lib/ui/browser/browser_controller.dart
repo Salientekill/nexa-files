@@ -79,7 +79,9 @@ class BrowserController extends ChangeNotifier {
     t.loading = true;
     notifyListeners();
     try {
-      final list = await listDirectory(t.path, showHidden: s.showHidden);
+      final all = await listDirectory(t.path, showHidden: s.showHidden);
+      // "Ocultar da lista" segue a mesma chave de "Mostrar arquivos ocultos".
+      final list = s.showHidden ? all : withoutHiddenPaths(all, AppState.instance.hiddenPaths);
       t.entries = sortEntries(list, s.sortBy, descending: s.sortDesc);
       t.error = null;
       t.selected.removeWhere((p) => !t.entries.any((e) => e.path == p));

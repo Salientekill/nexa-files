@@ -1,0 +1,60 @@
+import 'file_kinds.dart';
+
+/// "Modificado" da busca avançada (como no ES).
+enum ModifiedWithin {
+  any('Qualquer data', 0),
+  today('Hoje', 1),
+  week('Últimos 7 dias', 7),
+  month('Últimos 30 dias', 30),
+  year('Último ano', 365);
+
+  const ModifiedWithin(this.label, this.days);
+  final String label;
+  final int days;
+}
+
+/// Filtros opcionais da busca por nome. Imutável e enviável ao isolate da varredura.
+class SearchFilter {
+  const SearchFilter({this.kind, this.minBytes, this.maxBytes, this.modified = ModifiedWithin.any});
+
+  final FileKind? kind;
+  final int? minBytes;
+  final int? maxBytes;
+  final ModifiedWithin modified;
+
+  /// Tipo ou tamanho só fazem sentido para arquivos: com eles ativos, pastas ficam de fora.
+  bool get filesOnly => kind != null || minBytes != null || maxBytes != null;
+  bool get isEmpty => !filesOnly && modified == ModifiedWithin.any;
+
+  SearchFilter copyWith({
+    FileKind? Function()? kind,
+    int? Function()? minBytes,
+    int? Function()? maxBytes,
+    ModifiedWithin? modified,
+  }) => SearchFilter(
+    kind: kind == null ? this.kind : kind(),
+    minBytes: minBytes == null ? this.minBytes : minBytes(),
+    maxBytes: maxBytes == null ? this.maxBytes : maxBytes(),
+    modified: modified ?? this.modified,
+  );
+
+  bool matches({
+    required String path,
+    required bool isDir,
+    required int size,
+    required DateTime modified,
+    DateTime? now,
+  }) {
+    if (isDir && filesOnly) return false;
+    if (kind != null && FileKind.of(path) != kind) return false;
+    if (minBytes != null && size < minBytes!) return false;
+    if (maxBytes != null && size > maxBytes!) return false;
+    if (this.modified == ModifiedWithin.any) return true;
+    final t = now ?? DateTime.now();
+    // "Hoje" = desde a meia-noite; os demais contam dias corridos para trás.
+    final cutoff = this.modified == ModifiedWithin.today
+        ? DateTime(t.year, t.month, t.day)
+        : t.subtract(Duration(days: this.modified.days));
+    return !modified.isBefore(cutoff);
+  }
+}

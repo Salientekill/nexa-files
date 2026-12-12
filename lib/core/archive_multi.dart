@@ -133,6 +133,17 @@ enum PackFormat {
   final bool supportsPassword;
 }
 
+/// Nível de compressão do ZIP (deflate). 7z e TAR não têm nível ajustável na biblioteca.
+enum PackLevel {
+  fast('Rápida', 1),
+  normal('Normal', 6),
+  max('Máxima', 9);
+
+  const PackLevel(this.label, this.deflate);
+  final String label;
+  final int deflate;
+}
+
 /// Cria 7z ou TAR com [sources]; pastas entram com o próprio nome na raiz. 7z aceita senha (AES-256).
 Future<String> createMulti(
   List<String> sources,

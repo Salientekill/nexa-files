@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/app_state.dart';
 import '../core/auto_clean.dart';
@@ -9,6 +10,7 @@ import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/file_kinds.dart';
 import 'app_lock.dart';
+import 'update_prompt.dart';
 import 'settings_sections.dart';
 import 'home/hub_tools.dart';
 import 'widgets/file_picker_page.dart';
@@ -115,16 +117,35 @@ class SettingsPage extends StatelessWidget {
               ),
               const SectionHeader('Sobre'),
               Card(
-                child: ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: Image.asset('assets/icon/icon.png', width: 36, height: 36),
-                  ),
-                  title: const Text('Nexa Files 1.6.2'),
-                  subtitle: const Text(
-                    'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
-                    'Nada sai do aparelho sem você pedir.',
-                  ),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(11),
+                        child: Image.asset('assets/icon/icon.png', width: 36, height: 36),
+                      ),
+                      title: FutureBuilder<PackageInfo>(
+                        future: PackageInfo.fromPlatform(),
+                        builder: (_, snap) => Text('Nexa Files ${snap.data?.version ?? ''}'),
+                      ),
+                      subtitle: const Text(
+                        'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
+                        'Nada sai do aparelho sem você pedir.',
+                      ),
+                    ),
+                    SwitchListTile(
+                      secondary: const IconBadge(Icons.system_update_rounded, Color(0xFF3D8BFD), size: 36),
+                      title: const Text('Verificar atualizações ao abrir'),
+                      subtitle: const Text('Consulta o GitHub do Nexa no máximo a cada 12 horas'),
+                      value: s.checkUpdates,
+                      onChanged: (v) => app.updateSettings(app.settings.copyWith(checkUpdates: v)),
+                    ),
+                    ListTile(
+                      leading: const IconBadge(Icons.refresh_rounded, Color(0xFF0277BD), size: 36),
+                      title: const Text('Procurar atualização agora'),
+                      onTap: () => checkForUpdates(context, manual: true),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/apps.dart' show appBackupPath;
-import '../core/archive_multi.dart' show PackFormat;
+import '../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
 import '../core/resume_store.dart';
 import '../network/server_passwords.dart';
+import 'hidden_items_page.dart';
 import 'home/hub_tools.dart';
 import 'network/nearby_page.dart';
 import 'tools/downloader_page.dart';
@@ -45,6 +46,17 @@ class DisplaySection extends StatelessWidget {
           subtitle: const Text('Itens que começam com "."'),
           value: s.showHidden,
           onChanged: (v) => _set(s.copyWith(showHidden: v)),
+        ),
+        ListTile(
+          leading: const IconBadge(Icons.visibility_off_rounded, Color(0xFF546E7A), size: 36),
+          title: const Text('Itens ocultos'),
+          subtitle: Text(
+            _app.hiddenPaths.isEmpty
+                ? 'Escondidos com "Ocultar da lista"'
+                : '${plural(_app.hiddenPaths.length, 'item', 'itens')} fora da lista do navegador',
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const HiddenItemsPage())),
         ),
         SwitchListTile(
           secondary: IconBadge(Icons.image_rounded, toolColor('gif'), size: 36),
@@ -302,6 +314,18 @@ class ArchiveSection extends StatelessWidget {
               selected: {s.packFormat},
               showSelectedIcon: false,
               onSelectionChanged: (v) => _set(s.copyWith(packFormat: v.first)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('Compressão padrão do ZIP'),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<PackLevel>(
+              segments: [for (final l in PackLevel.values) ButtonSegment(value: l, label: Text(l.label))],
+              selected: {s.packLevel},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => _set(s.copyWith(packLevel: v.first)),
             ),
           ),
         ],

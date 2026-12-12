@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
+import 'search_filter.dart';
 import 'trash.dart';
 
 /// Estas funções rodam dentro de um isolate (ver [Job]); por isso usam I/O síncrono.
@@ -153,8 +154,15 @@ List<AnalysisItem> searchContent(String folder, String query, Report report, {in
   return out;
 }
 
-/// Busca recursiva por nome (sem diferenciar maiúsculas). Inclui pastas.
-List<AnalysisItem> searchByName(String folder, String query, Report report, {int limit = 3000}) {
+/// Busca recursiva por nome (sem diferenciar maiúsculas). Inclui pastas, salvo se [filter] pedir tipo/tamanho.
+List<AnalysisItem> searchByName(
+  String folder,
+  String query,
+  Report report, {
+  int limit = 3000,
+  SearchFilter filter = const SearchFilter(),
+}) {
+  final now = DateTime.now();
   final q = query.toLowerCase();
   final out = <AnalysisItem>[];
   final stack = [folder];
@@ -174,13 +182,56 @@ List<AnalysisItem> searchByName(String folder, String query, Report report, {int
       if (!name.toLowerCase().contains(q)) continue;
       try {
         final st = e.statSync();
-        out.add(AnalysisItem(path: e.path, size: isDir ? 0 : st.size, isDir: isDir, modified: st.modified));
+        final size = isDir ? 0 : st.size;
+        if (!filter.matches(path: e.path, isDir: isDir, size: size, modified: st.modified, now: now)) continue;
+        out.add(AnalysisItem(path: e.path, size: size, isDir: isDir, modified: st.modified));
       } on FileSystemException {
         continue;
       }
     }
   }
   return out;
+}
+
+/// Bytes, arquivos e pastas de [paths], somando o conteúdo das pastas (sem seguir links). As próprias
+/// pastas de [paths] entram na contagem de pastas.
+(int bytes, int files, int dirs) treeStats(List<String> paths, Report report) {
+  var bytes = 0, files = 0, dirs = 0;
+  final stack = <String>[];
+  void visit(String path, FileSystemEntityType type) {
+    if (type == FileSystemEntityType.directory) {
+      dirs++;
+      stack.add(path);
+    } else if (type == FileSystemEntityType.file) {
+      try {
+        bytes += File(path).lengthSync();
+        files++;
+      } on FileSystemException {
+        // Sem acesso: fica fora da soma.
+      }
+      report(files);
+    }
+  }
+
+  for (final p in paths) {
+    visit(p, FileSystemEntity.typeSync(p, followLinks: false));
+  }
+  while (stack.isNotEmpty) {
+    final dir = stack.removeLast();
+    try {
+      for (final e in Directory(dir).listSync(followLinks: false)) {
+        visit(
+          e.path,
+          e is Directory
+              ? FileSystemEntityType.directory
+              : (e is File ? FileSystemEntityType.file : FileSystemEntityType.link),
+        );
+      }
+    } on FileSystemException {
+      // Subpasta protegida: segue com o que deu para contar.
+    }
+  }
+  return (bytes, files, dirs);
 }
 
 String fileHash(String path, {int? limit}) {

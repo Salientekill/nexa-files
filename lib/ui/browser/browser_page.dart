@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import 'browser_controller.dart';
 import 'windows_page.dart';
 import 'browser_widgets.dart';
+import 'clipboard_sheet.dart';
 import 'entry_actions.dart';
 
 class BrowserPage extends StatefulWidget {
@@ -184,6 +185,8 @@ class _BrowserPageState extends State<BrowserPage> {
               child: Text(_app.isBookmarked(t.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
             ),
             CheckedPopupMenuItem(value: 'hidden', checked: s.showHidden, child: const Text('Mostrar ocultos')),
+            if (_app.clipHistory.isNotEmpty)
+              const PopupMenuItem(value: 'clipboard', child: Text('Área de transferência')),
             const PopupMenuItem(value: 'all', child: Text('Selecionar tudo')),
             const PopupMenuItem(value: 'refresh', child: Text('Atualizar')),
             const PopupMenuItem(value: 'settings', child: Text('Configurações')),
@@ -220,6 +223,8 @@ class _BrowserPageState extends State<BrowserPage> {
         _app.toggleBookmark(t.path);
       case 'hidden':
         _app.updateSettings(s.copyWith(showHidden: !s.showHidden));
+      case 'clipboard':
+        showClipboardSheet(context, t.path);
       case 'all':
         _ctrl.selectAll();
       case 'refresh':

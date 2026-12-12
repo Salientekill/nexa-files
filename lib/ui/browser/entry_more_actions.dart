@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 
+import '../../core/app_state.dart' show AppState;
 import '../../core/apps.dart';
 import '../../core/fs.dart';
 import '../viewers/image_viewer.dart';
@@ -34,6 +35,22 @@ Future<void> copyToFlow(BuildContext context, List<String> paths, {required bool
   if (move && paths.every((p) => parentOf(p) == target)) return showSnack(context, 'Já está nesta pasta');
   await transferFlow(context, paths, target, move: move);
   BrowserController.instance.clearSelection();
+}
+
+/// "Ocultar da lista" (ES Hide list): some do navegador sem renomear nem mover. Não é proteção: o cofre é.
+void hideFromListFlow(BuildContext context, List<String> paths) {
+  if (paths.isEmpty) return;
+  final app = AppState.instance;
+  app.hidePaths(paths);
+  BrowserController.instance
+    ..clearSelection()
+    ..refresh();
+  showSnack(
+    context,
+    app.settings.showHidden
+        ? '${plural(paths.length, 'item marcado', 'itens marcados')} — some quando "Mostrar ocultos" estiver desligado'
+        : '${plural(paths.length, 'item oculto', 'itens ocultos')} da lista • Configurações › Itens ocultos',
+  );
 }
 
 Future<void> copyPathFlow(BuildContext context, String path) async {

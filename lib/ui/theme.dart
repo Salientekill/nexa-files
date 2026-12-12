@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-const seedColor = Color(0xFF3D5AFE);
+/// "Cor do app" (sem cores do papel de parede): a primeira é o indigo da marca, padrão.
+const seedChoices = [
+  ('Indigo', Color(0xFF3D5AFE)),
+  ('Azul', Color(0xFF1E88E5)),
+  ('Verde-água', Color(0xFF00897B)),
+  ('Verde', Color(0xFF43A047)),
+  ('Âmbar', Color(0xFFF9A825)),
+  ('Laranja', Color(0xFFF4511E)),
+  ('Rosa', Color(0xFFD81B60)),
+  ('Roxo', Color(0xFF8E24AA)),
+];
 
 /// Preto puro: em telas OLED/AMOLED pixel preto fica apagado e não gasta bateria. Os degraus de
 /// superfície levam um toque da cor principal para os cards não virarem cinza morto sobre o preto.

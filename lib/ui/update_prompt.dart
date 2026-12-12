@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../core/app_state.dart';
+import '../core/apps.dart';
+import '../core/format.dart';
+import '../core/fs.dart';
+import '../core/update_check.dart';
+import 'widgets/common.dart';
+
+Future<UpdatePrefs> _prefs() async =>
+    UpdatePrefs(joinPath((await getApplicationSupportDirectory()).path, 'update_check.json'));
+
+/// Consulta o GitHub. Na abertura do app ([manual] falso) respeita o intervalo, a chave nas
+/// configurações e a versão ignorada, e falha em silêncio (sem internet não é erro para avisar).
+Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async {
+  final prefs = await _prefs();
+  if (!manual && (!AppState.instance.settings.checkUpdates || !await prefs.due())) return;
+  final ReleaseInfo? release;
+  try {
+    final current = (await PackageInfo.fromPlatform()).version;
+    release = await fetchNewerRelease(current);
+    await prefs.markChecked();
+  } on Object catch (e) {
+    if (manual && context.mounted) showSnack(context, 'Não foi possível verificar: $e');
+    return;
+  }
+  if (!context.mounted) return;
+  if (release == null) {
+    // Em dia: o APK de uma atualização já instalada não serve mais.
+    final old = Directory(joinPath((await getTemporaryDirectory()).path, 'updates'));
+    if (await old.exists()) await old.delete(recursive: true).catchError((_) => old);
+    if (!context.mounted) return;
+    if (manual) showSnack(context, 'Você já está na versão mais recente.');
+    return;
+  }
+  if (!manual && await prefs.skipped() == release.version) return;
+  if (!context.mounted) return;
+  await _offer(context, release, prefs);
+}
+
+Future<void> _offer(BuildContext context, ReleaseInfo release, UpdatePrefs prefs) async {
+  final choice = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: const Icon(Icons.system_update_rounded, size: 36),
+      title: Text('Nexa Files ${release.version} disponível'),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 280),
+        child: SingleChildScrollView(
+          child: Text(release.notes.trim().isEmpty ? 'Há uma nova versão no GitHub.' : _plainNotes(release.notes)),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, 'skip'), child: const Text('Ignorar esta versão')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Agora não')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'update'), child: const Text('Atualizar')),
+      ],
+    ),
+  );
+  if (choice == 'skip') return prefs.markChecked(skip: release.version);
+  if (choice != 'update' || !context.mounted) return;
+  if (!Platform.isAndroid) return openUrl(release.page.toString());
+  final asset = release.asset(apkAssetName()) ?? release.asset('NexaFiles-universal.apk');
+  if (asset == null) return openUrl(release.page.toString());
+  await _downloadAndInstall(context, release, asset);
+}
+
+/// Notas do GitHub em texto simples (sem os marcadores de Markdown mais comuns).
+String _plainNotes(String md) => md
+    .replaceAll(RegExp(r'^#+\s*', multiLine: true), '')
+    .replaceAll(RegExp(r'^\s*[*-]\s+', multiLine: true), '• ')
+    .replaceAll(RegExp(r'\*\*|`'), '')
+    .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+    .trim();
+
+Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, ReleaseAsset asset) async {
+  final progress = ValueNotifier<(int, int)>((0, asset.size));
+  var cancelled = false;
+  final dialog = showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (ctx) => AlertDialog(
+      title: Text('Baixando ${release.version}'),
+      content: ValueListenableBuilder<(int, int)>(
+        valueListenable: progress,
+        builder: (_, p, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LinearProgressIndicator(value: p.$2 > 0 ? p.$1 / p.$2 : null),
+            const SizedBox(height: 10),
+            Text('${formatBytes(p.$1)} de ${formatBytes(p.$2)}'),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            cancelled = true;
+            Navigator.pop(ctx);
+          },
+          child: const Text('Cancelar'),
+        ),
+      ],
+    ),
+  );
+  try {
+    final dir = joinPath((await getTemporaryDirectory()).path, 'updates');
+    final apk = await downloadVerified(
+      release,
+      asset,
+      dir,
+      onProgress: (r, t) => progress.value = (r, t),
+      cancelled: () => cancelled,
+    );
+    if (cancelled || !context.mounted) return;
+    Navigator.of(context).pop();
+    final r = await OpenFilex.open(apk.path, type: 'application/vnd.android.package-archive');
+    if (r.type != ResultType.done && context.mounted) {
+      showSnack(context, 'Não foi possível abrir o instalador: ${r.message}');
+    }
+  } on Object catch (e) {
+    if (cancelled || !context.mounted) return;
+    Navigator.of(context).pop();
+    showSnack(context, 'Falha ao baixar a atualização: $e');
+  } finally {
+    unawaited(dialog);
+    progress.dispose();
+  }
+}
+
+/// Dispara a verificação uma vez, depois que a primeira tela aparece.
+class UpdateOnStart extends StatefulWidget {
+  const UpdateOnStart({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<UpdateOnStart> createState() => _UpdateOnStartState();
+}
+
+class _UpdateOnStartState extends State<UpdateOnStart> {
+  @override
+  void initState() {
+    super.initState();
+    // Alguns segundos depois de abrir: não disputa a rede nem a tela com o carregamento inicial.
+    Future<void>.delayed(const Duration(seconds: 4), () {
+      if (mounted) unawaited(checkForUpdates(context));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

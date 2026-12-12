@@ -7,7 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
-import '../../core/archive_multi.dart' show PackFormat;
+import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
@@ -23,10 +23,10 @@ import '../viewers/pdf_viewer_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
-import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
 import '../network/cast_page.dart';
 import 'browser_controller.dart';
+import 'details_sheet.dart';
 import 'entry_more_actions.dart';
 
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
@@ -213,12 +213,16 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
   final suggested = entries.length == 1 ? entries.first.name : 'Arquivos';
   final options = await _packOptions(context, suggested);
   if (options == null || !context.mounted) return;
-  final (name, password, format) = options;
+  final (name, password, format, level) = options;
   final suffix = '.${format.ext}';
   final outPath = await uniquePath(dir, name.toLowerCase().endsWith(suffix) ? name : '$name$suffix');
   final sources = [for (final e in entries) e.path];
   if (!context.mounted) return;
-  final ok = await runJobDialog(context, 'Compactando…', packJob(sources, outPath, format, password: password));
+  final ok = await runJobDialog(
+    context,
+    'Compactando…',
+    packJob(sources, outPath, format, password: password, level: level),
+  );
   if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
   BrowserController.instance.refresh();
   if (ok && password != null && context.mounted) {
@@ -226,14 +230,15 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
   }
 }
 
-/// Nome, formato e senha opcional (digitada duas vezes para evitar erro de digitação).
-Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String suggested) {
+/// Nome, formato, compressão (só ZIP) e senha opcional (digitada duas vezes para evitar erro de digitação).
+Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext context, String suggested) {
   final name = TextEditingController(text: suggested);
   final pass = TextEditingController(), again = TextEditingController();
   var protect = false;
   var format = AppState.instance.settings.packFormat;
+  var level = AppState.instance.settings.packLevel;
   String? error;
-  return showDialog<(String, String?, PackFormat)>(
+  return showDialog<(String, String?, PackFormat, PackLevel)>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
@@ -243,7 +248,7 @@ Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String
               (protect && pass.text.length < 4 ? 'A senha precisa de pelo menos 4 caracteres' : null) ??
               (protect && pass.text != again.text ? 'As senhas não conferem' : null);
           if (err != null) return setState(() => error = err);
-          Navigator.pop(ctx, (name.text.trim(), protect && format.supportsPassword ? pass.text : null, format));
+          Navigator.pop(ctx, (name.text.trim(), protect && format.supportsPassword ? pass.text : null, format, level));
         }
 
         return AlertDialog(
@@ -271,6 +276,23 @@ Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String
                   PackFormat.sevenZ => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.',
                   PackFormat.tar => 'Junta sem comprimir; comum em Linux e backups.',
                 }, style: Theme.of(ctx).textTheme.bodySmall),
+                if (format == PackFormat.zip) ...[
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Compressão', style: Theme.of(ctx).textTheme.titleSmall),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<PackLevel>(
+                      segments: [for (final l in PackLevel.values) ButtonSegment(value: l, label: Text(l.label))],
+                      selected: {level},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (v) => setState(() => level = v.first),
+                    ),
+                  ),
+                ],
                 if (format.supportsPassword)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -379,63 +401,6 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
   }
   return ok;
 }
-
-Future<void> showDetails(BuildContext context, FsEntry e) async {
-  final measured = e.isDir ? measure(e.path) : Future.value((e.size, 1));
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                FileIcon(path: e.path, isDir: e.isDir, size: 56),
-                const SizedBox(width: 16),
-                Expanded(child: Text(e.name, style: Theme.of(ctx).textTheme.titleLarge)),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _detail(ctx, 'Local', parentOf(e.path)),
-            _detail(ctx, 'Tipo', e.isDir ? 'Pasta' : '${e.kind.label} (.${e.ext.isEmpty ? '—' : e.ext})'),
-            _detail(ctx, 'Modificado', formatDate(e.modified)),
-            FutureBuilder<(int, int)>(
-              future: measured,
-              builder: (ctx, snap) => _detail(
-                ctx,
-                'Tamanho',
-                !snap.hasData
-                    ? 'Calculando…'
-                    : e.isDir
-                    ? '${formatBytes(snap.data!.$1)} em ${plural(snap.data!.$2, 'arquivo', 'arquivos')}'
-                    : '${formatBytes(snap.data!.$1)} (${formatCount(snap.data!.$1)} bytes)',
-              ),
-            ),
-            if (!e.isDir) ChecksumSection(path: e.path),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-Widget _detail(BuildContext context, String label, String value) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 6),
-  child: Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SizedBox(
-        width: 110,
-        child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      ),
-      Expanded(child: SelectableText(value)),
-    ],
-  ),
-);
 
 /// Menu de um item (toque longo no celular / botão direito no PC).
 Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
@@ -633,6 +598,14 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   app.toggleBookmark(e.path);
                 },
               ),
+            ListTile(
+              leading: const Icon(Icons.visibility_off_rounded),
+              title: const Text('Ocultar da lista'),
+              onTap: () {
+                close();
+                hideFromListFlow(context, [e.path]);
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.info_outline_rounded),
               title: const Text('Detalhes'),

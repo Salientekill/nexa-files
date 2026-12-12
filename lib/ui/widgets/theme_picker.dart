@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../theme.dart';
 
 /// Tema escolhido por miniaturas; o preto OLED é uma opção de primeira classe (economiza bateria).
 class ThemePicker extends StatelessWidget {
@@ -13,6 +17,11 @@ class ThemePicker extends StatelessWidget {
     ('dark', 'Escuro', Icons.dark_mode_rounded, Color(0xFF1C1D22), Color(0xFF30323A)),
     ('oled', 'Preto OLED', Icons.battery_saver_rounded, Colors.black, Color(0xFF1A1A1A)),
   ];
+
+  // Android 12+ entrega a paleta do papel de parede; antes disso (e no Windows) vale a "Cor do app".
+  static final Future<bool> _wallpaperColors = Platform.isAndroid
+      ? DynamicColorPlugin.getCorePalette().then((p) => p != null, onError: (Object _) => false)
+      : Future.value(false);
 
   @override
   Widget build(BuildContext context) {
@@ -64,8 +73,72 @@ class ThemePicker extends StatelessWidget {
                     )
                   : const SizedBox(width: double.infinity),
             ),
+            FutureBuilder<bool>(
+              future: _wallpaperColors,
+              builder: (_, snap) => snap.data == false || (snap.hasData && !s.dynamicColor)
+                  ? _SeedRow(settings: s)
+                  : const SizedBox.shrink(),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Bolinhas de "Cor do app" (ES "Tema"): a cor base do esquema quando não há cores do papel de parede.
+class _SeedRow extends StatelessWidget {
+  const _SeedRow({required this.settings});
+  final Settings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Cor do app', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              for (final (name, color) in seedChoices)
+                Semantics(
+                  selected: settings.seedColor == color.toARGB32(),
+                  button: true,
+                  label: 'Cor $name',
+                  excludeSemantics: true,
+                  child: Tooltip(
+                    message: name,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => AppState.instance.updateSettings(settings.copyWith(seedColor: color.toARGB32())),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: settings.seedColor == color.toARGB32() ? scheme.onSurface : Colors.transparent,
+                            width: 2.5,
+                          ),
+                        ),
+                        child: settings.seedColor == color.toARGB32()
+                            ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+                            : null,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

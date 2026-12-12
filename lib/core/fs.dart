@@ -57,6 +57,34 @@ bool isWithin(String parent, String child) {
   return c == p || c.startsWith('$p/');
 }
 
+/// [entries] sem os caminhos de "Ocultar da lista". Ignora maiúsculas e a barra final no Windows.
+List<FsEntry> withoutHiddenPaths(List<FsEntry> entries, Iterable<String> hidden, {bool? ignoreCase}) {
+  if (hidden.isEmpty) return entries;
+  final fold = ignoreCase ?? Platform.isWindows;
+  String key(String p) {
+    final t = p.length > 1 && (p.endsWith('/') || p.endsWith('\\')) ? p.substring(0, p.length - 1) : p;
+    return fold ? t.replaceAll('/', '\\').toLowerCase() : t;
+  }
+
+  final set = {for (final h in hidden) key(h)};
+  return [
+    for (final e in entries)
+      if (!set.contains(key(e.path))) e,
+  ];
+}
+
+/// Pasta mais funda que contém todos os [paths] (seleção de vários itens). Itens da mesma pasta -> ela.
+String commonParent(List<String> paths) {
+  if (paths.isEmpty) return '';
+  var common = parentOf(paths.first);
+  for (final p in paths.skip(1)) {
+    while (!isWithin(common, parentOf(p)) && parentOf(common) != common) {
+      common = parentOf(common);
+    }
+  }
+  return common;
+}
+
 enum SortBy { name, size, date, type }
 
 List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = false}) {

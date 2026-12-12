@@ -114,7 +114,7 @@ Density is phone-first and one-handed: lists in cards, grids of tools, one obvio
 Dynamic primary for chrome, a fixed categorical palette for features, black for the ground.
 
 ### Primary
-- **Dynamic Primary**: Material You wallpaper color when available (harmonized); fallback seed **Indigo Seed** (`seed-indigo`). Used for selected states, ThemePicker selection border, EmptyState icon, drawer group labels, recent-timeline timestamps. Never used as a feature color.
+- **Dynamic Primary**: Material You wallpaper color when available (harmonized); fallback seed **Indigo Seed** (`seed-indigo`), or the user's "Cor do app" swatch (`seedChoices` in `lib/ui/theme.dart`) when wallpaper colors are off or unavailable (always on Windows). Used for selected states, ThemePicker selection border, EmptyState icon, drawer group labels, recent-timeline timestamps. Never used as a feature color.
 
 ### Feature palette (the per-feature colors)
 - **Tool colors** live in `lib/ui/home/hub_tools.dart` (`HubTool.color`, one per tool id). Read them anywhere with `toolColor('<id>')` (e.g. `toolColor('clean')`, `toolColor('backup')`, `toolColor('pc')`).

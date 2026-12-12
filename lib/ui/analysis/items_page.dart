@@ -9,18 +9,27 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
+import '../../core/search_filter.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import 'search_filter_bar.dart';
 
 enum ItemsMode { search, kind, large, duplicates, recent }
 
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão.
 class ItemsPage extends StatefulWidget {
-  const ItemsPage._(this.mode, this.root, this.title, this.subtitle, this.starter, {this.kind});
+  const ItemsPage._(this.mode, this.root, this.title, this.subtitle, this.starter, {this.kind, this.filtered});
 
-  factory ItemsPage.search(String dir, String query) =>
-      ItemsPage._(ItemsMode.search, dir, 'Busca: "$query"', baseName(dir), (p) => searchJob(dir, query, p));
+  /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
+  factory ItemsPage.search(String dir, String query) => ItemsPage._(
+    ItemsMode.search,
+    dir,
+    'Busca: "$query"',
+    baseName(dir),
+    (p) => searchJob(dir, query, p),
+    filtered: (p, f) => searchJob(dir, query, p, filter: f),
+  );
 
   factory ItemsPage.kind(String root, FileKind kind) => ItemsPage._(
     ItemsMode.kind,
@@ -81,6 +90,7 @@ class ItemsPage extends StatefulWidget {
   final String subtitle;
   final FileKind? kind;
   final Job<List<AnalysisItem>> Function(OnProgress) starter;
+  final Job<List<AnalysisItem>> Function(OnProgress, SearchFilter)? filtered;
 
   @override
   State<ItemsPage> createState() => _ItemsPageState();
@@ -95,6 +105,7 @@ class _ItemsPageState extends State<ItemsPage> {
 
   bool get _gridMode => widget.kind == FileKind.image;
   Map<int, String> _keepers = const {};
+  SearchFilter _filter = const SearchFilter();
 
   @override
   void initState() {
@@ -108,10 +119,26 @@ class _ItemsPageState extends State<ItemsPage> {
     super.dispose();
   }
 
-  Future<void> _run() async {
-    final job = widget.starter((n) {
-      if (mounted) setState(() => _scanned = n);
+  /// Filtros mudaram: refaz a varredura (o limite de resultados vale depois do filtro, não antes).
+  void _setFilter(SearchFilter f) {
+    _job?.cancel();
+    setState(() {
+      _filter = f;
+      _items = null;
+      _error = null;
+      _scanned = 0;
+      _selected.clear();
     });
+    _run();
+  }
+
+  Future<void> _run() async {
+    void progress(int n) {
+      if (mounted) setState(() => _scanned = n);
+    }
+
+    final filtered = widget.filtered;
+    final job = filtered != null ? filtered(progress, _filter) : widget.starter(progress);
     _job = job;
     try {
       final items = await job.result;
@@ -258,7 +285,14 @@ class _ItemsPageState extends State<ItemsPage> {
               label: Text(selecting ? 'Remover cópias selecionadas' : 'Remover cópias extras'),
             )
           : null,
-      body: _body(items),
+      body: widget.filtered == null
+          ? _body(items)
+          : Column(
+              children: [
+                SearchFilterBar(filter: _filter, onChanged: _setFilter),
+                Expanded(child: _body(items)),
+              ],
+            ),
     );
   }
 

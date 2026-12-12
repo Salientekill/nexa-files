@@ -65,8 +65,10 @@ List<ZipEntryInfo> listZip(String zipPath, {String? password}) {
 
 /// Compacta [sources] em [zipPath]. Pastas entram com o próprio nome na raiz do ZIP.
 /// Com [password], usa AES (padrão WinZip; abre no 7-Zip, WinRAR e no próprio Nexa Files).
-String createZip(List<String> sources, String zipPath, Report report, {String? password}) {
-  final encoder = ZipFileEncoder(password: password == null || password.isEmpty ? null : password)..create(zipPath);
+/// [level]: deflate 1 (rápida) a 9 (máxima); 6 é o padrão do ZIP.
+String createZip(List<String> sources, String zipPath, Report report, {String? password, int level = 6}) {
+  final encoder = ZipFileEncoder(password: password == null || password.isEmpty ? null : password)
+    ..create(zipPath, level: level);
   var n = 0;
   try {
     for (final s in sources) {

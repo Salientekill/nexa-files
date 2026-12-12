@@ -5,6 +5,7 @@ import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'file_kinds.dart';
 import 'jobs.dart';
+import 'search_filter.dart';
 import 'storage_report.dart';
 import 'vault.dart';
 
@@ -14,9 +15,14 @@ import 'vault.dart';
 
 typedef OnProgress = void Function(int scanned);
 
-Job<String> packJob(List<String> sources, String outPath, PackFormat format, {String? password}) =>
-    format == PackFormat.zip
-    ? Job.start((r) => createZip(sources, outPath, r, password: password))
+Job<String> packJob(
+  List<String> sources,
+  String outPath,
+  PackFormat format, {
+  String? password,
+  PackLevel level = PackLevel.normal,
+}) => format == PackFormat.zip
+    ? Job.start((r) => createZip(sources, outPath, r, password: password, level: level.deflate))
     : Job.start((r) => createMulti(sources, outPath, format, r, password: password));
 
 Job<String> zipJob(List<String> sources, String zipPath, {String? password}) =>
@@ -49,8 +55,14 @@ Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p, {boo
 Job<List<AnalysisItem>> recentJob(String root, int days, OnProgress p) =>
     Job.start((r) => recentFiles(root, days, r), onProgress: p);
 
-Job<List<AnalysisItem>> searchJob(String folder, String query, OnProgress p) =>
-    Job.start((r) => searchByName(folder, query, r), onProgress: p);
+Job<List<AnalysisItem>> searchJob(
+  String folder,
+  String query,
+  OnProgress p, {
+  SearchFilter filter = const SearchFilter(),
+}) => Job.start((r) => searchByName(folder, query, r, filter: filter), onProgress: p);
+
+Job<(int, int, int)> treeStatsJob(List<String> paths) => Job.start((r) => treeStats(paths, r));
 
 Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, Set<String> installed, OnProgress p) =>
     Job.start((r) => findJunk(root, tempDirs, r, installed: installed), onProgress: p);

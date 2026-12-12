@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:path_provider/path_provider.dart';
 
-import 'archive_multi.dart' show PackFormat;
+import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
 import 'platform_bridge.dart';
 import 'transfer.dart';
@@ -78,6 +78,9 @@ class Settings {
     this.ftpPort = 0,
     this.lockServers = false,
     this.syncEdited = true,
+    this.checkUpdates = true,
+    this.packLevel = PackLevel.normal,
+    this.seedColor = defaultSeedColor,
   });
 
   final ThemeMode themeMode;
@@ -123,6 +126,9 @@ class Settings {
   final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
+  final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
+  final PackLevel packLevel; // compressão já marcada ao criar ZIP
+  final int seedColor; // cor do app quando não usa as cores do papel de parede
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -166,6 +172,9 @@ class Settings {
     int? ftpPort,
     bool? lockServers,
     bool? syncEdited,
+    bool? checkUpdates,
+    PackLevel? packLevel,
+    int? seedColor,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -208,6 +217,9 @@ class Settings {
     ftpPort: ftpPort ?? this.ftpPort,
     lockServers: lockServers ?? this.lockServers,
     syncEdited: syncEdited ?? this.syncEdited,
+    checkUpdates: checkUpdates ?? this.checkUpdates,
+    packLevel: packLevel ?? this.packLevel,
+    seedColor: seedColor ?? this.seedColor,
   );
 
   Map<String, Object> toJson() => {
@@ -252,6 +264,9 @@ class Settings {
     'ftpPort': ftpPort,
     'lockServers': lockServers,
     'syncEdited': syncEdited,
+    'checkUpdates': checkUpdates,
+    'packLevel': packLevel.name,
+    'seedColor': seedColor,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -300,9 +315,15 @@ class Settings {
       ftpPort: clampFtpPort((j['ftpPort'] as num?)?.toInt() ?? d.ftpPort),
       lockServers: j['lockServers'] as bool? ?? d.lockServers,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
+      checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
+      packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
+      seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
     );
   }
 }
+
+/// Indigo da marca: primeira opção de "Cor do app" e padrão.
+const defaultSeedColor = 0xFF3D5AFE;
 
 /// Porta do servidor FTP: 0 = automática; fora disso, uma porta sem privilégio (1025–65534).
 int clampFtpPort(int port) => port <= 0 ? 0 : port.clamp(1025, 65534);
@@ -350,10 +371,19 @@ class RemoteServer {
 
 @immutable
 class ClipboardData {
-  const ClipboardData(this.paths, {required this.cut});
+  const ClipboardData(this.paths, {required this.cut, this.time});
   final List<String> paths;
   final bool cut;
+  final DateTime? time; // quando foi copiado/recortado (histórico da área de transferência)
 }
+
+const clipHistoryMax = 10;
+
+/// [entry] no topo do histórico, sem repetir o mesmo conjunto (mesmos caminhos e operação), no máximo [clipHistoryMax].
+List<ClipboardData> pushClipHistory(List<ClipboardData> history, ClipboardData entry) => [
+  entry,
+  ...history.where((c) => c.cut != entry.cut || !listEquals(c.paths, entry.paths)),
+].take(clipHistoryMax).toList(growable: false);
 
 class AppState extends ChangeNotifier {
   AppState._();
@@ -368,6 +398,9 @@ class AppState extends ChangeNotifier {
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
   ClipboardData? clipboard;
+  List<ClipboardData> clipHistory =
+      const []; // últimos conjuntos copiados/recortados, mais novo primeiro (só na memória)
+  List<String> hiddenPaths = const []; // "Ocultar da lista": some do navegador sem renomear (não é segurança)
   final List<TransferTask> tasks = [];
   String home = '';
 
@@ -386,6 +419,7 @@ class AppState extends ChangeNotifier {
         settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
             .copyWith(appLock: settings.appLock);
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+        hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
@@ -423,6 +457,7 @@ class AppState extends ChangeNotifier {
     final data = {
       'settings': settings.toJson(),
       'bookmarks': bookmarks,
+      'hiddenPaths': hiddenPaths,
       'openTabs': openTabs,
       'activeTab': activeTab,
       'homeTools': ?homeTools,
@@ -481,6 +516,7 @@ class AppState extends ChangeNotifier {
     'nexaSettings': 1,
     'settings': settings.toJson(),
     'bookmarks': bookmarks,
+    'hiddenPaths': hiddenPaths,
     'servers': [for (final s in servers) s.toJson()],
     'knownHosts': knownHosts,
     'homeTools': ?homeTools,
@@ -494,6 +530,7 @@ class AppState extends ChangeNotifier {
     }
     settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+    hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
     servers = [
       for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
     ];
@@ -535,8 +572,21 @@ class AppState extends ChangeNotifier {
   }
 
   void setClipboard(List<String> paths, {required bool cut}) {
-    clipboard = ClipboardData(List.unmodifiable(paths), cut: cut);
+    clipboard = ClipboardData(List.unmodifiable(paths), cut: cut, time: DateTime.now());
+    clipHistory = pushClipHistory(clipHistory, clipboard!);
     notifyListeners();
+  }
+
+  void hidePaths(List<String> paths) {
+    hiddenPaths = List.unmodifiable({...hiddenPaths, ...paths});
+    notifyListeners();
+    _save();
+  }
+
+  void unhidePath(String path) {
+    hiddenPaths = List.unmodifiable(hiddenPaths.where((p) => p != path));
+    notifyListeners();
+    _save();
   }
 
   void clearClipboard() {

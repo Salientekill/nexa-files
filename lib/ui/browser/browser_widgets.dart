@@ -18,6 +18,8 @@ import '../network/nearby_page.dart';
 import 'entry_more_actions.dart';
 import 'windows_page.dart';
 import 'browser_controller.dart';
+import 'clipboard_sheet.dart';
+import 'details_sheet.dart';
 import 'entry_actions.dart';
 
 class TabStrip extends StatelessWidget {
@@ -165,6 +167,12 @@ class PasteBar extends StatelessWidget {
                   style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
                 ),
               ),
+              if (app.clipHistory.length > 1)
+                IconButton(
+                  tooltip: 'Área de transferência',
+                  icon: Icon(Icons.history_rounded, color: scheme.onTertiaryContainer),
+                  onPressed: () => showClipboardSheet(context, targetDir),
+                ),
               TextButton(onPressed: app.clearClipboard, child: const Text('Cancelar')),
               FilledButton(onPressed: () => pasteFlow(context, targetDir), child: const Text('Colar aqui')),
             ],
@@ -377,15 +385,23 @@ class SelectionActions extends StatelessWidget {
                   hideFlow(outer, [for (final e in entries) e.path]);
                 },
               ),
-              if (entries.length == 1)
-                ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('Detalhes'),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    showDetails(outer, entries.first);
-                  },
-                ),
+              ListTile(
+                leading: const Icon(Icons.visibility_off_rounded),
+                title: const Text('Ocultar da lista'),
+                subtitle: const Text('Some do navegador sem renomear'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  hideFromListFlow(outer, paths);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline_rounded),
+                title: const Text('Detalhes'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  entries.length == 1 ? showDetails(outer, entries.first) : showMultiDetails(outer, entries);
+                },
+              ),
             ],
           ),
         ),
