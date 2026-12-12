@@ -23,14 +23,21 @@ const _desktopSecret = String.fromEnvironment('GDRIVE_DESKTOP_SECRET');
 typedef TokenSource = Future<String> Function({String? stale});
 
 class GoogleAuthException implements Exception {
-  const GoogleAuthException(this.message);
+  const GoogleAuthException(this.message, {this.revoked = false});
   final String message;
+
+  /// A autorização salva não vale mais (revogada ou expirada): só aí vale apagá-la e pedir login.
+  final bool revoked;
   @override
   String toString() => message;
 }
 
 Future<void>? _init;
-Future<void> _ensureInit() => _init ??= GoogleSignIn.instance.initialize(serverClientId: _webClientId);
+Future<void> _ensureInit() =>
+    _init ??= GoogleSignIn.instance.initialize(serverClientId: _webClientId).catchError((Object e) {
+      _init = null; // falha passageira não pode travar o Drive até reabrir o app
+      throw e;
+    });
 
 /// Login interativo. Devolve a credencial a guardar no cofre ('' no Android, onde o Play Services guarda).
 Future<String> googleSignIn() async {
@@ -139,12 +146,19 @@ Future<Map<String, dynamic>> _tokenRequest(Map<String, String> form) async {
     req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
     req.write(Uri(queryParameters: form).query);
     final res = await req.close();
-    final j = jsonDecode(await utf8.decoder.bind(res).join()) as Map<String, dynamic>;
-    if (res.statusCode != 200) {
+    final text = await utf8.decoder.bind(res).join();
+    Map<String, dynamic>? j;
+    try {
+      j = jsonDecode(text) as Map<String, dynamic>;
+    } on Object {
+      // proxy/portal cativo devolvendo HTML: trata como erro comum, não como login inválido
+    }
+    if (res.statusCode != 200 || j == null) {
       // invalid_grant: acesso revogado ou expirado (app em modo de teste expira em 7 dias).
-      throw GoogleAuthException(
-        j['error'] == 'invalid_grant' ? 'Entre de novo na conta Google' : 'Google: ${j['error'] ?? res.statusCode}',
-      );
+      if (j?['error'] == 'invalid_grant') {
+        throw const GoogleAuthException('Entre de novo na conta Google', revoked: true);
+      }
+      throw GoogleAuthException('Google: ${j?['error'] ?? 'HTTP ${res.statusCode}'}');
     }
     return j;
   } finally {

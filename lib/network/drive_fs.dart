@@ -103,6 +103,7 @@ class DriveFs implements RemoteFs {
   @override
   Future<List<RemoteEntry>> list(String path) async {
     final folder = await _resolve(path);
+    _ids.removeWhere((p, _) => p != '/' && remoteParent(p) == path);
     final out = <RemoteEntry>[];
     final seen = <String>{};
     String? page;

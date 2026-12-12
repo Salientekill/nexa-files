@@ -16,9 +16,11 @@
     <!-- Gerenciador de apps: ver todos os apps instalados (Android 11+) e pedir a desinstalação. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- allowBackup=false: senhas ficam no Keystore, que não vai no backup (restaurar quebraria o cofre).
+         usesCleartextTraffic: DLNA, servidores da rede local e downloads http falam com IPs da LAN. -->
     <application
         android:label="Nexa Files"
-        android:requestLegacyExternalStorage="true"
+        android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

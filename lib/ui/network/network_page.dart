@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -43,8 +45,10 @@ class NetworkPage extends StatelessWidget {
     } on Object catch (e) {
       if (!context.mounted) return;
       Navigator.pop(context);
-      if (saved != null) {
-        // A senha salva pode ter mudado no servidor: esquece e pede de novo na próxima tentativa.
+      // A senha salva pode ter mudado no servidor: esquece e pede de novo na próxima tentativa. No Drive
+      // só quando o Google diz que o acesso acabou; queda de rede não pode custar um novo login.
+      final stale = server.kind != RemoteKind.gdrive || (e is GoogleAuthException && e.revoked);
+      if (saved != null && stale) {
         await ServerPasswords.forget(server);
         if (!context.mounted) return;
       }
@@ -437,6 +441,13 @@ Future<String?> _googleLogin(BuildContext context) async {
 }
 
 Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? existing) async {
+  // No Android a conta vem do Play Services, que guarda uma autorização por app: duas contas Drive
+  // cadastradas abririam sempre a mesma.
+  final others = AppState.instance.servers.where((s) => s.kind == RemoteKind.gdrive && s != existing);
+  if (Platform.isAndroid && others.isNotEmpty) {
+    showSnack(context, 'No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.');
+    return;
+  }
   final credential = await _googleLogin(context);
   if (credential == null) return;
   final fs = DriveFs(googleTokens(credential));
