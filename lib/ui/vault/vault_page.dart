@@ -94,7 +94,9 @@ Future<void> hideFlow(BuildContext context, List<String> paths) async {
   final go = await confirm(
     context,
     'Mover para o cofre?',
-    '$what será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.',
+    paths.length == 1
+        ? '$what será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.'
+        : '$what serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
     ok: 'Mover',
   );
   if (!go || !context.mounted) return;
@@ -187,7 +189,9 @@ class _VaultPageState extends State<VaultPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700))),
+          ListTile(
+            title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
           ListTile(
             leading: const Icon(Icons.lock_open_rounded),
             title: const Text('Restaurar ao local original'),

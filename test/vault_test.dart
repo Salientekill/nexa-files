@@ -48,8 +48,8 @@ void main() {
     File(enc).writeAsBytesSync(Uint8List.fromList(good)..[good.length - 100] ^= 1);
     expect(() => decryptFromVault(key, enc, out), throwsA(isA<VaultException>()));
 
-    // Remove o último bloco inteiro (4 bytes de tamanho + 500 + 16 de tag).
-    File(enc).writeAsBytesSync(good.sublist(0, good.length - (4 + 500 + 16)));
+    // Remove o último bloco inteiro (4 bytes de tamanho + 500 + 32 de HMAC).
+    File(enc).writeAsBytesSync(good.sublist(0, good.length - (4 + 500 + 32)));
     expect(() => decryptFromVault(key, enc, out), throwsA(isA<VaultException>()));
     expect(File(out).existsSync() || File('$out.nexa-tmp').existsSync(), isFalse);
 

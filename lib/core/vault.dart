@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as hash;
 import 'package:pointycastle/export.dart';
 
 import 'fs.dart';
@@ -10,10 +11,11 @@ import 'jobs.dart';
 
 // Cofre: chave mestra aleatória (256 bits) guardada em vault.json, cifrada com uma chave
 // derivada da senha (PBKDF2-SHA256). Cada arquivo vira "<aleatório>.nxv":
-//   "NXV1" | prefixo do nonce (8 bytes) | blocos [tamanho u32 | AES-256-GCM]
+//   "NXV1" | prefixo do IV (8 bytes) | blocos [tamanho u32 | AES-256-CTR | HMAC-SHA256]
 // O bloco 0 guarda nome/caminho original; os demais, o conteúdo em fatias de 1 MiB.
-// Nonce = prefixo + número do bloco (impede reordenar); o último bloco leva AAD=1
-// (impede truncar). Sem a senha não há recuperação — de propósito.
+// O HMAC (encrypt-then-MAC) cobre prefixo + número do bloco (impede reordenar) + marca de
+// último bloco (impede truncar). CTR+HMAC em vez de GCM: o GHASH do pointycastle em Dart
+// puro roda a ~1 MB/s; assim fica ~15x mais rápido. Sem a senha não há recuperação.
 
 const _magic = [0x4E, 0x58, 0x56, 0x31]; // "NXV1"
 const _chunk = 1 << 20;
@@ -28,7 +30,13 @@ class VaultException implements Exception {
 }
 
 class VaultItem {
-  const VaultItem({required this.path, required this.name, required this.origin, required this.size, required this.modified});
+  const VaultItem({
+    required this.path,
+    required this.name,
+    required this.origin,
+    required this.size,
+    required this.modified,
+  });
   final String path; // arquivo .nxv
   final String name;
   final String origin; // caminho original, para restaurar no mesmo lugar
@@ -41,19 +49,52 @@ Uint8List _random(int n) {
   return Uint8List.fromList(List.generate(n, (_) => r.nextInt(256)));
 }
 
-Uint8List _gcm(bool encrypt, Uint8List key, Uint8List nonce, Uint8List data, int last) {
-  final c = GCMBlockCipher(AESEngine())
-    ..init(encrypt, AEADParameters(KeyParameter(key), 128, nonce, Uint8List.fromList([last])));
-  try {
-    return c.process(data);
-  } on InvalidCipherTextException {
-    throw const VaultException('Arquivo do cofre corrompido ou alterado');
-  }
+const _tagLen = 32;
+const _corrupt = VaultException('Arquivo do cofre corrompido ou alterado');
+
+Uint8List _hmac(List<int> key, List<int> data) => Uint8List.fromList(hash.Hmac(hash.sha256, key).convert(data).bytes);
+
+/// Cifra [data] como bloco [counter] e anexa o HMAC. Chaves de cifra e MAC derivadas de [key].
+Uint8List _seal(Uint8List key, Uint8List prefix, int counter, int last, Uint8List data) {
+  final iv = Uint8List(16)
+    ..setAll(0, prefix)
+    ..buffer.asByteData().setUint32(8, counter);
+  final ct = (SICStreamCipher(
+    AESEngine(),
+  )..init(true, ParametersWithIV(KeyParameter(_hmac(key, utf8.encode('enc'))), iv))).process(data);
+  return Uint8List(ct.length + _tagLen)
+    ..setAll(0, ct)
+    ..setAll(ct.length, _tag(key, iv, last, ct));
 }
 
-Uint8List _derive(String password, Uint8List salt, int iterations) =>
-    (PBKDF2KeyDerivator(HMac(SHA256Digest(), 64))..init(Pbkdf2Parameters(salt, iterations, 32)))
-        .process(Uint8List.fromList(utf8.encode(password)));
+Uint8List _unseal(Uint8List key, Uint8List prefix, int counter, int last, Uint8List block) {
+  if (block.length < _tagLen) throw _corrupt;
+  final iv = Uint8List(16)
+    ..setAll(0, prefix)
+    ..buffer.asByteData().setUint32(8, counter);
+  final ct = Uint8List.sublistView(block, 0, block.length - _tagLen);
+  final expected = _tag(key, iv, last, ct);
+  var diff = 0; // comparação em tempo constante
+  for (var i = 0; i < _tagLen; i++) {
+    diff |= expected[i] ^ block[ct.length + i];
+  }
+  if (diff != 0) throw _corrupt;
+  return (SICStreamCipher(
+    AESEngine(),
+  )..init(false, ParametersWithIV(KeyParameter(_hmac(key, utf8.encode('enc'))), iv))).process(ct);
+}
+
+Uint8List _tag(Uint8List key, Uint8List iv, int last, Uint8List ct) {
+  final msg = Uint8List(17 + ct.length)
+    ..setAll(0, iv)
+    ..[16] = last
+    ..setAll(17, ct);
+  return _hmac(_hmac(key, utf8.encode('mac')), msg);
+}
+
+Uint8List _derive(String password, Uint8List salt, int iterations) => (PBKDF2KeyDerivator(
+  HMac(SHA256Digest(), 64),
+)..init(Pbkdf2Parameters(salt, iterations, 32))).process(Uint8List.fromList(utf8.encode(password)));
 
 bool vaultExists(String dir) => File(joinPath(dir, _keyFile)).existsSync();
 
@@ -62,10 +103,15 @@ Uint8List createVault(String dir, String password) {
   if (vaultExists(dir)) throw const VaultException('O cofre já existe');
   Directory(dir).createSync(recursive: true);
   File(joinPath(dir, '.nomedia')).writeAsStringSync(''); // galerias ignoram a pasta
-  final master = _random(32), salt = _random(16), nonce = _random(12);
-  final wrapped = _gcm(true, _derive(password, salt, _iterations), nonce, master, 0);
-  final json = {'v': 1, 'iter': _iterations, 'salt': salt, 'nonce': nonce, 'key': wrapped}
-      .map((k, v) => MapEntry(k, v is Uint8List ? base64.encode(v) : v));
+  final master = _random(32), salt = _random(16), nonce = _random(8);
+  final wrapped = _seal(_derive(password, salt, _iterations), nonce, 0, 1, master);
+  final json = {
+    'v': 1,
+    'iter': _iterations,
+    'salt': salt,
+    'nonce': nonce,
+    'key': wrapped,
+  }.map((k, v) => MapEntry(k, v is Uint8List ? base64.encode(v) : v));
   File(joinPath(dir, _keyFile)).writeAsStringSync(jsonEncode(json), flush: true);
   return master;
 }
@@ -75,16 +121,11 @@ Uint8List unlockVault(String dir, String password) {
   final j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
   Uint8List b(String k) => base64.decode(j[k] as String);
   try {
-    return _gcm(false, _derive(password, b('salt'), j['iter'] as int), b('nonce'), b('key'), 0);
+    return _unseal(_derive(password, b('salt'), j['iter'] as int), b('nonce'), 0, 1, b('key'));
   } on VaultException {
     throw const VaultException('Senha incorreta');
   }
 }
-
-Uint8List _nonce(Uint8List prefix, int counter) =>
-    Uint8List(12)
-      ..setAll(0, prefix)
-      ..buffer.asByteData().setUint32(8, counter);
 
 void _writeBlock(RandomAccessFile out, Uint8List data) {
   out.writeFromSync((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List());
@@ -94,11 +135,11 @@ void _writeBlock(RandomAccessFile out, Uint8List data) {
 Uint8List? _readBlock(RandomAccessFile f) {
   final head = f.readSync(4);
   if (head.isEmpty) return null;
-  if (head.length < 4) throw const VaultException('Arquivo do cofre corrompido ou alterado');
+  if (head.length < 4) throw _corrupt;
   final len = ByteData.sublistView(head).getUint32(0);
-  if (len > _chunk + 64 * 1024) throw const VaultException('Arquivo do cofre corrompido ou alterado');
+  if (len > _chunk + 64 * 1024) throw _corrupt;
   final data = f.readSync(len);
-  if (data.length != len) throw const VaultException('Arquivo do cofre corrompido ou alterado');
+  if (data.length != len) throw _corrupt;
   return data;
 }
 
@@ -108,17 +149,19 @@ String encryptIntoVault(Uint8List key, String src, String vaultDir) {
   final name = '${_random(12).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}.nxv';
   final target = joinPath(vaultDir, name), tmp = '$target.part';
   final prefix = _random(8);
-  final meta = utf8.encode(jsonEncode({'name': baseName(src), 'origin': src, 'size': st.size, 'mtime': st.modified.millisecondsSinceEpoch}));
+  final meta = utf8.encode(
+    jsonEncode({'name': baseName(src), 'origin': src, 'size': st.size, 'mtime': st.modified.millisecondsSinceEpoch}),
+  );
   final input = File(src).openSync();
   final out = File(tmp).openSync(mode: FileMode.write);
   try {
     out.writeFromSync([..._magic, ...prefix]);
-    _writeBlock(out, _gcm(true, key, _nonce(prefix, 0), Uint8List.fromList(meta), 0));
+    _writeBlock(out, _seal(key, prefix, 0, 0, Uint8List.fromList(meta)));
     var counter = 1;
     while (true) {
       final data = input.readSync(_chunk);
       final last = input.positionSync() >= st.size || data.length < _chunk ? 1 : 0;
-      _writeBlock(out, _gcm(true, key, _nonce(prefix, counter++), data, last));
+      _writeBlock(out, _seal(key, prefix, counter++, last, data));
       if (last == 1) break;
     }
     out
@@ -147,8 +190,8 @@ String encryptIntoVault(Uint8List key, String src, String vaultDir) {
       throw const VaultException('Não é um arquivo do cofre');
     }
     final prefix = Uint8List.fromList(head.sublist(4));
-    final block = _readBlock(f) ?? (throw const VaultException('Arquivo do cofre corrompido ou alterado'));
-    final meta = jsonDecode(utf8.decode(_gcm(false, key, _nonce(prefix, 0), block, 0))) as Map<String, dynamic>;
+    final block = _readBlock(f) ?? (throw _corrupt);
+    final meta = jsonDecode(utf8.decode(_unseal(key, prefix, 0, 0, block))) as Map<String, dynamic>;
     return (f, prefix, meta);
   } on Object {
     f.closeSync();
@@ -156,7 +199,8 @@ String encryptIntoVault(Uint8List key, String src, String vaultDir) {
   }
 }
 
-bool _listEq(List<int> a, List<int> b) => a.length == b.length && Iterable.generate(a.length).every((i) => a[i] == b[i]);
+bool _listEq(List<int> a, List<int> b) =>
+    a.length == b.length && Iterable.generate(a.length).every((i) => a[i] == b[i]);
 
 VaultItem readVaultItem(Uint8List key, String path) {
   final (f, _, m) = _open(key, path);
@@ -180,7 +224,7 @@ void decryptFromVault(Uint8List key, String path, String outPath) {
     for (var counter = 1; ; counter++) {
       final block = _readBlock(f) ?? (throw const VaultException('Arquivo do cofre incompleto'));
       final last = f.positionSync() >= length ? 1 : 0; // truncado => o bloco final não foi cifrado com 1
-      out.writeFromSync(_gcm(false, key, _nonce(prefix, counter), block, last));
+      out.writeFromSync(_unseal(key, prefix, counter, last, block));
       if (last == 1) break;
     }
     out
@@ -249,7 +293,10 @@ List<String> restoreFromVault(Uint8List key, List<String> vaultFiles, String? de
     var target = joinPath(dir, item.name);
     for (var i = 1; FileSystemEntity.typeSync(target) != FileSystemEntityType.notFound; i++) {
       final dot = item.name.lastIndexOf('.');
-      target = joinPath(dir, dot > 0 ? '${item.name.substring(0, dot)} ($i)${item.name.substring(dot)}' : '${item.name} ($i)');
+      target = joinPath(
+        dir,
+        dot > 0 ? '${item.name.substring(0, dot)} ($i)${item.name.substring(dot)}' : '${item.name} ($i)',
+      );
     }
     decryptFromVault(key, v, target);
     try {

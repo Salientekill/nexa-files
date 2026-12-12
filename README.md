@@ -15,7 +15,7 @@
 
 **Página inicial (estilo ES File Explorer)**
 - Biblioteca (Fotos, Vídeos, Documentos, Música, Apps), cartões de armazenamento e análise
-- Grade de ferramentas: Limpeza, Nuvem, ZIP, Enviar, Editor, Lixeira, Downloader, Ver no PC, Mapa e Todas
+- Grade de ferramentas: Limpeza, Nuvem, ZIP, Enviar, Editor, Lixeira, Downloader, Ver no PC, Cofre e Todas
 - Recentes em linha do tempo agrupados por pasta, Favoritos e menu lateral (Locais, Biblioteca, Rede, Ferramentas)
 - Downloader: baixa de um link para Downloads com progresso
 
@@ -46,7 +46,8 @@
 **Visualizadores**
 - Galeria com zoom e deslize entre as fotos da pasta
 - Editor de texto (até 2 MB) com aviso de alterações não salvas
-- Player de vídeo e áudio (Android; no Windows abre no player do sistema)
+- Player de vídeo e áudio (Android; no Windows abre no player do sistema). Músicas tocam como playlist da pasta, com anterior/próxima e em segundo plano
+- **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
 - ZIP: ver o conteúdo, extrair e compactar
 
 **Rede**
@@ -127,7 +128,7 @@ legacy/       app Python original (Storage Analyzer PRO), mantido como referênc
 ## Privacidade
 
 O Nexa Files não tem anúncios, rastreamento nem acesso à internet além do que você inicia
-(transferência por Wi-Fi, FTP, SMB).
+(transferência por Wi-Fi, servidor FTP, conexões SFTP/WebDAV/FTP/SMB e o Downloader).
 
 ---
 

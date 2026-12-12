@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/fs.dart';
+import '../../core/app_state.dart' show AppState;
 import '../../network/ftp_server.dart';
 import '../widgets/common.dart';
 
@@ -83,7 +83,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        'Acesse "${baseName(widget.root)}" pelo Explorador de Arquivos do Windows, '
+                        'Acesse "${AppState.instance.displayName(widget.root)}" pelo Explorador de Arquivos do Windows, '
                         'FileZilla ou outro cliente FTP na mesma rede.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge,

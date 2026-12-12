@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../core/fs.dart';
+import '../../core/app_state.dart' show AppState;
 import '../../network/wifi_server.dart';
 import '../widgets/common.dart';
 
@@ -66,7 +66,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
                     Icon(Icons.wifi_tethering_rounded, size: 72, color: scheme.primary),
                     const SizedBox(height: 16),
                     Text(
-                      'Compartilhe "${baseName(widget.root)}" com qualquer computador ou celular na mesma rede.',
+                      'Compartilhe "${AppState.instance.displayName(widget.root)}" com qualquer computador ou celular na mesma rede.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
