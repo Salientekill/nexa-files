@@ -463,7 +463,12 @@ class EntryListTile extends StatelessWidget {
                           fallback: entrySubtitle(entry),
                         )
                       else
-                        Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+                        entry.isDir
+                            ? FolderCountText(entry, TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5))
+                            : Text(
+                                entrySubtitle(entry),
+                                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                              ),
                     ],
                   ],
                 ),
@@ -640,4 +645,34 @@ class UsageChip extends StatelessWidget {
       ),
     );
   }
+}
+
+// Contagem de itens por pasta (como no ZArchiver). A chave inclui a data da pasta: ela muda quando
+// algo entra ou sai, então a contagem se atualiza sozinha sem reler pastas que não mudaram.
+final _counts = <String, Future<int?>>{};
+
+Future<int?> _countItems(FsEntry e) {
+  final hidden = AppState.instance.settings.showHidden;
+  return _counts['${e.path}|${e.modified.millisecondsSinceEpoch}|$hidden'] ??= Directory(e.path)
+      .list(followLinks: false)
+      .where((x) => hidden || !baseName(x.path).startsWith('.'))
+      .length
+      .then<int?>((n) => n)
+      .catchError((Object _) => null); // sem permissão (Android/data): só a data
+}
+
+class FolderCountText extends StatelessWidget {
+  const FolderCountText(this.entry, this.style, {super.key});
+  final FsEntry entry;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<int?>(
+    future: _countItems(entry),
+    builder: (_, snap) {
+      final n = snap.data;
+      final date = formatRelativeDate(entry.modified);
+      return Text(n == null ? date : '${plural(n, 'item', 'itens')} • $date', style: style);
+    },
+  );
 }
