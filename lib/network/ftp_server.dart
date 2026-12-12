@@ -291,26 +291,20 @@ class _Session {
   }
 
   /// Recebe em arquivo temporário e só troca no fim: envio cortado não estraga o original.
+  /// A troca acontece antes do 226, então o cliente só ouve "Concluído" se o arquivo ficou no lugar.
   Future<void> _store(String path) async {
     final tmp = joinPath(parentOf(path), '.${baseName(path)}.nexa-tmp');
-    var ok = false;
     await _transfer((data) async {
       final out = File(tmp).openWrite();
       try {
         await out.addStream(data);
-        await out.close();
-        ok = true;
-      } on Object {
+      } finally {
         await out.close().catchError((_) {});
-        rethrow;
       }
-    });
-    try {
-      if (!ok) throw const FileSystemException('envio interrompido');
       await File(tmp).rename(path); // falha, p.ex., se o destino é uma pasta
-    } on FileSystemException {
-      await File(tmp).delete().catchError((_) => File(tmp)); // nunca deixa o temporário para trás
-    }
+    });
+    final left = File(tmp);
+    if (await left.exists()) await left.delete().catchError((_) => left); // nunca deixa o temporário para trás
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');

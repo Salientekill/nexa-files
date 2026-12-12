@@ -602,10 +602,10 @@ void main() {
       remoteDir: '/Backup/Camera',
     );
     final fs = _DirFs(server.path);
-    expect(await backupInto(fs, rule), '2 enviado(s)');
+    expect(await backupInto(fs, rule), '2 arquivos enviados');
     expect(File(joinPath(server.path, 'Backup/Camera/foto2.jpg')).readAsStringSync(), '22');
     File(joinPath(local.path, 'foto3.jpg')).writeAsStringSync('333');
-    expect(await backupInto(fs, rule), '1 enviado(s)');
+    expect(await backupInto(fs, rule), '1 arquivo enviado');
     expect(await backupInto(fs, rule), 'Nada novo para enviar');
     final json = BackupRule.fromJson(rule.withResult(DateTime(2026), 'ok').toJson());
     expect((json.remoteDir, json.lastResult, json.server.kind), ('/Backup/Camera', 'ok', RemoteKind.webdav));

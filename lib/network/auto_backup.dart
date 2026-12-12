@@ -123,7 +123,8 @@ Future<String> backupInto(
   if (plan.isEmpty) return 'Nada novo para enviar';
   final failed = await runSync(fs, rule.localDir, rule.remoteDir, plan, dirs, onProgress ?? (_, _, _) {});
   final sent = plan.upload.length - failed.length;
-  return failed.isEmpty ? '$sent enviado(s)' : '$sent enviado(s), ${failed.length} com falha';
+  final msg = sent == 1 ? '1 arquivo enviado' : '$sent arquivos enviados';
+  return failed.isEmpty ? msg : '$msg, ${failed.length} com falha';
 }
 
 /// Cria a pasta de destino (e as acima dela) se ainda não existir.
