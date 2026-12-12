@@ -30,6 +30,7 @@ import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/network/auto_backup.dart';
 import 'package:nexa_files/network/folder_sync.dart';
+import 'package:nexa_files/network/lan_scan.dart';
 import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/s3_fs.dart';
@@ -604,6 +605,17 @@ void main() {
     expect(await backupInto(fs, rule), 'Nada novo para enviar');
     final json = BackupRule.fromJson(rule.withResult(DateTime(2026), 'ok').toJson());
     expect((json.remoteDir, json.lastResult, json.server.kind), ('/Backup/Camera', 'ok', RemoteKind.webdav));
+  });
+
+  test('procurar na rede acha a porta aberta e ignora a fechada', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final hosts = await scanLan(
+      ['127.0.0.1'],
+      ports: {server.port: RemoteKind.ftp, 1: RemoteKind.smb},
+    );
+    expect(hosts.single.ip, '127.0.0.1');
+    expect(hosts.single.services, {RemoteKind.ftp});
   });
 }
 

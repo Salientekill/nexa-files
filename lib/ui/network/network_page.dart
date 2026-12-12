@@ -7,6 +7,7 @@ import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 import 'auto_backup_page.dart';
 import 'ftp_server_page.dart';
+import 'lan_scan_page.dart';
 import 'nearby_page.dart';
 import 'remote_browser_page.dart';
 import 'wifi_share_page.dart';
@@ -143,6 +144,14 @@ class NetworkPage extends StatelessWidget {
               ),
             ),
             const SectionHeader('Servidores'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LanScanPage())),
+                icon: const Icon(Icons.radar_rounded),
+                label: const Text('Procurar na rede (PCs, NAS, servidores)'),
+              ),
+            ),
             if (app.servers.isEmpty)
               const Card(
                 child: ListTile(
@@ -257,12 +266,14 @@ const _presets = <RemoteKind, List<(String, String)>>{
   ],
 };
 
-Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
-  var kind = existing?.kind ?? RemoteKind.sftp;
-  final host = TextEditingController(text: existing?.host);
-  final port = TextEditingController(text: existing?.port?.toString() ?? '');
-  final user = TextEditingController(text: existing?.user);
-  final label = TextEditingController(text: existing?.label);
+/// [draft] preenche um servidor novo (ex.: achado em "Procurar na rede").
+Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteServer? draft}) async {
+  final start = existing ?? draft;
+  var kind = start?.kind ?? RemoteKind.sftp;
+  final host = TextEditingController(text: start?.host);
+  final port = TextEditingController(text: start?.port?.toString() ?? '');
+  final user = TextEditingController(text: start?.user);
+  final label = TextEditingController(text: start?.label);
   final saved = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
