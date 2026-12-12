@@ -30,6 +30,7 @@ import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/network/folder_sync.dart';
 import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/remote_fs.dart';
+import 'package:nexa_files/network/s3_fs.dart';
 import 'package:nexa_files/network/wifi_server.dart';
 
 void _noReport(int _) {}
@@ -534,6 +535,48 @@ void main() {
     expect(isSafeRelativeName('/etc/passwd'), isFalse);
     expect(isSafeRelativeName('C:/x'), isFalse);
     expect(isSafeRelativeName('pasta/ok.txt'), isTrue);
+  });
+
+  test('S3: assinatura SigV4 confere com os exemplos da AWS', () {
+    const key = 'AKIAIOSFODNN7EXAMPLE', secret = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
+    final getObject = sigV4Authorization(
+      method: 'GET',
+      path: '/test.txt',
+      query: const {},
+      headers: const {
+        'host': 'examplebucket.s3.amazonaws.com',
+        'range': 'bytes=0-9',
+        'x-amz-content-sha256': emptySha256,
+        'x-amz-date': '20130524T000000Z',
+      },
+      payloadHash: emptySha256,
+      accessKey: key,
+      secretKey: secret,
+      region: 'us-east-1',
+      date: '20130524T000000Z',
+    );
+    expect(getObject, endsWith('Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41'));
+    expect(getObject, contains('SignedHeaders=host;range;x-amz-content-sha256;x-amz-date'));
+    final list = sigV4Authorization(
+      method: 'GET',
+      path: '/',
+      query: const {'max-keys': '2', 'prefix': 'J'},
+      headers: const {
+        'host': 'examplebucket.s3.amazonaws.com',
+        'x-amz-content-sha256': emptySha256,
+        'x-amz-date': '20130524T000000Z',
+      },
+      payloadHash: emptySha256,
+      accessKey: key,
+      secretKey: secret,
+      region: 'us-east-1',
+      date: '20130524T000000Z',
+    );
+    expect(list, endsWith('Signature=34b48302e7b5fa45bde8084f4b7868a86f0a534bc59db6670ed5711ef69dc6f7'));
+    expect(s3RegionOf('s3.sa-east-1.amazonaws.com'), 'sa-east-1');
+    expect(s3RegionOf('s3.us-west-004.backblazeb2.com'), 'us-west-004');
+    expect(s3RegionOf('abc.r2.cloudflarestorage.com'), 'auto');
+    expect(awsEncode('a b/ç', keepSlash: true), 'a%20b/%C3%A7');
   });
 }
 

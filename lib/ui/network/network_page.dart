@@ -20,8 +20,10 @@ class NetworkPage extends StatelessWidget {
         saved ??
         await promptText(
           context,
-          'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
-          label: 'Senha (deixe vazio se não houver)',
+          server.kind == RemoteKind.s3
+              ? 'Chave secreta'
+              : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
+          label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
           obscure: true,
           ok: 'Conectar',
         );
@@ -151,6 +153,7 @@ class NetworkPage extends StatelessWidget {
                             RemoteKind.smb => Icons.computer_rounded,
                             RemoteKind.webdav => Icons.cloud_rounded,
                             RemoteKind.ftp => Icons.dns_rounded,
+                            RemoteKind.s3 => Icons.inventory_2_rounded,
                           }, color: scheme.onSecondaryContainer),
                         ),
                         title: Text(s.title),
@@ -226,6 +229,23 @@ Future<bool> _checkHostKey(BuildContext context, RemoteServer server, String fin
   return trust;
 }
 
+/// Endereços prontos dos serviços mais comuns (o usuário só completa conta/bucket).
+const _presets = <RemoteKind, List<(String, String)>>{
+  RemoteKind.webdav: [
+    ('Yandex Disk', 'https://webdav.yandex.com'),
+    ('pCloud', 'https://webdav.pcloud.com'),
+    ('Koofr', 'https://app.koofr.net/dav/Koofr'),
+    ('Nextcloud', 'https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/'),
+    ('4shared', 'https://webdav.4shared.com'),
+  ],
+  RemoteKind.s3: [
+    ('Amazon S3', 's3.us-east-1.amazonaws.com'),
+    ('Cloudflare R2', 'https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET'),
+    ('Backblaze B2', 's3.us-west-004.backblazeb2.com'),
+    ('Wasabi', 's3.us-east-1.wasabisys.com'),
+  ],
+};
+
 Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
   var kind = existing?.kind ?? RemoteKind.sftp;
   final host = TextEditingController(text: existing?.host);
@@ -255,15 +275,37 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
                 RemoteKind.webdav => 'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.',
                 RemoteKind.smb => 'Pastas compartilhadas do Windows (experimental).',
                 RemoteKind.ftp => 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.',
+                RemoteKind.s3 => 'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.',
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+              if (_presets[kind] case final presets?) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final (name, url) in presets)
+                      ActionChip(
+                        label: Text(name),
+                        onPressed: () {
+                          host.text = url;
+                          if (label.text.isEmpty) label.text = name;
+                        },
+                      ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               TextField(
                 controller: host,
-                keyboardType: kind == RemoteKind.webdav ? TextInputType.url : TextInputType.text,
+                keyboardType: kind == RemoteKind.webdav || kind == RemoteKind.s3
+                    ? TextInputType.url
+                    : TextInputType.text,
                 decoration: InputDecoration(
-                  labelText: kind == RemoteKind.webdav
-                      ? 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)'
-                      : 'Endereço (ex.: 192.168.0.10)',
+                  labelText: switch (kind) {
+                    RemoteKind.webdav => 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)',
+                    RemoteKind.s3 => 'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)',
+                    _ => 'Endereço (ex.: 192.168.0.10)',
+                  },
                 ),
               ),
               const SizedBox(height: 12),
@@ -277,7 +319,9 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
               ],
               TextField(
                 controller: user,
-                decoration: const InputDecoration(labelText: 'Usuário'),
+                decoration: InputDecoration(
+                  labelText: kind == RemoteKind.s3 ? 'Chave de acesso (Access Key ID)' : 'Usuário',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(

@@ -121,14 +121,15 @@ enum RemoteKind {
   sftp('SFTP', 22),
   ftp('FTP', 21),
   smb('SMB', 445),
-  webdav('WebDAV', 443);
+  webdav('WebDAV', 443),
+  s3('S3', 443); // Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO
 
   const RemoteKind(this.label, this.defaultPort);
   final String label;
   final int defaultPort;
 }
 
-/// Servidor salvo. A senha nunca é gravada em disco: é pedida a cada conexão.
+/// Servidor salvo. A senha fica no cofre do sistema (ServerPasswords), nunca no settings.json.
 @immutable
 class RemoteServer {
   const RemoteServer({required this.kind, required this.host, this.port, this.user = '', this.label = ''});
