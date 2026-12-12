@@ -23,6 +23,17 @@ enum ViewMode {
   bool get isGrid => this == grid || this == gallery;
 }
 
+/// O que o player faz quando o vídeo chega ao fim.
+enum VideoEndAction {
+  next('Próximo da pasta'),
+  stop('Parar'),
+  close('Fechar o player'),
+  repeat('Repetir');
+
+  const VideoEndAction(this.label);
+  final String label;
+}
+
 @immutable
 class Settings {
   const Settings({
@@ -51,6 +62,13 @@ class Settings {
     this.playInBackground = false,
     this.packFormat = PackFormat.zip,
     this.trashDays = 30,
+    this.defaultSpeed = 1,
+    this.doubleTapSeek = 10,
+    this.videoEnd = VideoEndAction.next,
+    this.playerGestures = true,
+    this.openLandscape = true,
+    this.pauseOnNoisy = true,
+    this.respectNomedia = true,
   });
 
   final ThemeMode themeMode;
@@ -80,6 +98,13 @@ class Settings {
   final bool playInBackground; // player continua tocando ao sair do app
   final PackFormat packFormat; // formato já marcado ao compactar
   final int trashDays; // dias na lixeira antes da limpeza automática apagar
+  final double defaultSpeed; // velocidade ao abrir o player
+  final int doubleTapSeek; // segundos do toque duplo nas laterais
+  final VideoEndAction videoEnd;
+  final bool playerGestures; // arrastar na vertical muda brilho/volume
+  final bool openLandscape; // gira para a horizontal conforme o vídeo; desligado = abre em retrato
+  final bool pauseOnNoisy; // pausa ao desconectar o fone (Android)
+  final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -107,6 +132,13 @@ class Settings {
     bool? playInBackground,
     PackFormat? packFormat,
     int? trashDays,
+    double? defaultSpeed,
+    int? doubleTapSeek,
+    VideoEndAction? videoEnd,
+    bool? playerGestures,
+    bool? openLandscape,
+    bool? pauseOnNoisy,
+    bool? respectNomedia,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -133,6 +165,13 @@ class Settings {
     playInBackground: playInBackground ?? this.playInBackground,
     packFormat: packFormat ?? this.packFormat,
     trashDays: trashDays ?? this.trashDays,
+    defaultSpeed: defaultSpeed ?? this.defaultSpeed,
+    doubleTapSeek: doubleTapSeek ?? this.doubleTapSeek,
+    videoEnd: videoEnd ?? this.videoEnd,
+    playerGestures: playerGestures ?? this.playerGestures,
+    openLandscape: openLandscape ?? this.openLandscape,
+    pauseOnNoisy: pauseOnNoisy ?? this.pauseOnNoisy,
+    respectNomedia: respectNomedia ?? this.respectNomedia,
   );
 
   Map<String, Object> toJson() => {
@@ -161,6 +200,13 @@ class Settings {
     'playInBackground': playInBackground,
     'packFormat': packFormat.name,
     'trashDays': trashDays,
+    'defaultSpeed': defaultSpeed,
+    'doubleTapSeek': doubleTapSeek,
+    'videoEnd': videoEnd.name,
+    'playerGestures': playerGestures,
+    'openLandscape': openLandscape,
+    'pauseOnNoisy': pauseOnNoisy,
+    'respectNomedia': respectNomedia,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -193,6 +239,13 @@ class Settings {
       playInBackground: j['playInBackground'] as bool? ?? d.playInBackground,
       packFormat: pick(PackFormat.values, j['packFormat'], d.packFormat),
       trashDays: ((j['trashDays'] as num?)?.toInt() ?? d.trashDays).clamp(1, 365),
+      defaultSpeed: ((j['defaultSpeed'] as num?)?.toDouble() ?? d.defaultSpeed).clamp(.25, 4.0),
+      doubleTapSeek: ((j['doubleTapSeek'] as num?)?.toInt() ?? d.doubleTapSeek).clamp(1, 120),
+      videoEnd: pick(VideoEndAction.values, j['videoEnd'], d.videoEnd),
+      playerGestures: j['playerGestures'] as bool? ?? d.playerGestures,
+      openLandscape: j['openLandscape'] as bool? ?? d.openLandscape,
+      pauseOnNoisy: j['pauseOnNoisy'] as bool? ?? d.pauseOnNoisy,
+      respectNomedia: j['respectNomedia'] as bool? ?? d.respectNomedia,
     );
   }
 }

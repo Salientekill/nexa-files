@@ -522,6 +522,43 @@ void main() {
     expect(Settings.fromJson(const {'trashDays': 0}).trashDays, 1, reason: '0 apagaria tudo da lixeira na hora');
   });
 
+  test('Settings: opções do player e .nomedia fazem ida e volta e têm padrão quando faltam', () {
+    const custom = Settings(
+      defaultSpeed: 1.5,
+      doubleTapSeek: 30,
+      videoEnd: VideoEndAction.repeat,
+      playerGestures: false,
+      openLandscape: false,
+      pauseOnNoisy: false,
+      respectNomedia: false,
+    );
+    final back = Settings.fromJson(jsonDecode(jsonEncode(custom.toJson())) as Map<String, dynamic>);
+    expect(back.toJson(), custom.toJson());
+    expect(back.videoEnd, VideoEndAction.repeat);
+
+    final d = Settings.fromJson(const {});
+    expect([d.defaultSpeed, d.doubleTapSeek, d.videoEnd], [1.0, 10, VideoEndAction.next]);
+    expect([d.playerGestures, d.openLandscape, d.pauseOnNoisy, d.respectNomedia], [true, true, true, true]);
+    expect(Settings.fromJson(const {'videoEnd': 'explodir'}).videoEnd, VideoEndAction.next);
+    expect(Settings.fromJson(const {'defaultSpeed': 0}).defaultSpeed, .25);
+  });
+
+  test('filesOfKind pula pastas com .nomedia (e subpastas) só quando pedido', () {
+    final root = Directory.systemTemp.createTempSync('nexa_nomedia');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(joinPath(root.path, 'foto.jpg')).writeAsStringSync('x');
+    final hidden = Directory(joinPath(root.path, 'Figurinhas'))..createSync();
+    File(joinPath(hidden.path, '.nomedia')).writeAsStringSync('');
+    File(joinPath(hidden.path, 'sticker.jpg')).writeAsStringSync('x');
+    final nested = Directory(joinPath(hidden.path, 'Antigas'))..createSync();
+    File(joinPath(nested.path, 'velha.jpg')).writeAsStringSync('x');
+
+    List<String> names({required bool skip}) =>
+        [for (final i in filesOfKind(root.path, FileKind.image, (_) {}, skipNomedia: skip)) i.name]..sort();
+    expect(names(skip: true), ['foto.jpg']);
+    expect(names(skip: false), ['foto.jpg', 'sticker.jpg', 'velha.jpg']);
+  });
+
   test('configuredDir usa a pasta escolhida só se ela ainda existe', () {
     final dir = Directory.systemTemp.createTempSync('nexa_dir');
     addTearDown(() => dir.deleteSync(recursive: true));

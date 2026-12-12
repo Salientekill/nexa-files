@@ -39,7 +39,8 @@ class AnalysisItem {
 }
 
 /// Percorre arquivos sem seguir links/junctions (evita loops e contagem dupla).
-Iterable<(String, FileStat)> walkFiles(String root, Report report) sync* {
+/// [skipNomedia]: como as galerias do Android, pula pastas com um arquivo .nomedia (e as subpastas).
+Iterable<(String, FileStat)> walkFiles(String root, Report report, {bool skipNomedia = false}) sync* {
   final stack = [root];
   var seen = 0;
   while (stack.isNotEmpty) {
@@ -50,6 +51,8 @@ Iterable<(String, FileStat)> walkFiles(String root, Report report) sync* {
     } on FileSystemException {
       continue;
     }
+    // A própria listagem já diz se há .nomedia: nenhuma consulta extra ao disco por pasta.
+    if (skipNomedia && list.any((e) => e is File && baseName(e.path) == '.nomedia')) continue;
     for (final e in list) {
       if (e is Directory) {
         if (!skipDirNames.contains(baseName(e.path))) stack.add(e.path);
@@ -108,8 +111,8 @@ List<AnalysisItem> largeFiles(String folder, int minBytes, Report report) => [
 ]..sort((a, b) => b.size.compareTo(a.size));
 
 /// Arquivos de uma categoria (Imagens, Vídeos…), do mais novo para o mais antigo.
-List<AnalysisItem> filesOfKind(String folder, FileKind kind, Report report) => [
-  for (final (path, st) in walkFiles(folder, report))
+List<AnalysisItem> filesOfKind(String folder, FileKind kind, Report report, {bool skipNomedia = false}) => [
+  for (final (path, st) in walkFiles(folder, report, skipNomedia: skipNomedia))
     if (FileKind.of(path) == kind) AnalysisItem(path: path, size: st.size, modified: st.modified),
 ]..sort((a, b) => b.modified!.compareTo(a.modified!));
 

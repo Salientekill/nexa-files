@@ -43,8 +43,8 @@ Job<List<AnalysisItem>> largeJob(String folder, int minBytes, OnProgress p) =>
 Job<List<AnalysisItem>> duplicatesJob(String folder, OnProgress p) =>
     Job.start((r) => findDuplicates(folder, r), onProgress: p);
 
-Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p) =>
-    Job.start((r) => filesOfKind(folder, kind, r), onProgress: p);
+Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p, {bool skipNomedia = false}) =>
+    Job.start((r) => filesOfKind(folder, kind, r, skipNomedia: skipNomedia), onProgress: p);
 
 Job<List<AnalysisItem>> recentJob(String root, int days, OnProgress p) =>
     Job.start((r) => recentFiles(root, days, r), onProgress: p);

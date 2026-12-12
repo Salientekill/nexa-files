@@ -27,7 +27,15 @@ class ItemsPage extends StatefulWidget {
     root,
     kind.label,
     'Mais recentes primeiro',
-    (p) => kindJob(root, kind, p),
+    (p) => kindJob(
+      root,
+      kind,
+      p,
+      // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
+      skipNomedia:
+          AppState.instance.settings.respectNomedia &&
+          const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind),
+    ),
     kind: kind,
   );
 

@@ -59,6 +59,19 @@ class ResumeStore {
   static Future<void> save(String path, Duration pos, Duration total) async {
     _cache = updateResume(await _load(), path, pos, total);
     _totals = {for (final k in _cache!.keys) k: ?_totals[k], path: total.inMilliseconds};
+    await _write();
+  }
+
+  /// Esquece todas as posições salvas. Devolve quantos vídeos tinham posição.
+  static Future<int> clear() async {
+    final count = (await _load()).length;
+    _cache = {};
+    _totals = {};
+    await _write();
+    return count;
+  }
+
+  static Future<void> _write() async {
     try {
       await (await _file()).writeAsString(jsonEncode({..._cache!, '_totals': _totals}));
     } on FileSystemException {

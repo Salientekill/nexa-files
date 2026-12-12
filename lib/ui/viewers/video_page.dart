@@ -22,7 +22,7 @@ import 'video_tracks.dart';
 
 enum _Drag { none, seek, brightness, volume }
 
-/// Player de vídeo no estilo MX Player: gestos (arrastar = avançar/brilho/volume, toque duplo ±10 s,
+/// Player de vídeo no estilo MX Player: gestos (arrastar = avançar/brilho/volume, toque duplo ±N s,
 /// pinça = zoom), velocidade, travar, modos de tela, legendas .srt/.vtt, retomar, playlist da pasta
 /// e janela flutuante. [path] pode ser um arquivo ou um link http(s) (stream: MP4, HLS .m3u8, DASH, rádio).
 class VideoPage extends StatefulWidget {
@@ -51,7 +51,7 @@ class _VideoPageState extends State<VideoPage> {
   Timer? _hideTimer, _feedbackTimer;
   String? _feedback, _error;
   VideoFit _fit = VideoFit.fit;
-  double _speed = 1, _zoom = 1, _zoomStart = 1;
+  double _speed = AppState.instance.settings.defaultSpeed, _zoom = 1, _zoomStart = 1;
   // Menu "Mais" (MX Player): atrasos, equalizador/reforço, cores, timer, repetição, decodificador.
   Duration _subDelay = Duration.zero, _audioDelay = Duration.zero;
   int _eq = 0;
@@ -84,6 +84,8 @@ class _VideoPageState extends State<VideoPage> {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     pipMode.addListener(_onPip);
+    audioNoisy.addListener(_onNoisy);
+    if (!AppState.instance.settings.openLandscape) _setLandscape(false);
     _queue = [widget.path];
     _load(0);
     if (!widget.isStream) _loadQueue();
@@ -108,6 +110,7 @@ class _VideoPageState extends State<VideoPage> {
   void dispose() {
     _saveResume();
     pipMode.removeListener(_onPip);
+    audioNoisy.removeListener(_onNoisy);
     _hideTimer?.cancel();
     _feedbackTimer?.cancel();
     _sleepTimer?.cancel();
@@ -121,6 +124,10 @@ class _VideoPageState extends State<VideoPage> {
   }
 
   void _onPip() => setState(() => _pip = pipMode.value);
+
+  void _onNoisy() {
+    if (AppState.instance.settings.pauseOnNoisy) _ctrl?.pause();
+  }
 
   void _saveResume() {
     final v = _ctrl?.value;
@@ -187,7 +194,7 @@ class _VideoPageState extends State<VideoPage> {
     if (!mounted || !identical(c, _ctrl)) return;
     _readTracks(c);
     final size = c.value.size;
-    _setLandscape(size.width >= size.height);
+    if (AppState.instance.settings.openLandscape) _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
     _applyTuning(c);
     final resume = at == null && AppState.instance.settings.resumePlayback ? await ResumeStore.get(path) : null;
@@ -289,8 +296,19 @@ class _VideoPageState extends State<VideoPage> {
       if (_sleepAtEnd) {
         _sleepAtEnd = false;
         _show('Timer: fim do vídeo');
-      } else if (_index < _queue.length - 1) {
-        return unawaited(_load(_index + 1));
+      } else {
+        switch (AppState.instance.settings.videoEnd) {
+          case VideoEndAction.next when _index < _queue.length - 1:
+            return unawaited(_load(_index + 1));
+          case VideoEndAction.close:
+            return unawaited(Navigator.of(context).maybePop());
+          case VideoEndAction.repeat:
+            _ended = false;
+            unawaited(c.seekTo(Duration.zero).then((_) => c.play()));
+            return;
+          case VideoEndAction.next || VideoEndAction.stop:
+            break;
+        }
       }
       setState(() => _controls = true);
     }
@@ -347,10 +365,11 @@ class _VideoPageState extends State<VideoPage> {
   void _onDoubleTap(Offset at) {
     if (_locked) return;
     final w = MediaQuery.sizeOf(context).width;
+    final step = Duration(seconds: AppState.instance.settings.doubleTapSeek);
     if (at.dx < w / 3) {
-      _seekBy(const Duration(seconds: -10));
+      _seekBy(-step);
     } else if (at.dx > w * 2 / 3) {
-      _seekBy(const Duration(seconds: 10));
+      _seekBy(step);
     } else {
       _togglePlay();
     }
@@ -376,6 +395,8 @@ class _VideoPageState extends State<VideoPage> {
       if (delta.dx.abs() > delta.dy.abs()) {
         _drag = _Drag.seek;
         _seekFrom = _ctrl?.value.position ?? Duration.zero;
+      } else if (!AppState.instance.settings.playerGestures) {
+        return; // brilho/volume desligados: arrastar na vertical não faz nada
       } else if (_dragStart.dx < size.width / 2) {
         _drag = _Drag.brightness;
         _brightStart = _bright;

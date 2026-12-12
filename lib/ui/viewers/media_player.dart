@@ -3,9 +3,14 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/platform_bridge.dart';
+
+const _replayIcons = {5: Icons.replay_5_rounded, 10: Icons.replay_10_rounded, 30: Icons.replay_30_rounded};
+const _forwardIcons = {5: Icons.forward_5_rounded, 10: Icons.forward_10_rounded, 30: Icons.forward_30_rounded};
 
 /// Player de áudio (e vídeo simples). Áudio vira playlist com as músicas da mesma pasta e continua
 /// tocando em segundo plano. Android e Windows (pelo fvp).
@@ -34,6 +39,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
   void initState() {
     super.initState();
     _queue = [widget.path];
+    audioNoisy.addListener(_onNoisy);
     _load(0);
     if (_isAudio) {
       siblingsOfKind(widget.path).then((list) {
@@ -97,8 +103,13 @@ class _MediaPlayerState extends State<MediaPlayer> {
     _ctrl!.play();
   }
 
+  void _onNoisy() {
+    if (AppState.instance.settings.pauseOnNoisy) _ctrl?.pause();
+  }
+
   @override
   void dispose() {
+    audioNoisy.removeListener(_onNoisy);
     _ctrl?.dispose();
     super.dispose();
   }
@@ -174,6 +185,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
     final fg = _isAudio ? scheme.onSurface : Colors.white;
     final max = v.duration.inMilliseconds.toDouble();
     final playlist = _isAudio && _queue.length > 1;
+    final step = AppState.instance.settings.doubleTapSeek; // mesmo salto do toque duplo no player de vídeo
     return SafeArea(
       top: false,
       child: Padding(
@@ -191,9 +203,9 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 const Spacer(),
                 IconButton(
                   color: fg,
-                  tooltip: playlist ? 'Anterior' : 'Voltar 10 s',
-                  icon: Icon(playlist ? Icons.skip_previous_rounded : Icons.replay_10_rounded),
-                  onPressed: playlist ? _previous : () => _ctrl!.seekTo(v.position - const Duration(seconds: 10)),
+                  tooltip: playlist ? 'Anterior' : 'Voltar $step s',
+                  icon: Icon(playlist ? Icons.skip_previous_rounded : _replayIcons[step] ?? Icons.replay_rounded),
+                  onPressed: playlist ? _previous : () => _ctrl!.seekTo(v.position - Duration(seconds: step)),
                 ),
                 IconButton.filled(
                   iconSize: 36,
@@ -203,10 +215,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 ),
                 IconButton(
                   color: fg,
-                  tooltip: playlist ? 'Próxima' : 'Avançar 10 s',
-                  icon: Icon(playlist ? Icons.skip_next_rounded : Icons.forward_10_rounded),
+                  tooltip: playlist ? 'Próxima' : 'Avançar $step s',
+                  icon: Icon(playlist ? Icons.skip_next_rounded : _forwardIcons[step] ?? Icons.forward_rounded),
                   onPressed: !playlist
-                      ? () => _ctrl!.seekTo(v.position + const Duration(seconds: 10))
+                      ? () => _ctrl!.seekTo(v.position + Duration(seconds: step))
                       : _hasNext
                       ? () => _load(_index + 1)
                       : null,

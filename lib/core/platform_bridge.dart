@@ -175,6 +175,18 @@ final ValueNotifier<bool> pipMode = () {
   return n;
 }();
 
+/// Soma 1 cada vez que o fone/caixa Bluetooth desconecta (Android: AUDIO_BECOMING_NOISY).
+/// Os players escutam e pausam, se a opção estiver ligada. Inicializado no primeiro uso.
+final ValueNotifier<int> audioNoisy = () {
+  final n = ValueNotifier(0);
+  if (Platform.isAndroid) {
+    const MethodChannel('nexa/audio').setMethodCallHandler((call) async {
+      if (call.method == 'noisy') n.value++;
+    });
+  }
+  return n;
+}();
+
 // ---- Remetente ----
 
 /// Liga/desliga a recepção de broadcasts do Wi-Fi (Android).

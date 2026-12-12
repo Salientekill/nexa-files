@@ -1,13 +1,16 @@
 package io.github.nexafiles.nexa_files
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.MediaScannerConnection
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Bundle
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -24,6 +27,30 @@ class MainActivity : FlutterFragmentActivity() {
     // Proporção do vídeo tocando; não nulo = entra em janela flutuante ao apertar Home.
     private var autoPip: Rational? = null
     private var multicast: WifiManager.MulticastLock? = null
+    private var audioChannel: MethodChannel? = null
+
+    // Fone desconectado: avisa o Dart, que pausa os players (opção "Pausar ao desconectar o fone").
+    private val noisyReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) audioChannel?.invokeMethod("noisy", null)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        // Broadcast protegido do sistema: chega mesmo com NOT_EXPORTED, que o Android 13+ exige declarar.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(noisyReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(noisyReceiver, filter)
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(noisyReceiver)
+        super.onDestroy()
+    }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -64,6 +91,7 @@ class MainActivity : FlutterFragmentActivity() {
             .also { it.handle(intent) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/pip")
+        audioChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/audio")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/platform").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {

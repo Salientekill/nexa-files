@@ -92,6 +92,12 @@ class SettingsPage extends StatelessWidget {
                       title: const Text('Restaurar configurações'),
                       onTap: () => _importSettings(context),
                     ),
+                    ListTile(
+                      leading: const IconBadge(Icons.restart_alt_rounded, Color(0xFF757575), size: 36),
+                      title: const Text('Restaurar configurações padrão'),
+                      subtitle: const Text('Mantém favoritos, servidores, senhas e o bloqueio do app'),
+                      onTap: () => restoreDefaultSettings(context),
+                    ),
                   ],
                 ),
               ),

@@ -6,10 +6,12 @@ import '../core/app_state.dart';
 import '../core/archive_multi.dart' show PackFormat;
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
+import '../core/resume_store.dart';
 import 'home/hub_tools.dart';
 import 'network/nearby_page.dart';
 import 'tools/downloader_page.dart';
 import 'viewers/player_menu.dart';
+import 'viewers/video_controls.dart' show playbackSpeeds;
 import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
 
@@ -70,6 +72,13 @@ class DisplaySection extends StatelessWidget {
           subtitle: const Text('Com atalho para abrir'),
           value: s.volumeAlerts,
           onChanged: (v) => _set(s.copyWith(volumeAlerts: v)),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.hide_image_rounded, Color(0xFF546E7A), size: 36),
+          title: const Text('Respeitar .nomedia'),
+          subtitle: const Text('Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias'),
+          value: s.respectNomedia,
+          onChanged: (v) => _set(s.copyWith(respectNomedia: v)),
         ),
       ],
     ),
@@ -188,8 +197,80 @@ class PlayerSection extends StatelessWidget {
           subtitle: Text('Tamanho ${(s.subtitleScale * 100).round()}%${s.subtitleBox ? ', com fundo escuro' : ''}'),
           onTap: () => showSubtitleStyleSheet(context),
         ),
+        ListTile(
+          leading: const IconBadge(Icons.speed_rounded, Color(0xFF00897B), size: 36),
+          title: const Text('Velocidade padrão'),
+          subtitle: const Text('No player, o menu de velocidade muda só o vídeo aberto'),
+          trailing: _Choice<double>(
+            value: s.defaultSpeed,
+            options: playbackSpeeds,
+            label: (v) => '${v}x',
+            onChanged: (v) => _set(s.copyWith(defaultSpeed: v)),
+          ),
+        ),
+        ListTile(
+          leading: const IconBadge(Icons.fast_forward_rounded, Color(0xFF3949AB), size: 36),
+          title: const Text('Avanço do toque duplo'),
+          subtitle: const Text('Toque duas vezes nas laterais do vídeo'),
+          trailing: _Choice<int>(
+            value: s.doubleTapSeek,
+            options: const [5, 10, 15, 30],
+            label: (v) => '$v s',
+            onChanged: (v) => _set(s.copyWith(doubleTapSeek: v)),
+          ),
+        ),
+        ListTile(
+          leading: const IconBadge(Icons.playlist_play_rounded, Color(0xFFE53935), size: 36),
+          title: const Text('Ao terminar o vídeo'),
+          trailing: _Choice<VideoEndAction>(
+            value: s.videoEnd,
+            options: VideoEndAction.values,
+            label: (v) => v.label,
+            onChanged: (v) => _set(s.copyWith(videoEnd: v)),
+          ),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.swipe_vertical_rounded, Color(0xFFFB8C00), size: 36),
+          title: const Text('Gestos de brilho e volume'),
+          subtitle: const Text('Arrastar na vertical: esquerda brilho, direita volume'),
+          value: s.playerGestures,
+          onChanged: (v) => _set(s.copyWith(playerGestures: v)),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.screen_rotation_rounded, Color(0xFF5E35B1), size: 36),
+          title: const Text('Abrir na horizontal'),
+          subtitle: const Text('Gira a tela conforme o vídeo; desligado, abre em pé'),
+          value: s.openLandscape,
+          onChanged: (v) => _set(s.copyWith(openLandscape: v)),
+        ),
+        if (Platform.isAndroid)
+          SwitchListTile(
+            secondary: const IconBadge(Icons.headset_off_rounded, Color(0xFF6D4C41), size: 36),
+            title: const Text('Pausar ao desconectar o fone'),
+            subtitle: const Text('Vale para fone com fio e Bluetooth'),
+            value: s.pauseOnNoisy,
+            onChanged: (v) => _set(s.copyWith(pauseOnNoisy: v)),
+          ),
       ],
     ),
+  );
+}
+
+/// Lista suspensa compacta no fim da linha, como "Dias na lixeira".
+class _Choice<T> extends StatelessWidget {
+  const _Choice({required this.value, required this.options, required this.label, required this.onChanged});
+  final T value;
+  final List<T> options;
+  final String Function(T) label;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) => DropdownButton<T>(
+    value: options.contains(value) ? value : null,
+    hint: Text(label(value)),
+    underline: const SizedBox.shrink(),
+    items: [for (final o in options) DropdownMenuItem(value: o, child: Text(label(o)))],
+    onChanged: (v) => v == null ? null : onChanged(v),
   );
 }
 
@@ -275,6 +356,45 @@ class CleanupTiles extends StatelessWidget {
           onChanged: (d) => d == null ? null : _setTrashDays(context, d),
         ),
       ),
+      ListTile(
+        leading: IconBadge(Icons.history_toggle_off_rounded, toolColor('cast'), size: 36),
+        title: const Text('Limpar histórico de reprodução'),
+        subtitle: const Text('Esquece onde você parou em cada vídeo'),
+        onTap: () => _clearHistory(context),
+      ),
     ],
   );
+
+  Future<void> _clearHistory(BuildContext context) async {
+    try {
+      final n = await ResumeStore.clear();
+      if (!context.mounted) return;
+      showSnack(context, n == 0 ? 'O histórico já estava vazio' : 'Histórico limpo: ${plural(n, 'vídeo', 'vídeos')}');
+    } on Object catch (e) {
+      if (context.mounted) showSnack(context, 'Não foi possível limpar: $e');
+    }
+  }
+}
+
+/// Volta as preferências ao padrão. O bloqueio do app fica como está (desligá-lo exige a digital);
+/// favoritos, servidores e senhas não são tocados.
+Future<void> restoreDefaultSettings(BuildContext context) async {
+  final ok = await confirm(
+    context,
+    'Restaurar configurações padrão?',
+    'Tema, exibição, player e limpeza voltam ao original. Favoritos, servidores, senhas e o bloqueio do app '
+        'continuam como estão.',
+    ok: 'Restaurar',
+  );
+  if (!ok || !context.mounted) return;
+  final before = _app.settings;
+  _set(const Settings().copyWith(appLock: before.appLock));
+  try {
+    // A limpeza automática agendada volta a "Desligada" junto com a opção.
+    if (before.autoCleanDays > 0) await applyAutoClean(0);
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, 'Não foi possível desagendar a limpeza: $e');
+    return;
+  }
+  if (context.mounted) showSnack(context, 'Configurações restauradas ao padrão');
 }
