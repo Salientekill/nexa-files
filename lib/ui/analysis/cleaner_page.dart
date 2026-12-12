@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/analysis.dart';
+import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
@@ -44,7 +45,11 @@ class _CleanerPageState extends State<CleanerPage> {
       (await getTemporaryDirectory()).path, // cache do próprio app
       if (Platform.isWindows) ...[if (Platform.environment['TEMP'] != null) Platform.environment['TEMP']!],
     ];
-    final job = junkJob(widget.root, temps, (n) {
+    // Pacotes instalados: pastas em Android/media de apps que não existem mais viram lixo.
+    final installed = Platform.isAndroid
+        ? await listApps().then((a) => {for (final x in a) x.package}).catchError((_) => <String>{})
+        : <String>{};
+    final job = junkJob(widget.root, temps, installed, (n) {
       if (mounted) setState(() => _scanned = n);
     });
     _job = job;
@@ -81,7 +86,7 @@ class _CleanerPageState extends State<CleanerPage> {
     final sizes = {for (final i in _groups!.expand((g) => g.items)) i.path: i.size};
     for (final p in _checked) {
       try {
-        await File(p).delete();
+        await deletePermanently(p); // também pastas (restos de apps desinstalados)
         freed += sizes[p] ?? 0;
       } on FileSystemException {
         failed++; // em uso ou sem permissão

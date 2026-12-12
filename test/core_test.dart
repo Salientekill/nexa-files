@@ -682,6 +682,20 @@ void main() {
     expect(actions, ['Stop', 'SetAVTransportURI', 'Play', 'GetPositionInfo']);
     expect(formatHms(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
   });
+
+  test('limpador acha restos de apps desinstalados em Android/media', () {
+    final root = Directory.systemTemp.createTempSync('nexa_left');
+    addTearDown(() => root.deleteSync(recursive: true));
+    File(joinPath(root.path, 'Android/media/com.velho.app/a.bin'.replaceAll('/', Platform.pathSeparator)))
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(50, 1));
+    Directory(joinPath(root.path, 'Android/media/com.whatsapp'.replaceAll('/', Platform.pathSeparator)))
+        .createSync(recursive: true);
+    final groups = findJunk(root.path, const [], _noReport, installed: {'com.whatsapp'});
+    final left = groups.singleWhere((g) => g.title.startsWith('Restos')).items.single;
+    expect((baseName(left.path), left.size, left.isDir), ('com.velho.app', 50, true));
+    expect(findJunk(root.path, const [], _noReport).any((g) => g.title.startsWith('Restos')), isFalse);
+  });
 }
 
 /// "Servidor" de teste: uma pasta local exposta como RemoteFs.

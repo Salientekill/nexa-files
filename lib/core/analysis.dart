@@ -309,7 +309,8 @@ bool _inSystemFolder(String path) =>
     path.split(RegExp(r'[\\/]')).any((p) => _systemFolderNames.contains(p.toLowerCase()));
 
 /// Itens que costumam ser lixo. A UI pede confirmação; pastas de projeto e de sistema ficam de fora.
-List<JunkGroup> findJunk(String root, List<String> cacheDirs, Report report) {
+/// [installed]: pacotes instalados; vazio = não procura restos de apps desinstalados.
+List<JunkGroup> findJunk(String root, List<String> cacheDirs, Report report, {Set<String> installed = const {}}) {
   final thumbs = <AnalysisItem>[], cache = <AnalysisItem>[], loose = <AnalysisItem>[], apks = <AnalysisItem>[];
   for (final (path, st) in walkFiles(root, report)) {
     // .nomedia impede a galeria de indexar a pasta; apagá-lo faz miniaturas/cache aparecerem nela.
@@ -332,8 +333,34 @@ List<JunkGroup> findJunk(String root, List<String> cacheDirs, Report report) {
       cache.add(AnalysisItem(path: path, size: st.size, modified: st.modified));
     }
   }
+  final leftovers = <AnalysisItem>[];
+  if (installed.isNotEmpty) {
+    for (final sub in ['media', 'obb', 'data']) {
+      final dir = Directory(joinPath(joinPath(root, 'Android'), sub));
+      List<FileSystemEntity> apps;
+      try {
+        apps = dir.listSync(followLinks: false);
+      } on FileSystemException {
+        continue; // Android 11+ fecha data/obb para outros apps
+      }
+      for (final d in apps.whereType<Directory>()) {
+        final pkg = baseName(d.path);
+        if (!pkg.contains('.') || installed.contains(pkg)) continue;
+        var size = 0;
+        for (final (_, st) in walkFiles(d.path, report)) {
+          size += st.size;
+        }
+        leftovers.add(AnalysisItem(path: d.path, size: size, isDir: true, label: '$pkg ($sub)'));
+      }
+    }
+  }
   int bySize(AnalysisItem a, AnalysisItem b) => b.size.compareTo(a.size);
   return [
+    JunkGroup(
+      'Restos de apps desinstalados',
+      'Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.',
+      leftovers..sort(bySize),
+    ),
     JunkGroup(
       'Miniaturas em cache',
       'Prévias geradas pela galeria; são recriadas quando necessário.',

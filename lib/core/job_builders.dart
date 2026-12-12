@@ -55,8 +55,8 @@ Job<List<AnalysisItem>> recentJob(String root, int days, OnProgress p) =>
 Job<List<AnalysisItem>> searchJob(String folder, String query, OnProgress p) =>
     Job.start((r) => searchByName(folder, query, r), onProgress: p);
 
-Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, OnProgress p) =>
-    Job.start((r) => findJunk(root, tempDirs, r), onProgress: p);
+Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, Set<String> installed, OnProgress p) =>
+    Job.start((r) => findJunk(root, tempDirs, r, installed: installed), onProgress: p);
 
 Job<Uint8List> createVaultJob(String dir, String password) => Job.start((_) => createVault(dir, password));
 
