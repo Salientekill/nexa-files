@@ -14,6 +14,7 @@ import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
+import 'vault_biometric.dart';
 
 /// Chave do cofre só em memória. Tranca ao sair do app (ir para segundo plano).
 class VaultSession {
@@ -54,6 +55,16 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   if (VaultSession.key != null) return VaultSession.key;
   final dir = VaultSession.dir;
   final creating = !vaultExists(dir);
+  if (!creating && await VaultBiometric.enabled()) {
+    final key = await VaultBiometric.unlock(dir);
+    if (key != null) {
+      VaultSession._unlocked(key);
+      await _clearOpened();
+      return key;
+    }
+    if (!context.mounted) return null; // cancelou a digital: segue para a senha
+  }
+  if (!context.mounted) return null;
   final password = await promptText(
     context,
     creating ? 'Criar senha do cofre' : 'Senha do cofre',
@@ -82,9 +93,20 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
     onError: (e) => context.mounted ? showSnack(context, '$e') : null,
   );
   if (!ok) return null;
-  VaultSession._unlocked(await job.result);
+  final key = await job.result;
+  VaultSession._unlocked(key);
   await _clearOpened();
-  return VaultSession.key;
+  if (context.mounted && await VaultBiometric.available() && !await VaultBiometric.enabled() && context.mounted) {
+    final use = await confirm(
+      context,
+      'Usar digital?',
+      'Destrancar o cofre com a digital nas próximas vezes. A senha continua valendo.',
+      ok: 'Usar digital',
+      cancel: 'Agora não',
+    );
+    if (use) await VaultBiometric.enable(dir, key);
+  }
+  return key;
 }
 
 /// "Mover para o cofre" a partir da seleção do navegador.
@@ -222,8 +244,8 @@ class _VaultPageState extends State<VaultPage> {
       appBar: AppBar(
         title: const Text('Cofre'),
         actions: [
-          if (!locked)
-            IconButton(tooltip: 'Trancar', icon: const Icon(Icons.lock_rounded), onPressed: VaultSession.lock),
+          if (!locked) _BiometricToggle(),
+          IconButton(tooltip: 'Trancar', icon: const Icon(Icons.lock_rounded), onPressed: VaultSession.lock),
         ],
       ),
       body: locked ? _lockedView() : _listView(),
@@ -275,6 +297,55 @@ class _VaultPageState extends State<VaultPage> {
           trailing: IconButton(icon: const Icon(Icons.more_vert_rounded), onPressed: () => _menu(it)),
         );
       },
+    );
+  }
+}
+
+/// Liga/desliga destrancar com digital (só aparece se o aparelho tiver biometria).
+class _BiometricToggle extends StatefulWidget {
+  @override
+  State<_BiometricToggle> createState() => _BiometricToggleState();
+}
+
+class _BiometricToggleState extends State<_BiometricToggle> {
+  bool? _available, _enabled;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final available = await VaultBiometric.available();
+    final enabled = await VaultBiometric.enabled();
+    if (!mounted) return;
+    setState(() {
+      _available = available;
+      _enabled = enabled;
+    });
+  }
+
+  Future<void> _toggle() async {
+    final key = VaultSession.key;
+    if (key == null) return;
+    if (_enabled == true) {
+      await VaultBiometric.disable();
+    } else {
+      await VaultBiometric.enable(VaultSession.dir, key);
+    }
+    await _refresh();
+    if (mounted) showSnack(context, _enabled == true ? 'Digital ativada para o cofre' : 'Digital desativada');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_available != true) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: _enabled == true ? 'Desativar digital' : 'Destrancar com digital',
+      icon: Icon(_enabled == true ? Icons.fingerprint_rounded : Icons.fingerprint_outlined),
+      isSelected: _enabled == true,
+      onPressed: _toggle,
     );
   }
 }

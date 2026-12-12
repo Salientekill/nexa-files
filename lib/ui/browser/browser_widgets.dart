@@ -5,6 +5,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
 import '../widgets/common.dart';
@@ -250,6 +251,19 @@ class SelectionActions extends StatelessWidget {
                   Navigator.pop(ctx);
                   controller.clearSelection();
                   renameFlow(outer, entries.first);
+                },
+              ),
+            if (entries.length > 1)
+              ListTile(
+                leading: const Icon(Icons.drive_file_rename_outline_rounded),
+                title: const Text('Renomear em lote'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(outer).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BatchRenamePage(dir: dir, names: [for (final e in entries) e.name]),
+                    ),
+                  );
                 },
               ),
             ListTile(

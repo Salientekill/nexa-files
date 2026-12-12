@@ -339,3 +339,7 @@ List<String> restoreFromVault(Uint8List key, List<String> vaultFiles, String? de
   }
   return out;
 }
+
+/// Impressão do vault.json: muda se o cofre for apagado e recriado. Usada para não aceitar uma chave
+/// guardada (digital) de um cofre antigo — arquivos novos ficariam com uma chave que a senha não abre.
+String vaultIdentity(String dir) => hash.sha256.convert(File(joinPath(dir, _keyFile)).readAsBytesSync()).toString();

@@ -12,11 +12,12 @@ import android.os.storage.StorageManager
 import android.provider.Settings
 import android.util.Rational
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// FragmentActivity: exigido pelo local_auth (BiometricPrompt) para destrancar o cofre com digital.
+class MainActivity : FlutterFragmentActivity() {
     private var incoming: IncomingBridge? = null
     private var pipChannel: MethodChannel? = null
     // Proporção do vídeo tocando; não nulo = entra em janela flutuante ao apertar Home.

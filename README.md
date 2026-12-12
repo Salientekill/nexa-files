@@ -58,6 +58,8 @@
 - **Editor de vídeo**: cortar trecho, silenciar, cortar/girar, ajustes, filtros, texto/desenho por cima, velocidade 0,5×–2× na exportação
 - **PDF**: leitor com busca e modo noturno; juntar PDFs, extrair páginas e criar PDF a partir de fotos
 - **Player com motor próprio (fvp/FFmpeg)**: MKV, AVI, áudio AC3/DTS, escolha de **faixa de áudio e de legenda embutida**; vídeo também no Windows
+- **Renomear em lote**: numerar ("Viagem 01, 02…") ou localizar/substituir, com prévia e sem sobrescrever nada
+- **Cofre com digital**: opcional; a chave fica no Keystore do Android e vale só para aquele cofre
 - **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
 - ZIP: ver o conteúdo, extrair e compactar
 

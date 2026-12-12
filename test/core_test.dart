@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/batch_rename.dart';
 import 'package:nexa_files/core/checksum.dart';
 import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/file_kinds.dart';
@@ -347,5 +348,23 @@ void main() {
     expect(cleanSubtitleLine('1,0,Default,,0,0,0,,Segunda fala, ação!'), 'Segunda fala, ação!');
     expect(cleanSubtitleLine(r'3,0,Default,,0,0,0,,{\i1}Itálico{\i0}\NLinha 2'), 'Itálico\nLinha 2');
     expect(cleanSubtitleLine('Texto simples, sem evento'), 'Texto simples, sem evento');
+  });
+
+  test('renomear em lote: numerar, substituir, repetidos e troca A↔B', () async {
+    expect(planRename(['a.jpg', 'b.png'], const NumberRule('Viagem')).map((r) => r.$1), ['Viagem 01.jpg', 'Viagem 02.png']);
+    expect(planRename(['IMG_1.jpg'], const ReplaceRule('img_', 'Foto ')).single.$1, 'Foto 1.jpg');
+    final dup = planRename(['x1.txt', 'x2.txt'], const ReplaceRule('1', '2'));
+    expect(dup.map((r) => r.$2), ['Nome repetido', 'Nome repetido']);
+    expect(planRename(['a.txt'], const ReplaceRule('a', 'b/c')).single.$2, isNotNull);
+
+    File('${tmp.path}/A.txt').writeAsStringSync('a');
+    File('${tmp.path}/B.txt').writeAsStringSync('b');
+    File('${tmp.path}/fora.txt').writeAsStringSync('f');
+    expect(await applyRename(tmp.path, ['A.txt', 'B.txt'], ['B.txt', 'A.txt']), 2);
+    expect(File('${tmp.path}/A.txt').readAsStringSync(), 'b');
+    expect(File('${tmp.path}/B.txt').readAsStringSync(), 'a');
+    // Não pode sobrescrever arquivo que não está na seleção.
+    await expectLater(applyRename(tmp.path, ['A.txt'], ['fora.txt']), throwsA(isA<FileSystemException>()));
+    expect(File('${tmp.path}/fora.txt').readAsStringSync(), 'f');
   });
 }
