@@ -1,0 +1,113 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_state.dart';
+import '../widgets/common.dart';
+import 'browser_controller.dart';
+
+/// "Janelas" (como no ES): todas as abas do navegador em grade, com prévia do conteúdo.
+class WindowsPage extends StatelessWidget {
+  const WindowsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = BrowserController.instance;
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(
+          title: Text('Janelas (${ctrl.tabs.length})'),
+          actions: [
+            if (ctrl.tabs.length > 1) TextButton(onPressed: ctrl.closeOthers, child: const Text('Fechar as outras')),
+          ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () {
+            ctrl.open(AppState.instance.home, newTab: true);
+            Navigator.pop(context);
+          },
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Nova janela'),
+        ),
+        body: GridView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 260,
+            mainAxisExtent: 200,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: ctrl.tabs.length,
+          itemBuilder: (_, i) => _Window(index: i),
+        ),
+      ),
+    );
+  }
+}
+
+class _Window extends StatelessWidget {
+  const _Window({required this.index});
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = BrowserController.instance;
+    final tab = ctrl.tabs[index];
+    final scheme = Theme.of(context).colorScheme;
+    final active = index == ctrl.index;
+    final preview = tab.entries.take(8).toList();
+    return Material(
+      color: active ? scheme.secondaryContainer : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          ctrl.switchTab(index);
+          Navigator.pop(context);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      tab.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (ctrl.tabs.length > 1)
+                    IconButton(
+                      tooltip: 'Fechar janela',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      onPressed: () => ctrl.closeTab(index),
+                    ),
+                ],
+              ),
+              Text(
+                AppState.instance.friendlyPath(tab.path),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: preview.isEmpty
+                    ? Center(child: Icon(Icons.folder_open_rounded, color: scheme.outline))
+                    : Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [for (final e in preview) FileIcon(path: e.path, isDir: e.isDir, size: 36)],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

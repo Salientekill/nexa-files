@@ -39,8 +39,25 @@ class BrowserController extends ChangeNotifier {
   Settings? _lastSettings;
 
   BrowserTab get tab {
-    if (tabs.isEmpty) tabs.add(BrowserTab(AppState.instance.home)..loading = true);
+    if (tabs.isEmpty) _restoreTabs();
     return tabs[index];
+  }
+
+  /// Reabre as janelas da última vez (as que ainda existem); senão, a pasta inicial.
+  void _restoreTabs() {
+    final app = AppState.instance;
+    for (final p in app.openTabs) {
+      if (Directory(p).existsSync()) tabs.add(BrowserTab(p));
+    }
+    if (tabs.isEmpty) tabs.add(BrowserTab(app.home));
+    index = app.activeTab.clamp(0, tabs.length - 1);
+    tabs[index].loading = true;
+  }
+
+  @override
+  void notifyListeners() {
+    if (tabs.isNotEmpty) AppState.instance.saveTabs([for (final t in tabs) t.path], index);
+    super.notifyListeners();
   }
 
   void _onAppState() {
@@ -119,6 +136,16 @@ class BrowserController extends ChangeNotifier {
     ensureLoaded();
   }
 
+  /// Fecha todas as janelas menos a atual.
+  void closeOthers() {
+    final keep = tab;
+    tabs
+      ..clear()
+      ..add(keep);
+    index = 0;
+    notifyListeners();
+  }
+
   void closeTab(int i) {
     if (tabs.length <= 1) return;
     tabs.removeAt(i);
@@ -139,6 +166,29 @@ class BrowserController extends ChangeNotifier {
 
   void selectAll() {
     tab.selected.addAll(tab.visible.map((e) => e.path));
+    notifyListeners();
+  }
+
+  /// Há ao menos dois selecionados com itens não selecionados entre eles.
+  bool get canSelectRange {
+    final idx = _selectedIndexes;
+    return idx.length >= 2 && idx.last - idx.first + 1 > idx.length;
+  }
+
+  List<int> get _selectedIndexes {
+    final v = tab.visible;
+    return [
+      for (var i = 0; i < v.length; i++)
+        if (tab.selected.contains(v[i].path)) i,
+    ];
+  }
+
+  /// "Selecionar intervalo" do ES: marca tudo entre o primeiro e o último selecionado.
+  void selectRange() {
+    final idx = _selectedIndexes;
+    if (idx.length < 2) return;
+    final v = tab.visible;
+    tab.selected.addAll([for (var i = idx.first; i <= idx.last; i++) v[i].path]);
     notifyListeners();
   }
 

@@ -35,6 +35,13 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     }
 
     fun handle(intent: Intent?) {
+        // Atalho fixado na tela inicial ("Adicionar à tela inicial"): abre a pasta/arquivo no app.
+        if (intent?.action == ACTION_OPEN_PATH) {
+            val path = intent.getStringExtra(EXTRA_PATH) ?: return
+            val msg = SHORTCUT_PREFIX + path
+            if (dartReady) channel.invokeMethod("incoming", msg) else pending = msg
+            return
+        }
         if (intent?.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
         if (!isAcceptable(uri)) return
@@ -80,4 +87,10 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         name.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[\\u0000-\\u001f]"), "")
             .ifBlank { "arquivo" }
             .let { if (it == "." || it == "..") "arquivo" else it }
+
+    companion object {
+        const val ACTION_OPEN_PATH = "io.github.nexafiles.OPEN_PATH"
+        const val EXTRA_PATH = "path"
+        const val SHORTCUT_PREFIX = "nexa-open:"
+    }
 }

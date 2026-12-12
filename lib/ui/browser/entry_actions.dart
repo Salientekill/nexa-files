@@ -26,6 +26,7 @@ import '../viewers/zip_viewer.dart';
 import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
+import 'entry_more_actions.dart';
 
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
 Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
@@ -154,10 +155,15 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
 }
 
 Future<void> pasteFlow(BuildContext context, String targetDir) async {
-  final app = AppState.instance;
-  final clip = app.clipboard;
+  final clip = AppState.instance.clipboard;
   if (clip == null) return;
-  final names = clip.paths.map(baseName).toSet();
+  if (await transferFlow(context, clip.paths, targetDir, move: clip.cut)) AppState.instance.clearClipboard();
+}
+
+/// Copia/move [paths] para [targetDir], perguntando o que fazer com nomes repetidos. false = cancelou.
+Future<bool> transferFlow(BuildContext context, List<String> paths, String targetDir, {required bool move}) async {
+  final app = AppState.instance;
+  final names = paths.map(baseName).toSet();
   final existing = await listDirectory(targetDir, showHidden: true);
   final conflicts = existing.where((e) => names.contains(e.name)).length;
   var policy = ConflictPolicy.keepBoth;
@@ -194,11 +200,11 @@ Future<void> pasteFlow(BuildContext context, String targetDir) async {
         ),
       ),
     );
-    if (chosen == null) return;
+    if (chosen == null) return false;
     policy = chosen;
   }
-  app.startTransfer(clip.paths, targetDir, move: clip.cut, policy: policy);
-  app.clearClipboard();
+  app.startTransfer(paths, targetDir, move: move, policy: policy);
+  return true;
 }
 
 Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String dir) async {
@@ -214,7 +220,9 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
   final ok = await runJobDialog(context, 'Compactando…', packJob(sources, outPath, format, password: password));
   if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
   BrowserController.instance.refresh();
-  if (ok && password != null && context.mounted) showSnack(context, '${format.label} protegido com senha (AES-256) criado');
+  if (ok && password != null && context.mounted) {
+    showSnack(context, '${format.label} protegido com senha (AES-256) criado');
+  }
 }
 
 /// Nome, formato e senha opcional (digitada duas vezes para evitar erro de digitação).
@@ -257,14 +265,11 @@ Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  switch (format) {
-                    PackFormat.zip => 'Abre em qualquer aparelho, sem app extra.',
-                    PackFormat.sevenZ => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.',
-                    PackFormat.tar => 'Junta sem comprimir; comum em Linux e backups.',
-                  },
-                  style: Theme.of(ctx).textTheme.bodySmall,
-                ),
+                Text(switch (format) {
+                  PackFormat.zip => 'Abre em qualquer aparelho, sem app extra.',
+                  PackFormat.sevenZ => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.',
+                  PackFormat.tar => 'Junta sem comprimir; comum em Linux e backups.',
+                }, style: Theme.of(ctx).textTheme.bodySmall),
                 if (format.supportsPassword)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
@@ -445,7 +450,12 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ListTile(
               leading: FileIcon(path: e.path, isDir: e.isDir, size: 40),
               title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(entrySubtitle(e)),
+              subtitle: e.ext == 'apk'
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [Text(entrySubtitle(e)), apkSubtitle(e.path, null)],
+                    )
+                  : Text(entrySubtitle(e)),
             ),
             const Divider(),
             if (e.isDir)
@@ -488,6 +498,48 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               onTap: () {
                 close();
                 renameFlow(context, e);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_move_rounded),
+              title: const Text('Mover para…'),
+              onTap: () {
+                close();
+                copyToFlow(context, [e.path], move: true);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.file_copy_rounded),
+              title: const Text('Copiar para…'),
+              onTap: () {
+                close();
+                copyToFlow(context, [e.path], move: false);
+              },
+            ),
+            if (!e.isDir)
+              ListTile(
+                leading: const Icon(Icons.open_in_browser_rounded),
+                title: const Text('Abrir como…'),
+                onTap: () {
+                  close();
+                  openAsFlow(context, e);
+                },
+              ),
+            if (Platform.isAndroid)
+              ListTile(
+                leading: const Icon(Icons.add_to_home_screen_rounded),
+                title: const Text('Adicionar à tela inicial'),
+                onTap: () {
+                  close();
+                  pinShortcutFlow(context, e);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.travel_explore_rounded),
+              title: const Text('Pesquisar na web'),
+              onTap: () {
+                close();
+                webSearch(e);
               },
             ),
             if (e.kind == FileKind.image && editableImageExts.contains(e.ext))

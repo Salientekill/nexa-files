@@ -165,6 +165,8 @@ class AppState extends ChangeNotifier {
 
   Settings settings = const Settings();
   List<String> bookmarks = const [];
+  List<String> openTabs = const []; // janelas do navegador, reabertas ao iniciar
+  int activeTab = 0;
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
@@ -182,6 +184,8 @@ class AppState extends ChangeNotifier {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+        openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
+        activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
@@ -211,6 +215,8 @@ class AppState extends ChangeNotifier {
     final data = {
       'settings': settings.toJson(),
       'bookmarks': bookmarks,
+      'openTabs': openTabs,
+      'activeTab': activeTab,
       'servers': [for (final s in servers) s.toJson()],
       'knownHosts': knownHosts,
     };
@@ -248,6 +254,13 @@ class AppState extends ChangeNotifier {
     if (v == null) return path;
     final rest = path.substring(v.path.length).replaceAll(r'\', '/');
     return '${v.label}${rest.startsWith('/') || rest.isEmpty ? rest : '/$rest'}';
+  }
+
+  void saveTabs(List<String> paths, int active) {
+    if (listEquals(paths, openTabs) && active == activeTab) return;
+    openTabs = List.unmodifiable(paths);
+    activeTab = active;
+    _save();
   }
 
   bool isBookmarked(String path) => bookmarks.contains(path);

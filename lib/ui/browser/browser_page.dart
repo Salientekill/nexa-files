@@ -13,6 +13,7 @@ import '../settings_page.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
+import 'windows_page.dart';
 import 'browser_widgets.dart';
 import 'entry_actions.dart';
 
@@ -92,7 +93,9 @@ class _BrowserPageState extends State<BrowserPage> {
                 if (_ctrl.tabs.length > 1) TabStrip(controller: _ctrl),
                 Row(
                   children: [
-                    Expanded(child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open)),
+                    Expanded(
+                      child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                    ),
                     if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
                   ],
                 ),
@@ -173,7 +176,8 @@ class _BrowserPageState extends State<BrowserPage> {
           tooltip: 'Mais opções',
           onSelected: (v) => _menu(v, t),
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'tab', child: Text('Nova aba')),
+            const PopupMenuItem(value: 'tab', child: Text('Nova janela')),
+            PopupMenuItem(value: 'windows', child: Text('Janelas (${_ctrl.tabs.length})')),
             PopupMenuItem(
               value: 'bookmark',
               child: Text(_app.isBookmarked(t.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
@@ -209,6 +213,8 @@ class _BrowserPageState extends State<BrowserPage> {
     switch (v) {
       case 'tab':
         _ctrl.open(t.path, newTab: true);
+      case 'windows':
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WindowsPage()));
       case 'bookmark':
         _app.toggleBookmark(t.path);
       case 'hidden':

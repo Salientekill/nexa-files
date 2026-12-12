@@ -22,6 +22,7 @@ Map<String, int> updateResume(Map<String, int> current, String path, Duration po
 /// "Continuar de onde parou" dos vídeos, salvo em JSON no armazenamento do app.
 class ResumeStore {
   static Map<String, int>? _cache;
+  static Map<String, int> _totals = {}; // duração de cada vídeo, para a barra de "já assistido"
 
   static Future<File> _file() async =>
       File(joinPath((await getApplicationSupportDirectory()).path, 'video_positions.json'));
@@ -30,11 +31,24 @@ class ResumeStore {
     if (_cache != null) return _cache!;
     try {
       final j = jsonDecode(await (await _file()).readAsString()) as Map<String, dynamic>;
-      _cache = j.map((k, v) => MapEntry(k, v as int));
+      // Formato antigo: só posições; o novo guarda também as durações em "_totals".
+      final totals = j.remove('_totals');
+      if (totals is Map) _totals = totals.map((k, v) => MapEntry(k as String, (v as num).toInt()));
+      _cache = j.map((k, v) => MapEntry(k, (v as num).toInt()));
     } on Object {
       _cache = {}; // primeiro uso ou arquivo danificado: começa vazio
     }
     return _cache!;
+  }
+
+  /// Carrega antes de desenhar listas, para [progress] responder na hora.
+  static Future<void> preload() => _load();
+
+  /// Fração assistida (0..1) de um vídeo começado e não terminado, ou null.
+  static double? progress(String path) {
+    final pos = _cache?[path], total = _totals[path];
+    if (pos == null || total == null || total <= 0) return null;
+    return (pos / total).clamp(0, 1);
   }
 
   static Future<Duration?> get(String path) async {
@@ -44,8 +58,9 @@ class ResumeStore {
 
   static Future<void> save(String path, Duration pos, Duration total) async {
     _cache = updateResume(await _load(), path, pos, total);
+    _totals = {for (final k in _cache!.keys) k: ?_totals[k], path: total.inMilliseconds};
     try {
-      await (await _file()).writeAsString(jsonEncode(_cache));
+      await (await _file()).writeAsString(jsonEncode({..._cache!, '_totals': _totals}));
     } on FileSystemException {
       // Sem onde salvar: o player continua funcionando, só não lembra a posição.
     }

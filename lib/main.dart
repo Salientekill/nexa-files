@@ -8,6 +8,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
 import 'core/auto_clean_scheduler.dart';
+import 'core/resume_store.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
@@ -20,6 +21,7 @@ Future<void> main() async {
   fvp.registerWith();
   await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
   await AppState.instance.load();
+  unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
   await initAutoClean();
   final days = AppState.instance.settings.autoCleanDays;
   // Reagenda com os volumes atuais (cartão SD pode ter mudado); no Windows, roda se estiver atrasada.

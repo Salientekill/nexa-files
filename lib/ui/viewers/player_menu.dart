@@ -32,8 +32,7 @@ Future<void> showDelayDialog(
           onChange(next);
         }
 
-        Widget step(String label, int ms) =>
-            OutlinedButton(onPressed: () => add(ms), child: Text(label));
+        Widget step(String label, int ms) => OutlinedButton(onPressed: () => add(ms), child: Text(label));
         return AlertDialog(
           title: Text(title),
           content: Column(
@@ -262,8 +261,7 @@ Future<int?> pickSleepTimer(BuildContext context, {required bool active}) => sho
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final m in [15, 30, 45, 60, 90])
-          ListTile(title: Text('$m minutos'), onTap: () => Navigator.pop(ctx, m)),
+        for (final m in [15, 30, 45, 60, 90]) ListTile(title: Text('$m minutos'), onTap: () => Navigator.pop(ctx, m)),
         ListTile(title: const Text('No fim deste vídeo'), onTap: () => Navigator.pop(ctx, -1)),
         if (active)
           ListTile(

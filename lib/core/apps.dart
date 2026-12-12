@@ -57,6 +57,40 @@ final Map<String, Future<Uint8List?>> _iconCache = {};
 Future<Uint8List?> appIcon(String package) =>
     _iconCache[package] ??= _channel.invokeMethod<Uint8List>('icon', {'package': package}).catchError((_) => null);
 
+typedef ApkInfo = ({String package, String label, String version, String? installed});
+
+final _apkCache = <String, Future<ApkInfo?>>{};
+
+/// Dados de um .apk (nome, versão, se já está instalado). null se não for um APK válido.
+Future<ApkInfo?> apkInfo(String path) => _apkCache[path] ??= () async {
+  if (!Platform.isAndroid) return null;
+  try {
+    final m = await _channel.invokeMapMethod<String, Object?>('apkInfo', {'path': path});
+    if (m == null) return null;
+    return (
+      package: m['package'] as String,
+      label: m['label'] as String? ?? '',
+      version: m['version'] as String? ?? '',
+      installed: m['installed'] as String?,
+    );
+  } on PlatformException {
+    return null;
+  }
+}();
+
+/// Abre um link no navegador (Android: intent; Windows: shell).
+Future<void> openUrl(String url) async {
+  if (Platform.isAndroid) {
+    await _channel.invokeMethod('openUrl', {'url': url});
+  } else if (Platform.isWindows) {
+    await Process.run('rundll32', ['url.dll,FileProtocolHandler', url]);
+  }
+}
+
+/// Fixa um atalho para [path] na tela inicial (o launcher pede confirmação).
+Future<bool> pinShortcut(String path, String label) async =>
+    await _channel.invokeMethod<bool>('pinShortcut', {'path': path, 'label': label}) ?? false;
+
 Future<bool> launchApp(String package) async =>
     await _channel.invokeMethod<bool>('launch', {'package': package}) ?? false;
 

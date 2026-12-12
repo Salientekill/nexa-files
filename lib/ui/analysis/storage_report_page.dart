@@ -219,7 +219,9 @@ class _Donut extends StatelessWidget {
               width: 140,
               height: 140,
               child: CustomPaint(
-                painter: _DonutPainter([for (final e in kinds) (e.value.toDouble(), e.key.color(b))], scheme.surfaceContainerHighest),
+                painter: _DonutPainter([
+                  for (final e in kinds) (e.value.toDouble(), e.key.color(b)),
+                ], scheme.surfaceContainerHighest),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -229,7 +231,10 @@ class _Donut extends StatelessWidget {
                         style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                       ),
                       if (total != null)
-                        Text('${formatBytes(used)} / ${formatBytes(total!)}', style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          '${formatBytes(used)} / ${formatBytes(total!)}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                     ],
                   ),
                 ),

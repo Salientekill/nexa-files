@@ -14,6 +14,8 @@ import '../vault/vault_page.dart';
 import '../analysis/storage_report_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
+import 'entry_more_actions.dart';
+import 'windows_page.dart';
 import 'browser_controller.dart';
 import 'entry_actions.dart';
 
@@ -24,6 +26,22 @@ class TabStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          Expanded(child: _chips(scheme)),
+          IconButton(
+            tooltip: 'Janelas',
+            icon: const Icon(Icons.grid_view_rounded, size: 20),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WindowsPage())),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chips(ColorScheme scheme) {
     return SizedBox(
       height: 44,
       child: ListView.separated(
@@ -242,94 +260,124 @@ class SelectionActions extends StatelessWidget {
   Future<void> _more(BuildContext context, List<FsEntry> entries, String dir) async {
     // Limpar a seleção tira esta barra da tela; as ações usam o contexto do navegador, que continua montado.
     final outer = Navigator.of(context).context;
+    final paths = [for (final e in entries) e.path];
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (entries.length == 1)
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (controller.canSelectRange)
+                ListTile(
+                  leading: const Icon(Icons.linear_scale_rounded),
+                  title: const Text('Selecionar intervalo'),
+                  subtitle: const Text('Marca tudo entre o primeiro e o último selecionado'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.selectRange();
+                  },
+                ),
               ListTile(
-                leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                title: const Text('Renomear'),
+                leading: const Icon(Icons.drive_file_move_rounded),
+                title: const Text('Mover para…'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  copyToFlow(outer, paths, move: true);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.file_copy_rounded),
+                title: const Text('Copiar para…'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  copyToFlow(outer, paths, move: false);
+                },
+              ),
+              if (entries.length == 1)
+                ListTile(
+                  leading: const Icon(Icons.drive_file_rename_outline_rounded),
+                  title: const Text('Renomear'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    renameFlow(outer, entries.first);
+                  },
+                ),
+              if (entries.length > 1)
+                ListTile(
+                  leading: const Icon(Icons.drive_file_rename_outline_rounded),
+                  title: const Text('Renomear em lote'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    Navigator.of(outer).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => BatchRenamePage(dir: dir, names: [for (final e in entries) e.name]),
+                      ),
+                    );
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.folder_zip_rounded),
+                title: const Text('Compactar (ZIP/7z)'),
                 onTap: () {
                   Navigator.pop(ctx);
                   controller.clearSelection();
-                  renameFlow(outer, entries.first);
+                  compressFlow(outer, entries, dir);
                 },
               ),
-            if (entries.length > 1)
+              if (entries.length > 1 && entries.every((e) => e.ext == 'pdf'))
+                ListTile(
+                  leading: const Icon(Icons.merge_rounded),
+                  title: const Text('Juntar PDFs'),
+                  subtitle: const Text('Na ordem da lista'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    mergePdfsFlow(outer, [for (final e in entries) e.path], dir);
+                  },
+                ),
+              if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)
+                ListTile(
+                  leading: const Icon(Icons.video_library_rounded),
+                  title: const Text('Juntar vídeos'),
+                  subtitle: const Text('Na ordem da lista'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    mergeVideosFlow(outer, [for (final e in entries) e.path], dir);
+                  },
+                ),
+              if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_rounded),
+                  title: const Text('Criar PDF com as imagens'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    imagesToPdfFlow(outer, [for (final e in entries) e.path], dir);
+                  },
+                ),
               ListTile(
-                leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                title: const Text('Renomear em lote'),
+                leading: const Icon(Icons.lock_rounded),
+                title: const Text('Mover para o cofre'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  Navigator.of(outer).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => BatchRenamePage(dir: dir, names: [for (final e in entries) e.name]),
-                    ),
-                  );
+                  hideFlow(outer, [for (final e in entries) e.path]);
                 },
               ),
-            ListTile(
-              leading: const Icon(Icons.folder_zip_rounded),
-              title: const Text('Compactar (ZIP/7z)'),
-              onTap: () {
-                Navigator.pop(ctx);
-                controller.clearSelection();
-                compressFlow(outer, entries, dir);
-              },
-            ),
-            if (entries.length > 1 && entries.every((e) => e.ext == 'pdf'))
-              ListTile(
-                leading: const Icon(Icons.merge_rounded),
-                title: const Text('Juntar PDFs'),
-                subtitle: const Text('Na ordem da lista'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  controller.clearSelection();
-                  mergePdfsFlow(outer, [for (final e in entries) e.path], dir);
-                },
-              ),
-            if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)
-              ListTile(
-                leading: const Icon(Icons.video_library_rounded),
-                title: const Text('Juntar vídeos'),
-                subtitle: const Text('Na ordem da lista'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  controller.clearSelection();
-                  mergeVideosFlow(outer, [for (final e in entries) e.path], dir);
-                },
-              ),
-            if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
-              ListTile(
-                leading: const Icon(Icons.picture_as_pdf_rounded),
-                title: const Text('Criar PDF com as imagens'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  controller.clearSelection();
-                  imagesToPdfFlow(outer, [for (final e in entries) e.path], dir);
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.lock_rounded),
-              title: const Text('Mover para o cofre'),
-              onTap: () {
-                Navigator.pop(ctx);
-                hideFlow(outer, [for (final e in entries) e.path]);
-              },
-            ),
-            if (entries.length == 1)
-              ListTile(
-                leading: const Icon(Icons.info_outline_rounded),
-                title: const Text('Detalhes'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  showDetails(outer, entries.first);
-                },
-              ),
-          ],
+              if (entries.length == 1)
+                ListTile(
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: const Text('Detalhes'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showDetails(outer, entries.first);
+                  },
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -398,7 +446,14 @@ class EntryListTile extends StatelessWidget {
                     ),
                     if (!compact) ...[
                       const SizedBox(height: 2),
-                      Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+                      if (entry.ext == 'apk' && Platform.isAndroid)
+                        apkSubtitle(
+                          entry.path,
+                          TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                          fallback: entrySubtitle(entry),
+                        )
+                      else
+                        Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
                     ],
                   ],
                 ),
@@ -535,7 +590,11 @@ class UpGridTile extends StatelessWidget {
       onTap: onTap,
       child: const Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: [FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64), SizedBox(height: 8), Text('..')],
+        children: [
+          FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64),
+          SizedBox(height: 8),
+          Text('..'),
+        ],
       ),
     ),
   );
@@ -566,9 +625,8 @@ class UsageChip extends StatelessWidget {
         ),
         label: Text('${(used * 100).round()}%'),
         visualDensity: VisualDensity.compact,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => StorageReportPage(root: volume.path)),
-        ),
+        onPressed: () =>
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorageReportPage(root: volume.path))),
       ),
     );
   }

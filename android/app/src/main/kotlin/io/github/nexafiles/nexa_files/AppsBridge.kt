@@ -17,6 +17,9 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
@@ -40,6 +43,9 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "thumb" -> background(result, thumbs) {
                 thumb(requireNotNull(call.argument<String>("path")), call.argument<String>("kind") ?: "", call.argument<Int>("size") ?: 192)
             }
+            "pinShortcut" -> result.success(pinShortcut(call))
+            "apkInfo" -> background(result, thumbs) { apkInfo(requireNotNull(call.argument<String>("path"))) }
+            "openUrl" -> start(result, call.argument<String>("url")?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) })
             "launch" -> start(result, pkg?.let { pm.getLaunchIntentForPackage(it) })
             "details" -> start(result, pkg?.let {
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$it"))
@@ -92,6 +98,40 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 "launchable" to (pm.getLaunchIntentForPackage(app.packageName) != null),
             )
         }
+
+    /** Nome, pacote e versão de um .apk, e a versão instalada (se houver). */
+    private fun apkInfo(path: String): Map<String, Any?>? {
+        val info = pm.getPackageArchiveInfo(path, 0) ?: return null
+        val app = info.applicationInfo?.apply {
+            sourceDir = path
+            publicSourceDir = path
+        }
+        val installed = runCatching { pm.getPackageInfo(info.packageName, 0).versionName }.getOrNull()
+        return mapOf(
+            "package" to info.packageName,
+            "label" to app?.loadLabel(pm)?.toString(),
+            "version" to info.versionName,
+            "installed" to installed,
+        )
+    }
+
+    /** Atalho na tela inicial para uma pasta ou arquivo (o launcher pede confirmação). */
+    private fun pinShortcut(call: MethodCall): Boolean {
+        val path = call.argument<String>("path") ?: return false
+        val label = call.argument<String>("label") ?: File(path).name
+        if (!ShortcutManagerCompat.isRequestPinShortcutSupported(activity)) return false
+        val intent = Intent(activity, MainActivity::class.java)
+            .setAction(IncomingBridge.ACTION_OPEN_PATH)
+            .putExtra(IncomingBridge.EXTRA_PATH, path)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val info = ShortcutInfoCompat.Builder(activity, "path:" + path.hashCode())
+            .setShortLabel(label.take(24))
+            .setLongLabel(label)
+            .setIcon(IconCompat.createWithResource(activity, R.mipmap.ic_launcher))
+            .setIntent(intent)
+            .build()
+        return ShortcutManagerCompat.requestPinShortcut(activity, info, null)
+    }
 
     private fun iconPng(pkg: String): ByteArray = encode(draw(pm.getApplicationIcon(pkg), 144), png = true)
 

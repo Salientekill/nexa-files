@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/file_kinds.dart';
+import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import 'folder_icon.dart';
 import '../../core/format.dart';
@@ -129,11 +130,27 @@ class FileIcon extends StatelessWidget {
           child: Image.memory(bytes, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
         );
         if (kind != FileKind.video) return img;
+        final watched = ResumeStore.progress(path);
         return Stack(
           alignment: Alignment.center,
           children: [
             img,
             Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
+            if (watched != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.vertical(bottom: radius.bottomLeft),
+                  child: LinearProgressIndicator(
+                    value: watched,
+                    minHeight: 3,
+                    color: Colors.orangeAccent,
+                    backgroundColor: Colors.black45,
+                  ),
+                ),
+              ),
           ],
         );
       },
