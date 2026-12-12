@@ -81,6 +81,7 @@ jobs:
         with:
           name: android-symbols
           path: build/symbols
+          retention-days: 90
 
   windows:
     needs: test
@@ -118,13 +119,18 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Só os instaláveis: os símbolos (android-symbols) nunca entram na release.
       - uses: actions/download-artifact@v4
         with:
+          pattern: '{android,windows}'
           path: dist
           merge-multiple: true
       - name: Somas SHA-256
         run: cd dist && sha256sum * > SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: |
+            dist/*.apk
+            dist/*.zip
+            dist/SHA256SUMS.txt
           generate_release_notes: true
