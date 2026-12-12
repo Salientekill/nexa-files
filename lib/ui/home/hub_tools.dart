@@ -14,6 +14,7 @@ import '../browser/windows_page.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/video_editor_page.dart';
 import '../network/auto_backup_page.dart';
+import '../network/cast_page.dart';
 import '../network/ftp_server_page.dart';
 import '../network/lan_scan_page.dart';
 import '../network/nearby_page.dart';
@@ -224,6 +225,14 @@ List<HubTool> hubTools() {
     if (android)
       HubTool('stream', Icons.live_tv_rounded, 'Stream', const Color(0xFFE0533D), ToolCategory.network, openStreamFlow),
     // Transferência
+    HubTool(
+      'cast',
+      Icons.cast_rounded,
+      'Transmitir',
+      const Color(0xFFEF6C00),
+      ToolCategory.transfer,
+      _withFiles(FileKind.video, (c, p) => _push(c, CastPage(path: p.first)), title: 'Vídeo para a TV'),
+    ),
     HubTool(
       'send',
       Icons.send_to_mobile_rounded,

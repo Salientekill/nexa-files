@@ -25,6 +25,7 @@ import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
+import '../network/cast_page.dart';
 import 'browser_controller.dart';
 import 'entry_more_actions.dart';
 
@@ -558,6 +559,15 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 onTap: () {
                   close();
                   editVideoFlow(context, e.path);
+                },
+              ),
+            if (!e.isDir && const {FileKind.video, FileKind.audio, FileKind.image}.contains(e.kind))
+              ListTile(
+                leading: const Icon(Icons.cast_rounded),
+                title: const Text('Transmitir para TV'),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CastPage(path: e.path)));
                 },
               ),
             if (!e.isDir)

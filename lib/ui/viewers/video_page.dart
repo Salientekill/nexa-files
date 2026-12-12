@@ -14,6 +14,7 @@ import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
 import '../editors/video_editor_page.dart';
+import '../network/cast_page.dart';
 import '../widgets/common.dart';
 import 'player_menu.dart';
 import 'video_controls.dart';
@@ -438,12 +439,7 @@ class _VideoPageState extends State<VideoPage> {
             child: ClipRect(child: _video(v, c)),
           ),
           if (_captionText(v).isNotEmpty)
-            Positioned(
-              left: 24,
-              right: 24,
-              bottom: _controls && !_pip ? 96 : 24,
-              child: _caption(_captionText(v)),
-            ),
+            Positioned(left: 24, right: 24, bottom: _controls && !_pip ? 96 : 24, child: _caption(_captionText(v))),
           if (_feedback != null && !_pip)
             Align(
               alignment: const Alignment(0, -.45), // acima do botão de play
@@ -571,7 +567,9 @@ class _VideoPageState extends State<VideoPage> {
       c.setBrightness(br);
       c.setContrast(co);
       c.setSaturation(sa);
-      if (Platform.isAndroid) c.setVideoDecoders(_software ? const ['FFmpeg', 'dav1d'] : const ['AMediaCodec', 'FFmpeg', 'dav1d']);
+      if (Platform.isAndroid) {
+        c.setVideoDecoders(_software ? const ['FFmpeg', 'dav1d'] : const ['AMediaCodec', 'FFmpeg', 'dav1d']);
+      }
     } on Object {
       // Sem fvp os ajustes simplesmente não se aplicam.
     }
@@ -630,6 +628,8 @@ class _VideoPageState extends State<VideoPage> {
                   ab,
                   _a == null ? null : '${formatClock(_a!)}${_b == null ? '' : ' → ${formatClock(_b!)}'}',
                 ),
+                if (!widget.isStream)
+                  item('cast', Icons.cast_rounded, 'Transmitir para TV', 'DLNA: Samsung, LG, Sony…'),
                 item('shot', Icons.photo_camera_rounded, 'Capturar quadro', 'Salva em Imagens/Nexa Player'),
                 item('frame', Icons.skip_next_rounded, 'Avançar um quadro'),
                 item(
@@ -720,6 +720,14 @@ class _VideoPageState extends State<VideoPage> {
         _show(_loop ? 'Repetindo este vídeo' : 'Repetição desligada');
       case 'ab':
         _markAB(c);
+      case 'cast':
+        await c.pause();
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CastPage(path: _current, startAt: c.value.position),
+          ),
+        );
       case 'shot':
         await _snapshot(c);
       case 'frame':

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
@@ -30,7 +31,9 @@ import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/network/auto_backup.dart';
+import 'package:nexa_files/network/dlna.dart';
 import 'package:nexa_files/network/folder_sync.dart';
+import 'package:nexa_files/network/media_server.dart';
 import 'package:nexa_files/network/lan_scan.dart';
 import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/remote_fs.dart';
@@ -629,6 +632,55 @@ void main() {
     final anim = img.decodeGif(gif)!;
     expect(anim.numFrames, 3);
     expect(anim.width, 16);
+  });
+
+  test('transmitir: servidor com Range, descrição DLNA e comandos para a TV', () async {
+    expect(MediaServer.parseRange('bytes=0-9', 100), (0, 9));
+    expect(MediaServer.parseRange('bytes=90-', 100), (90, 99));
+    expect(MediaServer.parseRange('bytes=-10', 100), (90, 99));
+    expect(MediaServer.parseRange('bytes=200-', 100), isNull);
+
+    final dir = await Directory.systemTemp.createTemp('nexa_cast');
+    addTearDown(() => dir.delete(recursive: true));
+    final f = File(joinPath(dir.path, 'filme.mp4'))..writeAsBytesSync(List.generate(100, (i) => i));
+    final media = MediaServer();
+    addTearDown(media.close);
+    final url = await media.publish(f.path, host: '127.0.0.1');
+    final client = HttpClient();
+    addTearDown(client.close);
+    final req = await client.getUrl(Uri.parse(url));
+    req.headers.set('range', 'bytes=10-19');
+    final res = await req.close();
+    expect(res.statusCode, 206);
+    expect(await res.fold<List<int>>([], (a, b) => a..addAll(b)), List.generate(10, (i) => i + 10));
+    final bad = await (await client.getUrl(Uri.parse(url.replaceFirst(RegExp(r'/[0-9a-f]{16}/'), '/0000/')))).close();
+    expect(bad.statusCode, 404);
+
+    const desc = '<root><device><friendlyName>TV Sala</friendlyName><serviceList>'
+        '<service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>/rc</controlURL></service>'
+        '<service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/upnp/av</controlURL></service>'
+        '</serviceList></device></root>';
+
+    // "TV" falsa: guarda as ações recebidas e responde posição 0:01:05 de 0:10:00.
+    final actions = <String>[];
+    final tv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(tv.close);
+    tv.listen((r) async {
+      final body = await utf8.decoder.bind(r).join();
+      actions.add(r.headers.value('soapaction')!.split('#').last.replaceAll('"', ''));
+      if (body.contains('SetAVTransportURI')) expect(body, contains('TV &amp;'), reason: 'metadados escapados');
+      r.response.write('<RelTime>0:01:05</RelTime><TrackDuration>0:10:00</TrackDuration>');
+      await r.response.close();
+    });
+    final r = parseDeviceDescription(desc, Uri.parse('http://127.0.0.1:${tv.port}/desc.xml'))!;
+    expect(r.name, 'TV Sala');
+    expect(r.controlUrl.path, '/upnp/av');
+    final ctl = DlnaControl(r);
+    addTearDown(ctl.close);
+    await ctl.load(url, 'TV & filme', 'video/mp4');
+    expect(await ctl.position(), (const Duration(minutes: 1, seconds: 5), const Duration(minutes: 10)));
+    expect(actions, ['Stop', 'SetAVTransportURI', 'Play', 'GetPositionInfo']);
+    expect(formatHms(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
   });
 }
 
