@@ -49,3 +49,7 @@ app.*.map.json
 
 # Binários do app Python antigo
 /legacy/dist/
+
+# Chaves de assinatura nunca vão para o repositório
+*.jks
+*.keystore
