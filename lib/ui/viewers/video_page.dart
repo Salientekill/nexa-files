@@ -3,15 +3,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:fvp/fvp.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/app_state.dart';
+import '../../core/audio_filter.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
 import '../editors/video_editor_page.dart';
 import '../widgets/common.dart';
+import 'player_menu.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
 
@@ -47,6 +51,14 @@ class _VideoPageState extends State<VideoPage> {
   String? _feedback, _error;
   VideoFit _fit = VideoFit.fit;
   double _speed = 1, _zoom = 1, _zoomStart = 1;
+  // Menu "Mais" (MX Player): atrasos, equalizador/reforço, cores, timer, repetição, decodificador.
+  Duration _subDelay = Duration.zero, _audioDelay = Duration.zero;
+  int _eq = 0;
+  double _boost = 1;
+  (double, double, double) _colors = (0, 0, 0);
+  Timer? _sleepTimer;
+  bool _sleepAtEnd = false, _loop = false, _software = false, _background = false;
+  Duration? _a, _b; // repetição A-B
 
   // Gesto de arrastar em andamento.
   Offset _dragStart = Offset.zero;
@@ -95,6 +107,7 @@ class _VideoPageState extends State<VideoPage> {
     pipMode.removeListener(_onPip);
     _hideTimer?.cancel();
     _feedbackTimer?.cancel();
+    _sleepTimer?.cancel();
     _ctrl?.dispose();
     keepScreenOn(false);
     setAutoPip(false);
@@ -129,14 +142,21 @@ class _VideoPageState extends State<VideoPage> {
     return null;
   }
 
-  Future<void> _load(int i) async {
+  Future<void> _load(int i, {Duration? at}) async {
     _saveResume();
     final old = _ctrl;
     final path = _queue[i];
     final subs = widget.isStream ? null : _subtitleFor(path);
     final c = widget.isStream
-        ? VideoPlayerController.networkUrl(Uri.parse(path))
-        : VideoPlayerController.file(File(path), closedCaptionFile: subs);
+        ? VideoPlayerController.networkUrl(
+            Uri.parse(path),
+            videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _background),
+          )
+        : VideoPlayerController.file(
+            File(path),
+            closedCaptionFile: subs,
+            videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _background),
+          );
     setState(() {
       _index = i;
       _ctrl = c;
@@ -166,7 +186,9 @@ class _VideoPageState extends State<VideoPage> {
     final size = c.value.size;
     _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
-    final resume = await ResumeStore.get(path);
+    _applyTuning(c);
+    final resume = at == null ? await ResumeStore.get(path) : null;
+    if (at != null) await c.seekTo(at);
     if (resume != null && resume < c.value.duration) {
       await c.seekTo(resume);
       if (mounted) _offerRestart(resume);
@@ -259,7 +281,12 @@ class _VideoPageState extends State<VideoPage> {
     if (finished && !_ended) {
       _ended = true;
       ResumeStore.save(_current, v.duration, v.duration); // assistido até o fim: esquece a posição
-      if (_index < _queue.length - 1) return unawaited(_load(_index + 1));
+      if (_sleepAtEnd) {
+        _sleepAtEnd = false;
+        _show('Timer: fim do vídeo');
+      } else if (_index < _queue.length - 1) {
+        return unawaited(_load(_index + 1));
+      }
       setState(() => _controls = true);
     }
     setState(() {});
@@ -415,15 +442,7 @@ class _VideoPageState extends State<VideoPage> {
               left: 24,
               right: 24,
               bottom: _controls && !_pip ? 96 : 24,
-              child: Text(
-                _captionText(v),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: _pip ? 11 : 18,
-                  shadows: const [Shadow(blurRadius: 4), Shadow(blurRadius: 8)],
-                ),
-              ),
+              child: _caption(_captionText(v)),
             ),
           if (_feedback != null && !_pip)
             Align(
@@ -517,7 +536,251 @@ class _VideoPageState extends State<VideoPage> {
       _show('Controles travados');
     },
     onEdit: widget.isStream ? null : _edit,
+    onMore: _more,
   );
+
+  Widget _caption(String text) {
+    final s = AppState.instance.settings;
+    final style = TextStyle(
+      color: Color(s.subtitleColor),
+      fontSize: (_pip ? 11 : 18) * s.subtitleScale,
+      shadows: s.subtitleBox ? null : const [Shadow(blurRadius: 4), Shadow(blurRadius: 8)],
+    );
+    final label = Text(text, textAlign: TextAlign.center, style: style);
+    if (!s.subtitleBox) return label;
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
+        child: label,
+      ),
+    );
+  }
+
+  // ---- Menu "Mais" ----
+
+  /// Reaplica os ajustes da sessão (também no controlador novo ao trocar de vídeo na playlist).
+  void _applyTuning(VideoPlayerController c) {
+    try {
+      c.setProperty('subtitle.delay', (_subDelay.inMilliseconds / 1000).toString());
+      c.setProperty(
+        'audio.avfilter',
+        audioFilterGraph(gains: eqPresets[_eq].gains, boost: _boost, delayMs: _audioDelay.inMilliseconds),
+      );
+      final (br, co, sa) = _colors;
+      c.setBrightness(br);
+      c.setContrast(co);
+      c.setSaturation(sa);
+      if (Platform.isAndroid) c.setVideoDecoders(_software ? const ['FFmpeg', 'dav1d'] : const ['AMediaCodec', 'FFmpeg', 'dav1d']);
+    } on Object {
+      // Sem fvp os ajustes simplesmente não se aplicam.
+    }
+    // Legenda externa (.srt) é desenhada pelo Flutter: offset negativo = mostrar mais tarde.
+    c.setCaptionOffset(-_subDelay);
+    c.setLooping(_loop || _a != null);
+    if (_a != null) c.setRange(from: _a!.inMilliseconds, to: _b?.inMilliseconds ?? -1);
+  }
+
+  Future<void> _more() async {
+    final c = _ctrl;
+    if (c == null || !c.value.isInitialized) return;
+    _hideTimer?.cancel();
+    final sleeping = _sleepAtEnd || (_sleepTimer?.isActive ?? false);
+    final pick = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) {
+        Widget item(String id, IconData icon, String title, [String? sub]) => ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: sub == null ? null : Text(sub),
+          onTap: () => Navigator.pop(ctx, id),
+        );
+        final ab = _a == null
+            ? 'Repetir trecho A-B: marcar A'
+            : _b == null
+            ? 'Repetir trecho A-B: marcar B'
+            : 'Parar repetição A-B';
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                item('subdelay', Icons.subtitles_rounded, 'Sincronizar legenda', formatDelay(_subDelay)),
+                item('substyle', Icons.format_size_rounded, 'Estilo da legenda'),
+                item('audiodelay', Icons.graphic_eq_rounded, 'Sincronizar áudio', formatDelay(_audioDelay)),
+                item(
+                  'audio',
+                  Icons.equalizer_rounded,
+                  'Equalizador e volume',
+                  '${eqPresets[_eq].name} • ${(_boost * 100).round()}%',
+                ),
+                item('colors', Icons.tune_rounded, 'Cores do vídeo'),
+                item(
+                  'sleep',
+                  Icons.bedtime_rounded,
+                  'Timer para parar',
+                  _sleepAtEnd ? 'No fim do vídeo' : (sleeping ? 'Ativo' : 'Desligado'),
+                ),
+                item('loop', Icons.repeat_one_rounded, _loop ? 'Repetir este vídeo: ligado' : 'Repetir este vídeo'),
+                item(
+                  'ab',
+                  Icons.repeat_rounded,
+                  ab,
+                  _a == null ? null : '${formatClock(_a!)}${_b == null ? '' : ' → ${formatClock(_b!)}'}',
+                ),
+                item('shot', Icons.photo_camera_rounded, 'Capturar quadro', 'Salva em Imagens/Nexa Player'),
+                item('frame', Icons.skip_next_rounded, 'Avançar um quadro'),
+                item(
+                  'bg',
+                  Icons.headphones_rounded,
+                  _background ? 'Tocar em segundo plano: ligado' : 'Tocar em segundo plano',
+                  'Continua o som com a tela desligada ou em outro app',
+                ),
+                if (Platform.isAndroid)
+                  item(
+                    'decoder',
+                    Icons.memory_rounded,
+                    'Decodificador: ${_software ? 'software (SW)' : 'hardware (HW)'}',
+                    'Troque se o vídeo travar ou a imagem ficar errada',
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || pick == null || !identical(c, _ctrl)) return;
+    switch (pick) {
+      case 'subdelay':
+        await showDelayDialog(
+          context,
+          title: 'Sincronizar legenda',
+          hint: 'Positivo: a legenda aparece mais tarde. Negativo: mais cedo.',
+          initial: _subDelay,
+          onChange: (d) {
+            _subDelay = d;
+            _applyTuning(c);
+          },
+        );
+      case 'substyle':
+        await showSubtitleStyleSheet(context);
+      case 'audiodelay':
+        await showDelayDialog(
+          context,
+          title: 'Sincronizar áudio',
+          hint: 'Atrasa o som quando ele chega antes da imagem.',
+          initial: _audioDelay,
+          allowNegative: false,
+          onChange: (d) {
+            _audioDelay = d;
+            _applyTuning(c);
+          },
+        );
+      case 'audio':
+        await showAudioSheet(
+          context,
+          preset: _eq,
+          boost: _boost,
+          onChange: (p, b) {
+            _eq = p;
+            _boost = b;
+            _applyTuning(c);
+          },
+        );
+      case 'colors':
+        await showColorSheet(
+          context,
+          initial: _colors,
+          onChange: (b, co, sa) {
+            _colors = (b, co, sa);
+            _applyTuning(c);
+          },
+        );
+      case 'sleep':
+        final m = await pickSleepTimer(context, active: sleeping);
+        if (m == null) break;
+        _sleepTimer?.cancel();
+        _sleepAtEnd = m == -1;
+        if (m > 0) {
+          _sleepTimer = Timer(Duration(minutes: m), () {
+            _ctrl?.pause();
+            if (mounted) _show('Timer: pausado');
+          });
+        }
+        _show(switch (m) {
+          0 => 'Timer desligado',
+          -1 => 'Para no fim do vídeo',
+          _ => 'Para em $m min',
+        });
+      case 'loop':
+        _loop = !_loop;
+        _applyTuning(c);
+        _show(_loop ? 'Repetindo este vídeo' : 'Repetição desligada');
+      case 'ab':
+        _markAB(c);
+      case 'shot':
+        await _snapshot(c);
+      case 'frame':
+        await c.pause();
+        await c.step(frames: 1);
+      case 'bg':
+        // A opção só vale ao criar o player: recria no mesmo ponto.
+        _background = !_background;
+        if (_background) setAutoPip(false);
+        await _load(_index, at: c.value.position);
+        _show(_background ? 'Toca em segundo plano' : 'Pausa ao sair do app');
+      case 'decoder':
+        _software = !_software;
+        _applyTuning(c);
+        await c.seekTo(c.value.position); // reabre o fluxo com o decodificador novo
+        _show(_software ? 'Decodificador: software' : 'Decodificador: hardware');
+    }
+    if (mounted) setState(() {});
+    _scheduleHide();
+  }
+
+  void _markAB(VideoPlayerController c) {
+    final pos = c.value.position;
+    if (_a == null) {
+      _a = pos;
+      _show('A: ${formatClock(pos)}');
+    } else if (_b == null && pos > _a!) {
+      _b = pos;
+      _applyTuning(c);
+      c.seekTo(_a!);
+      _show('Repetindo ${formatClock(_a!)} → ${formatClock(pos)}');
+    } else {
+      _a = _b = null;
+      c.setRange(from: 0);
+      _applyTuning(c);
+      _show('Repetição A-B desligada');
+    }
+  }
+
+  /// Salva o quadro atual em JPEG (Imagens/Nexa Player).
+  Future<void> _snapshot(VideoPlayerController c) async {
+    final size = c.value.size;
+    final w = size.width.round(), h = size.height.round();
+    final raw = await c.snapshot(width: w, height: h);
+    if (raw == null || raw.length < w * h * 4) return _show('Não foi possível capturar');
+    final frame = img.Image.fromBytes(
+      width: w,
+      height: h,
+      bytes: raw.buffer,
+      bytesOffset: raw.offsetInBytes,
+      numChannels: 4,
+      order: img.ChannelOrder.rgba,
+    );
+    final dir = joinPath(joinPath(AppState.instance.home, 'Pictures'), 'Nexa Player');
+    await Directory(dir).create(recursive: true);
+    final stem = baseName(_current).replaceAll(RegExp(r'\.[^.]+$'), '');
+    final out = await uniquePath(dir, '${stem}_${formatClock(c.value.position).replaceAll(':', '-')}.jpg');
+    await File(out).writeAsBytes(img.encodeJpg(frame, quality: 92));
+    await scanMedia([out]);
+    _show('Quadro salvo');
+  }
 
   Future<void> _edit() async {
     await _ctrl?.pause();

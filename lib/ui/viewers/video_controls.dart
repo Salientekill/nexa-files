@@ -47,6 +47,7 @@ class VideoControls extends StatelessWidget {
     required this.onPip,
     required this.onLock,
     this.onEdit,
+    this.onMore,
   });
 
   final String title;
@@ -58,6 +59,7 @@ class VideoControls extends StatelessWidget {
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onSpeed;
   final VoidCallback? onEdit; // null em streams: só arquivos locais podem ser editados
+  final VoidCallback? onMore; // menu com atraso de legenda/áudio, equalizador, timer, A-B…
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +113,8 @@ class VideoControls extends StatelessWidget {
                     icon: const Icon(Icons.picture_in_picture_alt_rounded),
                     onPressed: onPip,
                   ),
+                  if (onMore != null)
+                    IconButton(tooltip: 'Mais', icon: const Icon(Icons.more_vert_rounded), onPressed: onMore),
                 ],
               ),
             ),

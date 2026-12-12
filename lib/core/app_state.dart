@@ -34,6 +34,9 @@ class Settings {
     this.useTrash = true,
     this.oled = false,
     this.autoCleanDays = 0,
+    this.subtitleScale = 1,
+    this.subtitleColor = 0xFFFFFFFF,
+    this.subtitleBox = false,
   });
 
   final ThemeMode themeMode;
@@ -45,6 +48,10 @@ class Settings {
   final bool useTrash;
   final bool oled; // tema escuro em preto puro (economiza bateria em telas OLED/AMOLED)
   final int autoCleanDays; // 0 = desligada
+  // Estilo das legendas no player.
+  final double subtitleScale;
+  final int subtitleColor;
+  final bool subtitleBox; // fundo escuro atrás do texto
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -56,6 +63,9 @@ class Settings {
     bool? useTrash,
     bool? oled,
     int? autoCleanDays,
+    double? subtitleScale,
+    int? subtitleColor,
+    bool? subtitleBox,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -66,6 +76,9 @@ class Settings {
     useTrash: useTrash ?? this.useTrash,
     oled: oled ?? this.oled,
     autoCleanDays: autoCleanDays ?? this.autoCleanDays,
+    subtitleScale: subtitleScale ?? this.subtitleScale,
+    subtitleColor: subtitleColor ?? this.subtitleColor,
+    subtitleBox: subtitleBox ?? this.subtitleBox,
   );
 
   Map<String, Object> toJson() => {
@@ -78,6 +91,9 @@ class Settings {
     'useTrash': useTrash,
     'oled': oled,
     'autoCleanDays': autoCleanDays,
+    'subtitleScale': subtitleScale,
+    'subtitleColor': subtitleColor,
+    'subtitleBox': subtitleBox,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -94,6 +110,9 @@ class Settings {
       useTrash: j['useTrash'] as bool? ?? d.useTrash,
       oled: j['oled'] as bool? ?? d.oled,
       autoCleanDays: (j['autoCleanDays'] as num?)?.toInt() ?? d.autoCleanDays,
+      subtitleScale: (j['subtitleScale'] as num?)?.toDouble() ?? d.subtitleScale,
+      subtitleColor: (j['subtitleColor'] as num?)?.toInt() ?? d.subtitleColor,
+      subtitleBox: j['subtitleBox'] as bool? ?? d.subtitleBox,
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/audio_filter.dart';
 import 'package:nexa_files/core/auto_clean.dart';
 import 'package:nexa_files/core/batch_rename.dart';
 import 'package:nexa_files/core/checksum.dart';
@@ -483,6 +484,14 @@ void main() {
     expect(r.thumbsSize, 50);
     expect(r.redundant.map((i) => baseName(i.path)).toSet(), {'x.tmp', 'vazio.txt', 'Vazia'});
     expect(r.topFolders.first.name, 'DCIM');
+  });
+
+  test('filtro de áudio: vazio no original, equalizador, reforço e atraso', () {
+    expect(audioFilterGraph(), '');
+    expect(audioFilterGraph(gains: const [6, 0, 0, 0, 0]), 'equalizer=f=60:t=o:w=1.5:g=6');
+    expect(audioFilterGraph(boost: 1.5), 'volume=1.50,alimiter=limit=0.95');
+    expect(audioFilterGraph(boost: .5), 'volume=0.50');
+    expect(audioFilterGraph(delayMs: 300, boost: 1), 'adelay=300:all=1');
   });
 }
 
