@@ -287,4 +287,12 @@ void main() {
     expect(s.resolve('a/../../fora'), isNull);
     expect(s.resolve('C:/Windows'), isNull);
   });
+
+  test('playlist: músicas da mesma pasta, em ordem de nome', () async {
+    for (final n in ['b.mp3', 'a.flac', 'capa.jpg', 'c.ogg']) {
+      File('${tmp.path}/$n').writeAsStringSync('x');
+    }
+    final list = await siblingsOfKind('${tmp.path}/b.mp3');
+    expect(list.map(baseName), ['a.flac', 'b.mp3', 'c.ogg']);
+  });
 }

@@ -211,3 +211,12 @@ String? resolveInside(String root, String rel) {
   }
   return full;
 }
+
+/// Arquivos do mesmo tipo de [path] na mesma pasta, por nome (playlist de músicas da pasta).
+Future<List<String>> siblingsOfKind(String path) async {
+  final kind = FileKind.of(path);
+  final all = sortEntries(await listDirectory(parentOf(path)), SortBy.name);
+  final name = baseName(path); // compara por nome: o separador pode vir "/" ou "\"
+  final list = [for (final e in all) if (!e.isDir && e.kind == kind) e.name == name ? path : e.path];
+  return list.contains(path) ? list : [path]; // ex.: arquivo oculto aberto direto
+}

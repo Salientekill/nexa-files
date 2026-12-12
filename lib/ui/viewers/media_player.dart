@@ -7,7 +7,8 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 
-/// Player de vídeo e áudio. No Windows o video_player não tem implementação oficial,
+/// Player de vídeo e áudio. Áudio vira playlist com as músicas da mesma pasta e continua
+/// tocando em segundo plano. No Windows o video_player não tem implementação oficial,
 /// então lá a mídia abre no player do sistema.
 class MediaPlayer extends StatefulWidget {
   const MediaPlayer({super.key, required this.path});
@@ -20,23 +21,86 @@ class MediaPlayer extends StatefulWidget {
 }
 
 class _MediaPlayerState extends State<MediaPlayer> {
-  late final VideoPlayerController _ctrl = VideoPlayerController.file(File(widget.path));
+  late final bool _isAudio = FileKind.of(widget.path) == FileKind.audio;
+  List<String> _queue = const [];
+  int _index = 0;
+  VideoPlayerController? _ctrl;
+  bool _ended = false;
   String? _error;
 
-  bool get _isAudio => FileKind.of(widget.path) == FileKind.audio;
+  String get _current => _queue.isEmpty ? widget.path : _queue[_index];
+  bool get _hasNext => _index < _queue.length - 1;
 
   @override
   void initState() {
     super.initState();
-    _ctrl.addListener(() => setState(() {}));
-    _ctrl.initialize().then((_) => _ctrl.play()).catchError((Object e) {
-      if (mounted) setState(() => _error = 'Formato não suportado pelo player embutido.');
+    _queue = [widget.path];
+    _load(0);
+    if (_isAudio) {
+      siblingsOfKind(widget.path).then((list) {
+        if (!mounted) return;
+        setState(() {
+          _queue = list;
+          _index = list.indexOf(widget.path);
+        });
+      });
+    }
+  }
+
+  void _load(int i) {
+    final old = _ctrl;
+    final c = VideoPlayerController.file(
+      File(_queue[i]),
+      videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _isAudio),
+    );
+    setState(() {
+      _index = i;
+      _ctrl = c;
+      _ended = false;
+      _error = null;
     });
+    old?.dispose();
+    c.addListener(() => _onTick(c));
+    c.initialize().then((_) => c.play()).catchError((Object e) {
+      if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
+      setState(() => _error = 'Formato não suportado pelo player embutido.');
+      if (_isAudio && _hasNext) _load(_index + 1); // pula a faixa ruim
+    });
+  }
+
+  void _onTick(VideoPlayerController c) {
+    if (!mounted || !identical(c, _ctrl)) return;
+    final v = c.value;
+    final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
+    if (finished && !_ended) {
+      _ended = true;
+      if (_isAudio && _hasNext) return _load(_index + 1);
+    }
+    setState(() {});
+  }
+
+  void _previous() {
+    final pos = _ctrl?.value.position ?? Duration.zero;
+    // Como nos players comuns: depois de 3 s, "anterior" volta ao início da faixa.
+    if (pos > const Duration(seconds: 3) || _index == 0) {
+      _ctrl?.seekTo(Duration.zero);
+    } else {
+      _load(_index - 1);
+    }
+  }
+
+  void _togglePlay(VideoPlayerValue v) {
+    if (v.isPlaying) return _ctrl!.pause().ignore();
+    if (_ended) {
+      _ended = false;
+      _ctrl!.seekTo(Duration.zero);
+    }
+    _ctrl!.play();
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _ctrl?.dispose();
     super.dispose();
   }
 
@@ -48,36 +112,42 @@ class _MediaPlayerState extends State<MediaPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final v = _ctrl.value;
+    final v = _ctrl!.value;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: _isAudio ? scheme.surface : Colors.black,
       appBar: AppBar(
         backgroundColor: _isAudio ? null : Colors.black,
         foregroundColor: _isAudio ? null : Colors.white,
-        title: Text(baseName(widget.path), style: const TextStyle(fontSize: 16)),
-      ),
-      body: _error != null
-          ? Center(
-              child: Text(_error!, style: TextStyle(color: _isAudio ? null : Colors.white)),
-            )
-          : Column(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: !v.isInitialized
-                        ? const CircularProgressIndicator()
-                        : _isAudio
-                        ? _audioArt(scheme)
-                        : GestureDetector(
-                            onTap: () => v.isPlaying ? _ctrl.pause() : _ctrl.play(),
-                            child: AspectRatio(aspectRatio: v.aspectRatio, child: VideoPlayer(_ctrl)),
-                          ),
-                  ),
-                ),
-                if (v.isInitialized) _controls(v, scheme),
-              ],
+        title: Text(_isAudio ? 'Tocando agora' : baseName(_current), style: const TextStyle(fontSize: 16)),
+        actions: [
+          if (_isAudio && _queue.length > 1)
+            IconButton(
+              tooltip: 'Playlist',
+              icon: const Icon(Icons.queue_music_rounded),
+              onPressed: _showQueue,
             ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: Center(
+              child: _error != null
+                  ? Text(_error!, style: TextStyle(color: _isAudio ? null : Colors.white))
+                  : !v.isInitialized
+                  ? const CircularProgressIndicator()
+                  : _isAudio
+                  ? _audioArt(scheme)
+                  : GestureDetector(
+                      onTap: () => _togglePlay(v),
+                      child: AspectRatio(aspectRatio: v.aspectRatio, child: VideoPlayer(_ctrl!)),
+                    ),
+            ),
+          ),
+          if (v.isInitialized) _controls(v, scheme),
+        ],
+      ),
     );
   }
 
@@ -96,15 +166,21 @@ class _MediaPlayerState extends State<MediaPlayer> {
       const SizedBox(height: 24),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Text(baseName(widget.path), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+        child: Text(baseName(_current), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
       ),
-      Text(formatBytes(File(widget.path).lengthSync()), style: TextStyle(color: scheme.onSurfaceVariant)),
+      Text(
+        _queue.length > 1
+            ? 'Faixa ${_index + 1} de ${_queue.length}'
+            : formatBytes(File(_current).lengthSync()),
+        style: TextStyle(color: scheme.onSurfaceVariant),
+      ),
     ],
   );
 
   Widget _controls(VideoPlayerValue v, ColorScheme scheme) {
     final fg = _isAudio ? scheme.onSurface : Colors.white;
     final max = v.duration.inMilliseconds.toDouble();
+    final playlist = _isAudio && _queue.length > 1;
     return SafeArea(
       top: false,
       child: Padding(
@@ -114,7 +190,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
             Slider(
               value: v.position.inMilliseconds.clamp(0, max).toDouble(),
               max: max <= 0 ? 1 : max,
-              onChanged: (ms) => _ctrl.seekTo(Duration(milliseconds: ms.round())),
+              onChanged: (ms) => _ctrl!.seekTo(Duration(milliseconds: ms.round())),
             ),
             Row(
               children: [
@@ -122,18 +198,25 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 const Spacer(),
                 IconButton(
                   color: fg,
-                  icon: const Icon(Icons.replay_10_rounded),
-                  onPressed: () => _ctrl.seekTo(v.position - const Duration(seconds: 10)),
+                  tooltip: playlist ? 'Anterior' : 'Voltar 10 s',
+                  icon: Icon(playlist ? Icons.skip_previous_rounded : Icons.replay_10_rounded),
+                  onPressed: playlist ? _previous : () => _ctrl!.seekTo(v.position - const Duration(seconds: 10)),
                 ),
                 IconButton.filled(
                   iconSize: 36,
+                  tooltip: v.isPlaying ? 'Pausar' : 'Tocar',
                   icon: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                  onPressed: () => v.isPlaying ? _ctrl.pause() : _ctrl.play(),
+                  onPressed: () => _togglePlay(v),
                 ),
                 IconButton(
                   color: fg,
-                  icon: const Icon(Icons.forward_10_rounded),
-                  onPressed: () => _ctrl.seekTo(v.position + const Duration(seconds: 10)),
+                  tooltip: playlist ? 'Próxima' : 'Avançar 10 s',
+                  icon: Icon(playlist ? Icons.skip_next_rounded : Icons.forward_10_rounded),
+                  onPressed: !playlist
+                      ? () => _ctrl!.seekTo(v.position + const Duration(seconds: 10))
+                      : _hasNext
+                      ? () => _load(_index + 1)
+                      : null,
                 ),
                 const Spacer(),
                 Text(_time(v.duration), style: TextStyle(color: fg)),
@@ -144,4 +227,26 @@ class _MediaPlayerState extends State<MediaPlayer> {
       ),
     );
   }
+
+  void _showQueue() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.6,
+      builder: (ctx, scroll) => ListView.builder(
+        controller: scroll,
+        itemCount: _queue.length,
+        itemBuilder: (ctx, i) => ListTile(
+          leading: Icon(i == _index ? Icons.equalizer_rounded : Icons.music_note_rounded),
+          title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
+          selected: i == _index,
+          onTap: () {
+            Navigator.pop(ctx);
+            if (i != _index) _load(i);
+          },
+        ),
+      ),
+    ),
+  );
 }
