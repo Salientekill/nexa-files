@@ -19,6 +19,15 @@ Future<bool> authenticateDevice(String reason) async {
   }
 }
 
+/// O aparelho ainda tem algum bloqueio de tela? Sem ele não há como desbloquear o app.
+Future<bool> deviceLockAvailable() async {
+  try {
+    return await _auth.isDeviceSupported();
+  } on Object {
+    return false;
+  }
+}
+
 /// "Senha para abrir o app" (como a proteção do ES): cobre o app inteiro ao abrir e ao voltar
 /// depois de [_relockAfter] fora dele.
 class AppLock extends StatefulWidget {
@@ -63,6 +72,13 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
 
   Future<void> _unlock() async {
     if (_asking) return;
+    // A pessoa tirou o PIN/digital do aparelho depois de ligar o bloqueio: não pode ficar trancada fora.
+    if (!await deviceLockAvailable()) {
+      final app = AppState.instance;
+      app.updateSettings(app.settings.copyWith(appLock: false));
+      if (mounted) setState(() => _locked = false);
+      return;
+    }
     _asking = true;
     final ok = await authenticateDevice('Desbloquear o Nexa Files');
     _asking = false;
