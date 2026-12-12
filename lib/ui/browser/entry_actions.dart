@@ -14,6 +14,7 @@ import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/transfer.dart';
+import '../editors/docx_editor_page.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/video_editor_page.dart';
 import '../viewers/image_viewer.dart';
@@ -35,6 +36,8 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
     page = ImageViewer(paths: images.isEmpty ? [e.path] : images, initial: e.path);
   } else if (FileKind.textExts.contains(ext) || (ext.isEmpty && e.size < 512 * 1024)) {
     page = TextEditor(path: e.path);
+  } else if (ext == 'docx') {
+    page = DocxEditorPage(path: e.path);
   } else if (ext == 'pdf') {
     page = PdfViewerPage(path: e.path);
   } else if (isArchivePath(e.path)) {

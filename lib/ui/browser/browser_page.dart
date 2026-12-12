@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/docx.dart';
+import '../editors/docx_editor_page.dart';
 
 import '../../core/app_state.dart';
 import '../../core/format.dart';
@@ -216,6 +221,25 @@ class _BrowserPageState extends State<BrowserPage> {
               onTap: () {
                 Navigator.pop(ctx);
                 newFileFlow(context, dir);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_rounded),
+              title: const Text('Novo documento do Word (.docx)'),
+              onTap: () async {
+                final nav = Navigator.of(context);
+                Navigator.pop(ctx);
+                final name = await promptText(
+                  context,
+                  'Novo documento',
+                  initial: 'Documento.docx',
+                  validate: validateName,
+                );
+                if (name == null || !context.mounted) return;
+                final path = await uniquePath(dir, name.toLowerCase().endsWith('.docx') ? name : '$name.docx');
+                await File(path).writeAsBytes(writeDocx(const DocxDocument([])));
+                BrowserController.instance.refresh();
+                await nav.push(MaterialPageRoute<void>(builder: (_) => DocxEditorPage(path: path)));
               },
             ),
           ],

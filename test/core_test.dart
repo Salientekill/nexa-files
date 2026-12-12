@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -8,6 +9,7 @@ import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
 import 'package:nexa_files/core/batch_rename.dart';
 import 'package:nexa_files/core/checksum.dart';
+import 'package:nexa_files/core/docx.dart';
 import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
@@ -366,5 +368,27 @@ void main() {
     // Não pode sobrescrever arquivo que não está na seleção.
     await expectLater(applyRename(tmp.path, ['A.txt'], ['fora.txt']), throwsA(isA<FileSystemException>()));
     expect(File('${tmp.path}/fora.txt').readAsStringSync(), 'f');
+  });
+
+  test('docx: escrever e ler de volta preserva títulos, listas, alinhamento e formatação', () {
+    const doc = DocxDocument([
+      DocxParagraph([DocxRun('Relatório')], heading: 1),
+      DocxParagraph([DocxRun('Texto '), DocxRun('negrito', bold: true), DocxRun(' e '), DocxRun('itálico', italic: true)]),
+      DocxParagraph([DocxRun('Item <um> & "dois"')], list: 'bullet'),
+      DocxParagraph([DocxRun('Passo 1')], list: 'ordered'),
+      DocxParagraph([DocxRun('Centro\tcom tab', underline: true, strike: true)], align: 'center'),
+      DocxParagraph([]),
+    ]);
+    final back = readDocx(writeDocx(doc));
+    expect(back.lossy, isFalse);
+    expect(back.paragraphs.map((p) => p.text), ['Relatório', 'Texto negrito e itálico', 'Item <um> & "dois"', 'Passo 1', 'Centro\tcom tab', '']);
+    expect(back.paragraphs[0].heading, 1);
+    expect(back.paragraphs[1].runs[1].bold, isTrue);
+    expect(back.paragraphs[1].runs[3].italic, isTrue);
+    expect(back.paragraphs[2].list, 'bullet');
+    expect(back.paragraphs[3].list, 'ordered');
+    final r = back.paragraphs[4].runs.single;
+    expect((r.underline, r.strike, back.paragraphs[4].align), (true, true, 'center'));
+    expect(() => readDocx(Uint8List.fromList([1, 2, 3])), throwsA(anything));
   });
 }

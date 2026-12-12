@@ -11,7 +11,9 @@ import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../browser/browser_controller.dart';
+import '../../core/file_kinds.dart';
 import '../widgets/common.dart';
+import '../widgets/file_picker_page.dart';
 import 'image_editor_page.dart' show editorPtBr;
 
 const _thumbCount = 7;
@@ -25,8 +27,9 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
       .push<(CompleteParameters, bool)>(MaterialPageRoute(builder: (_) => VideoEditorPage(path: path)));
   if (result == null || !context.mounted) return;
   final (params, audioOn) = result;
-  final speed = await _askSpeed(context);
-  if (speed == null || !context.mounted) return;
+  final options = await _askExport(context);
+  if (options == null || !context.mounted) return;
+  final (speed, music, keepOriginal) = options;
   final name = baseName(path);
   final dot = name.lastIndexOf('.');
   final target = await uniquePath(parentOf(path), '${dot > 0 ? name.substring(0, dot) : name} (editado).mp4');
@@ -40,10 +43,15 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
         startTime: params.startTime,
         endTime: params.endTime,
         playbackSpeed: speed == 1 ? null : speed,
+        // Com música: som original mais baixo (ou mudo) para a música aparecer.
+        volume: music == null ? null : (keepOriginal ? .35 : 0),
       ),
     ],
+    audioTracks: music == null
+        ? const []
+        : [VideoAudioTrack(path: music, loop: true, fadeOutDuration: const Duration(seconds: 2))],
     outputFormat: VideoOutputFormat.mp4,
-    enableAudio: audioOn,
+    enableAudio: audioOn || music != null,
     imageLayers: params.layers.isNotEmpty ? [ImageLayer(image: EditorLayerImage.memory(params.image))] : null,
     blur: params.blur,
     colorFilters: params.colorFilters.map((m) => ColorFilter(matrix: m)).toList(),
@@ -69,36 +77,105 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
   }
 }
 
-Future<double?> _askSpeed(BuildContext context) => showModalBottomSheet<double>(
-  context: context,
-  builder: (ctx) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Exportar vídeo', style: Theme.of(ctx).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          const Text('Velocidade do vídeo final'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+/// Opções de exportação: velocidade, música de fundo (opcional) e se mantém o som original.
+Future<(double, String?, bool)?> _askExport(BuildContext context) {
+  var speed = 1.0;
+  String? music;
+  var keepOriginal = true;
+  return showModalBottomSheet<(double, String?, bool)>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final s in _speeds)
-                ActionChip(
-                  avatar: s == 1 ? const Icon(Icons.check_rounded, size: 18) : null,
-                  label: Text(s == 1 ? 'Normal (1×)' : '$s×'),
-                  onPressed: () => Navigator.pop(ctx, s),
+              Text('Exportar vídeo', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              const Text('Velocidade'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final s in _speeds)
+                    ChoiceChip(
+                      label: Text(s == 1 ? 'Normal' : '$s×'),
+                      selected: speed == s,
+                      onSelected: (_) => setState(() => speed = s),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.library_music_rounded),
+                title: Text(music == null ? 'Música de fundo' : baseName(music!)),
+                subtitle: Text(music == null ? 'Nenhuma — toque para escolher' : 'Toque para trocar'),
+                trailing: music == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Remover música',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() => music = null),
+                      ),
+                onTap: () async {
+                  final picked = await pickFiles(ctx, FileKind.audio, title: 'Música de fundo');
+                  if (picked != null && picked.isNotEmpty) setState(() => music = picked.first);
+                },
+              ),
+              if (music != null)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Manter o som original'),
+                  subtitle: const Text('Mais baixo, por baixo da música'),
+                  value: keepOriginal,
+                  onChanged: (v) => setState(() => keepOriginal = v),
                 ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal)),
+                  icon: const Icon(Icons.movie_creation_rounded),
+                  label: const Text('Exportar'),
+                ),
+              ),
             ],
           ),
-        ],
+        ),
       ),
     ),
-  ),
-);
+  );
+}
+
+/// Junta vários vídeos (na ordem dada) num só, salvo na pasta [dir].
+Future<void> mergeVideosFlow(BuildContext context, List<String> paths, String dir) async {
+  final name = await promptText(
+    context,
+    'Juntar ${paths.length} vídeos',
+    initial: 'Vídeos juntos.mp4',
+    ok: 'Juntar',
+    validate: validateName,
+  );
+  if (name == null || !context.mounted) return;
+  final target = await uniquePath(dir, name.toLowerCase().endsWith('.mp4') ? name : '$name.mp4');
+  final taskId = DateTime.now().microsecondsSinceEpoch.toString();
+  final data = VideoRenderData(
+    id: taskId,
+    videoSegments: [for (final p in paths) VideoSegment(video: EditorVideo.file(File(p)))],
+    outputFormat: VideoOutputFormat.mp4,
+  );
+  if (!context.mounted) return;
+  if (await _renderWithProgress(context, taskId, target, data) && context.mounted) {
+    await scanMedia([target]);
+    BrowserController.instance.refresh();
+    if (context.mounted) showSnack(context, 'Vídeo salvo em ${AppState.instance.friendlyPath(target)}');
+  }
+}
 
 /// Renderiza em [target] com barra de progresso e botão Cancelar. Apaga o arquivo se falhar.
 Future<bool> _renderWithProgress(BuildContext context, String taskId, String target, VideoRenderData data) async {

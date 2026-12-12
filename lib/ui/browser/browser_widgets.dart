@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -5,6 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
@@ -284,6 +287,17 @@ class SelectionActions extends StatelessWidget {
                   Navigator.pop(ctx);
                   controller.clearSelection();
                   mergePdfsFlow(outer, [for (final e in entries) e.path], dir);
+                },
+              ),
+            if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)
+              ListTile(
+                leading: const Icon(Icons.video_library_rounded),
+                title: const Text('Juntar vídeos'),
+                subtitle: const Text('Na ordem da lista'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.clearSelection();
+                  mergeVideosFlow(outer, [for (final e in entries) e.path], dir);
                 },
               ),
             if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
