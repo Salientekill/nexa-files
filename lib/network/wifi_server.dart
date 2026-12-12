@@ -50,22 +50,7 @@ class WifiServer {
   }
 
   /// Converte o caminho relativo da URL em absoluto; null se tentar sair da pasta compartilhada.
-  String? resolve(String rel) {
-    final parts = rel.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).toList();
-    if (parts.any((p) => p == '..' || p == '.' || p.contains(':'))) return null;
-    final full = parts.fold(root, joinPath);
-    if (!isWithin(root, full)) return null;
-    // Um link/junção dentro da pasta poderia apontar para fora dela: compara os caminhos reais.
-    if (FileSystemEntity.typeSync(full) != FileSystemEntityType.notFound) {
-      try {
-        final real = File(full).resolveSymbolicLinksSync();
-        if (!isWithin(File(root).resolveSymbolicLinksSync(), real)) return null;
-      } on FileSystemException {
-        return null;
-      }
-    }
-    return full;
-  }
+  String? resolve(String rel) => resolveInside(root, rel);
 
   Future<void> _handle(HttpRequest req) async {
     final res = req.response;
