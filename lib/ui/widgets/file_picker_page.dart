@@ -37,11 +37,11 @@ class _PickerPage extends StatefulWidget {
 }
 
 class _PickerPageState extends State<_PickerPage> {
-  late final Job<List<AnalysisItem>> _job = indexJob(
-    primaryRoot(),
-    (i) => i.filesOfKind(primaryRoot(), widget.kind),
-    (_) {},
-  );
+  late final Job<List<AnalysisItem>> _job = _kindJob(primaryRoot(), widget.kind);
+
+  // Fora do State: a consulta roda num isolate e não pode levar o widget junto.
+  static Job<List<AnalysisItem>> _kindJob(String root, FileKind kind) =>
+      indexJob(root, (i) => i.filesOfKind(root, kind), (_) {});
   List<AnalysisItem>? _items;
   final _chosen = <String>[];
   String _filter = '';

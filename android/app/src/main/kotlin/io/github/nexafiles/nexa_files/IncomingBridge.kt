@@ -1,60 +1,172 @@
 package io.github.nexafiles.nexa_files
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * "Abrir com Nexa Files": outros apps entregam um content:// que só vale enquanto a permissão
- * temporária existe. Copiamos para o cache do app e passamos o caminho ao Flutter.
+ * Entradas vindas de outros apps:
+ * - VIEW ("Abrir com Nexa") e SEND/SEND_MULTIPLE ("Salvar no Nexa"): o Dart recebe a lista (nome, tamanho)
+ *   e pede "fetch", que copia em segundo plano, por stream, para o cache. O content:// só vale enquanto a
+ *   permissão temporária existe; nunca a tornamos persistente.
+ * - GET_CONTENT/OPEN_DOCUMENT: o Dart mostra o seletor e devolve os caminhos em "pickResult".
  */
 class IncomingBridge(private val activity: Activity, private val channel: MethodChannel) {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private var pending: String? = null
+    private var pending: Any? = null
     private var dartReady = false
+    private val cancelFetch = AtomicBoolean(false)
+    private var picking = false
 
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                // Arquivo que abriu o app (início a frio); depois disso chegam por "incoming".
+                // Entrada que abriu o app (início a frio); depois disso chegam por "incoming".
                 "takeInitial" -> {
                     dartReady = true
                     result.success(pending)
                     pending = null
+                }
+                "fetch" -> {
+                    val uris = call.argument<List<String>>("uris").orEmpty().map(Uri::parse)
+                    cancelFetch.set(false)
+                    io.execute {
+                        val out = runCatching { fetch(uris) }
+                        main.post {
+                            out.fold(
+                                { result.success(it) },
+                                { result.error("fetch_failed", it.message ?: "não foi possível ler o arquivo", null) },
+                            )
+                        }
+                    }
+                }
+                "cancelFetch" -> {
+                    cancelFetch.set(true)
+                    result.success(null)
+                }
+                "pickResult" -> {
+                    result.success(null)
+                    finishPick(call.argument<List<String>>("paths").orEmpty())
                 }
                 else -> result.notImplemented()
             }
         }
     }
 
+    private fun deliver(msg: Any) {
+        if (dartReady) channel.invokeMethod("incoming", msg) else pending = msg
+    }
+
     fun handle(intent: Intent?) {
-        // Atalho fixado na tela inicial ("Adicionar à tela inicial"): abre a pasta/arquivo no app.
-        if (intent?.action == ACTION_OPEN_PATH) {
-            // A activity é exportada: sem o token deste aparelho, qualquer app poderia nos fazer abrir arquivos.
-            val token = intent.getStringExtra(EXTRA_TOKEN) ?: return
-            if (!java.security.MessageDigest.isEqual(token.toByteArray(), shortcutToken(activity).toByteArray())) return
-            val path = intent.getStringExtra(EXTRA_PATH) ?: return
-            val msg = SHORTCUT_PREFIX + path
-            if (dartReady) channel.invokeMethod("incoming", msg) else pending = msg
-            return
-        }
-        if (intent?.action != Intent.ACTION_VIEW) return
-        val uri = intent.data ?: return
-        if (!isAcceptable(uri)) return
-        io.execute {
-            val path = runCatching { copyToCache(uri) }.getOrNull() ?: return@execute
-            main.post {
-                if (dartReady) channel.invokeMethod("incoming", path) else pending = path
-            }
+        when (intent?.action) {
+            ACTION_OPEN_PATH -> openPath(intent)
+            Intent.ACTION_VIEW -> view(intent)
+            Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> share(intent)
+            Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT -> pick(intent)
         }
     }
+
+    // Atalho fixado na tela inicial ("Adicionar à tela inicial"): abre a pasta/arquivo no app.
+    private fun openPath(intent: Intent) {
+        // A activity é exportada: sem o token deste aparelho, qualquer app poderia nos fazer abrir arquivos.
+        val token = intent.getStringExtra(EXTRA_TOKEN) ?: return
+        if (!java.security.MessageDigest.isEqual(token.toByteArray(), shortcutToken(activity).toByteArray())) return
+        val path = intent.getStringExtra(EXTRA_PATH) ?: return
+        deliver(SHORTCUT_PREFIX + path)
+    }
+
+    private fun view(intent: Intent) {
+        val uri = intent.data ?: return
+        if (uri.scheme == "file") {
+            // file:// só do armazenamento compartilhado; o Dart ainda confere se está dentro de um volume.
+            val path = uri.path?.let { runCatching { File(it).canonicalPath }.getOrNull() } ?: return
+            if (isSharedStorage(path)) deliver(VIEW_PREFIX + path)
+            return
+        }
+        if (!isAcceptable(uri)) return
+        describeAndDeliver("view", listOf(uri), null, null)
+    }
+
+    private fun share(intent: Intent) {
+        val uris = if (intent.action == Intent.ACTION_SEND) {
+            listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+        } else {
+            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+        val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)
+        describeAndDeliver("share", uris.filter(::isAcceptable), text, subject)
+    }
+
+    private fun describeAndDeliver(kind: String, uris: List<Uri>, text: String?, subject: String?) {
+        io.execute {
+            val items = uris.map { uri ->
+                mapOf(
+                    "uri" to uri.toString(),
+                    "name" to safeName(displayName(uri)),
+                    "size" to (runCatching { size(uri) }.getOrNull() ?: -1L),
+                    "mime" to runCatching { activity.contentResolver.getType(uri) }.getOrNull(),
+                )
+            }
+            val msg = mapOf("kind" to kind, "items" to items, "text" to text, "subject" to subject)
+            main.post { deliver(msg) }
+        }
+    }
+
+    private fun pick(intent: Intent) {
+        picking = true
+        val mimes = intent.getStringArrayExtra(Intent.EXTRA_MIME_TYPES)?.filterNotNull()?.takeIf { it.isNotEmpty() }
+            ?: listOf(intent.type ?: "*/*")
+        deliver(
+            mapOf(
+                "kind" to "pick",
+                "mimes" to mimes,
+                "multiple" to intent.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false),
+            ),
+        )
+    }
+
+    /** Devolve ao app que pediu os arquivos escolhidos como content:// do nosso FileProvider (só leitura). */
+    private fun finishPick(paths: List<String>) {
+        if (!picking) return
+        val uris = paths.mapNotNull { p ->
+            val file = File(p)
+            val canonical = runCatching { file.canonicalPath }.getOrNull() ?: return@mapNotNull null
+            if (!file.isFile || !isSharedStorage(canonical)) return@mapNotNull null
+            runCatching { FileProvider.getUriForFile(activity, activity.packageName + ".files", file) }.getOrNull()
+        }
+        if (uris.isEmpty()) {
+            activity.setResult(Activity.RESULT_CANCELED)
+        } else {
+            // Como o DocumentsUI: um arquivo vai em data; vários só no ClipData (o Chrome ignora o clip se houver data).
+            val data = Intent().addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            if (uris.size == 1) {
+                data.data = uris.first()
+            } else {
+                data.clipData = ClipData.newRawUri(null, uris.first()).apply {
+                    uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+                }
+            }
+            activity.setResult(Activity.RESULT_OK, data)
+        }
+        activity.finish()
+    }
+
+    /** Armazenamento compartilhado (/storage/...), fora das pastas privadas deste app em Android/data e obb. */
+    private fun isSharedStorage(canonical: String): Boolean = canonical.startsWith("/storage/") &&
+        !canonical.contains("/Android/data/${activity.packageName}") &&
+        !canonical.contains("/Android/obb/${activity.packageName}")
 
     /**
      * Só content:// de OUTROS apps. Um file:// ou um content:// dos provedores deste app deixaria
@@ -70,15 +182,51 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             provider.applicationInfo?.uid != android.os.Process.myUid()
     }
 
-    private fun copyToCache(uri: Uri): String {
-        val dir = File(activity.cacheDir, "incoming").apply { mkdirs() }
-        val target = File(dir, safeName(displayName(uri)))
-        activity.contentResolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "não foi possível ler o arquivo" }
-            target.outputStream().use { input.copyTo(it) }
+    /** Copia por stream (64 KB por vez) para uma pasta nova do cache; cancelável. Retorna os caminhos. */
+    private fun fetch(uris: List<Uri>): List<String> {
+        val root = File(activity.cacheDir, "incoming").apply { mkdirs() }
+        // Recebidos de mais de um dia: o cache não é lugar de guardar ("Salvar" já moveu o que interessava).
+        val old = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        root.listFiles()?.filter { it.lastModified() < old }?.forEach { it.deleteRecursively() }
+        val dir = File(root, System.nanoTime().toString()).apply { mkdirs() }
+        return uris.map { uri ->
+            try {
+                require(isAcceptable(uri)) { "origem não permitida" }
+                val target = uniqueFile(dir, safeName(displayName(uri)))
+                activity.contentResolver.openInputStream(uri).use { input ->
+                    requireNotNull(input) { "não foi possível ler o arquivo" }
+                    target.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        while (true) {
+                            if (cancelFetch.get()) throw java.util.concurrent.CancellationException("cancelado")
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                        }
+                    }
+                }
+                target.absolutePath
+            } catch (e: Throwable) {
+                dir.deleteRecursively() // cópia parcial não fica para trás
+                throw e
+            }
         }
-        return target.absolutePath
     }
+
+    private fun uniqueFile(dir: File, name: String): File {
+        val dot = name.lastIndexOf('.')
+        val stem = if (dot > 0) name.substring(0, dot) else name
+        val ext = if (dot > 0) name.substring(dot) else ""
+        var f = File(dir, name)
+        var i = 1
+        while (f.exists()) f = File(dir, "$stem (${i++})$ext")
+        return f
+    }
+
+    private fun size(uri: Uri): Long? =
+        activity.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+        }
 
     private fun displayName(uri: Uri): String =
         activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -96,6 +244,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         const val EXTRA_PATH = "path"
         const val EXTRA_TOKEN = "token"
         const val SHORTCUT_PREFIX = "nexa-open:"
+        const val VIEW_PREFIX = "nexa-view:"
     }
 }
 

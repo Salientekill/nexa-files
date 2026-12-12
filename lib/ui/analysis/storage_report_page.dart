@@ -32,6 +32,7 @@ class StorageReportPage extends StatefulWidget {
 class _StorageReportPageState extends State<StorageReportPage> {
   final _index = StorageIndexService.instance;
   StorageIndex? _source; // índice de onde saiu o relatório atual
+  StorageIndex? _computing; // índice cujo relatório está sendo calculado
   StorageReport? _report;
   String? _error;
   List<(AnalysisItem, String)>? _appFolders;
@@ -64,14 +65,26 @@ class _StorageReportPageState extends State<StorageReportPage> {
   void _sync() {
     if (!mounted) return;
     final idx = _index.indexFor(widget.root);
-    if (idx == null || identical(idx, _source)) return setState(() {});
-    final r = reportFromIndex(idx, widget.root);
-    setState(() {
-      _source = idx;
-      _report = r;
-    });
-    _findAppFolders(r);
+    if (idx == null || identical(idx, _source) || identical(idx, _computing)) return setState(() {});
+    _computing = idx;
+    // Percorre o índice inteiro: num isolate, para não travar a interface.
+    _reportOf(idx, widget.root).then(
+      (r) {
+        if (!mounted || !identical(idx, _computing)) return;
+        setState(() {
+          _source = idx;
+          _report = r;
+        });
+        _findAppFolders(r);
+      },
+      onError: (Object e) {
+        if (mounted) setState(() => _error = '$e');
+      },
+    );
   }
+
+  static Future<StorageReport> _reportOf(StorageIndex idx, String root) =>
+      queryIndex(idx, (i) => reportFromIndex(i, root));
 
   Future<void> _findAppFolders(StorageReport r) async {
     final apps = <(AnalysisItem, String)>[];

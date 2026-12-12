@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
@@ -6,6 +7,7 @@ import 'analysis.dart';
 import 'fs.dart';
 import 'job_builders.dart';
 import 'jobs.dart';
+import 'perf_log.dart';
 import 'storage_index.dart';
 
 /// Dono único dos índices de armazenamento (um por raiz). Carrega o salvo na hora, varre quando não
@@ -149,8 +151,14 @@ class StorageIndexService extends ChangeNotifier {
   void _progress(int files, String dir) {
     scanned = files;
     currentDir = dir;
+    // Vários isolates mandam progresso: no máximo ~4 reconstruções por segundo das telas que ouvem.
+    final now = DateTime.now();
+    if (now.difference(_lastNotify) < const Duration(milliseconds: 250)) return;
+    _lastNotify = now;
     notifyListeners();
   }
+
+  var _lastNotify = DateTime(0);
 
   /// Um trabalho por vez: varreduras simultâneas só disputariam o mesmo disco.
   Future<StorageIndex> _run(String root, Job<StorageIndex> Function() start) {
@@ -187,7 +195,7 @@ Job<T> indexJob<T>(String path, T Function(StorageIndex idx) query, OnProgress o
   void tick() => onProgress(s.scanned);
   s.addListener(tick);
   return Job.wrap(
-    s.ensureLoaded(path).then(query).whenComplete(() => s.removeListener(tick)),
+    s.ensureLoaded(path).then((idx) => queryIndex(idx, query)).whenComplete(() => s.removeListener(tick)),
     onCancel: () => s.removeListener(tick),
   );
 }
@@ -197,11 +205,17 @@ Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) {
   Job<List<AnalysisItem>>? hashing;
   var cancelled = false;
   final s = StorageIndexService.instance;
-  final work = s.ensureLoaded(path).then((idx) {
-    if (cancelled) throw const JobCancelled();
-    hashing = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], onProgress);
-    return hashing!.result;
-  });
+  final work = s
+      .ensureLoaded(path)
+      .then((idx) {
+        if (cancelled) throw const JobCancelled();
+        return _sizeGroups(idx, path); // closure própria: não leva onProgress (UI) ao isolate
+      })
+      .then((candidates) {
+        if (cancelled) throw const JobCancelled();
+        hashing = duplicatesJob(candidates, onProgress);
+        return hashing!.result;
+      });
   return Job.wrap(
     work,
     onCancel: () {
@@ -210,3 +224,24 @@ Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) {
     },
   );
 }
+
+/// Roda [query] num isolate. Consultas percorrem o índice inteiro (O(arquivos)) e, com centenas de
+/// milhares de arquivos, travariam a thread da interface (que no Android é a principal: ANR).
+/// [query] não pode capturar estado da UI (State, AppState): só valores simples.
+Future<T> queryIndex<T>(StorageIndex idx, T Function(StorageIndex idx) query) {
+  final sw = Stopwatch()..start();
+  final result = _runQuery(idx, query);
+  // A cópia do índice para o isolate acontece aqui, na thread da interface: vale medir.
+  final sendMs = sw.elapsedMilliseconds;
+  return result.whenComplete(() {
+    if (sendMs >= 50 || sw.elapsedMilliseconds >= 1000) {
+      PerfLog.instance.log('consulta ao índice: ${sw.elapsedMilliseconds}ms (envio ${sendMs}ms)');
+    }
+  });
+}
+
+// Função própria: a closure enviada ao isolate só leva [idx] e [query] (nada do contexto de quem chamou).
+Future<T> _runQuery<T>(StorageIndex idx, T Function(StorageIndex idx) query) => Isolate.run(() => query(idx));
+
+Future<List<AnalysisItem>> _sizeGroups(StorageIndex idx, String path) =>
+    queryIndex(idx, (i) => [for (final g in i.sizeGroups(path)) ...g]);

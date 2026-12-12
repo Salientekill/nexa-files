@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- "Definir como…": só o armazenamento principal e o cache do app viram content:// para outros apps. -->
+<!-- "Definir como…" e o seletor (GET_CONTENT): o armazenamento compartilhado (inclusive cartão SD e pendrive,
+     em /storage) e o cache do app viram content:// só quando concedemos a permissão no intent. -->
 <paths>
     <external-path name="storage" path="." />
     <cache-path name="cache" path="." />
+    <root-path name="volumes" path="storage" />
 </paths>

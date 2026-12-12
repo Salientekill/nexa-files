@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/app_state.dart';
 import '../core/auto_clean.dart';
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
 import '../core/fs.dart';
+import '../core/perf_log.dart';
 import '../core/file_kinds.dart';
 import 'app_lock.dart';
 import 'update_prompt.dart';
@@ -145,6 +147,14 @@ class SettingsPage extends StatelessWidget {
                       title: const Text('Procurar atualização agora'),
                       onTap: () => checkForUpdates(context, manual: true),
                     ),
+                    ListTile(
+                      leading: const IconBadge(Icons.bug_report_rounded, Color(0xFF6D4C41), size: 36),
+                      title: const Text('Exportar diagnóstico'),
+                      subtitle: const Text(
+                        'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)',
+                      ),
+                      onTap: () => _exportDiagnostics(context),
+                    ),
                   ],
                 ),
               ),
@@ -153,6 +163,23 @@ class SettingsPage extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _exportDiagnostics(BuildContext context) async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    final dest = Platform.isAndroid ? joinPath(primaryRoot(), 'Download') : (await getDownloadsDirectory())?.path;
+    if (dest == null) throw const FileSystemException('pasta Download não encontrada');
+    final path = await PerfLog.instance.export(
+      dest,
+      header:
+          'Versão ${info.version}+${info.buildNumber} • ${Platform.operatingSystem} ${Platform.operatingSystemVersion} • '
+          '${Platform.numberOfProcessors} núcleos',
+    );
+    if (context.mounted) showSnack(context, 'Diagnóstico salvo em ${AppState.instance.friendlyPath(path)}');
+  } on Exception catch (e) {
+    if (context.mounted) showSnack(context, 'Não foi possível exportar o diagnóstico: $e');
   }
 }
 

@@ -23,7 +23,11 @@ Future<Uint8List?> mediaThumb(String path, int px) {
   final kind = extensionOf(path) == 'apk' ? 'apk' : FileKind.of(path).name;
   final f = _channel
       .invokeMethod<Uint8List>('thumb', {'path': path, 'kind': kind, 'size': px.clamp(96, 512)})
-      .catchError((Object _) => null);
+      .catchError((Object e) {
+        // Descartada porque a fila andou (item saiu da tela): esquece, para pedir de novo se voltar.
+        if (e is PlatformException && e.code == 'thumb_dropped') _cache.remove(path);
+        return null;
+      });
   _cache[path] = f;
   if (_cache.length > _maxEntries) _cache.remove(_cache.keys.first);
   return f;

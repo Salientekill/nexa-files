@@ -48,11 +48,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- "Abrir com Nexa Files": ZIPs e arquivos de texto vindos de outros apps. -->
+            <!-- "Abrir com Nexa": APK (estação), mídia, PDF, compactados e texto vindos de outros apps.
+                 file:// só é aceito do armazenamento compartilhado (ver IncomingBridge.view). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/pdf" />
                 <data android:mimeType="application/zip" />
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/x-7z-compressed" />
@@ -61,12 +68,38 @@
                 <data android:mimeType="application/x-tar" />
                 <data android:mimeType="application/gzip" />
                 <data android:mimeType="application/x-gzip" />
-                <data android:mimeType="text/plain" />
-                <data android:mimeType="text/markdown" />
-                <data android:mimeType="text/csv" />
+                <data android:mimeType="application/x-bzip2" />
+                <data android:mimeType="application/x-xz" />
+                <data android:mimeType="application/vnd.comicbook+zip" />
+                <data android:mimeType="text/*" />
                 <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+                <data android:mimeType="application/javascript" />
+            </intent-filter>
+            <!-- Nexa como seletor de arquivos: devolve content:// do FileProvider (ver IncomingBridge.pick).
+                 Sem DocumentsProvider: OPEN_DOCUMENT recebe um URI que não pode virar permissão persistente. -->
+            <intent-filter>
+                <action android:name="android.intent.action.GET_CONTENT" />
+                <action android:name="android.intent.action.OPEN_DOCUMENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.OPENABLE" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- "Salvar no Nexa": alvo do Compartilhar de outros apps (arquivos e texto). Abre a MainActivity,
+             que mostra Salvar no Nexa / Enviar para aparelho / Abrir (ver IncomingBridge.share). -->
+        <activity-alias
+            android:name=".SaveToNexa"
+            android:targetActivity=".MainActivity"
+            android:label="Salvar no Nexa"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity-alias>
         <!-- content:// para "Definir como…" (papel de parede, foto do contato). Não exportado: só quem
              recebe a permissão temporária no intent lê o arquivo. Autoridade própria, não a de plugins. -->
         <provider

@@ -26,6 +26,7 @@ import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
 import '../network/cast_page.dart';
+import '../network/nearby_page.dart';
 import 'browser_controller.dart';
 import 'details_sheet.dart';
 import 'entry_more_actions.dart';
@@ -64,13 +65,43 @@ Future<void> openExternally(BuildContext context, String path) async {
   }
 }
 
-Future<void> shareEntries(List<FsEntry> entries) async {
-  final files = [
-    for (final e in entries)
-      if (!e.isDir) XFile(e.path),
-  ];
-  if (files.isEmpty) return;
-  await SharePlus.instance.share(ShareParams(files: files));
+/// Acima disso o Compartilhar do sistema fica lento ou falha (limite do Binder); melhor compactar.
+const shareFileLimit = 100;
+
+/// Compartilhar pelo sistema. Pastas entram com os arquivos de dentro (até [shareFileLimit]).
+Future<void> shareEntries(List<FsEntry> entries, {BuildContext? context}) async {
+  void warn(String text) => context != null && context.mounted ? showSnack(context, text) : null;
+  final List<String> files;
+  try {
+    files = await _filesForShare(entries);
+  } on FileSystemException catch (e) {
+    return warn('Não foi possível ler a pasta: ${e.message}');
+  }
+  if (files.isEmpty) return warn('Nada para compartilhar: a pasta está vazia');
+  if (files.length > shareFileLimit) {
+    return warn(
+      'Mais de $shareFileLimit arquivos é demais para compartilhar de uma vez. '
+      'Compacte a pasta ou use "Enviar para aparelho".',
+    );
+  }
+  await SharePlus.instance.share(ShareParams(files: [for (final f in files) XFile(f)]));
+}
+
+/// Arquivos a compartilhar; para de varrer ao passar do limite (pastas com milhares de arquivos).
+Future<List<String>> _filesForShare(List<FsEntry> entries) async {
+  final out = <String>[];
+  for (final e in entries) {
+    if (!e.isDir) {
+      out.add(e.path);
+    } else {
+      await for (final f in Directory(e.path).list(recursive: true, followLinks: false)) {
+        if (f is File) out.add(f.path);
+        if (out.length > shareFileLimit) return out;
+      }
+    }
+    if (out.length > shareFileLimit) return out;
+  }
+  return out;
 }
 
 Future<void> renameFlow(BuildContext context, FsEntry e) async {
@@ -179,7 +210,7 @@ Future<bool> transferFlow(BuildContext context, List<String> paths, String targe
           children: [
             ListTile(
               title: Text(
-                '${plural(conflicts, 'item', 'itens')} já existem aqui',
+                '${plural(conflicts, 'item já existe', 'itens já existem')} aqui',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -558,15 +589,22 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CastPage(path: e.path)));
                 },
               ),
-            if (!e.isDir)
-              ListTile(
-                leading: const Icon(Icons.share_rounded),
-                title: const Text('Compartilhar'),
-                onTap: () {
-                  close();
-                  shareEntries([e]);
-                },
-              ),
+            ListTile(
+              leading: const Icon(Icons.share_rounded),
+              title: const Text('Compartilhar'),
+              onTap: () {
+                close();
+                shareEntries([e], context: context);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.send_to_mobile_rounded),
+              title: const Text('Enviar para aparelho'),
+              onTap: () {
+                close();
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NearbyPage(paths: [e.path])));
+              },
+            ),
             if (isArchivePath(e.path)) ...[
               ListTile(
                 leading: const Icon(Icons.unarchive_rounded),

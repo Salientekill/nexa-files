@@ -32,12 +32,15 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Gerenciador de apps: lista, ícones e ações que só o Android sabe fazer. */
 class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandler {
     private val io = Executors.newSingleThreadExecutor()
     // Miniaturas de vídeo/música/APK: pool próprio para não esperar atrás da lista de apps.
-    private val thumbs = Executors.newFixedThreadPool(2)
+    private val thumbs = ThumbQueue()
     private val main = Handler(Looper.getMainLooper())
     private val pm: PackageManager get() = activity.packageManager
 
@@ -47,11 +50,23 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             // Listar e desenhar ícones é lento com centenas de apps: fora da thread principal.
             "list" -> background(result) { listApps() }
             "icon" -> background(result) { pkg?.let(::iconPng) }
-            "thumb" -> background(result, thumbs) {
-                thumb(requireNotNull(call.argument<String>("path")), call.argument<String>("kind") ?: "", call.argument<Int>("size") ?: 192)
+            "thumb" -> {
+                val path = requireNotNull(call.argument<String>("path"))
+                val kind = call.argument<String>("kind") ?: ""
+                val size = call.argument<Int>("size") ?: 192
+                thumbs.submit({ reply(result, runCatching { thumb(path, kind, size) }) }) {
+                    main.post { result.error(THUMB_DROPPED, "fila de miniaturas cheia", null) }
+                }
             }
             "pinShortcut" -> result.success(pinShortcut(call))
-            "apkInfo" -> background(result, thumbs) { apkInfo(requireNotNull(call.argument<String>("path"))) }
+            "apkInfo" -> background(result) { apkInfo(requireNotNull(call.argument<String>("path"))) }
+            // Direto no instalador: um VIEW genérico listaria o próprio Nexa ("Abrir com Nexa") no seletor.
+            "install" -> start(result, call.argument<String>("path")?.let { path ->
+                @Suppress("DEPRECATION")
+                Intent(Intent.ACTION_INSTALL_PACKAGE)
+                    .setData(FileProvider.getUriForFile(activity, activity.packageName + ".files", File(path)))
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            })
             "openUrl" -> start(result, call.argument<String>("url")?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) })
             "launch" -> start(result, pkg?.let { pm.getLaunchIntentForPackage(it) })
             "details" -> start(result, pkg?.let {
@@ -60,7 +75,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "uninstall" -> start(result, pkg?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")) })
             "setAs" -> runCatching { setAsIntent(requireNotNull(call.argument<String>("path"))) }
                 .fold({ start(result, it) }, { result.error("apps_error", it.message, null) })
-            "installed" -> result.success(pkg != null && runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess)
+            "installed" -> background(result) { pkg != null && runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess }
             "storageAccess" -> result.success(storageAccess())
             "usageAccessSettings" -> openUsageAccess(result)
             "storageStats" -> background(result) { storageStats() }
@@ -68,19 +83,16 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
         }
     }
 
-    private fun background(
-        result: MethodChannel.Result,
-        pool: java.util.concurrent.Executor = io,
-        work: () -> Any?,
-    ) {
-        pool.execute {
-            val outcome = runCatching(work)
-            main.post {
-                outcome.fold(
-                    onSuccess = { result.success(it) },
-                    onFailure = { result.error("apps_error", it.message, null) },
-                )
-            }
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute { reply(result, runCatching(work)) }
+    }
+
+    private fun reply(result: MethodChannel.Result, outcome: Result<Any?>) {
+        main.post {
+            outcome.fold(
+                onSuccess = { result.success(it) },
+                onFailure = { result.error("apps_error", it.message, null) },
+            )
         }
     }
 
@@ -261,4 +273,41 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             else -> null
         }
     }.getOrNull()
+}
+
+const val THUMB_DROPPED = "thumb_dropped"
+
+/**
+ * Fila de miniaturas: 2 threads em prioridade de fundo, a mais NOVA primeiro (o que está na tela ao
+ * rolar) e no máximo [CAPACITY] pendentes; as mais velhas (já fora da tela) são descartadas e
+ * avisadas por [onDrop], para o Dart pedir de novo se o item voltar a aparecer.
+ */
+class ThumbQueue {
+    private class Task(val work: () -> Unit, val onDrop: () -> Unit) : Runnable {
+        override fun run() {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            work()
+        }
+    }
+
+    private val deque = LinkedBlockingDeque<Runnable>()
+    private val pool = ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, deque).apply { allowCoreThreadTimeOut(true) }
+
+    fun submit(work: () -> Unit, onDrop: () -> Unit) {
+        val dropped = mutableListOf<Task>()
+        synchronized(deque) {
+            // Com threads livres o executor entrega direto; senão entra no topo da pilha.
+            if (pool.activeCount < pool.maximumPoolSize && deque.isEmpty()) {
+                pool.execute(Task(work, onDrop))
+                return
+            }
+            deque.offerFirst(Task(work, onDrop))
+            while (deque.size > CAPACITY) (deque.pollLast() as? Task)?.let(dropped::add)
+        }
+        dropped.forEach { it.onDrop() }
+    }
+
+    companion object {
+        const val CAPACITY = 24
+    }
 }

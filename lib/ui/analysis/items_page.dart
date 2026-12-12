@@ -55,18 +55,14 @@ class ItemsPage extends StatefulWidget {
     root,
     kind.label,
     'Mais recentes primeiro',
-    (p) => indexJob(
-      root,
-      (i) => i.filesOfKind(
-        root,
-        kind,
-        // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
-        skipNomedia:
-            AppState.instance.settings.respectNomedia &&
-            const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind),
-      ),
-      p,
-    ),
+    (p) {
+      // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
+      // Lido aqui: a consulta roda num isolate, onde o AppState não está carregado.
+      final skipNomedia =
+          AppState.instance.settings.respectNomedia &&
+          const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind);
+      return indexJob(root, (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia), p);
+    },
     kind: kind,
     live: true,
   );

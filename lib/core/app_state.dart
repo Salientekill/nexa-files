@@ -58,6 +58,7 @@ class Settings {
     this.homeDir = '',
     this.downloadDir = '',
     this.receiveDir = '',
+    this.lastSaveDir = '',
     this.resumePlayback = true,
     this.hwDecoder = true,
     this.playInBackground = false,
@@ -106,6 +107,7 @@ class Settings {
   final String homeDir;
   final String downloadDir;
   final String receiveDir;
+  final String lastSaveDir; // último destino do "Salvar no Nexa"
   final bool resumePlayback; // player continua de onde parou
   final bool hwDecoder; // decodificação por hardware ao abrir o player
   final bool playInBackground; // player continua tocando ao sair do app
@@ -152,6 +154,7 @@ class Settings {
     String? homeDir,
     String? downloadDir,
     String? receiveDir,
+    String? lastSaveDir,
     bool? resumePlayback,
     bool? hwDecoder,
     bool? playInBackground,
@@ -197,6 +200,7 @@ class Settings {
     homeDir: homeDir ?? this.homeDir,
     downloadDir: downloadDir ?? this.downloadDir,
     receiveDir: receiveDir ?? this.receiveDir,
+    lastSaveDir: lastSaveDir ?? this.lastSaveDir,
     resumePlayback: resumePlayback ?? this.resumePlayback,
     hwDecoder: hwDecoder ?? this.hwDecoder,
     playInBackground: playInBackground ?? this.playInBackground,
@@ -244,6 +248,7 @@ class Settings {
     'homeDir': homeDir,
     'downloadDir': downloadDir,
     'receiveDir': receiveDir,
+    'lastSaveDir': lastSaveDir,
     'resumePlayback': resumePlayback,
     'hwDecoder': hwDecoder,
     'playInBackground': playInBackground,
@@ -295,6 +300,7 @@ class Settings {
       homeDir: j['homeDir'] as String? ?? d.homeDir,
       downloadDir: j['downloadDir'] as String? ?? d.downloadDir,
       receiveDir: j['receiveDir'] as String? ?? d.receiveDir,
+      lastSaveDir: j['lastSaveDir'] as String? ?? d.lastSaveDir,
       resumePlayback: j['resumePlayback'] as bool? ?? d.resumePlayback,
       hwDecoder: j['hwDecoder'] as bool? ?? d.hwDecoder,
       playInBackground: j['playInBackground'] as bool? ?? d.playInBackground,

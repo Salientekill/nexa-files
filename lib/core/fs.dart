@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'file_kinds.dart';
 
@@ -88,20 +89,25 @@ String commonParent(List<String> paths) {
 enum SortBy { name, size, date, type }
 
 List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = false}) {
-  int cmp(FsEntry a, FsEntry b) {
+  // Chaves calculadas uma vez por item: nome/extensão dentro do comparador eram recalculados
+  // O(n log n) vezes (pasta com 20 mil arquivos: ~0,8 s na thread da interface).
+  final names = [for (final e in entries) e.name.toLowerCase()];
+  final exts = by == SortBy.type ? [for (final e in entries) e.ext] : const <String>[];
+  int cmp(int i, int j) {
+    final a = entries[i], b = entries[j];
     if (a.isDir != b.isDir) return a.isDir ? -1 : 1; // pastas sempre primeiro
     final r = switch (by) {
       SortBy.name => 0,
       SortBy.size => a.size.compareTo(b.size),
       SortBy.date => a.modified.compareTo(b.modified),
-      SortBy.type => a.ext.compareTo(b.ext),
+      SortBy.type => exts[i].compareTo(exts[j]),
     };
-    final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    final res = r != 0 ? r : byName;
+    final res = r != 0 ? r : names[i].compareTo(names[j]);
     return descending ? -res : res;
   }
 
-  return [...entries]..sort(cmp);
+  final order = List.generate(entries.length, (i) => i)..sort(cmp);
+  return [for (final i in order) entries[i]];
 }
 
 /// IDs de usuário do Android com pasta em /storage/emulated: 0 = principal, 10/11 = segundo espaço
@@ -141,11 +147,15 @@ Future<List<FsEntry>> _probeUsers(String base) async {
   return out;
 }
 
-Future<List<FsEntry>> _list(String dir, bool showHidden) async {
+// Lista e lê os stats num isolate, de uma vez: em Dart assíncrono cada item gerava mensagens na thread
+// da interface (pasta com 20 mil arquivos: ~2,4 s de CPU na thread principal do Android).
+Future<List<FsEntry>> _list(String dir, bool showHidden) => Isolate.run(() => _listSync(dir, showHidden));
+
+List<FsEntry> _listSync(String dir, bool showHidden) {
   final out = <FsEntry>[];
-  await for (final e in Directory(dir).list(followLinks: false)) {
+  for (final e in Directory(dir).listSync(followLinks: false)) {
     try {
-      final st = await e.stat();
+      final st = e.statSync();
       final entry = FsEntry(
         path: e.path,
         isDir: st.type == FileSystemEntityType.directory,
@@ -159,6 +169,11 @@ Future<List<FsEntry>> _list(String dir, bool showHidden) async {
   }
   return out;
 }
+
+/// Itens de [dir] (sem descer), contados num isolate; [hidden]: conta os que começam com ".".
+Future<int> countItems(String dir, {required bool hidden}) => Isolate.run(
+  () => Directory(dir).listSync(followLinks: false).where((x) => hidden || !baseName(x.path).startsWith('.')).length,
+);
 
 Future<FsEntry?> statEntry(String path) async {
   final st = await FileStat.stat(path);

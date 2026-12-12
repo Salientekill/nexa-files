@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
+import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
 import 'core/storage_history.dart';
@@ -26,6 +27,8 @@ Future<void> main() async {
   // e vídeo também no Windows.
   fvp.registerWith();
   await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
+  final support = (await getApplicationSupportDirectory()).path;
+  PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
   // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
   StorageIndexService.instance
@@ -66,6 +69,7 @@ class NexaApp extends StatelessWidget {
               : ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
           return MaterialApp(
             localizationsDelegates: const [FlutterQuillLocalizations.delegate],
+            navigatorObservers: [PerfLog.instance.observer],
             title: 'Nexa Files',
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,

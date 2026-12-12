@@ -12,6 +12,13 @@ import '../widgets/common.dart';
 /// Pasta de downloads das configurações (padrão: Download/ do armazenamento principal).
 String downloadDir() => configuredDir(AppState.instance.settings.downloadDir, joinPath(primaryRoot(), 'Download'));
 
+/// Começa a baixar [uri] para a pasta de downloads; o progresso aparece no Downloader.
+void startDownload(Uri uri) {
+  final task = DownloadTask(uri, downloadDir());
+  downloads.value = [task, ...downloads.value];
+  task.run();
+}
+
 /// Baixa arquivos de um link para a pasta de downloads, com progresso e cancelamento.
 class DownloaderPage extends StatefulWidget {
   const DownloaderPage({super.key});
@@ -43,9 +50,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
   void _start() {
     final uri = DownloadTask.parse(_url.text);
     if (uri == null) return setState(() => _error = 'Digite um link http:// ou https://');
-    final task = DownloadTask(uri, downloadDir());
-    downloads.value = [task, ...downloads.value];
-    task.run();
+    startDownload(uri);
     setState(() {
       _error = null;
       _url.clear();

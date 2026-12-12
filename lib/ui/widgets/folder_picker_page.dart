@@ -3,20 +3,47 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../core/format.dart';
 import '../../core/fs.dart';
 import 'common.dart';
 
 /// Escolhe uma pasta navegando pelo armazenamento (Copiar para…, Mover para…, destino de backup).
 Future<String?> pickFolder(BuildContext context, {required String title, String? start, String ok = 'Escolher'}) =>
-    Navigator.of(context).push<String>(
+    Navigator.of(context)
+        .push<Object>(
+          MaterialPageRoute(
+            builder: (_) => _FolderPicker(title: title, start: start ?? AppState.instance.home, ok: ok),
+          ),
+        )
+        .then((v) => v as String?);
+
+/// Mesmo navegador de pastas, mas listando também os arquivos aceitos por [accept] (seletor do
+/// GET_CONTENT de outros apps). Devolve os caminhos escolhidos, ou null se cancelou.
+Future<List<String>?> pickFilesInFolders(
+  BuildContext context, {
+  required String title,
+  required bool Function(String path) accept,
+  bool multiple = false,
+  String? start,
+}) => Navigator.of(context)
+    .push<Object>(
       MaterialPageRoute(
-        builder: (_) => _FolderPicker(title: title, start: start ?? AppState.instance.home, ok: ok),
+        builder: (_) => _FolderPicker(
+          title: title,
+          start: start ?? AppState.instance.home,
+          ok: 'Usar',
+          accept: accept,
+          multiple: multiple,
+        ),
       ),
-    );
+    )
+    .then((v) => v as List<String>?);
 
 class _FolderPicker extends StatefulWidget {
-  const _FolderPicker({required this.title, required this.start, required this.ok});
+  const _FolderPicker({required this.title, required this.start, required this.ok, this.accept, this.multiple = false});
   final String title, start, ok;
+  final bool Function(String path)? accept; // não nulo = modo arquivos
+  final bool multiple;
 
   @override
   State<_FolderPicker> createState() => _FolderPickerState();
@@ -25,6 +52,8 @@ class _FolderPicker extends StatefulWidget {
 class _FolderPickerState extends State<_FolderPicker> {
   late String _dir = widget.start;
   List<FsEntry>? _dirs;
+  List<FsEntry> _files = const [];
+  final _chosen = <String>[];
   String? _error;
 
   @override
@@ -40,9 +69,18 @@ class _FolderPickerState extends State<_FolderPicker> {
     });
     try {
       final all = await listDirectory(_dir, showHidden: AppState.instance.settings.showHidden);
-      final dirs = all.where((e) => e.isDir).toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      if (mounted) setState(() => _dirs = dirs);
+      int byName(FsEntry a, FsEntry b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      final dirs = all.where((e) => e.isDir).toList()..sort(byName);
+      final accept = widget.accept;
+      final files = accept == null
+          ? <FsEntry>[]
+          : (all.where((e) => !e.isDir && accept(e.path)).toList()..sort(byName));
+      if (mounted) {
+        setState(() {
+          _dirs = dirs;
+          _files = files;
+        });
+      }
     } on FileSystemException {
       if (mounted) setState(() => _error = 'Sem permissão para abrir esta pasta.');
     }
@@ -63,9 +101,15 @@ class _FolderPickerState extends State<_FolderPicker> {
     }
   }
 
+  void _tapFile(String path) {
+    if (!widget.multiple) return Navigator.pop(context, [path]);
+    setState(() => _chosen.contains(path) ? _chosen.remove(path) : _chosen.add(path));
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
+    final fileMode = widget.accept != null;
     final dirs = _dirs;
     final canUp = parentOf(_dir) != _dir;
     return PopScope(
@@ -86,11 +130,19 @@ class _FolderPickerState extends State<_FolderPicker> {
             IconButton(tooltip: 'Nova pasta', icon: const Icon(Icons.create_new_folder_rounded), onPressed: _newFolder),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => Navigator.pop(context, _dir),
-          icon: const Icon(Icons.check_rounded),
-          label: Text(widget.ok),
-        ),
+        floatingActionButton: !fileMode
+            ? FloatingActionButton.extended(
+                onPressed: () => Navigator.pop(context, _dir),
+                icon: const Icon(Icons.check_rounded),
+                label: Text(widget.ok),
+              )
+            : _chosen.isEmpty
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: () => Navigator.pop(context, List<String>.of(_chosen)),
+                icon: const Icon(Icons.check_rounded),
+                label: Text('${widget.ok} ${_chosen.length}'),
+              ),
         body: Column(
           children: [
             if (app.volumes.length > 1)
@@ -132,10 +184,21 @@ class _FolderPickerState extends State<_FolderPicker> {
                             title: Text(d.name),
                             onTap: () => _go(d.path),
                           ),
-                        if (dirs.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: Text('Nenhuma subpasta')),
+                        for (final f in _files)
+                          ListTile(
+                            leading: FileIcon(path: f.path, isDir: false, size: 36),
+                            title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(formatBytes(f.size)),
+                            selected: _chosen.contains(f.path),
+                            trailing: widget.multiple
+                                ? Checkbox(value: _chosen.contains(f.path), onChanged: (_) => _tapFile(f.path))
+                                : null,
+                            onTap: () => _tapFile(f.path),
+                          ),
+                        if (dirs.isEmpty && _files.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Center(child: Text(fileMode ? 'Pasta vazia' : 'Nenhuma subpasta')),
                           ),
                       ],
                     ),

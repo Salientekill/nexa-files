@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/storage_index_service.dart';
+import '../../core/storage_index.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../analysis/items_page.dart';
@@ -314,8 +315,11 @@ class RecentTimeline extends StatefulWidget {
   static Future<List<AnalysisItem>>? _cache; // vem do índice de armazenamento; puxar para atualizar o atualiza
   static void invalidate() {
     final root = primaryRoot();
-    _cache = StorageIndexService.instance.refresh(root).then((i) => i.recent(root, 3));
+    _cache = StorageIndexService.instance.refresh(root).then((i) => _recent(i, root));
   }
+
+  // Estático: a consulta vai para um isolate e a closure não pode levar o BuildContext junto.
+  static Future<List<AnalysisItem>> _recent(StorageIndex idx, String root) => queryIndex(idx, (i) => i.recent(root, 3));
 
   @override
   State<RecentTimeline> createState() => _RecentTimelineState();
@@ -337,7 +341,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
     final root = primaryRoot();
     final future = RecentTimeline._cache ??= StorageIndexService.instance
         .ensureLoaded(root)
-        .then((i) => i.recent(root, 3));
+        .then((i) => RecentTimeline._recent(i, root));
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),

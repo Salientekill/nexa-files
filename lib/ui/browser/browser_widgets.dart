@@ -253,7 +253,7 @@ class SelectionActions extends StatelessWidget {
             app.setClipboard(paths, cut: true);
             controller.clearSelection();
           }),
-          action(Icons.share_rounded, 'Enviar', () => shareEntries(entries)),
+          action(Icons.share_rounded, 'Enviar', () => shareEntries(entries, context: context)),
           action(
             Icons.delete_outline_rounded,
             'Excluir',
@@ -665,16 +665,22 @@ class UsageChip extends StatelessWidget {
 
 // Contagem de itens por pasta (como no ZArchiver). A chave inclui a data da pasta: ela muda quando
 // algo entra ou sai, então a contagem se atualiza sozinha sem reler pastas que não mudaram.
+// LRU limitado: o mais antigo sai quando passa de [_maxCounts].
 final _counts = <String, Future<int?>>{};
+const _maxCounts = 2000;
 
 Future<int?> _countItems(FsEntry e) {
   final hidden = AppState.instance.settings.showHidden;
-  return _counts['${e.path}|${e.modified.millisecondsSinceEpoch}|$hidden'] ??= Directory(e.path)
-      .list(followLinks: false)
-      .where((x) => hidden || !baseName(x.path).startsWith('.'))
-      .length
-      .then<int?>((n) => n)
-      .catchError((Object _) => null); // sem permissão (Android/data): só a data
+  final key = '${e.path}|${e.modified.millisecondsSinceEpoch}|$hidden';
+  final hit = _counts.remove(key);
+  if (hit != null) return _counts[key] = hit;
+  final f = countItems(e.path, hidden: hidden).then<int?>((n) => n).catchError((Object err) {
+    if (err is! FileSystemException) debugPrint('Falha ao contar itens de ${e.path}: $err');
+    return null; // sem permissão (Android/data): só a data
+  });
+  _counts[key] = f;
+  if (_counts.length > _maxCounts) _counts.remove(_counts.keys.first);
+  return f;
 }
 
 class FolderCountText extends StatelessWidget {

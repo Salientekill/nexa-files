@@ -79,6 +79,9 @@ Future<ApkInfo?> apkInfo(String path) => _apkCache[path] ??= () async {
   }
 }();
 
+/// Abre o instalador do Android para o .apk em [path] (só Android).
+Future<void> installApk(String path) => _channel.invokeMethod('install', {'path': path});
+
 /// Abre um link no navegador (Android: intent; Windows: shell).
 Future<void> openUrl(String url) async {
   if (Platform.isAndroid) {

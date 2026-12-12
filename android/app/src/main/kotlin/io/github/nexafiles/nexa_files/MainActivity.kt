@@ -11,6 +11,8 @@ import android.media.MediaScannerConnection
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -19,6 +21,7 @@ import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 // FragmentActivity: exigido pelo local_auth (BiometricPrompt) para destrancar o cofre com digital.
 class MainActivity : FlutterFragmentActivity() {
@@ -28,6 +31,10 @@ class MainActivity : FlutterFragmentActivity() {
     private var autoPip: Rational? = null
     private var multicast: WifiManager.MulticastLock? = null
     private var audioChannel: MethodChannel? = null
+    // statfs e StorageManager passam pelo FUSE/binder: lentos com o Media Provider ocupado, fora da principal.
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private val watchdog by lazy { MainThreadWatchdog(this) }
 
     // Fone desconectado: avisa o Dart, que pausa os players (opção "Pausar ao desconectar o fone").
     private val noisyReceiver = object : BroadcastReceiver() {
@@ -38,6 +45,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!watchdog.isAlive) watchdog.start()
         val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
         // Broadcast protegido do sistema: chega mesmo com NOT_EXPORTED, que o Android 13+ exige declarar.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -49,6 +57,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         unregisterReceiver(noisyReceiver)
+        watchdog.interrupt()
+        io.shutdown()
         super.onDestroy()
     }
 
@@ -98,10 +108,9 @@ class MainActivity : FlutterFragmentActivity() {
                     "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                     "stat" -> {
                         val path = requireNotNull(call.argument<String>("path")) { "path ausente" }
-                        val stat = StatFs(path)
-                        result.success(listOf(stat.totalBytes, stat.availableBytes))
+                        background(result) { StatFs(path).let { listOf(it.totalBytes, it.availableBytes) } }
                     }
-                    "volumes" -> result.success(volumes())
+                    "volumes" -> background(result) { volumes() }
                     "scanMedia" -> {
                         // Mantém a galeria e outros apps em dia após copiar/mover/excluir.
                         val paths = call.argument<List<String>>("paths").orEmpty().toTypedArray()
@@ -160,6 +169,18 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             } catch (e: Exception) {
                 result.error("platform_error", e.message, null)
+            }
+        }
+    }
+
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            val outcome = runCatching(work)
+            main.post {
+                outcome.fold(
+                    onSuccess = { result.success(it) },
+                    onFailure = { result.error("platform_error", it.message, null) },
+                )
             }
         }
     }
