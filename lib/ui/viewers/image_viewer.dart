@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../editors/image_editor_page.dart';
 
 /// Galeria em tela cheia: deslize entre as imagens da pasta, pinça para zoom, toque para esconder a barra.
 class ImageViewer extends StatefulWidget {
@@ -48,6 +50,12 @@ class _ImageViewerState extends State<ImageViewer> {
                 Center(
                   child: Text('${_index + 1}/${widget.paths.length}', style: const TextStyle(color: Colors.white70)),
                 ),
+                if (editableImageExts.contains(extensionOf(path)))
+                  IconButton(
+                    tooltip: 'Editar',
+                    icon: const Icon(Icons.edit_rounded),
+                    onPressed: () => editImageFlow(context, path),
+                  ),
                 IconButton(
                   tooltip: 'Compartilhar',
                   icon: const Icon(Icons.share_rounded),

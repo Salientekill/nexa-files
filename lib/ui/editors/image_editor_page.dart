@@ -1,0 +1,182 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:pro_image_editor/pro_image_editor.dart';
+
+import '../../core/app_state.dart';
+import '../../core/file_kinds.dart';
+import '../../core/fs.dart';
+import '../../core/platform_bridge.dart';
+import '../widgets/common.dart';
+
+/// Formatos que o editor consegue abrir e regravar sem perder a extensão.
+const editableImageExts = {'jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'};
+
+/// Abre o editor e, ao concluir, pergunta se salva como cópia ou substitui o original.
+Future<void> editImageFlow(BuildContext context, String path) async {
+  final bytes = await Navigator.of(context)
+      .push<Uint8List>(MaterialPageRoute(builder: (_) => ImageEditorPage(path: path)));
+  if (bytes == null || bytes.isEmpty || !context.mounted) return;
+  await _save(context, path, bytes);
+}
+
+bool _isPng(String path) => extensionOf(path) == 'png';
+
+Future<void> _save(BuildContext context, String path, Uint8List bytes) async {
+  final ext = _isPng(path) ? 'png' : 'jpg';
+  final original = extensionOf(path);
+  final sameFormat = original == ext || (ext == 'jpg' && original == 'jpeg');
+  final replace =
+      sameFormat &&
+      await confirm(
+        context,
+        'Salvar edição',
+        'Substituir o original ou salvar como uma cópia nova?',
+        ok: 'Substituir original',
+        cancel: 'Salvar cópia',
+        destructive: true,
+      );
+  final name = baseName(path);
+  final dot = name.lastIndexOf('.');
+  final stem = dot > 0 ? name.substring(0, dot) : name;
+  final target = replace ? path : await uniquePath(parentOf(path), '$stem (editada).$ext');
+  try {
+    // Grava ao lado e troca: falha no meio não estraga a foto original.
+    final tmp = '$target.nexa-tmp';
+    await File(tmp).writeAsBytes(bytes, flush: true);
+    await File(tmp).rename(target);
+    await scanMedia([target]);
+    if (context.mounted) showSnack(context, 'Salvo em ${AppState.instance.friendlyPath(target)}');
+  } on FileSystemException catch (e) {
+    if (context.mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+  }
+}
+
+/// Editor de imagem: cortar/girar/espelhar, ajustes (brilho, contraste, saturação…), filtros,
+/// desfoque, desenho, texto e emojis. Fecha devolvendo a imagem editada (ou null se cancelou).
+class ImageEditorPage extends StatelessWidget {
+  ImageEditorPage({super.key, required this.path});
+  final String path;
+  // O editor chama onImageEditingComplete e depois onCloseEditor: guarda aqui e fecha uma vez só.
+  final _result = <Uint8List>[];
+
+  @override
+  Widget build(BuildContext context) {
+    return ProImageEditor.file(
+      File(path),
+      configs: ProImageEditorConfigs(
+        i18n: _ptBr,
+        imageGeneration: ImageGenerationConfigs(
+          outputFormat: _isPng(path) ? OutputFormat.png : OutputFormat.jpg,
+          jpegQuality: 95,
+        ),
+      ),
+      callbacks: ProImageEditorCallbacks(
+        onImageEditingComplete: (bytes) async => _result.add(bytes),
+        onCloseEditor: (_) => Navigator.pop(context, _result.firstOrNull),
+      ),
+    );
+  }
+}
+
+const _ptBr = I18n(
+  cancel: 'Cancelar',
+  undo: 'Desfazer',
+  redo: 'Refazer',
+  done: 'Concluir',
+  remove: 'Remover',
+  doneLoadingMsg: 'Aplicando alterações',
+  importStateHistoryMsg: 'Iniciando editor',
+  various: I18nVarious(
+    loadingDialogMsg: 'Aguarde…',
+    closeEditorWarningTitle: 'Fechar o editor?',
+    closeEditorWarningMessage: 'As alterações não salvas serão perdidas.',
+    closeEditorWarningConfirmBtn: 'Fechar',
+    closeEditorWarningCancelBtn: 'Continuar editando',
+  ),
+  layerInteraction: I18nLayerInteraction(remove: 'Remover', edit: 'Editar', rotateScale: 'Girar e redimensionar'),
+  paintEditor: I18nPaintEditor(
+    bottomNavigationBarText: 'Desenhar',
+    moveAndZoom: 'Zoom',
+    freestyle: 'Livre',
+    arrow: 'Seta',
+    line: 'Linha',
+    rectangle: 'Retângulo',
+    circle: 'Círculo',
+    dashLine: 'Tracejada',
+    blur: 'Desfocar',
+    pixelate: 'Pixelar',
+    lineWidth: 'Espessura',
+    eraser: 'Borracha',
+    toggleFill: 'Preencher',
+    changeOpacity: 'Opacidade',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    done: 'Concluir',
+    back: 'Voltar',
+    smallScreenMoreTooltip: 'Mais',
+    opacity: 'Opacidade',
+    color: 'Cor',
+    strokeWidth: 'Espessura',
+    fill: 'Preencher',
+    cancel: 'Cancelar',
+  ),
+  textEditor: I18nTextEditor(
+    inputHintText: 'Digite o texto',
+    bottomNavigationBarText: 'Texto',
+    back: 'Voltar',
+    done: 'Concluir',
+    textAlign: 'Alinhar',
+    fontScale: 'Tamanho',
+    backgroundMode: 'Fundo',
+    smallScreenMoreTooltip: 'Mais',
+  ),
+  cropRotateEditor: I18nCropRotateEditor(
+    bottomNavigationBarText: 'Cortar/Girar',
+    rotate: 'Girar',
+    flip: 'Espelhar',
+    tilt: 'Inclinar',
+    tiltRotate: 'Girar',
+    tiltHorizontal: 'Horizontal',
+    tiltVertical: 'Vertical',
+    ratio: 'Proporção',
+    back: 'Voltar',
+    done: 'Concluir',
+    cancel: 'Cancelar',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    smallScreenMoreTooltip: 'Mais',
+    reset: 'Redefinir',
+  ),
+  tuneEditor: I18nTuneEditor(
+    bottomNavigationBarText: 'Ajustes',
+    back: 'Voltar',
+    done: 'Concluir',
+    brightness: 'Brilho',
+    contrast: 'Contraste',
+    saturation: 'Saturação',
+    exposure: 'Exposição',
+    hue: 'Matiz',
+    temperature: 'Temperatura',
+    fade: 'Desbotar',
+    tint: 'Tonalidade',
+    undo: 'Desfazer',
+    redo: 'Refazer',
+  ),
+  filterEditor: I18nFilterEditor(bottomNavigationBarText: 'Filtros', back: 'Voltar', done: 'Concluir'),
+  blurEditor: I18nBlurEditor(bottomNavigationBarText: 'Desfoque', back: 'Voltar', done: 'Concluir'),
+  emojiEditor: I18nEmojiEditor(
+    bottomNavigationBarText: 'Emoji',
+    search: 'Buscar',
+    categoryRecent: 'Recentes',
+    categorySmileys: 'Carinhas e pessoas',
+    categoryAnimals: 'Animais e natureza',
+    categoryFood: 'Comidas e bebidas',
+    categoryActivities: 'Atividades',
+    categoryTravel: 'Viagens e lugares',
+    categoryObjects: 'Objetos',
+    categorySymbols: 'Símbolos',
+    categoryFlags: 'Bandeiras',
+  ),
+);

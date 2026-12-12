@@ -137,6 +137,7 @@ Future<bool> confirm(
   String title,
   String message, {
   String ok = 'Confirmar',
+  String cancel = 'Cancelar',
   bool destructive = false,
 }) async {
   final scheme = Theme.of(context).colorScheme;
@@ -146,7 +147,7 @@ Future<bool> confirm(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel)),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError)
