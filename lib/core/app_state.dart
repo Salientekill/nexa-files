@@ -234,11 +234,15 @@ class AppState extends ChangeNotifier {
       'servers': [for (final s in servers) s.toJson()],
       'knownHosts': knownHosts,
     };
-    // Grava num temporário e renomeia: uma queda no meio não corrompe as configurações.
-    final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(jsonEncode(data));
-    await tmp.rename(f.path);
+    // Em fila: gravações seguidas (abas, favoritos) não se atropelam nem gravam fora de ordem.
+    // Atômica: uma queda no meio não corrompe as configurações.
+    _saving = _saving.then((_) => writeJsonAtomic(f.path, data)).catchError((Object e) {
+      debugPrint('Falha ao salvar configurações: $e');
+    });
+    await _saving;
   }
+
+  Future<void> _saving = Future.value();
 
   void updateSettings(Settings s) {
     settings = s;

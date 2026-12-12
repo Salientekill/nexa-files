@@ -158,7 +158,8 @@ Future<String> createMulti(
           final rel = '$root/${e.path.substring(s.length + 1).replaceAll('\\', '/')}';
           if (e is Directory) {
             await writer.addEntry(ArchiveEntrySpec(path: rel, type: ArchiveEntryType.directory));
-          } else if (e is File) {
+          } else if (e is File && e.path != outPath) {
+            // O próprio arquivo sendo criado pode estar dentro da pasta compactada: não se inclui.
             await addFile(e, rel);
           }
         }
@@ -166,8 +167,11 @@ Future<String> createMulti(
         await addFile(File(s), root);
       }
     }
-  } finally {
-    await writer.close();
+  } catch (_) {
+    await writer.close().catchError((_) {});
+    await File(outPath).delete().catchError((_) => File(outPath)); // falhou/cancelou: sem arquivo quebrado
+    rethrow;
   }
+  await writer.close();
   return outPath;
 }

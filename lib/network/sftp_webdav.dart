@@ -61,16 +61,9 @@ class SftpFs implements RemoteFs {
 
   @override
   Future<void> download(RemoteEntry entry, String localDir) async {
-    final target = await uniquePath(localDir, entry.name);
     final file = await _sftp.open(entry.path);
-    final out = File(target).openWrite();
     try {
-      await out.addStream(file.read());
-      await out.close();
-    } catch (_) {
-      await out.close().catchError((_) {});
-      await File(target).delete().catchError((_) => File(target)); // não deixa arquivo pela metade
-      rethrow;
+      await saveStream(localDir, entry.name, file.read());
     } finally {
       await file.close();
     }
@@ -175,17 +168,7 @@ class WebDavFs implements RemoteFs {
 
   @override
   Future<void> download(RemoteEntry entry, String localDir) async {
-    final res = await _send('GET', entry.path);
-    final target = await uniquePath(localDir, entry.name);
-    final out = File(target).openWrite();
-    try {
-      await out.addStream(res);
-      await out.close();
-    } catch (_) {
-      await out.close().catchError((_) {});
-      await File(target).delete().catchError((_) => File(target));
-      rethrow;
-    }
+    await saveStream(localDir, entry.name, await _send('GET', entry.path));
   }
 
   @override

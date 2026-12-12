@@ -59,10 +59,16 @@ class DownloadTask extends ChangeNotifier {
       await Directory(dir).create(recursive: true);
       path = await uniquePath(dir, name);
       out = File(path!).openWrite();
+      var unflushed = 0;
       await for (final chunk in res) {
         if (_cancel) break;
         out.add(chunk);
         received += chunk.length;
+        // Rede rápida + disco lento: sem esperar a gravação, o download inteiro iria parar na RAM.
+        if ((unflushed += chunk.length) > 4 * 1024 * 1024) {
+          unflushed = 0;
+          await out.flush();
+        }
         final now = DateTime.now();
         if (now.difference(_last).inMilliseconds > 150) {
           _last = now;

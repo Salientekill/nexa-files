@@ -37,9 +37,6 @@ Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress
 Job<List<AnalysisItem>> breakdownJob(String folder, OnProgress p) =>
     Job.start((r) => folderBreakdown(folder, r), onProgress: p);
 
-Job<List<AnalysisItem>> typesJob(String folder, OnProgress p) =>
-    Job.start((r) => typeBreakdown(folder, r), onProgress: p);
-
 Job<List<AnalysisItem>> largeJob(String folder, int minBytes, OnProgress p) =>
     Job.start((r) => largeFiles(folder, minBytes, r), onProgress: p);
 

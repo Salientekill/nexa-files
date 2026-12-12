@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:mime/mime.dart';
 
 import '../core/format.dart';
 import '../core/fs.dart';
+import 'net_util.dart';
 
 /// Servidor HTTP na rede local para trocar arquivos com o PC pelo navegador.
 /// Só responde dentro de `/token/` (token aleatório a cada início) e nunca fora de [root].
@@ -14,17 +14,11 @@ class WifiServer {
 
   final String root;
   HttpServer? _server;
-  late final String token = _randomToken();
+  late final String token = randomToken(8, readable: true);
   String? address;
 
   bool get running => _server != null;
   String? get url => address == null || _server == null ? null : 'http://$address:${_server!.port}/$token/';
-
-  static String _randomToken() {
-    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    final r = Random.secure();
-    return List.generate(8, (_) => chars[r.nextInt(chars.length)]).join();
-  }
 
   Future<void> start({int port = 8080}) async {
     try {
@@ -39,14 +33,6 @@ class WifiServer {
   Future<void> stop() async {
     await _server?.close(force: true);
     _server = null;
-  }
-
-  static Future<String?> localIp() async {
-    final ifaces = await NetworkInterface.list(type: InternetAddressType.IPv4);
-    final addrs = [for (final i in ifaces) ...i.addresses.where((a) => !a.isLoopback)];
-    bool private(String ip) =>
-        ip.startsWith('192.168.') || ip.startsWith('10.') || RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(ip);
-    return (addrs.where((a) => private(a.address)).firstOrNull ?? addrs.firstOrNull)?.address;
   }
 
   /// Converte o caminho relativo da URL em absoluto; null se tentar sair da pasta compartilhada.

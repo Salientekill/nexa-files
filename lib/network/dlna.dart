@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:xml/xml.dart';
 
+import 'net_util.dart';
+
 // Transmitir para TV por DLNA/UPnP (Samsung, LG, Sony, Philips, TVs com Kodi/VLC…):
 // SSDP acha os "renderizadores", SOAP manda abrir o endereço do arquivo e controla a reprodução.
 
@@ -55,16 +57,20 @@ Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(
       multiLine: true,
     ).firstMatch(utf8.decode(d.data, allowMalformed: true));
     final loc = m == null ? null : Uri.tryParse(m.group(1)!);
-    if (loc != null && loc.isScheme('http')) locations.add(loc);
+    // Só aparelhos da rede local: um LOCATION apontando para fora faria o app buscar qualquer URL.
+    if (loc != null && loc.isScheme('http') && isPrivateIPv4(loc.host)) locations.add(loc);
   });
   final search = utf8.encode(
     'M-SEARCH * HTTP/1.1\r\nHOST: $_ssdpAddr:$_ssdpPort\r\nMAN: "ssdp:discover"\r\nMX: 2\r\nST: $_avTransport\r\n\r\n',
   );
-  for (var i = 0; i < 3; i++) {
-    sock.send(search, InternetAddress(_ssdpAddr), _ssdpPort);
-    await Future<void>.delayed(timeout ~/ 3);
+  try {
+    for (var i = 0; i < 3; i++) {
+      sock.send(search, InternetAddress(_ssdpAddr), _ssdpPort);
+      await Future<void>.delayed(timeout ~/ 3);
+    }
+  } finally {
+    sock.close();
   }
-  sock.close();
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
   final found = <DlnaRenderer>{};
   try {
@@ -73,7 +79,11 @@ Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(
         () async {
           try {
             final res = await (await client.getUrl(loc)).close().timeout(const Duration(seconds: 4));
-            final r = parseDeviceDescription(await utf8.decoder.bind(res).join(), loc);
+            if (res.contentLength > 512 * 1024) return; // descrição de aparelho é pequena
+            final r = parseDeviceDescription(
+              await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 4)),
+              loc,
+            );
             if (r != null) found.add(r);
           } on Object {
             // aparelho que não responde ou descrição inválida

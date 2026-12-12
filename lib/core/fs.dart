@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'file_kinds.dart';
@@ -267,4 +268,38 @@ Future<List<String>> siblingsOfKind(String path) async {
       if (!e.isDir && e.kind == kind) e.name == name ? path : e.path,
   ];
   return list.contains(path) ? list : [path]; // ex.: arquivo oculto aberto direto
+}
+
+/// Grava [data] num nome livre em [dir] e devolve o caminho. Em falha, apaga o arquivo parcial.
+Future<String> saveStream(String dir, String name, Stream<List<int>> data) async {
+  final target = await uniquePath(dir, name);
+  final out = File(target).openWrite();
+  try {
+    await out.addStream(data);
+    await out.close();
+    return target;
+  } catch (_) {
+    await out.close().catchError((_) {});
+    await File(target).delete().catchError((_) => File(target));
+    rethrow;
+  }
+}
+
+var _tmpSeq = 0;
+
+/// Grava JSON de forma atômica (temporário + rename). O temporário tem nome único, então
+/// gravações simultâneas (UI e tarefa de segundo plano) não colidem.
+Future<void> writeJsonAtomic(String path, Object? json) async {
+  final tmp = File('$path.$pid.${_tmpSeq++}.tmp');
+  await tmp.writeAsString(jsonEncode(json), flush: true);
+  await tmp.rename(path);
+}
+
+/// JSON do arquivo, ou null se não existir ou estiver danificado.
+Future<Object?> readJsonOrNull(String path) async {
+  try {
+    return jsonDecode(await File(path).readAsString());
+  } on Object {
+    return null;
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import '../core/app_state.dart';
+import 'net_util.dart';
 
 // "Procurar na rede" (SCAN do ES): testa as portas dos serviços que o Nexa abre em cada
 // endereço da rede /24 local e devolve os aparelhos encontrados.
@@ -18,13 +19,10 @@ class LanHost {
 /// Endereços a testar: a rede /24 de cada interface local (sem o próprio aparelho).
 Future<List<String>> lanCandidates() async {
   final out = <String>{};
-  for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
-    for (final a in i.addresses.where((a) => !a.isLoopback && !a.isLinkLocal)) {
-      final p = a.address.split('.');
-      for (var n = 1; n < 255; n++) {
-        final ip = '${p[0]}.${p[1]}.${p[2]}.$n';
-        if (ip != a.address) out.add(ip);
-      }
+  for (final a in await localIPv4s()) {
+    for (var n = 1; n < 255; n++) {
+      final ip = '${subnet24(a.address)}.$n';
+      if (ip != a.address) out.add(ip);
     }
   }
   return out.toList();

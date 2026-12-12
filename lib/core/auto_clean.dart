@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'analysis.dart';
@@ -63,19 +62,9 @@ Future<AutoCleanResult> runAutoClean({
   return AutoCleanResult(at, freed, files);
 }
 
-Future<AutoCleanResult?> readAutoCleanLog(String path) async {
-  try {
-    return AutoCleanResult.fromJson(jsonDecode(await File(path).readAsString()));
-  } on Object {
-    return null;
-  }
-}
+Future<AutoCleanResult?> readAutoCleanLog(String path) async => AutoCleanResult.fromJson(await readJsonOrNull(path));
 
-Future<void> writeAutoCleanLog(String path, AutoCleanResult r) async {
-  final tmp = File('$path.tmp');
-  await tmp.writeAsString(jsonEncode(r.toJson()), flush: true);
-  await tmp.rename(path);
-}
+Future<void> writeAutoCleanLog(String path, AutoCleanResult r) => writeJsonAtomic(path, r.toJson());
 
 /// Junta [dir] e o nome do log; mantém o caminho igual entre a UI e a tarefa de segundo plano.
 String autoCleanLogPath(String supportDir) => joinPath(supportDir, 'auto_clean.json');

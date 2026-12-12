@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:mime/mime.dart';
 
 import '../core/fs.dart';
-import 'wifi_server.dart';
+import 'net_util.dart';
 
 // Servidor HTTP mínimo para a TV buscar o arquivo transmitido. Só serve os arquivos publicados
 // (endereço com token aleatório), com suporte a Range para a TV poder avançar e voltar.
@@ -17,15 +17,14 @@ class MediaServer {
   Future<void> _ensure() async {
     if (_server != null) return;
     _server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
-    _ip = await WifiServer.localIp();
+    _ip = await localIp();
     _server!.listen(_handle, onError: (_) {});
   }
 
   /// Publica [path] e devolve o endereço que a TV vai abrir.
   Future<String> publish(String path, {String? host}) async {
     await _ensure();
-    final r = Random.secure();
-    final token = List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
+    final token = randomToken(16);
     _files[token] = path;
     final name = Uri.encodeComponent(baseName(path));
     return 'http://${host ?? _ip ?? '127.0.0.1'}:${_server!.port}/$token/$name';
@@ -89,7 +88,12 @@ class MediaServer {
       res.contentLength = size == 0 ? 0 : end - start + 1;
       if (req.method == 'GET' && size > 0) await res.addStream(file.openRead(start, end + 1));
     } on Object {
-      res.statusCode = HttpStatus.internalServerError;
+      // A TV costuma fechar a conexão ao avançar; com os cabeçalhos já enviados não dá para mudar o status.
+      try {
+        res.statusCode = HttpStatus.internalServerError;
+      } on StateError {
+        // resposta já começou
+      }
     } finally {
       await res.close().catchError((_) {});
     }

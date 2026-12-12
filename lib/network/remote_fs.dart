@@ -98,6 +98,7 @@ class _Ftp implements RemoteFs {
     await _ftp.changeDirectory(remoteParent(entry.path));
     final target = await uniquePath(localDir, entry.name);
     if (!await _ftp.downloadFile(entry.name, File(target))) {
+      await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
       throw FileSystemException('Falha ao baixar', entry.path);
     }
   }
@@ -150,13 +151,7 @@ class _Smb implements RemoteFs {
 
   @override
   Future<void> download(RemoteEntry entry, String localDir) async {
-    final target = await uniquePath(localDir, entry.name);
-    final out = File(target).openWrite();
-    try {
-      await out.addStream(await _smb.openRead(await _smb.file(entry.path)));
-    } finally {
-      await out.close();
-    }
+    await saveStream(localDir, entry.name, await _smb.openRead(await _smb.file(entry.path)));
   }
 
   @override

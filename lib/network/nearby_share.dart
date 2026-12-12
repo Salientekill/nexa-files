@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import '../core/fs.dart';
+import 'net_util.dart';
 
 // "Remetente" (como no ES): envia arquivos para outro aparelho com o Nexa na mesma rede Wi-Fi
 // (celular ↔ celular ou celular ↔ PC). Descoberta por broadcast UDP; transferência por HTTP.
@@ -47,10 +47,6 @@ bool isSafeRelativeName(String name) {
   return name.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
 }
 
-String _token() {
-  final r = Random.secure();
-  return List.generate(24, (_) => r.nextInt(16).toRadixString(16)).join();
-}
 
 class _Session {
   _Session(this.token, this.offer) : pending = {for (final f in offer.files) f.name: f.size};
@@ -115,9 +111,13 @@ class NearbyReceiver {
           res.statusCode = HttpStatus.notFound;
       }
     } on Object {
-      res.statusCode = HttpStatus.badRequest;
+      try {
+        res.statusCode = HttpStatus.badRequest;
+      } on StateError {
+        // resposta já começou
+      }
     }
-    await res.close();
+    await res.close().catchError((_) {});
   }
 
   Future<void> _offer(HttpRequest req) async {
@@ -130,8 +130,15 @@ class NearbyReceiver {
       res.statusCode = HttpStatus.conflict; // já recebendo de alguém
       return;
     }
-    final body = await utf8.decoder.bind(req).join();
-    if (body.length > 4 * 1024 * 1024) throw const FormatException('oferta grande demais');
+    const maxOffer = 4 * 1024 * 1024;
+    if (req.contentLength > maxOffer) throw const FormatException('oferta grande demais');
+    // Lê com limite mesmo sem Content-Length: qualquer aparelho da rede pode mandar a oferta.
+    final bytes = <int>[];
+    await for (final chunk in req.timeout(const Duration(seconds: 15))) {
+      bytes.addAll(chunk);
+      if (bytes.length > maxOffer) throw const FormatException('oferta grande demais');
+    }
+    final body = utf8.decode(bytes);
     final j = jsonDecode(body) as Map<String, dynamic>;
     final files = [for (final f in j['files'] as List) NearbyFile(f['name'] as String, (f['size'] as num).toInt())];
     if (files.isEmpty || files.length > _maxFiles || files.any((f) => !isSafeRelativeName(f.name) || f.size < 0)) {
@@ -145,7 +152,7 @@ class NearbyReceiver {
       res.statusCode = HttpStatus.forbidden;
       return;
     }
-    final session = _session = _Session(_token(), offer);
+    final session = _session = _Session(randomToken(24), offer);
     res.headers.contentType = ContentType.json;
     res.write(jsonEncode({'token': session.token}));
   }
@@ -216,26 +223,26 @@ Future<List<NearbyPeer>> discoverPeers({
       // resposta que não é do Nexa
     }
   });
-  final dests = targets ?? await _broadcastAddresses();
-  final probe = utf8.encode(_probe);
-  for (var i = 0; i < 3; i++) {
-    for (final a in dests) {
-      sock.send(probe, a, port);
+  try {
+    final dests = targets ?? await _broadcastAddresses();
+    final probe = utf8.encode(_probe);
+    for (var i = 0; i < 3; i++) {
+      for (final a in dests) {
+        sock.send(probe, a, port);
+      }
+      await Future<void>.delayed(timeout ~/ 3);
     }
-    await Future<void>.delayed(timeout ~/ 3);
+  } finally {
+    sock.close();
   }
-  sock.close();
   return found.toList();
 }
 
 /// 255.255.255.255 e o broadcast de cada rede /24 local (alguns roteadores só repassam este).
 Future<List<InternetAddress>> _broadcastAddresses() async {
   final out = <InternetAddress>[InternetAddress('255.255.255.255')];
-  for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
-    for (final a in i.addresses.where((a) => !a.isLoopback)) {
-      final p = a.address.split('.');
-      out.add(InternetAddress('${p[0]}.${p[1]}.${p[2]}.255'));
-    }
+  for (final a in await localIPv4s()) {
+    out.add(InternetAddress('${subnet24(a.address)}.255'));
   }
   return out;
 }

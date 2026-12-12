@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
@@ -71,19 +69,16 @@ class BackupStore {
   final String path;
 
   Future<List<BackupRule>> load() async {
+    final j = await readJsonOrNull(path);
+    if (j is! List) return [];
     try {
-      final j = jsonDecode(await File(path).readAsString()) as List;
       return [for (final r in j) BackupRule.fromJson((r as Map).cast<String, dynamic>())];
     } on Object {
       return [];
     }
   }
 
-  Future<void> save(List<BackupRule> rules) async {
-    final tmp = File('$path.tmp');
-    await tmp.writeAsString(jsonEncode([for (final r in rules) r.toJson()]), flush: true);
-    await tmp.rename(path);
-  }
+  Future<void> save(List<BackupRule> rules) => writeJsonAtomic(path, [for (final r in rules) r.toJson()]);
 
   Future<void> update(BackupRule rule) async {
     final all = await load();
@@ -93,12 +88,8 @@ class BackupStore {
 
 /// Lê do settings.json as impressões digitais SSH já aceitas (a tarefa de fundo não pode perguntar).
 Future<Map<String, String>> readKnownHosts(String settingsPath) async {
-  try {
-    final j = jsonDecode(await File(settingsPath).readAsString()) as Map<String, dynamic>;
-    return Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
-  } on Object {
-    return const {};
-  }
+  final j = await readJsonOrNull(settingsPath);
+  return j is Map && j['knownHosts'] is Map ? Map<String, String>.from(j['knownHosts'] as Map) : const {};
 }
 
 /// Executa uma regra. Devolve o resumo ("12 enviados", "Nada novo"…); lança em falha de conexão.

@@ -21,12 +21,14 @@ String amzDate(DateTime t) {
   return '${u.year}${_two(u.month)}${_two(u.day)}T${_two(u.hour)}${_two(u.minute)}${_two(u.second)}Z';
 }
 
+final _unreserved = RegExp(r'[A-Za-z0-9\-_.~]');
+
 /// Codificação de URI da AWS: tudo exceto A-Z a-z 0-9 - _ . ~ (e "/" no caminho).
 String awsEncode(String s, {bool keepSlash = false}) {
   final out = StringBuffer();
   for (final b in utf8.encode(s)) {
     final c = String.fromCharCode(b);
-    if (RegExp(r'[A-Za-z0-9\-_.~]').hasMatch(c) || (keepSlash && c == '/')) {
+    if (_unreserved.hasMatch(c) || (keepSlash && c == '/')) {
       out.write(c);
     } else {
       out.write('%${b.toRadixString(16).toUpperCase().padLeft(2, '0')}');
@@ -199,17 +201,7 @@ class S3Fs implements RemoteFs {
   @override
   Future<void> download(RemoteEntry entry, String localDir) async {
     final (bucket, key) = _split(entry.path);
-    final res = await _send('GET', bucket, key);
-    final target = await uniquePath(localDir, entry.name);
-    final out = File(target).openWrite();
-    try {
-      await out.addStream(res);
-      await out.close();
-    } catch (_) {
-      await out.close().catchError((_) {});
-      await File(target).delete().catchError((_) => File(target));
-      rethrow;
-    }
+    await saveStream(localDir, entry.name, await _send('GET', bucket, key));
   }
 
   @override

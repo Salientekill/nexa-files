@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import '../core/fs.dart';
-import 'wifi_server.dart';
+import 'net_util.dart';
 
 /// Servidor FTP na rede local (Windows Explorer, FileZilla, gerenciadores de arquivo de TV/PC).
 /// Usuário fixo + senha aleatória a cada início; nunca sai de [root]. Só modo passivo.
@@ -15,7 +14,7 @@ class FtpServer {
   static const user = 'nexa';
   static const maxSessions = 8;
   final String root;
-  late final String password = _randomPassword();
+  late final String password = randomToken(8, readable: true);
   ServerSocket? _server;
   final _sessions = <_Session>{};
   String? address;
@@ -24,12 +23,6 @@ class FtpServer {
   int? get port => _server?.port;
   String? get url => address == null || _server == null ? null : 'ftp://$address:${_server!.port}';
 
-  static String _randomPassword() {
-    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    final r = Random.secure();
-    return List.generate(8, (_) => chars[r.nextInt(chars.length)]).join();
-  }
-
   Future<void> start({int port = 2121, String? host}) async {
     final bindTo = host ?? InternetAddress.anyIPv4;
     try {
@@ -37,7 +30,7 @@ class FtpServer {
     } on SocketException {
       _server = await ServerSocket.bind(bindTo, 0); // porta ocupada: escolhe outra
     }
-    address = host ?? await WifiServer.localIp();
+    address = host ?? await localIp();
     _server!.listen((s) {
       if (_sessions.length >= maxSessions) {
         s
