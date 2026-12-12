@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   dynamic_color
   permission_handler_windows
+  pro_video_editor
   url_launcher_windows
   share_plus
 )

@@ -8,6 +8,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 
 /// Formatos que o editor consegue abrir e regravar sem perder a extensão.
@@ -47,6 +48,7 @@ Future<void> _save(BuildContext context, String path, Uint8List bytes) async {
     await File(tmp).writeAsBytes(bytes, flush: true);
     await File(tmp).rename(target);
     await scanMedia([target]);
+    BrowserController.instance.refresh();
     if (context.mounted) showSnack(context, 'Salvo em ${AppState.instance.friendlyPath(target)}');
   } on FileSystemException catch (e) {
     if (context.mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
@@ -66,7 +68,7 @@ class ImageEditorPage extends StatelessWidget {
     return ProImageEditor.file(
       File(path),
       configs: ProImageEditorConfigs(
-        i18n: _ptBr,
+        i18n: editorPtBr,
         imageGeneration: ImageGenerationConfigs(
           outputFormat: _isPng(path) ? OutputFormat.png : OutputFormat.jpg,
           jpegQuality: 95,
@@ -80,7 +82,7 @@ class ImageEditorPage extends StatelessWidget {
   }
 }
 
-const _ptBr = I18n(
+const editorPtBr = I18n(
   cancel: 'Cancelar',
   undo: 'Desfazer',
   redo: 'Refazer',

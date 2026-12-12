@@ -14,6 +14,8 @@ import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/transfer.dart';
+import '../editors/image_editor_page.dart';
+import '../editors/video_editor_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
 import '../viewers/text_editor.dart';
@@ -482,6 +484,24 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 renameFlow(context, e);
               },
             ),
+            if (e.kind == FileKind.image && editableImageExts.contains(e.ext))
+              ListTile(
+                leading: const Icon(Icons.auto_fix_high_rounded),
+                title: const Text('Editar imagem'),
+                onTap: () {
+                  close();
+                  editImageFlow(context, e.path);
+                },
+              ),
+            if (e.kind == FileKind.video && Platform.isAndroid)
+              ListTile(
+                leading: const Icon(Icons.movie_edit),
+                title: const Text('Editar vídeo'),
+                onTap: () {
+                  close();
+                  editVideoFlow(context, e.path);
+                },
+              ),
             if (!e.isDir)
               ListTile(
                 leading: const Icon(Icons.share_rounded),

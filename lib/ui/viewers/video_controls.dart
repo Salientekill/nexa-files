@@ -46,6 +46,7 @@ class VideoControls extends StatelessWidget {
     required this.onRotate,
     required this.onPip,
     required this.onLock,
+    this.onEdit,
   });
 
   final String title;
@@ -56,6 +57,7 @@ class VideoControls extends StatelessWidget {
   final VoidCallback onPlayPause, onPrevious, onNext, onFit, onSubtitles, onRotate, onPip, onLock;
   final ValueChanged<Duration> onSeek;
   final ValueChanged<double> onSpeed;
+  final VoidCallback? onEdit; // null em streams: só arquivos locais podem ser editados
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +99,13 @@ class VideoControls extends StatelessWidget {
                     ),
                   ),
                   IconButton(tooltip: fit.label, icon: Icon(fit.icon), onPressed: onFit),
-                  IconButton(tooltip: 'Girar tela', icon: const Icon(Icons.screen_rotation_rounded), onPressed: onRotate),
+                  if (onEdit != null)
+                    IconButton(tooltip: 'Editar vídeo', icon: const Icon(Icons.movie_edit), onPressed: onEdit),
+                  IconButton(
+                    tooltip: 'Girar tela',
+                    icon: const Icon(Icons.screen_rotation_rounded),
+                    onPressed: onRotate,
+                  ),
                   IconButton(
                     tooltip: 'Janela flutuante',
                     icon: const Icon(Icons.picture_in_picture_alt_rounded),

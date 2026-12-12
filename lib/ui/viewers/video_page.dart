@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
+import '../editors/video_editor_page.dart';
 import '../widgets/common.dart';
 import 'video_controls.dart';
 
@@ -373,7 +374,9 @@ class _VideoPageState extends State<VideoPage> {
 
   Widget _video(VideoPlayerValue v, VideoPlayerController c) {
     if (_error != null) {
-      return Center(child: Text(_error!, style: const TextStyle(color: Colors.white)));
+      return Center(
+        child: Text(_error!, style: const TextStyle(color: Colors.white)),
+      );
     }
     if (!v.isInitialized) return const Center(child: CircularProgressIndicator());
     return Transform.scale(
@@ -444,7 +447,20 @@ class _VideoPageState extends State<VideoPage> {
       setState(() => _locked = true);
       _show('Controles travados');
     },
+    onEdit: widget.isStream ? null : _edit,
   );
+
+  Future<void> _edit() async {
+    await _ctrl?.pause();
+    // O editor tem a própria interface: libera a rotação e as barras do sistema enquanto ele está aberto.
+    await SystemChrome.setPreferredOrientations(const []);
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (!mounted) return;
+    await editVideoFlow(context, _current);
+    if (!mounted) return;
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _setLandscape(_landscape);
+  }
 }
 
 /// Pede um link (sugere o da área de transferência) e abre no player.
