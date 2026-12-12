@@ -6,6 +6,10 @@ import '../core/app_state.dart';
 import '../core/auto_clean.dart';
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
+import '../core/fs.dart';
+import '../core/file_kinds.dart';
+import 'app_lock.dart';
+import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -93,12 +97,48 @@ class SettingsPage extends StatelessWidget {
               ),
               const SectionHeader('Segurança'),
               Card(
-                child: SwitchListTile(
-                  secondary: const Icon(Icons.delete_outline_rounded),
-                  title: const Text('Usar a lixeira'),
-                  subtitle: const Text('Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar'),
-                  value: s.useTrash,
-                  onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.delete_outline_rounded),
+                      title: const Text('Usar a lixeira'),
+                      subtitle: const Text('Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar'),
+                      value: s.useTrash,
+                      onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
+                    ),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.fingerprint_rounded),
+                      title: const Text('Bloquear o app'),
+                      subtitle: const Text('Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files'),
+                      value: s.appLock,
+                      onChanged: (v) async {
+                        // Liga só depois de confirmar que a pessoa consegue desbloquear.
+                        if (v && !await authenticateDevice('Confirmar o bloqueio do Nexa Files')) {
+                          if (context.mounted) showSnack(context, 'Configure uma digital ou PIN no aparelho antes.');
+                          return;
+                        }
+                        app.updateSettings(app.settings.copyWith(appLock: v));
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SectionHeader('Backup das configurações'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.save_alt_rounded),
+                      title: const Text('Salvar configurações'),
+                      subtitle: const Text('Favoritos, servidores e preferências (senhas não vão junto)'),
+                      onTap: () => _exportSettings(context),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.settings_backup_restore_rounded),
+                      title: const Text('Restaurar configurações'),
+                      onTap: () => _importSettings(context),
+                    ),
+                  ],
                 ),
               ),
               const SectionHeader('Limpeza automática'),
@@ -187,5 +227,29 @@ class _AutoCleanTileState extends State<_AutoCleanTile> {
         ],
       ),
     );
+  }
+}
+
+Future<void> _exportSettings(BuildContext context) async {
+  final app = AppState.instance;
+  try {
+    final dir = joinPath(app.home, 'Download');
+    await Directory(dir).create(recursive: true);
+    final path = await uniquePath(dir, 'Nexa Files configurações.json');
+    await File(path).writeAsString(app.exportJson());
+    if (context.mounted) showSnack(context, 'Salvo em ${app.friendlyPath(path)}');
+  } on FileSystemException catch (e) {
+    if (context.mounted) showSnack(context, 'Não foi possível salvar: ${e.message}');
+  }
+}
+
+Future<void> _importSettings(BuildContext context) async {
+  final picked = await pickFiles(context, FileKind.code, exts: const {'json'}, title: 'Escolha o backup (.json)');
+  if (picked == null || picked.isEmpty || !context.mounted) return;
+  try {
+    AppState.instance.importJson(await File(picked.first).readAsString());
+    if (context.mounted) showSnack(context, 'Configurações restauradas');
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, e is FormatException ? e.message : 'Arquivo inválido');
   }
 }

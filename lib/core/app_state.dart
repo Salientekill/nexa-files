@@ -37,6 +37,7 @@ class Settings {
     this.subtitleScale = 1,
     this.subtitleColor = 0xFFFFFFFF,
     this.subtitleBox = false,
+    this.appLock = false,
   });
 
   final ThemeMode themeMode;
@@ -52,6 +53,7 @@ class Settings {
   final double subtitleScale;
   final int subtitleColor;
   final bool subtitleBox; // fundo escuro atrás do texto
+  final bool appLock; // pede digital/PIN para abrir o app
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -66,6 +68,7 @@ class Settings {
     double? subtitleScale,
     int? subtitleColor,
     bool? subtitleBox,
+    bool? appLock,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -79,6 +82,7 @@ class Settings {
     subtitleScale: subtitleScale ?? this.subtitleScale,
     subtitleColor: subtitleColor ?? this.subtitleColor,
     subtitleBox: subtitleBox ?? this.subtitleBox,
+    appLock: appLock ?? this.appLock,
   );
 
   Map<String, Object> toJson() => {
@@ -94,6 +98,7 @@ class Settings {
     'subtitleScale': subtitleScale,
     'subtitleColor': subtitleColor,
     'subtitleBox': subtitleBox,
+    'appLock': appLock,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -113,6 +118,7 @@ class Settings {
       subtitleScale: (j['subtitleScale'] as num?)?.toDouble() ?? d.subtitleScale,
       subtitleColor: (j['subtitleColor'] as num?)?.toInt() ?? d.subtitleColor,
       subtitleBox: j['subtitleBox'] as bool? ?? d.subtitleBox,
+      appLock: j['appLock'] as bool? ?? d.appLock,
     );
   }
 }
@@ -202,12 +208,16 @@ class AppState extends ChangeNotifier {
     await refreshVolumes();
   }
 
-  Future<void> refreshVolumes() async {
+  /// [quiet]: só avisa as telas se algo mudou (checagem periódica do [VolumeWatcher]).
+  Future<void> refreshVolumes({bool quiet = false}) async {
+    final before = [for (final v in volumes) v.path];
     try {
       volumes = await listVolumes();
     } on Object catch (e) {
       debugPrint('Falha ao listar volumes: $e');
     }
+    final changed = !listEquals(before, [for (final v in volumes) v.path]);
+    if (quiet && !changed) return;
     trash = Trash(volumes);
     notifyListeners();
   }
@@ -264,6 +274,33 @@ class AppState extends ChangeNotifier {
     if (listEquals(paths, openTabs) && active == activeTab) return;
     openTabs = List.unmodifiable(paths);
     activeTab = active;
+    _save();
+  }
+
+  /// Configurações, favoritos, servidores e ferramentas num JSON (sem senhas: elas ficam no cofre).
+  String exportJson() => const JsonEncoder.withIndent('  ').convert({
+    'nexaSettings': 1,
+    'settings': settings.toJson(),
+    'bookmarks': bookmarks,
+    'servers': [for (final s in servers) s.toJson()],
+    'knownHosts': knownHosts,
+    'homeTools': ?homeTools,
+  });
+
+  /// Restaura um JSON de [exportJson]. Lança [FormatException] se não for um backup do Nexa.
+  void importJson(String text) {
+    final j = jsonDecode(text);
+    if (j is! Map<String, dynamic> || j['nexaSettings'] != 1) {
+      throw const FormatException('Não é um backup de configurações do Nexa Files');
+    }
+    settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
+    bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+    servers = [
+      for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
+    ];
+    knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
+    homeTools = (j['homeTools'] as List?)?.cast<String>();
+    notifyListeners();
     _save();
   }
 

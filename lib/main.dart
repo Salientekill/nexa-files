@@ -9,6 +9,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'core/app_state.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
+import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
@@ -53,6 +54,8 @@ class NexaApp extends StatelessWidget {
             themeMode: s.themeMode,
             theme: buildTheme(light),
             darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
+            // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
+            builder: (context, child) => AppLock(child: child ?? const SizedBox.shrink()),
             home: const PermissionGate(child: IncomingHandler(child: Shell())),
           );
         },

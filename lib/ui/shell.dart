@@ -6,6 +6,7 @@ import 'browser/browser_page.dart';
 import 'home/home_page.dart';
 import 'network/network_page.dart';
 import 'tasks_panel.dart';
+import 'volume_watcher.dart';
 
 /// Aba atual do app. Outras telas usam [openFolder] para pular para o navegador.
 class Nav extends ValueNotifier<int> {
@@ -44,6 +45,7 @@ class Shell extends StatelessWidget {
           children: [
             pages,
             const Positioned(left: 0, right: 0, bottom: 0, child: TasksPanel()),
+            const VolumeWatcher(),
           ],
         );
         void go(int i) => Nav.instance.value = i;

@@ -1,0 +1,56 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_state.dart';
+import 'shell.dart';
+
+/// Avisa quando um pendrive (OTG) ou cartão de memória é conectado, com atalho para abrir.
+class VolumeWatcher extends StatefulWidget {
+  const VolumeWatcher({super.key});
+
+  @override
+  State<VolumeWatcher> createState() => _VolumeWatcherState();
+}
+
+class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // O Android não avisa o app de montagens: confere de tempos em tempos enquanto ele está aberto.
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check();
+  }
+
+  Future<void> _check() async {
+    final app = AppState.instance;
+    final before = {for (final v in app.volumes) v.path};
+    await app.refreshVolumes(quiet: true);
+    if (!mounted || before.isEmpty) return;
+    for (final v in app.volumes.where((v) => !before.contains(v.path))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${v.label} conectado'),
+          action: SnackBarAction(label: 'Abrir', onPressed: () => Nav.instance.openFolder(v.path)),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
+}
