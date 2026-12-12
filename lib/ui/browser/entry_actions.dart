@@ -147,9 +147,9 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
       context,
       failed == 0
           ? (toTrash
-                ? '${formatCount(done)} item(ns) movido(s) para a lixeira'
-                : '${formatCount(done)} item(ns) excluído(s)')
-          : 'Concluído com $failed falha(s) — verifique as permissões',
+                ? '${plural(done, 'item movido', 'itens movidos')} para a lixeira'
+                : plural(done, 'item excluído', 'itens excluídos'))
+          : 'Concluído com ${plural(failed, 'falha', 'falhas')} — verifique as permissões',
     );
   }
   return failed < paths.length;

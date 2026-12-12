@@ -149,8 +149,8 @@ class SettingsPage extends StatelessWidget {
                   leading: Icon(Icons.folder_special_rounded),
                   title: Text('Nexa Files 1.6.0'),
                   subtitle: Text(
-                    'Gerenciador de arquivos de código aberto. Funciona 100% offline; '
-                    'nada é enviado para a internet.',
+                    'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
+                    'Nada sai do aparelho sem você pedir.',
                   ),
                 ),
               ),

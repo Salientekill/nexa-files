@@ -6,7 +6,6 @@ import '../../core/docx.dart';
 import '../editors/docx_editor_page.dart';
 
 import '../../core/app_state.dart';
-import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../analysis/items_page.dart';
 import '../settings_page.dart';
@@ -202,7 +201,7 @@ class _BrowserPageState extends State<BrowserPage> {
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
     leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: _ctrl.clearSelection),
-    title: Text('${formatCount(t.selected.length)} selecionado(s)'),
+    title: Text(plural(t.selected.length, 'selecionado', 'selecionados')),
     actions: [
       IconButton(tooltip: 'Selecionar tudo', icon: const Icon(Icons.select_all_rounded), onPressed: _ctrl.selectAll),
     ],

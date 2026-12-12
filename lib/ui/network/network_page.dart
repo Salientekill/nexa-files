@@ -22,9 +22,7 @@ class NetworkPage extends StatelessWidget {
         saved ??
         await promptText(
           context,
-          server.kind == RemoteKind.s3
-              ? 'Chave secreta'
-              : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
+          server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
           label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
           obscure: true,
           ok: 'Conectar',
@@ -59,10 +57,13 @@ class NetworkPage extends StatelessWidget {
     }
   }
 
+  void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
     final scheme = Theme.of(context).colorScheme;
+    final folder = BrowserController.instance.tab.path;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Scaffold(
@@ -75,89 +76,57 @@ class NetworkPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
+            _WifiHero(onTap: () => _push(context, WifiSharePage(root: folder))),
+            const SectionHeader('Transferir e fazer backup'),
             Card(
-              color: scheme.tertiaryContainer,
-              child: InkWell(
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => WifiSharePage(root: BrowserController.instance.tab.path))),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
-                    children: [
-                      Icon(Icons.wifi_rounded, size: 40, color: scheme.onTertiaryContainer),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Transferir por Wi-Fi',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 17,
-                                color: scheme.onTertiaryContainer,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Acesse a pasta aberta em Arquivos pelo navegador do PC, sem cabo.',
-                              style: TextStyle(color: scheme.onTertiaryContainer),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: scheme.onTertiaryContainer),
-                    ],
+              child: Column(
+                children: [
+                  _NavTile(
+                    icon: Icons.send_to_mobile_rounded,
+                    title: 'Enviar para aparelho',
+                    subtitle: 'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.',
+                    onTap: () => _push(context, const NearbyPage()),
                   ),
-                ),
+                  _NavTile(
+                    icon: Icons.cloud_upload_rounded,
+                    title: 'Backup automático',
+                    subtitle: 'Envia fotos e pastas sozinho para um servidor seu.',
+                    onTap: () => _push(context, const AutoBackupPage()),
+                  ),
+                  _NavTile(
+                    icon: Icons.dns_rounded,
+                    title: 'Servidor FTP',
+                    subtitle: 'Abra a pasta no Explorador do Windows ou no FileZilla.',
+                    onTap: () => _push(context, FtpServerPage(root: folder)),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.cloud_upload_rounded),
-                title: const Text('Backup automático'),
-                subtitle: const Text('Envia sozinho fotos e pastas para um servidor seu.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoBackupPage())),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.send_to_mobile_rounded),
-                title: const Text('Enviar para aparelho'),
-                subtitle: const Text('Celular ↔ celular ou celular ↔ PC com o Nexa, na mesma rede Wi-Fi.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NearbyPage())),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.dns_rounded),
-                title: const Text('Servidor FTP'),
-                subtitle: const Text('Abra a pasta no Explorador do Windows ou no FileZilla.'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => FtpServerPage(root: BrowserController.instance.tab.path))),
-              ),
-            ),
-            const SectionHeader('Servidores'),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LanScanPage())),
+            SectionHeader(
+              'Servidores e nuvens',
+              trailing: TextButton.icon(
+                onPressed: () => _push(context, const LanScanPage()),
                 icon: const Icon(Icons.radar_rounded),
-                label: const Text('Procurar na rede (PCs, NAS, servidores)'),
+                label: const Text('Procurar na rede'),
               ),
             ),
             if (app.servers.isEmpty)
-              const Card(
-                child: ListTile(
-                  leading: Icon(Icons.dns_rounded),
-                  title: Text('Nenhum servidor salvo'),
-                  subtitle: Text('Adicione um servidor SFTP, WebDAV (Nextcloud), SMB ou FTP.'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                  child: Column(
+                    children: [
+                      Icon(Icons.cloud_queue_rounded, size: 40, color: scheme.outline),
+                      const SizedBox(height: 12),
+                      Text('Nenhum servidor salvo', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
                 ),
               )
             else
@@ -166,20 +135,27 @@ class NetworkPage extends StatelessWidget {
                   children: [
                     for (final s in app.servers)
                       ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: scheme.secondaryContainer,
-                          child: Icon(switch (s.kind) {
-                            RemoteKind.sftp => Icons.terminal_rounded,
-                            RemoteKind.smb => Icons.computer_rounded,
-                            RemoteKind.webdav => Icons.cloud_rounded,
-                            RemoteKind.ftp => Icons.dns_rounded,
-                            RemoteKind.s3 => Icons.inventory_2_rounded,
-                          }, color: scheme.onSecondaryContainer),
+                        leading: _TonalIcon(switch (s.kind) {
+                          RemoteKind.sftp => Icons.terminal_rounded,
+                          RemoteKind.smb => Icons.computer_rounded,
+                          RemoteKind.webdav => Icons.cloud_rounded,
+                          RemoteKind.ftp => Icons.dns_rounded,
+                          RemoteKind.s3 => Icons.inventory_2_rounded,
+                        }),
+                        // Sem apelido, o título já é o endereço: o subtítulo não o repete.
+                        title: Text(
+                          s.label.isNotEmpty ? s.label : s.host,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        title: Text(s.title),
-                        subtitle: Text('${s.kind.label} • ${s.host}${s.user.isEmpty ? '' : ' • ${s.user}'}'),
+                        subtitle: Text(
+                          [s.kind.label, if (s.label.isNotEmpty) s.host, if (s.user.isNotEmpty) s.user].join(' • '),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         onTap: () => _connect(context, s),
                         trailing: PopupMenuButton<String>(
+                          tooltip: 'Opções do servidor',
                           onSelected: (v) async {
                             switch (v) {
                               case 'edit':
@@ -202,17 +178,90 @@ class NetworkPage extends StatelessWidget {
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
-            Text(
-              'SMB é experimental (biblioteca em versão inicial). A senha fica no cofre criptografado do sistema '
-              'depois da primeira conexão; use "Esquecer senha" para apagá-la.',
-              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+              child: Text(
+                'A senha fica no cofre criptografado do sistema depois da primeira conexão; use "Esquecer senha" '
+                'para apagá-la. O suporte a SMB ainda é experimental.',
+                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+              ),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _WifiHero extends StatelessWidget {
+  const _WifiHero({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = scheme.onTertiaryContainer;
+    return Card(
+      color: scheme.tertiaryContainer,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            children: [
+              Icon(Icons.wifi_rounded, size: 36, color: fg),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Transferir por Wi-Fi',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: fg),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('Abra a pasta atual de Arquivos no navegador do PC, sem cabo.', style: TextStyle(color: fg)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: fg),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TonalIcon extends StatelessWidget {
+  const _TonalIcon(this.icon);
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return CircleAvatar(
+      backgroundColor: scheme.secondaryContainer,
+      child: Icon(icon, color: scheme.onSecondaryContainer, size: 22),
+    );
+  }
+}
+
+class _NavTile extends StatelessWidget {
+  const _NavTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: _TonalIcon(icon),
+    title: Text(title),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_right_rounded),
+    onTap: onTap,
+  );
 }
 
 /// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa

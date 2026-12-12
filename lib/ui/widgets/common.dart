@@ -165,6 +165,9 @@ class FileIcon extends StatelessWidget {
   );
 }
 
+/// "1 arquivo" / "3 arquivos": evita o "arquivo(s)" robótico na interface.
+String plural(int n, String one, String many) => '${formatCount(n)} ${n == 1 ? one : many}';
+
 String entrySubtitle(FsEntry e) =>
     e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} • ${formatRelativeDate(e.modified)}';
 

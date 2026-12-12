@@ -81,20 +81,25 @@ class HomePage extends StatelessWidget {
                   onOpen: (k) => k == null ? _push(context, const AppsPage()) : _push(context, ItemsPage.kind(root, k)),
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openFolder(root)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _AnalyzeCard(
-                        volume: app.volumes.firstOrNull,
-                        onTap: () => _push(context, TreemapPage(root: root)),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _StorageCard(
+                          volume: app.volumes.firstOrNull,
+                          onTap: () => Nav.instance.openFolder(root),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _AnalyzeCard(
+                          volume: app.volumes.firstOrNull,
+                          onTap: () => _push(context, TreemapPage(root: root)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 for (final v in app.volumes.skip(1)) ...[
                   const SizedBox(height: 10),
@@ -222,14 +227,14 @@ class _StorageCard extends StatelessWidget {
           child: Row(
             children: [
               SizedBox(
-                width: 46,
-                height: 46,
+                width: 42,
+                height: 42,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
                       value: f,
-                      strokeWidth: 5,
+                      strokeWidth: 4.5,
                       strokeCap: StrokeCap.round,
                       color: UsageBar.statusColor(f),
                       backgroundColor: scheme.surfaceContainerHighest,
@@ -237,22 +242,23 @@ class _StorageCard extends StatelessWidget {
                     Center(
                       child: Text(
                         '${(f * 100).round()}%',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       v?.label ?? 'Armazenamento',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -291,6 +297,7 @@ class _AnalyzeCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
@@ -399,7 +406,8 @@ class _RecentTimelineState extends State<RecentTimeline> {
   Widget _group(BuildContext context, String dir, List<AnalysisItem> items) {
     final scheme = Theme.of(context).colorScheme;
     final kinds = items.map((i) => FileKind.of(i.path)).toSet();
-    final what = kinds.length == 1 && kinds.first == FileKind.image ? 'imagem(ns)' : 'arquivo(s)';
+    final images = kinds.length == 1 && kinds.first == FileKind.image;
+    final what = images ? plural(items.length, 'imagem', 'imagens') : plural(items.length, 'arquivo', 'arquivos');
     final entries = [for (final i in items) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!)];
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 12),
@@ -417,7 +425,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${items.length} $what de ${AppState.instance.displayName(dir)}',
+                    '$what de ${AppState.instance.displayName(dir)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: scheme.onSurfaceVariant),

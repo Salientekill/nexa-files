@@ -415,11 +415,12 @@ class _AllToolsPageState extends State<AllToolsPage> {
     final all = hubTools();
     final mine = homeTools();
     final columns = MediaQuery.sizeOf(context).width > 600 ? 6 : 4;
-    Widget grid(List<HubTool> tools, {required bool inMine}) => GridView.count(
-      crossAxisCount: columns,
+    Widget grid(List<HubTool> tools, {required bool inMine}) => GridView(
+      // Altura fixa = ícone + rótulo: sem a sobra embaixo que a proporção .9 deixava.
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: 92),
       shrinkWrap: true,
+      padding: const EdgeInsets.symmetric(vertical: 8),
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: .9,
       children: [
         for (final t in tools)
           ToolTile(

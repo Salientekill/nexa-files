@@ -219,7 +219,7 @@ class _ItemsPageState extends State<ItemsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              selecting ? '${formatCount(_selected.length)} selecionado(s)' : widget.title,
+              selecting ? plural(_selected.length, 'selecionado', 'selecionados') : widget.title,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             Text(
