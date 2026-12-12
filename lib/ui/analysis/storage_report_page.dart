@@ -11,6 +11,7 @@ import '../../core/storage_report.dart';
 import '../browser/browser_controller.dart';
 import '../shell.dart';
 import '../trash_page.dart';
+import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
@@ -180,14 +181,23 @@ class _StorageReportPageState extends State<StorageReportPage> {
     );
   }
 
+  /// Mesmas cores dos recursos na tela inicial (limpeza, duplicados, lixeira…).
+  static final _cardColors = <IconData, Color>{
+    Icons.folder_copy_rounded: const Color(0xFF00897B),
+    Icons.schedule_rounded: toolColor('recent'),
+    Icons.cleaning_services_rounded: toolColor('clean'),
+    Icons.content_copy_rounded: toolColor('dupes'),
+    Icons.insert_drive_file_rounded: toolColor('large'),
+    Icons.layers_clear_rounded: const Color(0xFF7A8699),
+    Icons.apps_rounded: toolColor('apps'),
+    Icons.delete_outline_rounded: toolColor('trash'),
+  };
+
   Widget _card(IconData icon, String title, String subtitle, VoidCallback? onTap, {String? action}) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: scheme.secondaryContainer,
-          child: Icon(icon, color: scheme.onSecondaryContainer),
-        ),
+        leading: IconBadge(icon, _cardColors[icon] ?? scheme.primary),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         trailing: action != null

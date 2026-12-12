@@ -37,7 +37,7 @@ class Shell extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: Nav.instance,
       builder: (context, index, _) {
-        final pages = IndexedStack(
+        final pages = _FadeThroughStack(
           index: index,
           children: const [HomePage(), BrowserPage(), AnalysisPage(), NetworkPage()],
         );
@@ -59,7 +59,10 @@ class Shell extends StatelessWidget {
                   labelType: NavigationRailLabelType.all,
                   leading: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Icon(Icons.folder_special_rounded, size: 32, color: Theme.of(context).colorScheme.primary),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.asset('assets/icon/icon.png', width: 40, height: 40),
+                    ),
                   ),
                   destinations: [
                     for (final (icon, sel, label) in _destinations)
@@ -85,4 +88,54 @@ class Shell extends StatelessWidget {
       },
     );
   }
+}
+
+/// Como um IndexedStack (cada aba guarda seu estado), mas a troca de aba é um "fade through" do
+/// Material: a aba nova surge com leve zoom enquanto a antiga some. Abas fora de vista não animam.
+class _FadeThroughStack extends StatelessWidget {
+  const _FadeThroughStack({required this.index, required this.children});
+  final int index;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final (i, child) in children.indexed)
+          _Fading(key: ValueKey(i), visible: i == index, instant: reduce, child: child),
+      ],
+    );
+  }
+}
+
+class _Fading extends StatelessWidget {
+  const _Fading({super.key, required this.visible, required this.instant, required this.child});
+  final bool visible;
+  final bool instant;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: ExcludeFocus(
+      excluding: !visible,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: visible ? 1 : 0),
+        duration: instant ? Duration.zero : Duration(milliseconds: visible ? 260 : 120),
+        curve: visible ? Curves.easeOutCubic : Curves.easeIn,
+        // Mesma árvore em todos os quadros: trocar a estrutura recriaria a aba e perderia o estado.
+        builder: (context, t, child) => Offstage(
+          offstage: t == 0,
+          child: Opacity(
+            opacity: t,
+            child: Transform.scale(scale: .97 + .03 * t, child: child),
+          ),
+        ),
+        // Só a aba escondida para de animar; o esmaecimento acima continua rodando.
+        child: TickerMode(enabled: visible, child: child),
+      ),
+    ),
+  );
 }

@@ -226,28 +226,7 @@ class _StorageCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              SizedBox(
-                width: 42,
-                height: 42,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CircularProgressIndicator(
-                      value: f,
-                      strokeWidth: 4.5,
-                      strokeCap: StrokeCap.round,
-                      color: UsageBar.statusColor(f),
-                      backgroundColor: scheme.surfaceContainerHighest,
-                    ),
-                    Center(
-                      child: Text(
-                        '${(f * 100).round()}%',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              UsageRing(f),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

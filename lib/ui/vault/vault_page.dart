@@ -287,10 +287,7 @@ class _VaultPageState extends State<VaultPage> {
         final it = items[i];
         final kind = FileKind.of(it.name);
         return ListTile(
-          leading: CircleAvatar(
-            backgroundColor: kind.color(b).withValues(alpha: .18),
-            child: Icon(kind.icon, color: kind.color(b)),
-          ),
+          leading: IconBadge(kind.icon, kind.color(b)),
           title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text('${formatBytes(it.size)} • ${formatDate(it.modified)}'),
           onTap: () => _open(it),

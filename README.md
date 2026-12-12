@@ -67,7 +67,7 @@
 - Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
 - Servidor FTP no celular: acesse as pastas pelo Explorador do Windows ou FileZilla (senha nova a cada início; use só em rede confiável).
   O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
-- **SFTP** (com verificação da identidade do servidor, como o OpenSSH; abre na pasta do usuário), **WebDAV** (Nextcloud, ownCloud, Yandex Disk, pCloud, Koofr, 4shared), **S3** (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO), FTP e SMB (**experimental**). A senha fica no cofre criptografado do sistema, nunca no arquivo de configurações
+- **SFTP** (com verificação da identidade do servidor, como o OpenSSH; abre na pasta do usuário), **WebDAV** (Nextcloud, ownCloud, Yandex Disk, pCloud, Koofr, 4shared), **S3** (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO), **Google Drive** (login com a conta Google; Documentos, Planilhas e Apresentações baixam como Office), FTP e SMB (**experimental**). A senha fica no cofre criptografado do sistema, nunca no arquivo de configurações
 - **Procurar na rede**: acha PCs, NAS e servidores (SMB, SFTP, FTP) e cadastra com um toque
 - **Sincronizar pastas** com o servidor (enviar, baixar ou os dois): copia só o que falta, nunca apaga nem sobrescreve
 - **Backup automático**: pastas do aparelho enviadas sozinhas a cada 6 h, diário ou semanal, opcionalmente só no Wi-Fi
@@ -159,7 +159,7 @@ legacy/       app Python original (Storage Analyzer PRO), mantido como referênc
 
 O Nexa Files não tem anúncios nem rastreamento, e nada sai do aparelho sem você pedir:
 só há rede no que você inicia (transferência por Wi-Fi, servidor FTP, enviar para aparelho,
-transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, backup automático, pesquisa na web e o Downloader).
+transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, Google Drive, backup automático, pesquisa na web e o Downloader).
 
 ---
 

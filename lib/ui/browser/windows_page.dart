@@ -22,7 +22,7 @@ class WindowsPage extends StatelessWidget {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () {
-            ctrl.open(AppState.instance.home, newTab: true);
+            ctrl.open(AppState.instance.startDir, newTab: true);
             Navigator.pop(context);
           },
           icon: const Icon(Icons.add_rounded),

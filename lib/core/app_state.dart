@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:path_provider/path_provider.dart';
 
+import 'archive_multi.dart' show PackFormat;
 import 'fs.dart';
 import 'platform_bridge.dart';
 import 'transfer.dart';
@@ -25,19 +26,31 @@ enum ViewMode {
 @immutable
 class Settings {
   const Settings({
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.dark,
     this.dynamicColor = true,
     this.showHidden = false,
     this.viewMode = ViewMode.list,
     this.sortBy = SortBy.name,
     this.sortDesc = false,
     this.useTrash = true,
-    this.oled = false,
+    this.oled = true,
     this.autoCleanDays = 0,
     this.subtitleScale = 1,
     this.subtitleColor = 0xFFFFFFFF,
     this.subtitleBox = false,
     this.appLock = false,
+    this.thumbnails = true,
+    this.folderAppIcons = true,
+    this.folderCounts = true,
+    this.volumeAlerts = true,
+    this.homeDir = '',
+    this.downloadDir = '',
+    this.receiveDir = '',
+    this.resumePlayback = true,
+    this.hwDecoder = true,
+    this.playInBackground = false,
+    this.packFormat = PackFormat.zip,
+    this.trashDays = 30,
   });
 
   final ThemeMode themeMode;
@@ -54,6 +67,19 @@ class Settings {
   final int subtitleColor;
   final bool subtitleBox; // fundo escuro atrás do texto
   final bool appLock; // pede digital/PIN para abrir o app
+  final bool thumbnails; // miniaturas de fotos, vídeos e APKs nas listas
+  final bool folderAppIcons; // ícone do app nas pastas criadas por apps
+  final bool folderCounts; // "12 itens" embaixo das pastas
+  final bool volumeAlerts; // aviso ao conectar pendrive/cartão
+  // Pastas escolhidas pela pessoa; '' = padrão (ver [configuredDir]).
+  final String homeDir;
+  final String downloadDir;
+  final String receiveDir;
+  final bool resumePlayback; // player continua de onde parou
+  final bool hwDecoder; // decodificação por hardware ao abrir o player
+  final bool playInBackground; // player continua tocando ao sair do app
+  final PackFormat packFormat; // formato já marcado ao compactar
+  final int trashDays; // dias na lixeira antes da limpeza automática apagar
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -69,6 +95,18 @@ class Settings {
     int? subtitleColor,
     bool? subtitleBox,
     bool? appLock,
+    bool? thumbnails,
+    bool? folderAppIcons,
+    bool? folderCounts,
+    bool? volumeAlerts,
+    String? homeDir,
+    String? downloadDir,
+    String? receiveDir,
+    bool? resumePlayback,
+    bool? hwDecoder,
+    bool? playInBackground,
+    PackFormat? packFormat,
+    int? trashDays,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -83,6 +121,18 @@ class Settings {
     subtitleColor: subtitleColor ?? this.subtitleColor,
     subtitleBox: subtitleBox ?? this.subtitleBox,
     appLock: appLock ?? this.appLock,
+    thumbnails: thumbnails ?? this.thumbnails,
+    folderAppIcons: folderAppIcons ?? this.folderAppIcons,
+    folderCounts: folderCounts ?? this.folderCounts,
+    volumeAlerts: volumeAlerts ?? this.volumeAlerts,
+    homeDir: homeDir ?? this.homeDir,
+    downloadDir: downloadDir ?? this.downloadDir,
+    receiveDir: receiveDir ?? this.receiveDir,
+    resumePlayback: resumePlayback ?? this.resumePlayback,
+    hwDecoder: hwDecoder ?? this.hwDecoder,
+    playInBackground: playInBackground ?? this.playInBackground,
+    packFormat: packFormat ?? this.packFormat,
+    trashDays: trashDays ?? this.trashDays,
   );
 
   Map<String, Object> toJson() => {
@@ -99,6 +149,18 @@ class Settings {
     'subtitleColor': subtitleColor,
     'subtitleBox': subtitleBox,
     'appLock': appLock,
+    'thumbnails': thumbnails,
+    'folderAppIcons': folderAppIcons,
+    'folderCounts': folderCounts,
+    'volumeAlerts': volumeAlerts,
+    'homeDir': homeDir,
+    'downloadDir': downloadDir,
+    'receiveDir': receiveDir,
+    'resumePlayback': resumePlayback,
+    'hwDecoder': hwDecoder,
+    'playInBackground': playInBackground,
+    'packFormat': packFormat.name,
+    'trashDays': trashDays,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -119,9 +181,25 @@ class Settings {
       subtitleColor: (j['subtitleColor'] as num?)?.toInt() ?? d.subtitleColor,
       subtitleBox: j['subtitleBox'] as bool? ?? d.subtitleBox,
       appLock: j['appLock'] as bool? ?? d.appLock,
+      thumbnails: j['thumbnails'] as bool? ?? d.thumbnails,
+      folderAppIcons: j['folderAppIcons'] as bool? ?? d.folderAppIcons,
+      folderCounts: j['folderCounts'] as bool? ?? d.folderCounts,
+      volumeAlerts: j['volumeAlerts'] as bool? ?? d.volumeAlerts,
+      homeDir: j['homeDir'] as String? ?? d.homeDir,
+      downloadDir: j['downloadDir'] as String? ?? d.downloadDir,
+      receiveDir: j['receiveDir'] as String? ?? d.receiveDir,
+      resumePlayback: j['resumePlayback'] as bool? ?? d.resumePlayback,
+      hwDecoder: j['hwDecoder'] as bool? ?? d.hwDecoder,
+      playInBackground: j['playInBackground'] as bool? ?? d.playInBackground,
+      packFormat: pick(PackFormat.values, j['packFormat'], d.packFormat),
+      trashDays: ((j['trashDays'] as num?)?.toInt() ?? d.trashDays).clamp(1, 365),
     );
   }
 }
+
+/// [custom] se foi escolhida e ainda existe (pode ter sido apagada ou estar num cartão removido); senão [fallback].
+String configuredDir(String custom, String fallback) =>
+    custom.isNotEmpty && Directory(custom).existsSync() ? custom : fallback;
 
 enum RemoteKind {
   sftp('SFTP', 22),
@@ -182,6 +260,9 @@ class AppState extends ChangeNotifier {
   ClipboardData? clipboard;
   final List<TransferTask> tasks = [];
   String home = '';
+
+  /// Onde o navegador abre (app novo, nova janela): a "Pasta inicial" das configurações.
+  String get startDir => configuredDir(settings.homeDir, home);
   late Trash trash;
   File? _file;
 

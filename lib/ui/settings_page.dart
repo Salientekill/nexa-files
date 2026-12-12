@@ -9,8 +9,11 @@ import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/file_kinds.dart';
 import 'app_lock.dart';
+import 'settings_sections.dart';
+import 'home/hub_tools.dart';
 import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
+import 'widgets/theme_picker.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -28,86 +31,28 @@ class SettingsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
               const SectionHeader('Aparência'),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Tema', style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<ThemeMode>(
-                          segments: const [
-                            ButtonSegment(
-                              value: ThemeMode.system,
-                              label: Text('Sistema'),
-                              icon: Icon(Icons.brightness_auto_rounded),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.light,
-                              label: Text('Claro'),
-                              icon: Icon(Icons.light_mode_rounded),
-                            ),
-                            ButtonSegment(
-                              value: ThemeMode.dark,
-                              label: Text('Escuro'),
-                              icon: Icon(Icons.dark_mode_rounded),
-                            ),
-                          ],
-                          selected: {s.themeMode},
-                          onSelectionChanged: (v) => app.updateSettings(s.copyWith(themeMode: v.first)),
-                        ),
-                      ),
-                      if (s.themeMode != ThemeMode.light)
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(Icons.contrast_rounded),
-                          title: const Text('Preto puro (OLED)'),
-                          subtitle: const Text('Fundo totalmente preto no tema escuro: economiza bateria'),
-                          value: s.oled,
-                          onChanged: (v) => app.updateSettings(s.copyWith(oled: v)),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Card(
-                child: Column(
-                  children: [
-                    if (Platform.isAndroid)
-                      SwitchListTile(
-                        secondary: const Icon(Icons.palette_rounded),
-                        title: const Text('Cores do papel de parede'),
-                        subtitle: const Text('Material You (Android 12+)'),
-                        value: s.dynamicColor,
-                        onChanged: (v) => app.updateSettings(s.copyWith(dynamicColor: v)),
-                      ),
-                    SwitchListTile(
-                      secondary: const Icon(Icons.visibility_rounded),
-                      title: const Text('Mostrar arquivos ocultos'),
-                      subtitle: const Text('Itens que começam com "."'),
-                      value: s.showHidden,
-                      onChanged: (v) => app.updateSettings(s.copyWith(showHidden: v)),
-                    ),
-                  ],
-                ),
-              ),
+              ThemePicker(settings: s),
+              const SectionHeader('Exibição'),
+              DisplaySection(s),
+              const SectionHeader('Pastas'),
+              FoldersSection(s),
+              const SectionHeader('Player de vídeo'),
+              PlayerSection(s),
+              const SectionHeader('Compactação'),
+              ArchiveSection(s),
               const SectionHeader('Segurança'),
               Card(
                 child: Column(
                   children: [
                     SwitchListTile(
-                      secondary: const Icon(Icons.delete_outline_rounded),
+                      secondary: IconBadge(Icons.delete_outline_rounded, toolColor('trash'), size: 36),
                       title: const Text('Usar a lixeira'),
                       subtitle: const Text('Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar'),
                       value: s.useTrash,
                       onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
                     ),
                     SwitchListTile(
-                      secondary: const Icon(Icons.fingerprint_rounded),
+                      secondary: IconBadge(Icons.fingerprint_rounded, toolColor('vault'), size: 36),
                       title: const Text('Bloquear o app'),
                       subtitle: const Text('Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files'),
                       value: s.appLock,
@@ -123,32 +68,42 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              const SectionHeader('Limpeza'),
+              Card(
+                child: Column(
+                  children: [
+                    _AutoCleanTile(days: s.autoCleanDays, trashDays: s.trashDays),
+                    CleanupTiles(s),
+                  ],
+                ),
+              ),
               const SectionHeader('Backup das configurações'),
               Card(
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.save_alt_rounded),
+                      leading: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
                       title: const Text('Salvar configurações'),
                       subtitle: const Text('Favoritos, servidores e preferências (senhas não vão junto)'),
                       onTap: () => _exportSettings(context),
                     ),
                     ListTile(
-                      leading: const Icon(Icons.settings_backup_restore_rounded),
+                      leading: const IconBadge(Icons.settings_backup_restore_rounded, Color(0xFF0277BD), size: 36),
                       title: const Text('Restaurar configurações'),
                       onTap: () => _importSettings(context),
                     ),
                   ],
                 ),
               ),
-              const SectionHeader('Limpeza automática'),
-              Card(child: _AutoCleanTile(days: s.autoCleanDays)),
               const SectionHeader('Sobre'),
-              const Card(
+              Card(
                 child: ListTile(
-                  leading: Icon(Icons.folder_special_rounded),
-                  title: Text('Nexa Files 1.6.0'),
-                  subtitle: Text(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
+                    child: Image.asset('assets/icon/icon.png', width: 36, height: 36),
+                  ),
+                  title: const Text('Nexa Files 1.6.0'),
+                  subtitle: const Text(
                     'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
                     'Nada sai do aparelho sem você pedir.',
                   ),
@@ -164,8 +119,8 @@ class SettingsPage extends StatelessWidget {
 
 /// Limpa miniaturas, cache e itens com mais de 30 dias na lixeira, sozinha, de tempos em tempos.
 class _AutoCleanTile extends StatefulWidget {
-  const _AutoCleanTile({required this.days});
-  final int days;
+  const _AutoCleanTile({required this.days, required this.trashDays});
+  final int days, trashDays;
 
   @override
   State<_AutoCleanTile> createState() => _AutoCleanTileState();
@@ -198,8 +153,9 @@ class _AutoCleanTileState extends State<_AutoCleanTile> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de 30 dias na lixeira.',
+          Text(
+            'Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de '
+            '${widget.trashDays} dias na lixeira.',
           ),
           const SizedBox(height: 12),
           SegmentedButton<int>(

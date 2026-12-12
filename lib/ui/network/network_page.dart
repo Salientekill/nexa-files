@@ -6,6 +6,7 @@ import '../../network/google_auth.dart';
 import '../../network/remote_fs.dart';
 import '../../network/server_passwords.dart';
 import '../browser/browser_controller.dart';
+import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'auto_backup_page.dart';
 import 'ftp_server_page.dart';
@@ -77,18 +78,21 @@ class NetworkPage extends StatelessWidget {
                 children: [
                   _NavTile(
                     icon: Icons.send_to_mobile_rounded,
+                    color: toolColor('send'),
                     title: 'Enviar para aparelho',
                     subtitle: 'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.',
                     onTap: () => _push(context, const NearbyPage()),
                   ),
                   _NavTile(
                     icon: Icons.cloud_upload_rounded,
+                    color: toolColor('backup'),
                     title: 'Backup automático',
                     subtitle: 'Envia fotos e pastas sozinho para um servidor seu.',
                     onTap: () => _push(context, const AutoBackupPage()),
                   ),
                   _NavTile(
                     icon: Icons.dns_rounded,
+                    color: toolColor('pc'),
                     title: 'Servidor FTP',
                     subtitle: 'Abra a pasta no Explorador do Windows ou no FileZilla.',
                     onTap: () => _push(context, FtpServerPage(root: folder)),
@@ -129,14 +133,14 @@ class NetworkPage extends StatelessWidget {
                   children: [
                     for (final s in app.servers)
                       ListTile(
-                        leading: _TonalIcon(switch (s.kind) {
-                          RemoteKind.sftp => Icons.terminal_rounded,
-                          RemoteKind.smb => Icons.computer_rounded,
-                          RemoteKind.webdav => Icons.cloud_rounded,
-                          RemoteKind.ftp => Icons.dns_rounded,
-                          RemoteKind.s3 => Icons.inventory_2_rounded,
-                          RemoteKind.gdrive => Icons.add_to_drive_rounded,
-                        }),
+                        leading: switch (s.kind) {
+                          RemoteKind.sftp => const IconBadge(Icons.terminal_rounded, Color(0xFF455A64)),
+                          RemoteKind.smb => const IconBadge(Icons.computer_rounded, Color(0xFF0277BD)),
+                          RemoteKind.webdav => const IconBadge(Icons.cloud_rounded, Color(0xFF1BAF7A)),
+                          RemoteKind.ftp => const IconBadge(Icons.dns_rounded, Color(0xFF6D4C41)),
+                          RemoteKind.s3 => const IconBadge(Icons.inventory_2_rounded, Color(0xFFEF6C00)),
+                          RemoteKind.gdrive => const IconBadge(Icons.add_to_drive_rounded, Color(0xFF1E88E5)),
+                        },
                         // Sem apelido, o título já é o endereço: o subtítulo não o repete.
                         title: Text(
                           s.label.isNotEmpty ? s.label : s.host,
@@ -228,30 +232,23 @@ class _WifiHero extends StatelessWidget {
   }
 }
 
-class _TonalIcon extends StatelessWidget {
-  const _TonalIcon(this.icon);
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      backgroundColor: scheme.secondaryContainer,
-      child: Icon(icon, color: scheme.onSecondaryContainer, size: 22),
-    );
-  }
-}
-
 class _NavTile extends StatelessWidget {
-  const _NavTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
+  const _NavTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
   final IconData icon;
+  final Color color;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: _TonalIcon(icon),
+    leading: IconBadge(icon, color),
     title: Text(title),
     subtitle: Text(subtitle),
     trailing: const Icon(Icons.chevron_right_rounded),

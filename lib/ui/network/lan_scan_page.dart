@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../network/lan_scan.dart';
 import '../widgets/common.dart';
+import '../home/hub_tools.dart';
 import 'network_page.dart';
 
 /// Procura PCs, NAS e servidores (SMB, SFTP, FTP) na rede Wi-Fi e cadastra com um toque.
@@ -77,7 +78,7 @@ class _LanScanPageState extends State<LanScanPage> {
               children: [
                 for (final h in hosts)
                   ListTile(
-                    leading: const Icon(Icons.computer_rounded),
+                    leading: IconBadge(Icons.computer_rounded, toolColor('scan')),
                     title: Text(h.name ?? h.ip),
                     subtitle: Text(h.name == null ? 'Toque no serviço para cadastrar' : h.ip),
                     trailing: Wrap(

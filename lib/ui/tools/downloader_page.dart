@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../core/downloader.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -8,7 +9,10 @@ import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 
-/// Baixa arquivos de um link para Download/, com progresso e cancelamento.
+/// Pasta de downloads das configurações (padrão: Download/ do armazenamento principal).
+String downloadDir() => configuredDir(AppState.instance.settings.downloadDir, joinPath(primaryRoot(), 'Download'));
+
+/// Baixa arquivos de um link para a pasta de downloads, com progresso e cancelamento.
 class DownloaderPage extends StatefulWidget {
   const DownloaderPage({super.key});
 
@@ -39,7 +43,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
   void _start() {
     final uri = DownloadTask.parse(_url.text);
     if (uri == null) return setState(() => _error = 'Digite um link http:// ou https://');
-    final task = DownloadTask(uri, joinPath(primaryRoot(), 'Download'));
+    final task = DownloadTask(uri, downloadDir());
     downloads.value = [task, ...downloads.value];
     task.run();
     setState(() {
@@ -68,7 +72,10 @@ class _DownloaderPageState extends State<DownloaderPage> {
         FilledButton.icon(
           onPressed: _start,
           icon: const Icon(Icons.download_rounded),
-          label: const Padding(padding: EdgeInsets.all(12), child: Text('Baixar para Downloads')),
+          label: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text('Baixar para ${AppState.instance.displayName(downloadDir())}'),
+          ),
         ),
         const SectionHeader('Downloads'),
         ValueListenableBuilder<List<DownloadTask>>(

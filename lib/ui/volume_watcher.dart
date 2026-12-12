@@ -40,7 +40,7 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
     final app = AppState.instance;
     final before = {for (final v in app.volumes) v.path};
     await app.refreshVolumes(quiet: true);
-    if (!mounted || before.isEmpty) return;
+    if (!mounted || before.isEmpty || !app.settings.volumeAlerts) return;
     for (final v in app.volumes.where((v) => !before.contains(v.path))) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

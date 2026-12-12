@@ -49,7 +49,7 @@ class BrowserController extends ChangeNotifier {
     for (final p in app.openTabs) {
       if (Directory(p).existsSync()) tabs.add(BrowserTab(p));
     }
-    if (tabs.isEmpty) tabs.add(BrowserTab(app.home));
+    if (tabs.isEmpty) tabs.add(BrowserTab(app.startDir));
     index = app.activeTab.clamp(0, tabs.length - 1);
     tabs[index].loading = true;
   }

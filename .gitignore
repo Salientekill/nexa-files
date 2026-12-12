@@ -56,3 +56,4 @@ app.*.map.json
 
 # Segredo do cliente OAuth do Google (app para computador)
 secrets.json
+.impeccable/

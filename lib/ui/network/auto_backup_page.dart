@@ -9,6 +9,7 @@ import '../../core/fs.dart';
 import '../../network/auto_backup.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
+import '../home/hub_tools.dart';
 import '../widgets/folder_picker_page.dart';
 
 /// Backup automático: pastas do aparelho enviadas sozinhas para um servidor salvo.
@@ -120,7 +121,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ListTile(
-                            leading: const Icon(Icons.cloud_upload_rounded),
+                            leading: IconBadge(Icons.cloud_upload_rounded, toolColor('backup')),
                             title: Text(AppState.instance.friendlyPath(r.localDir)),
                             subtitle: Text(
                               '→ ${r.server.title}${r.remoteDir}\n'

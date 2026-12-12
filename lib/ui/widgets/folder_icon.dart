@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/fs.dart';
 import '../../core/trash.dart';
@@ -89,7 +90,7 @@ class FolderIcon extends StatelessWidget {
     final p = path;
     final mark = emblem ?? (p == null ? null : folderEmblem(p));
     final base = _shape(mark);
-    if (p == null || mark != null || !Platform.isAndroid) return base;
+    if (p == null || mark != null || !Platform.isAndroid || !AppState.instance.settings.folderAppIcons) return base;
     return FutureBuilder<Uint8List?>(
       future: _iconOf[p] ??= folderApp(p).then((pkg) => pkg == null ? null : appIcon(pkg)),
       builder: (_, snap) {

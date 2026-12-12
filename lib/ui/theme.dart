@@ -2,15 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 const seedColor = Color(0xFF3D5AFE);
 
-/// Preto puro: em telas OLED/AMOLED pixel preto fica apagado e não gasta bateria.
-ColorScheme oledScheme(ColorScheme dark) => dark.copyWith(
-  surface: Colors.black,
-  surfaceContainerLowest: Colors.black,
-  surfaceContainerLow: const Color(0xFF080808),
-  surfaceContainer: const Color(0xFF0E0E0E),
-  surfaceContainerHigh: const Color(0xFF161616),
-  surfaceContainerHighest: const Color(0xFF202020),
-);
+/// Preto puro: em telas OLED/AMOLED pixel preto fica apagado e não gasta bateria. Os degraus de
+/// superfície levam um toque da cor principal para os cards não virarem cinza morto sobre o preto.
+ColorScheme oledScheme(ColorScheme dark) {
+  Color step(int grey, double tint) =>
+      Color.alphaBlend(dark.primary.withValues(alpha: tint), Color.fromARGB(255, grey, grey, grey));
+  return dark.copyWith(
+    surface: Colors.black,
+    surfaceContainerLowest: Colors.black,
+    surfaceContainerLow: step(8, .03),
+    surfaceContainer: step(12, .04),
+    surfaceContainerHigh: step(19, .05),
+    surfaceContainerHighest: step(28, .06),
+    outlineVariant: step(44, .05),
+  );
+}
 
 ThemeData buildTheme(ColorScheme scheme) {
   final radius = BorderRadius.circular(20);
@@ -62,6 +68,12 @@ ThemeData buildTheme(ColorScheme scheme) {
     bottomSheetTheme: const BottomSheetThemeData(
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      },
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     progressIndicatorTheme: ProgressIndicatorThemeData(

@@ -30,6 +30,7 @@ void autoCleanDispatcher() {
       roots: (i['roots'] as String? ?? '').split('\n').where((s) => s.isNotEmpty).toList(),
       cacheDirs: [if (i['cache'] is String) i['cache'] as String],
       home: i['home'] as String? ?? '',
+      trashDays: (i['trashDays'] as num?)?.toInt() ?? 30,
     );
     await writeAutoCleanLog(i['log'] as String, r);
     return true;
@@ -56,7 +57,13 @@ Future<void> applyAutoClean(int days) async {
       'autoClean',
       frequency: Duration(days: days),
       initialDelay: const Duration(hours: 1),
-      inputData: {'roots': roots.join('\n'), 'cache': cache, 'home': state.home, 'log': log},
+      inputData: {
+        'roots': roots.join('\n'),
+        'cache': cache,
+        'home': state.home,
+        'log': log,
+        'trashDays': state.settings.trashDays,
+      },
       constraints: Constraints(requiresBatteryNotLow: true, requiresDeviceIdle: false),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     );
@@ -66,12 +73,22 @@ Future<void> applyAutoClean(int days) async {
   final last = await readAutoCleanLog(log);
   if (last != null && DateTime.now().difference(last.at) < Duration(days: days)) return;
   final home = state.home;
+  final trashDays = state.settings.trashDays;
   try {
-    final r = await Job.start((_) => runAutoClean(roots: roots, cacheDirs: [cache], home: home)).result;
+    final r = await Job.start((_) => runAutoClean(roots: roots, cacheDirs: [cache], home: home, trashDays: trashDays))
+        .result;
     await writeAutoCleanLog(log, r);
   } on Object catch (e) {
     debugPrint('Limpeza automática falhou: $e');
   }
+}
+
+/// "Limpar cache agora": miniaturas e cache do app, fora da tela. Retorna os bytes liberados.
+Future<int> clearCacheNow() async {
+  final roots = [for (final v in AppState.instance.volumes) v.path];
+  final cache = (await getTemporaryDirectory()).path;
+  final (freed, _) = await Job.start((_) => cleanJunk(roots, [cache])).result;
+  return freed;
 }
 
 // ---- Backup automático ----

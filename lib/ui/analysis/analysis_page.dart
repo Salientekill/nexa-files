@@ -5,6 +5,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/platform_bridge.dart';
 import '../browser/browser_controller.dart';
+import '../home/hub_tools.dart';
 import '../trash_page.dart';
 import '../widgets/common.dart';
 import 'cleaner_page.dart';
@@ -53,29 +54,39 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 tools: [
                   _Tool(
                     Icons.dashboard_rounded,
+                    toolColor('map'),
                     'Mapa de espaço',
                     'O que ocupa mais',
                     () => _push(TreemapPage(root: root)),
                   ),
                   _Tool(
                     Icons.cleaning_services_rounded,
+                    toolColor('clean'),
                     'Limpeza',
                     'Lixo e temporários',
                     () => _push(CleanerPage(root: root)),
                   ),
                   _Tool(
                     Icons.file_copy_rounded,
+                    toolColor('dupes'),
                     'Duplicados',
                     'Cópias idênticas',
                     () => _push(ItemsPage.duplicates(root)),
                   ),
                   _Tool(
                     Icons.sd_card_alert_rounded,
+                    toolColor('large'),
                     'Arquivos grandes',
                     'Acima de 100 MB',
                     () => _push(ItemsPage.large(root)),
                   ),
-                  _Tool(Icons.delete_sweep_rounded, 'Lixeira', 'Restaurar ou esvaziar', () => _push(const TrashPage())),
+                  _Tool(
+                    Icons.delete_sweep_rounded,
+                    toolColor('trash'),
+                    'Lixeira',
+                    'Restaurar ou esvaziar',
+                    () => _push(const TrashPage()),
+                  ),
                 ],
               ),
               const SectionHeader('Por tipo de arquivo'),
@@ -84,10 +95,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                   children: [
                     for (final k in FileKind.values.where((k) => k != FileKind.other))
                       ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: k.color(Theme.of(context).brightness).withValues(alpha: .16),
-                          child: Icon(k.icon, color: k.color(Theme.of(context).brightness)),
-                        ),
+                        leading: IconBadge(k.icon, k.color(Brightness.dark), size: 36),
                         title: Text(k.label),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => _push(ItemsPage.kind(root, k)),
@@ -121,45 +129,70 @@ class _RootSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final v = volume;
+    final folder = v == null;
     return Card(
-      color: scheme.primaryContainer,
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Analisando', style: TextStyle(color: scheme.onPrimaryContainer.withValues(alpha: .8))),
-            const SizedBox(height: 4),
-            Text(
-              volume?.label ?? root,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w800),
-            ),
-            if (volume != null && volume!.total > 0) ...[
-              const SizedBox(height: 14),
-              UsageBar(volume!.usedFraction),
-              const SizedBox(height: 8),
-              Text(
-                '${formatBytes(volume!.used)} usados de ${formatBytes(volume!.total)} • '
-                '${formatBytes(volume!.free)} livres',
-                style: TextStyle(color: scheme.onPrimaryContainer),
-              ),
-            ],
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                for (final v in volumes)
-                  ChoiceChip(label: Text(v.label), selected: v.path == root, onSelected: (_) => onSelect(v.path)),
-                ActionChip(
-                  avatar: const Icon(Icons.folder_open_rounded, size: 18),
-                  label: const Text('Pasta aberta em Arquivos'),
-                  onPressed: onPickFolder,
+                if (v != null && v.total > 0)
+                  UsageRing(v.usedFraction, size: 64, stroke: 6)
+                else
+                  IconBadge(Icons.folder_open_rounded, toolColor('report'), size: 56),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        folder ? 'Pasta' : 'Analisando',
+                        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                      ),
+                      Text(
+                        v?.label ?? AppState.instance.friendlyPath(root),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      if (v != null && v.total > 0)
+                        Text(
+                          '${formatBytes(v.used)} usados • ${formatBytes(v.free)} livres',
+                          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                        ),
+                    ],
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: 14),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final vol in volumes) ...[
+                    ChoiceChip(
+                      avatar: Icon(vol.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded, size: 18),
+                      label: Text(vol.label),
+                      selected: vol.path == root,
+                      showCheckmark: false,
+                      onSelected: (_) => onSelect(vol.path),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  ChoiceChip(
+                    avatar: const Icon(Icons.folder_open_rounded, size: 18),
+                    label: const Text('Pasta atual'),
+                    tooltip: 'Analisar a pasta aberta na aba Arquivos',
+                    selected: folder,
+                    showCheckmark: false,
+                    onSelected: (_) => onPickFolder(),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -169,8 +202,9 @@ class _RootSelector extends StatelessWidget {
 }
 
 class _Tool {
-  const _Tool(this.icon, this.title, this.subtitle, this.onTap);
+  const _Tool(this.icon, this.color, this.title, this.subtitle, this.onTap);
   final IconData icon;
+  final Color color;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -204,7 +238,7 @@ class _ToolGrid extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(t.icon, color: scheme.primary, size: 28),
+                  IconBadge(t.icon, t.color),
                   const Spacer(),
                   Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(t.subtitle, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),

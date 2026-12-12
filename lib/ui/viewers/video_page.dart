@@ -58,7 +58,9 @@ class _VideoPageState extends State<VideoPage> {
   double _boost = 1;
   (double, double, double) _colors = (0, 0, 0);
   Timer? _sleepTimer;
-  bool _sleepAtEnd = false, _loop = false, _software = false, _background = false;
+  bool _sleepAtEnd = false, _loop = false;
+  bool _software = !AppState.instance.settings.hwDecoder;
+  bool _background = AppState.instance.settings.playInBackground;
   Duration? _a, _b; // repetição A-B
 
   // Gesto de arrastar em andamento.
@@ -188,11 +190,13 @@ class _VideoPageState extends State<VideoPage> {
     _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
     _applyTuning(c);
-    final resume = at == null ? await ResumeStore.get(path) : null;
+    final resume = at == null && AppState.instance.settings.resumePlayback ? await ResumeStore.get(path) : null;
     if (at != null) await c.seekTo(at);
     if (resume != null && resume < c.value.duration) {
       await c.seekTo(resume);
       if (mounted) _offerRestart(resume);
+    } else if (at == null && _software) {
+      await c.seekTo(Duration.zero); // reabre o fluxo já com o decodificador por software
     }
     await c.play();
     _scheduleHide();
@@ -274,7 +278,7 @@ class _VideoPageState extends State<VideoPage> {
       _wasPlaying = v.isPlaying;
       keepScreenOn(v.isPlaying); // tela não apaga só enquanto toca
       final size = v.size;
-      setAutoPip(v.isPlaying, w: size.width.round(), h: size.height.round());
+      setAutoPip(v.isPlaying && !_background, w: size.width.round(), h: size.height.round());
     }
     // A faixa embutida avisa quando um texto começa; some sozinho ao passar do fim dele.
     if (_embeddedText.isNotEmpty && v.position.inMilliseconds / 1000 > _embeddedEnd) _embeddedText = '';

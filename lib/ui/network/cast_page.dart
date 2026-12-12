@@ -7,6 +7,7 @@ import '../../network/dlna.dart';
 import '../../network/media_server.dart';
 import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
+import '../home/hub_tools.dart';
 
 /// Transmitir para TV (DLNA): escolhe a TV e vira um controle remoto (tocar, pausar, avançar, parar).
 class CastPage extends StatefulWidget {
@@ -152,7 +153,7 @@ class _CastPageState extends State<CastPage> {
         ),
         for (final r in list)
           ListTile(
-            leading: const Icon(Icons.tv_rounded),
+            leading: IconBadge(Icons.tv_rounded, toolColor('cast')),
             title: Text(r.name),
             subtitle: Text(r.host),
             onTap: () => _cast(r),

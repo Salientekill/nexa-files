@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
+import 'package:nexa_files/core/archive_multi.dart' show PackFormat;
 import 'package:nexa_files/core/archive_ops.dart';
 import 'package:nexa_files/core/audio_filter.dart';
 import 'package:nexa_files/core/auto_clean.dart';
@@ -375,7 +376,10 @@ void main() {
   });
 
   test('renomear em lote: numerar, substituir, repetidos e troca A↔B', () async {
-    expect(planRename(['a.jpg', 'b.png'], const NumberRule('Viagem')).map((r) => r.$1), ['Viagem 01.jpg', 'Viagem 02.png']);
+    expect(planRename(['a.jpg', 'b.png'], const NumberRule('Viagem')).map((r) => r.$1), [
+      'Viagem 01.jpg',
+      'Viagem 02.png',
+    ]);
     expect(planRename(['IMG_1.jpg'], const ReplaceRule('img_', 'Foto ')).single.$1, 'Foto 1.jpg');
     final dup = planRename(['x1.txt', 'x2.txt'], const ReplaceRule('1', '2'));
     expect(dup.map((r) => r.$2), ['Nome repetido', 'Nome repetido']);
@@ -395,7 +399,12 @@ void main() {
   test('docx: escrever e ler de volta preserva títulos, listas, alinhamento e formatação', () {
     const doc = DocxDocument([
       DocxParagraph([DocxRun('Relatório')], heading: 1),
-      DocxParagraph([DocxRun('Texto '), DocxRun('negrito', bold: true), DocxRun(' e '), DocxRun('itálico', italic: true)]),
+      DocxParagraph([
+        DocxRun('Texto '),
+        DocxRun('negrito', bold: true),
+        DocxRun(' e '),
+        DocxRun('itálico', italic: true),
+      ]),
       DocxParagraph([DocxRun('Item <um> & "dois"')], list: 'bullet'),
       DocxParagraph([DocxRun('Passo 1')], list: 'ordered'),
       DocxParagraph([DocxRun('Centro\tcom tab', underline: true, strike: true)], align: 'center'),
@@ -403,7 +412,14 @@ void main() {
     ]);
     final back = readDocx(writeDocx(doc));
     expect(back.lossy, isFalse);
-    expect(back.paragraphs.map((p) => p.text), ['Relatório', 'Texto negrito e itálico', 'Item <um> & "dois"', 'Passo 1', 'Centro\tcom tab', '']);
+    expect(back.paragraphs.map((p) => p.text), [
+      'Relatório',
+      'Texto negrito e itálico',
+      'Item <um> & "dois"',
+      'Passo 1',
+      'Centro\tcom tab',
+      '',
+    ]);
     expect(back.paragraphs[0].heading, 1);
     expect(back.paragraphs[1].runs[1].bold, isTrue);
     expect(back.paragraphs[1].runs[3].italic, isTrue);
@@ -431,7 +447,9 @@ void main() {
     final recentItem = await trash.moveToTrash(recent.path);
     // Envelhece o primeiro item (a data vem do info .json).
     File(oldItem.infoPath).writeAsStringSync(
-      File(oldItem.infoPath).readAsStringSync().replaceFirst(RegExp(r'"deletedAt":"[^"]+"'), '"deletedAt":"2026-10-01T00:00:00.000"'),
+      File(oldItem.infoPath)
+          .readAsStringSync()
+          .replaceFirst(RegExp(r'"deletedAt":"[^"]+"'), '"deletedAt":"2026-10-01T00:00:00.000"'),
     );
     final r = await runAutoClean(roots: [root.path], cacheDirs: [cache.path], home: root.path, now: now);
     expect(thumb.existsSync(), isFalse);
@@ -442,15 +460,74 @@ void main() {
     expect(r.files, 3);
   });
 
+  test('Settings: opções novas fazem ida e volta no JSON e têm padrão quando faltam', () {
+    const custom = Settings(
+      thumbnails: false,
+      folderAppIcons: false,
+      folderCounts: false,
+      volumeAlerts: false,
+      homeDir: '/storage/emulated/0/DCIM',
+      downloadDir: '/sd/Baixados',
+      receiveDir: '/sd/Recebidos',
+      resumePlayback: false,
+      hwDecoder: false,
+      playInBackground: true,
+      packFormat: PackFormat.sevenZ,
+      trashDays: 7,
+    );
+    final back = Settings.fromJson(jsonDecode(jsonEncode(custom.toJson())) as Map<String, dynamic>);
+    expect(back.toJson(), custom.toJson());
+
+    final d = Settings.fromJson(const {'showHidden': true}); // configurações salvas por versões antigas
+    expect(d.showHidden, isTrue);
+    expect(
+      [d.thumbnails, d.folderAppIcons, d.folderCounts, d.volumeAlerts, d.resumePlayback, d.hwDecoder],
+      [true, true, true, true, true, true],
+    );
+    expect([d.homeDir, d.downloadDir, d.receiveDir], ['', '', '']);
+    expect(d.playInBackground, isFalse);
+    expect(d.packFormat, PackFormat.zip);
+    expect(d.trashDays, 30);
+    expect(Settings.fromJson(const {'packFormat': 'rar', 'trashDays': 0}).packFormat, PackFormat.zip);
+    expect(Settings.fromJson(const {'trashDays': 0}).trashDays, 1, reason: '0 apagaria tudo da lixeira na hora');
+  });
+
+  test('configuredDir usa a pasta escolhida só se ela ainda existe', () {
+    final dir = Directory.systemTemp.createTempSync('nexa_dir');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    expect(configuredDir('', '/padrao'), '/padrao');
+    expect(configuredDir(dir.path, '/padrao'), dir.path);
+    expect(configuredDir(joinPath(dir.path, 'apagada'), '/padrao'), '/padrao');
+  });
+
   test('planSync copia só o que falta e separa conflitos', () {
     final local = {'a.jpg': 10, 'fotos/b.jpg': 20, 'c.txt': 5};
     final remote = {'a.jpg': 10, 'c.txt': 7, 'd.pdf': 3};
     final up = planSync(local, remote, SyncMode.upload);
-    expect([up.upload, up.download, up.conflicts], [['fotos/b.jpg'], <String>[], ['c.txt']]);
+    expect(
+      [up.upload, up.download, up.conflicts],
+      [
+        ['fotos/b.jpg'],
+        <String>[],
+        ['c.txt'],
+      ],
+    );
     final down = planSync(local, remote, SyncMode.download);
-    expect([down.upload, down.download], [<String>[], ['d.pdf']]);
+    expect(
+      [down.upload, down.download],
+      [
+        <String>[],
+        ['d.pdf'],
+      ],
+    );
     final both = planSync(local, remote, SyncMode.both);
-    expect([both.upload, both.download], [['fotos/b.jpg'], ['d.pdf']]);
+    expect(
+      [both.upload, both.download],
+      [
+        ['fotos/b.jpg'],
+        ['d.pdf'],
+      ],
+    );
     expect(planSync({'x': 1}, {'x': 1}, SyncMode.both).isEmpty, isTrue);
   });
 
@@ -473,7 +550,10 @@ void main() {
     expect(failed, isEmpty);
     expect(File(joinPath(server.path, 'fotos/2026/a.jpg')).readAsStringSync(), 'aaa');
     expect(File(joinPath(local.path, 'doc.txt')).readAsStringSync(), 'dd');
-    expect(planSync(await listLocalTree(local.path), (await listRemoteTree(fs, '/')).$1, SyncMode.both).isEmpty, isTrue);
+    expect(
+      planSync(await listLocalTree(local.path), (await listRemoteTree(fs, '/')).$1, SyncMode.both).isEmpty,
+      isTrue,
+    );
   });
 
   test('análise completa: tipos, recentes, grandes, redundantes e pastas vazias', () {
@@ -523,10 +603,14 @@ void main() {
     File(joinPath(src.path, 'nota.txt')).writeAsStringSync('oi');
     var allow = true;
     NearbyOffer? seen;
-    final receiver = NearbyReceiver(name: 'Teste', saveDir: joinPath(dst.path, 'Nexa Recebidos'), accept: (o) async {
-      seen = o;
-      return allow;
-    });
+    final receiver = NearbyReceiver(
+      name: 'Teste',
+      saveDir: joinPath(dst.path, 'Nexa Recebidos'),
+      accept: (o) async {
+        seen = o;
+        return allow;
+      },
+    );
     final done = Completer<List<String>>();
     receiver.onDone = (_, saved) => done.complete(saved);
     await receiver.start(udpPort: 45999);
@@ -621,10 +705,7 @@ void main() {
   test('procurar na rede acha a porta aberta e ignora a fechada', () async {
     final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     addTearDown(server.close);
-    final hosts = await scanLan(
-      ['127.0.0.1'],
-      ports: {server.port: RemoteKind.ftp, 1: RemoteKind.smb},
-    );
+    final hosts = await scanLan(['127.0.0.1'], ports: {server.port: RemoteKind.ftp, 1: RemoteKind.smb});
     expect(hosts.single.ip, '127.0.0.1');
     expect(hosts.single.services, {RemoteKind.ftp});
   });
@@ -663,7 +744,8 @@ void main() {
     final bad = await (await client.getUrl(Uri.parse(url.replaceFirst(RegExp(r'/[0-9a-f]{16}/'), '/0000/')))).close();
     expect(bad.statusCode, 404);
 
-    const desc = '<root><device><friendlyName>TV Sala</friendlyName><serviceList>'
+    const desc =
+        '<root><device><friendlyName>TV Sala</friendlyName><serviceList>'
         '<service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>/rc</controlURL></service>'
         '<service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/upnp/av</controlURL></service>'
         '</serviceList></device></root>';
@@ -714,7 +796,11 @@ class _DirFs implements RemoteFs {
   @override
   Future<List<RemoteEntry>> list(String path) async => [
     for (final e in Directory(_abs(path)).listSync())
-      RemoteEntry(path: remoteJoin(path, baseName(e.path)), isDir: e is Directory, size: e is File ? e.lengthSync() : 0),
+      RemoteEntry(
+        path: remoteJoin(path, baseName(e.path)),
+        isDir: e is Directory,
+        size: e is File ? e.lengthSync() : 0,
+      ),
   ];
   @override
   Future<void> download(RemoteEntry entry, String localDir) =>

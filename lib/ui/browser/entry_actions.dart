@@ -231,7 +231,7 @@ Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String
   final name = TextEditingController(text: suggested);
   final pass = TextEditingController(), again = TextEditingController();
   var protect = false;
-  var format = PackFormat.zip;
+  var format = AppState.instance.settings.packFormat;
   String? error;
   return showDialog<(String, String?, PackFormat)>(
     context: context,

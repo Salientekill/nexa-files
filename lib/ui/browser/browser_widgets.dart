@@ -668,7 +668,7 @@ class FolderCountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<int?>(
-    future: _countItems(entry),
+    future: AppState.instance.settings.folderCounts ? _countItems(entry) : Future.value(),
     builder: (_, snap) {
       final n = snap.data;
       final date = formatRelativeDate(entry.modified);

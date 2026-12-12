@@ -360,19 +360,7 @@ class ToolTile extends StatelessWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color.lerp(tool.color, Colors.white, .18)!, tool.color],
-                  ),
-                ),
-                child: Icon(tool.icon, color: Colors.white, size: 26),
-              ),
+              IconBadge(tool.icon, tool.color, size: 48),
               if (badge != null) Positioned(top: -6, right: -6, child: badge!),
             ],
           ),
@@ -473,3 +461,6 @@ class _AllToolsPageState extends State<AllToolsPage> {
     );
   }
 }
+
+/// Cor fixa de um recurso (mesma da tela inicial), para listas e cards de outras telas.
+Color toolColor(String id) => hubTools().firstWhere((t) => t.id == id).color;

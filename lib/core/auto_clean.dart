@@ -34,6 +34,24 @@ Future<AutoCleanResult> runAutoClean({
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
+  var (freed, files) = await cleanJunk(roots, cacheDirs);
+  final trash = Trash([for (final r in roots) StorageVolume(path: r, label: '', total: 0, free: 0)], home: home);
+  final limit = at.subtract(Duration(days: trashDays));
+  for (final item in await trash.list()) {
+    if (!item.deletedAt.isBefore(limit)) continue;
+    try {
+      await trash.deleteForever(item);
+      freed += item.size;
+      files++;
+    } on FileSystemException {
+      // Em uso ou sem permissão: fica para a próxima.
+    }
+  }
+  return AutoCleanResult(at, freed, files);
+}
+
+/// Apaga só miniaturas e cache (os grupos pré-marcados do Limpador). Retorna (bytes liberados, itens).
+Future<(int, int)> cleanJunk(List<String> roots, List<String> cacheDirs) async {
   var freed = 0, files = 0;
   for (final (i, root) in roots.indexed) {
     if (!Directory(root).existsSync()) continue;
@@ -49,19 +67,7 @@ Future<AutoCleanResult> runAutoClean({
       }
     }
   }
-  final trash = Trash([for (final r in roots) StorageVolume(path: r, label: '', total: 0, free: 0)], home: home);
-  final limit = at.subtract(Duration(days: trashDays));
-  for (final item in await trash.list()) {
-    if (!item.deletedAt.isBefore(limit)) continue;
-    try {
-      await trash.deleteForever(item);
-      freed += item.size;
-      files++;
-    } on FileSystemException {
-      // idem
-    }
-  }
-  return AutoCleanResult(at, freed, files);
+  return (freed, files);
 }
 
 Future<AutoCleanResult?> readAutoCleanLog(String path) async => AutoCleanResult.fromJson(await readJsonOrNull(path));

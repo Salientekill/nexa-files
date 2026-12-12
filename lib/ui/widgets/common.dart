@@ -3,12 +3,74 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import 'folder_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+
+/// Ícone em quadrado arredondado colorido, a assinatura visual da tela inicial; usado em listas,
+/// cards e menus do app inteiro para cada recurso ter sempre a mesma cor.
+class IconBadge extends StatelessWidget {
+  const IconBadge(this.icon, this.color, {super.key, this.size = 40});
+  final IconData icon;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(size * .3),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color.lerp(color, Colors.white, .18)!, color],
+      ),
+    ),
+    child: Icon(icon, color: Colors.white, size: size * .54),
+  );
+}
+
+/// Anel de uso com a porcentagem no meio (mesma linguagem do card de armazenamento da tela inicial).
+class UsageRing extends StatelessWidget {
+  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5});
+  final double fraction;
+  final double size;
+  final double stroke;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: fraction),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (context, f, _) => CircularProgressIndicator(
+            value: f,
+            strokeWidth: stroke,
+            strokeCap: StrokeCap.round,
+            color: UsageBar.statusColor(fraction),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          ),
+        ),
+        Center(
+          child: Text(
+            '${(fraction * 100).round()}%',
+            style: TextStyle(fontSize: size * .26, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
@@ -69,8 +131,19 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: scheme.outline),
-            const SizedBox(height: 16),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: .85, end: 1),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutBack,
+              builder: (_, k, child) => Transform.scale(scale: k, child: child),
+              child: Container(
+                width: 104,
+                height: 104,
+                decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
+                child: Icon(icon, size: 48, color: scheme.primary),
+              ),
+            ),
+            const SizedBox(height: 20),
             Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
             if (message != null) ...[
               const SizedBox(height: 6),
@@ -102,7 +175,8 @@ class FileIcon extends StatelessWidget {
     final kind = FileKind.of(path);
     final color = isDir ? (b == Brightness.dark ? folderColorDark : folderColorLight) : kind.color(b);
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
-    if (!isDir && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
+    final thumbs = AppState.instance.settings.thumbnails;
+    if (thumbs && !isDir && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
       final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(
         borderRadius: radius,
@@ -118,7 +192,7 @@ class FileIcon extends StatelessWidget {
       );
     }
     final tile = _tile(color, isDir ? Icons.folder_rounded : kind.icon, radius);
-    if (isDir || !hasMediaThumb(path)) return tile;
+    if (isDir || !thumbs || !hasMediaThumb(path)) return tile;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return FutureBuilder<Uint8List?>(
       future: mediaThumb(path, px),

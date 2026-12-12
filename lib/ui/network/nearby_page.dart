@@ -40,7 +40,10 @@ class NearbyPage extends StatelessWidget {
   );
 }
 
-String nearbySaveDir() => joinPath(joinPath(AppState.instance.home, 'Download'), 'Nexa Recebidos');
+String nearbySaveDir() {
+  final app = AppState.instance;
+  return configuredDir(app.settings.receiveDir, joinPath(joinPath(app.home, 'Download'), 'Nexa Recebidos'));
+}
 
 class _SendTab extends StatefulWidget {
   const _SendTab({required this.initial});
