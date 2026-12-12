@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -5,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
+import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
@@ -26,6 +30,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
   bool _showSystem = false;
   _AppSort _sort = _AppSort.name;
   String _query = '';
+  Completer<void>? _resumed; // a desinstalação espera a volta da tela do sistema
 
   @override
   void initState() {
@@ -43,7 +48,10 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Voltou da tela de desinstalação do sistema: atualiza a lista.
-    if (state == AppLifecycleState.resumed) _load();
+    if (state != AppLifecycleState.resumed) return;
+    _load();
+    _resumed?.complete();
+    _resumed = null;
   }
 
   Future<void> _load() async {
@@ -71,23 +79,22 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
     return list;
   }
 
-  Future<void> _backup(AppInfo app, {bool share = false}) async {
-    final app0 = AppState.instance;
-    final root = app0.volumes.isNotEmpty ? app0.volumes.first.path : app0.home;
+  /// true = o backup ficou salvo.
+  Future<bool> _backup(AppInfo app, {bool share = false}) async {
     try {
-      final dir = await backupDir(root);
+      final dir = await backupDir();
       final plan = await planBackup(app, dir);
       if (plan.parts.isNotEmpty) {
-        if (!mounted) return;
-        if (!await runJobDialog(context, 'Salvando ${app.label}…', zipJob(plan.parts, plan.target))) return;
+        if (!mounted) return false;
+        if (!await runJobDialog(context, 'Salvando ${app.label}…', zipJob(plan.parts, plan.target))) return false;
       }
-      if (!mounted) return;
+      if (!mounted) return true;
       if (share) {
         await SharePlus.instance.share(ShareParams(files: [XFile(plan.target)]));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Backup salvo em Download/Nexa Files Apps'),
+            content: Text('Backup salvo em ${AppState.instance.friendlyPath(dir)}'),
             action: SnackBarAction(
               label: 'Abrir pasta',
               onPressed: () {
@@ -98,9 +105,58 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
           ),
         );
       }
+      return true;
     } on Object catch (e) {
       if (mounted) showSnack(context, 'Não foi possível salvar o APK: $e');
+      return false;
     }
+  }
+
+  /// Backup opcional antes, e oferta de apagar as pastas que o app deixou depois (Configurações > Apps).
+  Future<void> _uninstall(AppInfo app) async {
+    final s = AppState.instance.settings;
+    // Sem o backup pedido, não desinstala: o APK poderia não existir mais em lugar nenhum.
+    if (s.backupBeforeUninstall && !await _backup(app)) return;
+    final resumed = _resumed = Completer<void>();
+    try {
+      await uninstallApp(app.package);
+    } on PlatformException catch (e) {
+      _resumed = null;
+      if (mounted) showSnack(context, 'Não foi possível desinstalar: ${e.message}');
+      return;
+    }
+    if (!s.offerCleanAppFolders) return;
+    await resumed.future;
+    // O sistema pode terminar de remover um instante depois de fechar a tela.
+    for (var i = 0; i < 5 && await isAppInstalled(app.package); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    }
+    if (await isAppInstalled(app.package) || !mounted) return; // cancelou
+    final dirs = appLeftoverDirs(primaryStorage(), app.package);
+    if (dirs.isEmpty) return;
+    final ok = await confirm(
+      context,
+      'Apagar as pastas de ${app.label}?',
+      'O app foi removido, mas deixou:\n${dirs.map(AppState.instance.friendlyPath).join('\n')}',
+      ok: 'Apagar',
+      destructive: true,
+    );
+    if (!ok) return;
+    var failed = 0;
+    for (final d in dirs) {
+      try {
+        await deletePermanently(d);
+      } on FileSystemException {
+        failed++; // Android 11+ pode bloquear Android/data e obb
+      }
+    }
+    if (!mounted) return;
+    showSnack(
+      context,
+      failed == 0
+          ? plural(dirs.length, 'pasta apagada', 'pastas apagadas')
+          : '${plural(dirs.length - failed, 'pasta apagada', 'pastas apagadas')}; o Android não deixou apagar $failed',
+    );
   }
 
   Future<void> _actions(AppInfo app) async {
@@ -137,7 +193,9 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   leading: const Icon(Icons.save_alt_rounded),
                   title: const Text('Backup do APK'),
                   subtitle: Text(
-                    app.splits.isEmpty ? 'Salva em Download/Nexa Files Apps' : 'App em partes: salva um .apks',
+                    app.splits.isEmpty
+                        ? 'Salva em ${AppState.instance.friendlyPath(appBackupPath())}'
+                        : 'App em partes: salva um .apks',
                   ),
                   onTap: () => run(() => _backup(app)),
                 ),
@@ -156,7 +214,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   ListTile(
                     leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
                     title: Text('Desinstalar', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
-                    onTap: () => run(() => uninstallApp(app.package)),
+                    onTap: () => run(() => _uninstall(app)),
                   ),
               ],
             ),

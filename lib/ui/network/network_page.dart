@@ -7,6 +7,7 @@ import '../../network/drive_fs.dart';
 import '../../network/google_auth.dart';
 import '../../network/remote_fs.dart';
 import '../../network/server_passwords.dart';
+import '../app_lock.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
@@ -17,10 +18,29 @@ import 'nearby_page.dart';
 import 'remote_browser_page.dart';
 import 'wifi_share_page.dart';
 
+/// O aviso "aparelho sem bloqueio" aparece uma vez por execução do app, não a cada servidor.
+bool _noLockWarned = false;
+
+/// "Pedir desbloqueio para abrir servidores": false = a pessoa não se autenticou.
+Future<bool> _unlockServers(BuildContext context) async {
+  if (!AppState.instance.settings.lockServers) return true;
+  if (await deviceLockAvailable() == false) {
+    if (!_noLockWarned && context.mounted) {
+      _noLockWarned = true;
+      showSnack(context, 'O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.');
+    }
+    return true;
+  }
+  if (await authenticateDevice('Desbloquear para abrir o servidor')) return true;
+  if (context.mounted) showSnack(context, 'Desbloqueio cancelado');
+  return false;
+}
+
 class NetworkPage extends StatelessWidget {
   const NetworkPage({super.key});
 
   Future<void> _connect(BuildContext context, RemoteServer server) async {
+    if (!await _unlockServers(context) || !context.mounted) return;
     final saved = await ServerPasswords.read(server);
     if (!context.mounted) return;
     final password = saved ?? await _askCredential(context, server);

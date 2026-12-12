@@ -543,6 +543,49 @@ void main() {
     expect(Settings.fromJson(const {'defaultSpeed': 0}).defaultSpeed, .25);
   });
 
+  test('Settings: apps, editor, FTP e servidores fazem ida e volta e têm padrão quando faltam', () {
+    const custom = Settings(
+      backupBeforeUninstall: true,
+      appBackupDir: '/sd/APKs',
+      offerCleanAppFolders: false,
+      editorFontSize: 18,
+      editorWrap: false,
+      editorLineNumbers: false,
+      ftpPort: 2221,
+      lockServers: true,
+      syncEdited: false,
+    );
+    final back = Settings.fromJson(jsonDecode(jsonEncode(custom.toJson())) as Map<String, dynamic>);
+    expect(back.toJson(), custom.toJson());
+
+    final d = Settings.fromJson(const {});
+    expect([d.backupBeforeUninstall, d.appBackupDir, d.offerCleanAppFolders], [false, '', true]);
+    expect([d.editorFontSize, d.editorWrap, d.editorLineNumbers], [14, true, true]);
+    expect([d.ftpPort, d.lockServers, d.syncEdited], [0, false, true]);
+    expect(Settings.fromJson(const {'editorFontSize': 99}).editorFontSize, 20);
+    expect(Settings.fromJson(const {'ftpPort': 21}).ftpPort, 1025, reason: 'porta privilegiada não abre no Android');
+  });
+
+  test('clampFtpPort: 0 = automática; fixas ficam entre 1025 e 65534', () {
+    expect([clampFtpPort(0), clampFtpPort(-5)], [0, 0]);
+    expect([clampFtpPort(1), clampFtpPort(1024), clampFtpPort(1025)], [1025, 1025, 1025]);
+    expect(
+      [clampFtpPort(2121), clampFtpPort(65534), clampFtpPort(65535), clampFtpPort(99999)],
+      [2121, 65534, 65534, 65534],
+    );
+  });
+
+  test('appLeftoverDirs lista só as pastas do pacote que existem', () {
+    final root = Directory.systemTemp.createTempSync('nexa_leftover');
+    addTearDown(() => root.deleteSync(recursive: true));
+    for (final sub in ['media', 'obb']) {
+      Directory(joinPath(joinPath(joinPath(root.path, 'Android'), sub), 'com.exemplo')).createSync(recursive: true);
+    }
+    Directory(joinPath(joinPath(joinPath(root.path, 'Android'), 'data'), 'com.outro')).createSync(recursive: true);
+    expect(appLeftoverDirs(root.path, 'com.exemplo').map((p) => baseName(parentOf(p))), ['media', 'obb']);
+    expect(appLeftoverDirs(root.path, 'com.nada'), isEmpty);
+  });
+
   test('filesOfKind pula pastas com .nomedia (e subpastas) só quando pedido', () {
     final root = Directory.systemTemp.createTempSync('nexa_nomedia');
     addTearDown(() => root.deleteSync(recursive: true));

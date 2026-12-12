@@ -20,4 +20,18 @@ class ServerPasswords {
   static Future<void> save(RemoteServer s, String password) => _storage.write(key: _key(s), value: password);
 
   static Future<void> forget(RemoteServer s) => _storage.delete(key: _key(s));
+
+  static const _ftpKey = 'ftp-server:password';
+
+  /// Senha fixa do servidor FTP deste aparelho; '' = aleatória a cada início.
+  static Future<String> readFtp() async {
+    try {
+      return await _storage.read(key: _ftpKey) ?? '';
+    } on Object {
+      return '';
+    }
+  }
+
+  static Future<void> saveFtp(String password) =>
+      password.isEmpty ? _storage.delete(key: _ftpKey) : _storage.write(key: _ftpKey, value: password);
 }

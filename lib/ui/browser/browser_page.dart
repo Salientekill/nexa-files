@@ -27,6 +27,7 @@ class _BrowserPageState extends State<BrowserPage> {
   final _ctrl = BrowserController.instance;
   final _app = AppState.instance;
   final _search = TextEditingController();
+  final _scroll = ScrollController(); // compartilhado com a barra de rolagem arrastável
   bool _searching = false;
 
   @override
@@ -37,6 +38,7 @@ class _BrowserPageState extends State<BrowserPage> {
 
   @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -337,46 +339,53 @@ class _BrowserPageState extends State<BrowserPage> {
     final compact = mode == ViewMode.compact;
     return RefreshIndicator(
       onRefresh: _ctrl.refresh,
-      child: grid
-          ? GridView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: big ? 200 : 128,
-                mainAxisExtent: big ? 214 : 142,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
+      // Polegar arrastável para pastas longas (como o "scroll thumb" do ES).
+      child: Scrollbar(
+        controller: _scroll,
+        interactive: true,
+        child: grid
+            ? GridView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: big ? 200 : 128,
+                  mainAxisExtent: big ? 214 : 142,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: items.length + (up ? 1 : 0),
+                itemBuilder: (_, j) {
+                  if (up && j == 0) return UpGridTile(onTap: _goUp);
+                  final e = items[j - (up ? 1 : 0)];
+                  return EntryGridTile(
+                    entry: e,
+                    selected: t.selected.contains(e.path),
+                    onTap: () => _activate(e),
+                    onLongPress: () => _ctrl.toggleSelect(e.path),
+                    onMenu: () => showEntryMenu(context, e),
+                  );
+                },
+              )
+            : ListView.builder(
+                controller: _scroll,
+                padding: const EdgeInsets.only(bottom: 120),
+                itemCount: items.length + (up ? 1 : 0),
+                itemExtent: compact ? 50 : 68,
+                itemBuilder: (_, j) {
+                  if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact);
+                  final e = items[j - (up ? 1 : 0)];
+                  return EntryListTile(
+                    entry: e,
+                    compact: compact,
+                    selected: t.selected.contains(e.path),
+                    selecting: t.selected.isNotEmpty,
+                    onTap: () => _activate(e),
+                    onLongPress: () => _ctrl.toggleSelect(e.path),
+                    onMenu: () => showEntryMenu(context, e),
+                  );
+                },
               ),
-              itemCount: items.length + (up ? 1 : 0),
-              itemBuilder: (_, j) {
-                if (up && j == 0) return UpGridTile(onTap: _goUp);
-                final e = items[j - (up ? 1 : 0)];
-                return EntryGridTile(
-                  entry: e,
-                  selected: t.selected.contains(e.path),
-                  onTap: () => _activate(e),
-                  onLongPress: () => _ctrl.toggleSelect(e.path),
-                  onMenu: () => showEntryMenu(context, e),
-                );
-              },
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.only(bottom: 120),
-              itemCount: items.length + (up ? 1 : 0),
-              itemExtent: compact ? 50 : 68,
-              itemBuilder: (_, j) {
-                if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact);
-                final e = items[j - (up ? 1 : 0)];
-                return EntryListTile(
-                  entry: e,
-                  compact: compact,
-                  selected: t.selected.contains(e.path),
-                  selecting: t.selected.isNotEmpty,
-                  onTap: () => _activate(e),
-                  onLongPress: () => _ctrl.toggleSelect(e.path),
-                  onMenu: () => showEntryMenu(context, e),
-                );
-              },
-            ),
+      ),
     );
   }
 }

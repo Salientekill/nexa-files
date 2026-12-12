@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Definir como…": só o armazenamento principal e o cache do app viram content:// para outros apps. -->
+<paths>
+    <external-path name="storage" path="." />
+    <cache-path name="cache" path="." />
+</paths>

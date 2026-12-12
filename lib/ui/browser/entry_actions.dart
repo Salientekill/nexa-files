@@ -518,6 +518,14 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 copyToFlow(context, [e.path], move: false);
               },
             ),
+            ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: const Text('Copiar caminho'),
+              onTap: () {
+                close();
+                copyPathFlow(context, e.path);
+              },
+            ),
             if (!e.isDir)
               ListTile(
                 leading: const Icon(Icons.open_in_browser_rounded),
@@ -553,6 +561,16 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   editImageFlow(context, e.path);
                 },
               ),
+            if (e.kind == FileKind.image && !e.isDir && Platform.isAndroid)
+              ListTile(
+                leading: const Icon(Icons.wallpaper_rounded),
+                title: const Text('Definir como…'),
+                subtitle: const Text('Papel de parede, foto do contato'),
+                onTap: () {
+                  close();
+                  setAsFlow(context, e.path);
+                },
+              ),
             if (e.kind == FileKind.video && Platform.isAndroid)
               ListTile(
                 leading: const Icon(Icons.movie_edit),
@@ -580,7 +598,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   shareEntries([e]);
                 },
               ),
-            if (isArchivePath(e.path))
+            if (isArchivePath(e.path)) ...[
               ListTile(
                 leading: const Icon(Icons.unarchive_rounded),
                 title: const Text('Extrair aqui'),
@@ -588,8 +606,16 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   close();
                   extractFlow(context, e.path);
                 },
-              )
-            else
+              ),
+              ListTile(
+                leading: const Icon(Icons.drive_folder_upload_rounded),
+                title: const Text('Extrair para…'),
+                onTap: () {
+                  close();
+                  extractToFlow(context, e.path);
+                },
+              ),
+            ] else
               ListTile(
                 leading: const Icon(Icons.folder_zip_rounded),
                 title: const Text('Compactar (ZIP/7z)'),

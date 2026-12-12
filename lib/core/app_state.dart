@@ -69,6 +69,15 @@ class Settings {
     this.openLandscape = true,
     this.pauseOnNoisy = true,
     this.respectNomedia = true,
+    this.backupBeforeUninstall = false,
+    this.appBackupDir = '',
+    this.offerCleanAppFolders = true,
+    this.editorFontSize = 14,
+    this.editorWrap = true,
+    this.editorLineNumbers = true,
+    this.ftpPort = 0,
+    this.lockServers = false,
+    this.syncEdited = true,
   });
 
   final ThemeMode themeMode;
@@ -105,6 +114,15 @@ class Settings {
   final bool openLandscape; // gira para a horizontal conforme o vídeo; desligado = abre em retrato
   final bool pauseOnNoisy; // pausa ao desconectar o fone (Android)
   final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
+  final bool backupBeforeUninstall; // copia o APK antes de desinstalar
+  final String appBackupDir; // '' = Download/Nexa Files Apps
+  final bool offerCleanAppFolders; // pergunta se apaga Android/data|media|obb do app removido
+  final int editorFontSize;
+  final bool editorWrap;
+  final bool editorLineNumbers;
+  final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
+  final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
+  final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -139,6 +157,15 @@ class Settings {
     bool? openLandscape,
     bool? pauseOnNoisy,
     bool? respectNomedia,
+    bool? backupBeforeUninstall,
+    String? appBackupDir,
+    bool? offerCleanAppFolders,
+    int? editorFontSize,
+    bool? editorWrap,
+    bool? editorLineNumbers,
+    int? ftpPort,
+    bool? lockServers,
+    bool? syncEdited,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -172,6 +199,15 @@ class Settings {
     openLandscape: openLandscape ?? this.openLandscape,
     pauseOnNoisy: pauseOnNoisy ?? this.pauseOnNoisy,
     respectNomedia: respectNomedia ?? this.respectNomedia,
+    backupBeforeUninstall: backupBeforeUninstall ?? this.backupBeforeUninstall,
+    appBackupDir: appBackupDir ?? this.appBackupDir,
+    offerCleanAppFolders: offerCleanAppFolders ?? this.offerCleanAppFolders,
+    editorFontSize: editorFontSize ?? this.editorFontSize,
+    editorWrap: editorWrap ?? this.editorWrap,
+    editorLineNumbers: editorLineNumbers ?? this.editorLineNumbers,
+    ftpPort: ftpPort ?? this.ftpPort,
+    lockServers: lockServers ?? this.lockServers,
+    syncEdited: syncEdited ?? this.syncEdited,
   );
 
   Map<String, Object> toJson() => {
@@ -207,6 +243,15 @@ class Settings {
     'openLandscape': openLandscape,
     'pauseOnNoisy': pauseOnNoisy,
     'respectNomedia': respectNomedia,
+    'backupBeforeUninstall': backupBeforeUninstall,
+    'appBackupDir': appBackupDir,
+    'offerCleanAppFolders': offerCleanAppFolders,
+    'editorFontSize': editorFontSize,
+    'editorWrap': editorWrap,
+    'editorLineNumbers': editorLineNumbers,
+    'ftpPort': ftpPort,
+    'lockServers': lockServers,
+    'syncEdited': syncEdited,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -246,9 +291,21 @@ class Settings {
       openLandscape: j['openLandscape'] as bool? ?? d.openLandscape,
       pauseOnNoisy: j['pauseOnNoisy'] as bool? ?? d.pauseOnNoisy,
       respectNomedia: j['respectNomedia'] as bool? ?? d.respectNomedia,
+      backupBeforeUninstall: j['backupBeforeUninstall'] as bool? ?? d.backupBeforeUninstall,
+      appBackupDir: j['appBackupDir'] as String? ?? d.appBackupDir,
+      offerCleanAppFolders: j['offerCleanAppFolders'] as bool? ?? d.offerCleanAppFolders,
+      editorFontSize: ((j['editorFontSize'] as num?)?.toInt() ?? d.editorFontSize).clamp(12, 20),
+      editorWrap: j['editorWrap'] as bool? ?? d.editorWrap,
+      editorLineNumbers: j['editorLineNumbers'] as bool? ?? d.editorLineNumbers,
+      ftpPort: clampFtpPort((j['ftpPort'] as num?)?.toInt() ?? d.ftpPort),
+      lockServers: j['lockServers'] as bool? ?? d.lockServers,
+      syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
     );
   }
 }
+
+/// Porta do servidor FTP: 0 = automática; fora disso, uma porta sem privilégio (1025–65534).
+int clampFtpPort(int port) => port <= 0 ? 0 : port.clamp(1025, 65534);
 
 /// [custom] se foi escolhida e ainda existe (pode ter sido apagada ou estar num cartão removido); senão [fallback].
 String configuredDir(String custom, String fallback) =>

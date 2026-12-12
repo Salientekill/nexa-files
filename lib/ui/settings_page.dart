@@ -40,6 +40,11 @@ class SettingsPage extends StatelessWidget {
               PlayerSection(s),
               const SectionHeader('Compactação'),
               ArchiveSection(s),
+              const SectionHeader('Editor de texto'),
+              EditorSection(s),
+              const SectionHeader('Rede'),
+              NetworkSection(s),
+              if (Platform.isAndroid) ...[const SectionHeader('Apps'), AppsSection(s)],
               const SectionHeader('Segurança'),
               Card(
                 child: Column(
@@ -64,6 +69,13 @@ class SettingsPage extends StatelessWidget {
                         }
                         app.updateSettings(app.settings.copyWith(appLock: v));
                       },
+                    ),
+                    SwitchListTile(
+                      secondary: IconBadge(Icons.lock_person_rounded, toolColor('cloud'), size: 36),
+                      title: const Text('Pedir desbloqueio para abrir servidores'),
+                      subtitle: const Text('Digital, rosto ou PIN antes de conectar a um servidor salvo'),
+                      value: s.lockServers,
+                      onChanged: (v) => app.updateSettings(s.copyWith(lockServers: v)),
                     ),
                   ],
                 ),

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 
@@ -33,6 +34,28 @@ Future<void> copyToFlow(BuildContext context, List<String> paths, {required bool
   if (move && paths.every((p) => parentOf(p) == target)) return showSnack(context, 'Já está nesta pasta');
   await transferFlow(context, paths, target, move: move);
   BrowserController.instance.clearSelection();
+}
+
+Future<void> copyPathFlow(BuildContext context, String path) async {
+  await Clipboard.setData(ClipboardData(text: path));
+  if (context.mounted) showSnack(context, 'Caminho copiado');
+}
+
+/// "Extrair para…": escolhe a pasta e segue o mesmo fluxo de "Extrair aqui" (senha, teto de espaço livre).
+Future<void> extractToFlow(BuildContext context, String archivePath) async {
+  final target = await pickFolder(context, title: 'Extrair para', start: parentOf(archivePath), ok: 'Extrair aqui');
+  if (target == null || !context.mounted) return;
+  await extractFlow(context, archivePath, destDir: target);
+}
+
+/// "Definir como…" (Android): papel de parede, foto do contato etc. pelo seletor do sistema.
+Future<void> setAsFlow(BuildContext context, String path) async {
+  try {
+    await setImageAs(path);
+  } on PlatformException catch (e) {
+    // Fora do armazenamento principal (ex.: cartão SD) o FileProvider não gera o link.
+    if (context.mounted) showSnack(context, 'Não foi possível abrir o "Usar como": ${e.message}');
+  }
 }
 
 Future<void> pinShortcutFlow(BuildContext context, FsEntry e) async {

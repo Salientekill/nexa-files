@@ -13,10 +13,12 @@ import android.media.ThumbnailUtils
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
+import android.webkit.MimeTypeMap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -51,6 +53,9 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$it"))
             })
             "uninstall" -> start(result, pkg?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")) })
+            "setAs" -> runCatching { setAsIntent(requireNotNull(call.argument<String>("path"))) }
+                .fold({ start(result, it) }, { result.error("apps_error", it.message, null) })
+            "installed" -> result.success(pkg != null && runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess)
             else -> result.notImplemented()
         }
     }
@@ -113,6 +118,18 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "version" to info.versionName,
             "installed" to installed,
         )
+    }
+
+    /** Seletor "Usar como" do sistema (papel de parede, foto do contato) para uma imagem. */
+    private fun setAsIntent(path: String): Intent {
+        val file = File(path)
+        val uri = FileProvider.getUriForFile(activity, activity.packageName + ".files", file)
+        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: "image/*"
+        val intent = Intent(Intent.ACTION_ATTACH_DATA)
+            .setDataAndType(uri, mime)
+            .putExtra("mimeType", mime)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return Intent.createChooser(intent, "Usar como")
     }
 
     /** Atalho na tela inicial para uma pasta ou arquivo (o launcher pede confirmação). */

@@ -41,8 +41,10 @@ class _TextEditorState extends State<TextEditor> {
   // Formato original, devolvido ao salvar: o editor trabalha só com LF e sem BOM.
   bool _crlf = false, _bom = false;
   String? _error;
-  bool _loading = true, _wrap = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
-  double _fontSize = 14;
+  bool _loading = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
+  // Valores iniciais vêm das Configurações; o menu muda só o arquivo aberto.
+  bool _wrap = AppState.instance.settings.editorWrap;
+  double _fontSize = AppState.instance.settings.editorFontSize.toDouble();
 
   bool get _readOnly => widget.copyTo != null;
 
@@ -273,7 +275,8 @@ class _TextEditorState extends State<TextEditor> {
       ),
       indicatorBuilder: (context, editing, chunk, notifier) => Row(
         children: [
-          DefaultCodeLineNumber(controller: editing, notifier: notifier),
+          if (AppState.instance.settings.editorLineNumbers)
+            DefaultCodeLineNumber(controller: editing, notifier: notifier),
           DefaultCodeChunkIndicator(width: 18, controller: chunk, notifier: notifier),
         ],
       ),

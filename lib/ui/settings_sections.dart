@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/apps.dart' show appBackupPath;
 import '../core/archive_multi.dart' show PackFormat;
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
 import '../core/resume_store.dart';
+import '../network/server_passwords.dart';
 import 'home/hub_tools.dart';
 import 'network/nearby_page.dart';
 import 'tools/downloader_page.dart';
@@ -305,6 +307,191 @@ class ArchiveSection extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Gerenciador de apps (Android): o que acontece ao desinstalar.
+class AppsSection extends StatelessWidget {
+  const AppsSection(this.s, {super.key});
+  final Settings s;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        SwitchListTile(
+          secondary: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
+          title: const Text('Copiar o APK antes de desinstalar'),
+          subtitle: const Text('Dá para reinstalar depois, mesmo sem a loja'),
+          value: s.backupBeforeUninstall,
+          onChanged: (v) => _set(s.copyWith(backupBeforeUninstall: v)),
+        ),
+        _FolderTile(
+          icon: Icons.inventory_2_rounded,
+          color: toolColor('apps'),
+          title: 'Pasta de backup de apps',
+          value: s.appBackupDir,
+          effective: appBackupPath(),
+          apply: (p) => s.copyWith(appBackupDir: p),
+        ),
+        SwitchListTile(
+          secondary: IconBadge(Icons.cleaning_services_rounded, toolColor('clean'), size: 36),
+          title: const Text('Oferecer limpar as pastas do app ao desinstalar'),
+          subtitle: const Text('Android/data, media e obb que o app deixou para trás'),
+          value: s.offerCleanAppFolders,
+          onChanged: (v) => _set(s.copyWith(offerCleanAppFolders: v)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Valores com que o editor de texto abre; o menu do editor muda só o arquivo aberto.
+class EditorSection extends StatelessWidget {
+  const EditorSection(this.s, {super.key});
+  final Settings s;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        ListTile(
+          leading: IconBadge(Icons.format_size_rounded, toolColor('editor'), size: 36),
+          title: const Text('Tamanho da fonte do editor'),
+          trailing: _Choice<int>(
+            value: s.editorFontSize,
+            options: const [12, 14, 16, 18, 20],
+            label: (v) => '$v',
+            onChanged: (v) => _set(s.copyWith(editorFontSize: v)),
+          ),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.wrap_text_rounded, Color(0xFF00897B), size: 36),
+          title: const Text('Quebrar linhas'),
+          subtitle: const Text('Linhas longas continuam embaixo, sem rolar para o lado'),
+          value: s.editorWrap,
+          onChanged: (v) => _set(s.copyWith(editorWrap: v)),
+        ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.format_list_numbered_rounded, Color(0xFF5E35B1), size: 36),
+          title: const Text('Números de linha'),
+          value: s.editorLineNumbers,
+          onChanged: (v) => _set(s.copyWith(editorLineNumbers: v)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Servidor FTP deste aparelho e edição de arquivos remotos.
+class NetworkSection extends StatelessWidget {
+  const NetworkSection(this.s, {super.key});
+  final Settings s;
+
+  Future<void> _pickPort(BuildContext context) async {
+    final text = await promptText(
+      context,
+      'Porta do servidor FTP',
+      initial: s.ftpPort == 0 ? '' : '${s.ftpPort}',
+      label: 'Porta (vazio = automática)',
+      validate: (t) {
+        final v = t.trim();
+        if (v.isEmpty) return null;
+        final n = int.tryParse(v);
+        return n == null || n != clampFtpPort(n) ? 'Use um número de 1025 a 65534' : null;
+      },
+    );
+    if (text == null) return;
+    _set(_app.settings.copyWith(ftpPort: text.isEmpty ? 0 : int.parse(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Column(
+      children: [
+        ListTile(
+          leading: IconBadge(Icons.dns_rounded, toolColor('pc'), size: 36),
+          title: const Text('Porta do servidor FTP'),
+          subtitle: Text(s.ftpPort == 0 ? 'Automática (2121 ou outra livre)' : '${s.ftpPort}'),
+          trailing: s.ftpPort == 0
+              ? null
+              : IconButton(
+                  tooltip: 'Voltar à automática',
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  onPressed: () => _set(s.copyWith(ftpPort: 0)),
+                ),
+          onTap: () => _pickPort(context),
+        ),
+        const _FtpPasswordTile(),
+        SwitchListTile(
+          secondary: IconBadge(Icons.cloud_sync_rounded, toolColor('cloud'), size: 36),
+          title: const Text('Enviar de volta arquivos editados'),
+          subtitle: const Text('Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado'),
+          value: s.syncEdited,
+          onChanged: (v) => _set(s.copyWith(syncEdited: v)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A senha fica no cofre do sistema (como as dos servidores), nunca no settings.json.
+class _FtpPasswordTile extends StatefulWidget {
+  const _FtpPasswordTile();
+
+  @override
+  State<_FtpPasswordTile> createState() => _FtpPasswordTileState();
+}
+
+class _FtpPasswordTileState extends State<_FtpPasswordTile> {
+  bool? _fixed;
+
+  @override
+  void initState() {
+    super.initState();
+    ServerPasswords.readFtp().then((p) => mounted ? setState(() => _fixed = p.isNotEmpty) : null);
+  }
+
+  Future<void> _save(String password) async {
+    try {
+      await ServerPasswords.saveFtp(password);
+      if (!mounted) return;
+      setState(() => _fixed = password.isNotEmpty);
+      showSnack(context, password.isEmpty ? 'Senha aleatória a cada início' : 'Senha fixa salva');
+    } on Object catch (e) {
+      if (mounted) showSnack(context, 'Não foi possível salvar a senha: $e');
+    }
+  }
+
+  Future<void> _edit() async {
+    final p = await promptText(
+      context,
+      'Senha fixa do FTP',
+      label: 'Senha (vazio = aleatória)',
+      obscure: true,
+      ok: 'Salvar',
+      validate: (t) => t.trim().isNotEmpty && t.trim().length < 4 ? 'Use pelo menos 4 caracteres' : null,
+    );
+    if (p != null) await _save(p);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: IconBadge(Icons.password_rounded, toolColor('vault'), size: 36),
+    title: const Text('Senha fixa do FTP'),
+    subtitle: Text(switch (_fixed) {
+      null => '…',
+      true => 'Definida (o usuário continua "nexa")',
+      false => 'Nenhuma: muda a cada início',
+    }),
+    trailing: _fixed == true
+        ? IconButton(
+            tooltip: 'Voltar à senha aleatória',
+            icon: const Icon(Icons.restart_alt_rounded),
+            onPressed: () => _save(''),
+          )
+        : null,
+    onTap: _edit,
   );
 }
 

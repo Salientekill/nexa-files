@@ -65,6 +65,17 @@
                 <data android:mimeType="application/json" />
             </intent-filter>
         </activity>
+        <!-- content:// para "Definir como…" (papel de parede, foto do contato). Não exportado: só quem
+             recebe a permissão temporária no intent lê o arquivo. Autoridade própria, não a de plugins. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

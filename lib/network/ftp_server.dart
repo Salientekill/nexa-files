@@ -6,15 +6,17 @@ import '../core/fs.dart';
 import 'net_util.dart';
 
 /// Servidor FTP na rede local (Windows Explorer, FileZilla, gerenciadores de arquivo de TV/PC).
-/// Usuário fixo + senha aleatória a cada início; nunca sai de [root]. Só modo passivo.
+/// Usuário fixo + senha aleatória a cada início (ou a senha fixa das Configurações); nunca sai de [root].
+/// Só modo passivo.
 /// FTP não é criptografado: a tela avisa para usar apenas em rede confiável.
 class FtpServer {
-  FtpServer(this.root);
+  FtpServer(this.root, {String? password})
+    : password = password == null || password.isEmpty ? randomToken(8, readable: true) : password;
 
   static const user = 'nexa';
   static const maxSessions = 8;
   final String root;
-  late final String password = randomToken(8, readable: true);
+  final String password;
   ServerSocket? _server;
   final _sessions = <_Session>{};
   String? address;
@@ -23,12 +25,18 @@ class FtpServer {
   int? get port => _server?.port;
   String? get url => address == null || _server == null ? null : 'ftp://$address:${_server!.port}';
 
-  Future<void> start({int port = 2121, String? host}) async {
+  /// [port] null = automática (2121 ou, se ocupada, qualquer livre). Uma porta fixa ocupada lança
+  /// [SocketException]: quem escolheu a porta precisa saber que ela não foi usada.
+  Future<void> start({int? port, String? host}) async {
     final bindTo = host ?? InternetAddress.anyIPv4;
-    try {
+    if (port != null) {
       _server = await ServerSocket.bind(bindTo, port);
-    } on SocketException {
-      _server = await ServerSocket.bind(bindTo, 0); // porta ocupada: escolhe outra
+    } else {
+      try {
+        _server = await ServerSocket.bind(bindTo, 2121);
+      } on SocketException {
+        _server = await ServerSocket.bind(bindTo, 0); // porta ocupada: escolhe outra
+      }
     }
     address = host ?? await localIp();
     _server!.listen((s) {

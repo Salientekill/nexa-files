@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart' show AppState;
 import '../../network/ftp_server.dart';
+import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
@@ -15,13 +18,14 @@ class FtpServerPage extends StatefulWidget {
 }
 
 class _FtpServerPageState extends State<FtpServerPage> {
-  late final FtpServer _server = FtpServer(widget.root);
+  FtpServer? _ftp;
+  FtpServer get _server => _ftp ??= FtpServer(widget.root);
   bool _starting = false;
   String? _error;
 
   @override
   void dispose() {
-    _server.stop(); // nunca deixa o servidor ligado depois de sair da tela
+    _ftp?.stop(); // nunca deixa o servidor ligado depois de sair da tela
     super.dispose();
   }
 
@@ -35,15 +39,24 @@ class _FtpServerPageState extends State<FtpServerPage> {
       _starting = true;
       _error = null;
     });
+    final port = AppState.instance.settings.ftpPort;
     try {
-      await _server.start();
+      // A senha fixa (se houver) é lida a cada início: mudá-la nas Configurações vale na próxima vez.
+      _ftp = FtpServer(widget.root, password: await ServerPasswords.readFtp());
+      await _server.start(port: port == 0 ? null : port);
       // Saiu da tela enquanto ligava: o dispose já rodou, então desliga aqui (senão o servidor fica aberto).
       if (!mounted) return await _server.stop();
       if (_server.address == null) {
         await _server.stop();
         _error = 'Conecte-se a uma rede Wi-Fi para usar o FTP.';
       }
+    } on SocketException catch (e) {
+      _ftp = null;
+      _error = port == 0
+          ? 'Não foi possível iniciar: ${e.message}'
+          : 'A porta $port está ocupada ou indisponível. Escolha outra em Configurações > Servidor FTP.';
     } on Object catch (e) {
+      _ftp = null;
       _error = 'Não foi possível iniciar: $e';
     }
     if (mounted) setState(() => _starting = false);
@@ -129,7 +142,8 @@ class _FtpServerPageState extends State<FtpServerPage> {
             leading: const Icon(Icons.warning_amber_rounded),
             title: const Text('Use só em rede confiável'),
             subtitle: const Text(
-              'FTP não é criptografado. A senha muda a cada início e o servidor desliga ao sair desta tela.',
+              'FTP não é criptografado. Sem senha fixa nas Configurações, a senha muda a cada início. '
+              'O servidor desliga ao sair desta tela.',
             ),
             tileColor: scheme.surfaceContainerLow,
           ),

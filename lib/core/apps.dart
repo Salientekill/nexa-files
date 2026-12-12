@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'app_state.dart';
 import 'fs.dart';
 
 const _channel = MethodChannel('nexa/apps');
@@ -98,15 +99,49 @@ Future<void> openAppDetails(String package) => _channel.invokeMethod('details', 
 
 Future<void> uninstallApp(String package) => _channel.invokeMethod('uninstall', {'package': package});
 
+/// Seletor "Usar como" do Android (papel de parede, foto do contato) para uma imagem.
+Future<void> setImageAs(String path) => _channel.invokeMethod('setAs', {'path': path});
+
+Future<bool> isAppInstalled(String package) async =>
+    await _channel.invokeMethod<bool>('installed', {'package': package}) ?? false;
+
+/// Pastas `Android/{data,media,obb}/pacote` que ainda existem em [storageRoot]. No Android 11+ data e obb
+/// de outros apps costumam ser inacessíveis: o que não dá para ver fica de fora, sem erro.
+List<String> appLeftoverDirs(String storageRoot, String package) => [
+  for (final sub in const ['data', 'media', 'obb'])
+    if (_dirExists(joinPath(joinPath(joinPath(storageRoot, 'Android'), sub), package)))
+      joinPath(joinPath(joinPath(storageRoot, 'Android'), sub), package),
+];
+
+bool _dirExists(String path) {
+  try {
+    return Directory(path).existsSync();
+  } on FileSystemException {
+    return false;
+  }
+}
+
 /// Nome de arquivo seguro: "WhatsApp 2.24.1" -> "WhatsApp_2.24.1".
 String backupName(AppInfo app) {
   final base = '${app.label}_${app.version}'.replaceAll(RegExp(r'[<>:"/\\|?*\x00-\x1F]'), '').replaceAll(' ', '_');
   return base.isEmpty ? app.package : base;
 }
 
-/// Pasta onde os backups ficam (criada se preciso).
-Future<String> backupDir(String storageRoot) async {
-  final dir = joinPath(joinPath(storageRoot, 'Download'), 'Nexa Files Apps');
+/// Armazenamento principal (onde ficam Download e Android/data).
+String primaryStorage() {
+  final app = AppState.instance;
+  return app.volumes.isNotEmpty ? app.volumes.first.path : app.home;
+}
+
+/// Pasta padrão dos backups de APK.
+String defaultAppBackupDir() => joinPath(joinPath(primaryStorage(), 'Download'), 'Nexa Files Apps');
+
+/// Pasta dos backups: a das Configurações, se ainda existir; senão a padrão.
+String appBackupPath() => configuredDir(AppState.instance.settings.appBackupDir, defaultAppBackupDir());
+
+/// [appBackupPath], criada se preciso.
+Future<String> backupDir() async {
+  final dir = appBackupPath();
   await Directory(dir).create(recursive: true);
   return dir;
 }
