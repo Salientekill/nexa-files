@@ -65,6 +65,15 @@ enum FileKind {
 
   Color color(Brightness b) => b == Brightness.dark ? dark : light;
 
+  /// Cor dos atalhos de categoria (círculos da tela inicial, menu lateral e lista da Análise).
+  /// Gráficos continuam com [color], a paleta validada para daltonismo.
+  Color get accent => switch (this) {
+    video => const Color(0xFFB04BD6),
+    document => const Color(0xFF3987E5),
+    audio => const Color(0xFFE5484D),
+    _ => dark,
+  };
+
   static final Map<String, FileKind> _byExt = {
     for (final k in FileKind.values)
       for (final e in k._exts.split(' '))

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'analysis/analysis_page.dart';
 import 'browser/browser_controller.dart';
 import 'browser/browser_page.dart';
+import 'home/home_drawer.dart';
 import 'home/home_page.dart';
 import 'network/network_page.dart';
 import 'tasks_panel.dart';
@@ -23,6 +24,8 @@ class Nav extends ValueNotifier<int> {
 
 class Shell extends StatelessWidget {
   const Shell({super.key});
+
+  static final scaffoldKey = GlobalKey<ScaffoldState>();
 
   static const _destinations = [
     (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Início'),
@@ -51,6 +54,9 @@ class Shell extends StatelessWidget {
         void go(int i) => Nav.instance.value = i;
         if (wide) {
           return Scaffold(
+            key: scaffoldKey,
+            drawer: const HomeDrawer(),
+            drawerEnableOpenDragGesture: index == Nav.home,
             body: Row(
               children: [
                 NavigationRail(
@@ -75,6 +81,9 @@ class Shell extends StatelessWidget {
           );
         }
         return Scaffold(
+          key: scaffoldKey,
+          drawer: const HomeDrawer(),
+          drawerEnableOpenDragGesture: index == Nav.home,
           body: body,
           bottomNavigationBar: NavigationBar(
             selectedIndex: index,

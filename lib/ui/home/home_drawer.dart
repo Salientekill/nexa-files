@@ -81,7 +81,7 @@ class HomeDrawer extends StatelessWidget {
         header('Biblioteca'),
         for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.archive])
           ListTile(
-            leading: IconBadge(k.icon, k.color(Brightness.dark), size: 32),
+            leading: IconBadge(k.icon, k.accent, size: 32),
             title: Text(k.label),
             onTap: () =>
                 go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k)))),

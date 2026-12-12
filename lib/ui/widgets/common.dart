@@ -51,7 +51,7 @@ class UsageRing extends StatelessWidget {
       children: [
         TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: fraction),
-          duration: const Duration(milliseconds: 700),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
           builder: (context, f, _) => CircularProgressIndicator(
             value: f,
@@ -133,7 +133,7 @@ class EmptyState extends StatelessWidget {
           children: [
             TweenAnimationBuilder<double>(
               tween: Tween(begin: .85, end: 1),
-              duration: const Duration(milliseconds: 450),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 450),
               curve: Curves.easeOutBack,
               builder: (_, k, child) => Transform.scale(scale: k, child: child),
               child: Container(

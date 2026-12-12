@@ -75,6 +75,13 @@ ThemeData buildTheme(ColorScheme scheme) {
         TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
       },
     ),
+    chipTheme: ChipThemeData(
+      color: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
+      ),
+      side: BorderSide(color: scheme.outlineVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+    ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       linearTrackColor: scheme.surfaceContainerHighest,

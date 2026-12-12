@@ -92,7 +92,7 @@ class NetworkPage extends StatelessWidget {
                   ),
                   _NavTile(
                     icon: Icons.dns_rounded,
-                    color: toolColor('pc'),
+                    color: const Color(0xFF546E7A),
                     title: 'Servidor FTP',
                     subtitle: 'Abra a pasta no Explorador do Windows ou no FileZilla.',
                     onTap: () => _push(context, FtpServerPage(root: folder)),
@@ -199,16 +199,15 @@ class _WifiHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fg = scheme.onTertiaryContainer;
+    final fg = scheme.onSurface;
     return Card(
-      color: scheme.tertiaryContainer,
       child: InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
-              Icon(Icons.wifi_rounded, size: 36, color: fg),
+              IconBadge(Icons.wifi_rounded, toolColor('pc'), size: 56),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -219,11 +218,14 @@ class _WifiHero extends StatelessWidget {
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: fg),
                     ),
                     const SizedBox(height: 4),
-                    Text('Abra a pasta atual de Arquivos no navegador do PC, sem cabo.', style: TextStyle(color: fg)),
+                    Text(
+                      'Abra a pasta atual de Arquivos no navegador do PC, sem cabo.',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: fg),
+              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
             ],
           ),
         ),

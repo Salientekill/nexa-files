@@ -16,7 +16,6 @@ import '../browser/entry_actions.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
-import 'home_drawer.dart';
 import 'hub_tools.dart';
 
 /// Hub inicial no estilo do ES File Explorer: biblioteca, armazenamento, ferramentas, recentes e favoritos.
@@ -35,8 +34,13 @@ class HomePage extends StatelessWidget {
         final root = primaryRoot();
         final tools = homeTools();
         return Scaffold(
-          drawer: const HomeDrawer(),
           appBar: AppBar(
+            // O menu lateral pertence ao Scaffold da shell, para cobrir também a barra de abas.
+            leading: IconButton(
+              tooltip: 'Menu',
+              icon: const Icon(Icons.menu_rounded),
+              onPressed: () => Shell.scaffoldKey.currentState?.openDrawer(),
+            ),
             titleSpacing: 0,
             title: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -153,10 +157,10 @@ class _Library extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = Theme.of(context).brightness;
     final items = <(FileKind?, String, IconData, Color)>[
-      (FileKind.image, 'Fotos', Icons.photo_rounded, FileKind.image.color(b)),
-      (FileKind.video, 'Vídeos', Icons.videocam_rounded, const Color(0xFFB04BD6)),
-      (FileKind.document, 'Documentos', Icons.description_rounded, FileKind.video.color(b)),
-      (FileKind.audio, 'Música', Icons.music_note_rounded, const Color(0xFFE5484D)),
+      (FileKind.image, 'Fotos', Icons.photo_rounded, FileKind.image.accent),
+      (FileKind.video, 'Vídeos', Icons.videocam_rounded, FileKind.video.accent),
+      (FileKind.document, 'Documentos', Icons.description_rounded, FileKind.document.accent),
+      (FileKind.audio, 'Música', Icons.music_note_rounded, FileKind.audio.accent),
       if (Platform.isAndroid)
         (null, 'Apps', Icons.android_rounded, FileKind.audio.color(b))
       else

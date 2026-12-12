@@ -95,7 +95,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                   children: [
                     for (final k in FileKind.values.where((k) => k != FileKind.other))
                       ListTile(
-                        leading: IconBadge(k.icon, k.color(Brightness.dark), size: 36),
+                        leading: IconBadge(k.icon, k.accent, size: 36),
                         title: Text(k.label),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => _push(ItemsPage.kind(root, k)),
@@ -148,10 +148,6 @@ class _RootSelector extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        folder ? 'Pasta' : 'Analisando',
-                        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
-                      ),
                       Text(
                         v?.label ?? AppState.instance.friendlyPath(root),
                         maxLines: 2,
@@ -217,37 +213,19 @@ class _ToolGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return GridView.builder(
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 220,
-        mainAxisExtent: 112,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: tools.length,
-      itemBuilder: (_, i) {
-        final t = tools[i];
-        return Card(
-          child: InkWell(
-            onTap: t.onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconBadge(t.icon, t.color),
-                  const Spacer(),
-                  Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(t.subtitle, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-                ],
-              ),
+    return Card(
+      child: Column(
+        children: [
+          for (final t in tools)
+            ListTile(
+              leading: IconBadge(t.icon, t.color),
+              title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(t.subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: t.onTap,
             ),
-          ),
-        );
-      },
+        ],
+      ),
     );
   }
 }
