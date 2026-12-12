@@ -102,7 +102,7 @@ class SettingsPage extends StatelessWidget {
                     borderRadius: BorderRadius.circular(11),
                     child: Image.asset('assets/icon/icon.png', width: 36, height: 36),
                   ),
-                  title: const Text('Nexa Files 1.6.0'),
+                  title: const Text('Nexa Files 1.6.1'),
                   subtitle: const Text(
                     'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
                     'Nada sai do aparelho sem você pedir.',

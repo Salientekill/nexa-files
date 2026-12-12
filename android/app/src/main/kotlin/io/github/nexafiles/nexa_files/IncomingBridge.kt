@@ -37,6 +37,9 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     fun handle(intent: Intent?) {
         // Atalho fixado na tela inicial ("Adicionar à tela inicial"): abre a pasta/arquivo no app.
         if (intent?.action == ACTION_OPEN_PATH) {
+            // A activity é exportada: sem o token deste aparelho, qualquer app poderia nos fazer abrir arquivos.
+            val token = intent.getStringExtra(EXTRA_TOKEN) ?: return
+            if (!java.security.MessageDigest.isEqual(token.toByteArray(), shortcutToken(activity).toByteArray())) return
             val path = intent.getStringExtra(EXTRA_PATH) ?: return
             val msg = SHORTCUT_PREFIX + path
             if (dartReady) channel.invokeMethod("incoming", msg) else pending = msg
@@ -91,6 +94,17 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     companion object {
         const val ACTION_OPEN_PATH = "io.github.nexafiles.OPEN_PATH"
         const val EXTRA_PATH = "path"
+        const val EXTRA_TOKEN = "token"
         const val SHORTCUT_PREFIX = "nexa-open:"
     }
+}
+
+/** Segredo aleatório por instalação, gravado nos atalhos fixados pelo próprio app. */
+fun shortcutToken(context: android.content.Context): String {
+    val prefs = context.getSharedPreferences("nexa_shortcuts", android.content.Context.MODE_PRIVATE)
+    prefs.getString("token", null)?.let { return it }
+    val bytes = ByteArray(24).also { java.security.SecureRandom().nextBytes(it) }
+    val token = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE)
+    prefs.edit().putString("token", token).apply()
+    return token
 }

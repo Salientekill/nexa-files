@@ -272,12 +272,15 @@ class AppState extends ChangeNotifier {
     try {
       if (await _file!.exists()) {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
-        settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
+        // O bloqueio do app não vem do arquivo: um backup adulterado não pode desligá-lo.
+        settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
+            .copyWith(appLock: settings.appLock);
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
-        knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
+        // Identidades de servidores SSH não são importadas: um backup adulterado poderia "pré-confiar" num
+        // servidor falso. A primeira conexão volta a perguntar.
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
         ];

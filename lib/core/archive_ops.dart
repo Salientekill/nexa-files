@@ -84,13 +84,14 @@ String createZip(List<String> sources, String zipPath, Report report, {String? p
 }
 
 /// Extrai em [destDir]. A biblioteca recusa entradas que apontam para fora do destino ("zip slip").
-String extractZip(String zipPath, String destDir, {String? password}) {
+/// [maxBytes] limita o total extraído (contra "bombas" que explodem para dezenas de GB).
+String extractZip(String zipPath, String destDir, {String? password, int? maxBytes}) {
   final input = InputFileStream(zipPath);
   final existed = Directory(destDir).existsSync();
   try {
     final archive = ZipDecoder().decodeStream(input, password: password);
     Directory(destDir).createSync(recursive: true);
-    extractArchiveToDiskSync(archive, destDir, throwOnError: true);
+    extractArchiveToDiskSync(archive, destDir, throwOnError: true, maxSize: maxBytes);
   } catch (_) {
     // A senha só é conferida durante a extração: não deixa para trás uma pasta pela metade.
     if (!existed && Directory(destDir).existsSync()) Directory(destDir).deleteSync(recursive: true);

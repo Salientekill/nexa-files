@@ -39,8 +39,17 @@ String joinPath(String dir, String name) => dir.endsWith('/') || dir.endsWith('\
 /// true se [child] está dentro de [parent] (ou é ele). Ignora maiúsculas no Windows.
 bool isWithin(String parent, String child) {
   String norm(String p) {
-    final s = p.replaceAll('\\', '/');
-    final t = s.endsWith('/') ? s.substring(0, s.length - 1) : s;
+    // Resolve "." e ".." para que "/a/b/../../c" não passe por estar "dentro" de "/a/b".
+    final out = <String>[];
+    for (final part in p.replaceAll('\\', '/').split('/')) {
+      if (part == '.' || (part.isEmpty && out.isNotEmpty)) continue;
+      if (part == '..') {
+        if (out.length > 1) out.removeLast();
+        continue;
+      }
+      out.add(part);
+    }
+    final t = out.join('/');
     return Platform.isWindows ? t.toLowerCase() : t;
   }
 

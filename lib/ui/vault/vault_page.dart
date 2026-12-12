@@ -48,7 +48,8 @@ Future<void> _clearOpened() async {
   if (await d.exists()) await d.delete(recursive: true).catchError((_) => d);
 }
 
-String? _passwordRule(String p) => p.length < 4 ? 'Use pelo menos 4 caracteres' : null;
+// Quem copiar o vault.json pode testar senhas offline à vontade: senha curta cai em minutos.
+String? _passwordRule(String p) => p.length < 8 ? 'Use pelo menos 8 caracteres (não há como recuperar)' : null;
 
 /// Garante o cofre criado e destrancado (pedindo a senha). Retorna a chave, ou null se cancelou.
 Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {

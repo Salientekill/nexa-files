@@ -187,6 +187,10 @@ class _TextEditorState extends State<TextEditor> {
                 data: _ctrl.text,
                 selectable: true,
                 styleSheet: markdownStyle(context),
+                // Imagem da internet num .md recebido avisaria o autor de que o arquivo foi aberto (e de onde).
+                imageBuilder: (uri, title, alt) => uri.isScheme('http') || uri.isScheme('https')
+                    ? Text('🖼 ${alt ?? title ?? 'imagem da internet (bloqueada)'}')
+                    : Image.file(File(uri.toFilePath()), errorBuilder: (_, _, _) => Text('🖼 ${alt ?? ''}')),
                 padding: const EdgeInsets.all(20),
               )
             : _editor(),

@@ -61,13 +61,18 @@ Future<List<ZipEntryInfo>> listMulti(String path, {String? password}) async {
 
 /// Extrai em [destDir]. Entradas que tentam sair do destino ("../") ou links são ignoradas.
 /// Em erro (senha errada, corrompido, cancelado), apaga a pasta criada e o arquivo pela metade.
-Future<String> extractMulti(String path, String destDir, Report report, {String? password}) async {
+/// Teto de itens por arquivo compactado (milhões de entradas vazias também travam o aparelho).
+const maxArchiveEntries = 500000;
+
+/// [maxBytes] limita o total extraído (contra "bombas" que explodem para dezenas de GB).
+Future<String> extractMulti(String path, String destDir, Report report, {String? password, int? maxBytes}) async {
   final existed = Directory(destDir).existsSync();
   final archive = await openArchiveFile(path, options: ArchiveReadOptions(password: password));
   try {
     Directory(destDir).createSync(recursive: true);
-    var n = 0;
+    var n = 0, total = 0;
     for (final e in archive.entries) {
+      if (n > maxArchiveEntries) throw const FileSystemException('Arquivo com itens demais');
       if (e.pathEscapedRoot || !(e.isFile || e.isDirectory)) continue;
       final target = e.path.split('/').where((p) => p.isNotEmpty).fold(destDir, joinPath);
       if (!isWithin(destDir, target) || target == destDir) continue;
@@ -78,7 +83,15 @@ Future<String> extractMulti(String path, String destDir, Report report, {String?
       Directory(parentOf(target)).createSync(recursive: true);
       final out = File(target).openWrite();
       try {
-        await out.addStream(archive.openRead(e));
+        await out.addStream(
+          archive.openRead(e).map((chunk) {
+            total += chunk.length;
+            if (maxBytes != null && total > maxBytes) {
+              throw const FileSystemException('O conteúdo não cabe no espaço livre');
+            }
+            return chunk;
+          }),
+        );
         await out.close();
       } on Object {
         await out.close().catchError((_) {});

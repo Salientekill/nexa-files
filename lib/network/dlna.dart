@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:xml/xml.dart';
 
@@ -38,7 +39,10 @@ DlnaRenderer? parseDeviceDescription(String xml, Uri location) {
     final control = text(s, 'controlURL');
     if (control == null) continue;
     final name = text(doc.rootElement, 'friendlyName') ?? location.host;
-    return DlnaRenderer(name: name, controlUrl: baseUri.resolve(control), host: location.host);
+    final url = baseUri.resolve(control);
+    // O controle tem de ficar no próprio aparelho: a descrição não pode mandar o app postar em outro host.
+    if (!url.isScheme('http') || url.host != location.host) return null;
+    return DlnaRenderer(name: name, controlUrl: url, host: location.host);
   }
   return null;
 }
@@ -78,12 +82,11 @@ Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(
       for (final loc in locations)
         () async {
           try {
-            final res = await (await client.getUrl(loc)).close().timeout(const Duration(seconds: 4));
-            if (res.contentLength > 512 * 1024) return; // descrição de aparelho é pequena
-            final r = parseDeviceDescription(
-              await utf8.decoder.bind(res).join().timeout(const Duration(seconds: 4)),
-              loc,
-            );
+            final req = await client.getUrl(loc);
+            req.followRedirects = false; // redirecionamento levaria para fora da rede local
+            final res = await req.close().timeout(const Duration(seconds: 4));
+            if (res.statusCode != 200) return;
+            final r = parseDeviceDescription(await _readCapped(res).timeout(const Duration(seconds: 4)), loc);
             if (r != null) found.add(r);
           } on Object {
             // aparelho que não responde ou descrição inválida
@@ -94,6 +97,16 @@ Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(
     client.close(force: true);
   }
   return found.toList()..sort((a, b) => a.name.compareTo(b.name));
+}
+
+/// Corpo como texto, abortando acima de [max] bytes (descrição de aparelho é pequena; chunked não traz tamanho).
+Future<String> _readCapped(Stream<List<int>> body, {int max = 512 * 1024}) async {
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in body) {
+    bytes.add(chunk);
+    if (bytes.length > max) throw const HttpException('Resposta grande demais');
+  }
+  return utf8.decode(bytes.takeBytes(), allowMalformed: true);
 }
 
 String _esc(String s) =>
@@ -138,12 +151,13 @@ class DlnaControl {
 
   Future<String> _call(String action, [Map<String, String> args = const {}]) async {
     final req = await _client.postUrl(renderer.controlUrl);
+    req.followRedirects = false;
     req.headers
       ..set('content-type', 'text/xml; charset="utf-8"')
       ..set('soapaction', '"$_avTransport#$action"');
     req.add(utf8.encode(soapEnvelope(action, {'InstanceID': '0', ...args})));
     final res = await req.close().timeout(const Duration(seconds: 8));
-    final body = await utf8.decoder.bind(res).join();
+    final body = await _readCapped(res);
     if (res.statusCode != 200) {
       final code = RegExp(r'<errorDescription>([^<]+)').firstMatch(body)?.group(1) ?? 'erro ${res.statusCode}';
       throw HttpException('A TV recusou ($action): $code');

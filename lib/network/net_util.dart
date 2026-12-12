@@ -13,8 +13,10 @@ String randomToken(int length, {bool readable = false}) {
   return List.generate(length, (_) => chars[r.nextInt(chars.length)]).join();
 }
 
+/// Só IP literal (um nome como "10.exemplo.com" passaria no teste de prefixo e iria para a internet).
 bool isPrivateIPv4(String ip) =>
-    ip.startsWith('192.168.') || ip.startsWith('10.') || RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(ip);
+    InternetAddress.tryParse(ip)?.type == InternetAddressType.IPv4 &&
+    (ip.startsWith('192.168.') || ip.startsWith('10.') || RegExp(r'^172\.(1[6-9]|2\d|3[01])\.').hasMatch(ip));
 
 /// Endereços IPv4 do aparelho (sem loopback nem link-local).
 Future<List<InternetAddress>> localIPv4s() async => [

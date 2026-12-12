@@ -322,7 +322,8 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
     final ok = await runJobDialog(
       context,
       'Extraindo…',
-      unzipJob(zipPath, dest, password: password),
+      // Teto = espaço livre do destino: um arquivo-bomba para ao encher o disco, não depois.
+      unzipJob(zipPath, dest, password: password, maxBytes: AppState.instance.volumeOf(dest)?.free),
       onError: (e) => failure = e,
     );
     if (ok) {

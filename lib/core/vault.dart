@@ -19,7 +19,7 @@ import 'jobs.dart';
 
 const _magic = [0x4E, 0x58, 0x56, 0x31]; // "NXV1"
 const _chunk = 1 << 20;
-const _iterations = 210000; // recomendação OWASP para PBKDF2-HMAC-SHA256
+const _iterations = 600000; // recomendação OWASP (2023+) para PBKDF2-HMAC-SHA256
 const _keyFile = 'vault.json';
 
 class VaultException implements Exception {
@@ -103,7 +103,14 @@ Uint8List createVault(String dir, String password) {
   if (vaultExists(dir)) throw const VaultException('O cofre já existe');
   Directory(dir).createSync(recursive: true);
   File(joinPath(dir, '.nomedia')).writeAsStringSync(''); // galerias ignoram a pasta
-  final master = _random(32), salt = _random(16), nonce = _random(8);
+  final master = _random(32);
+  _writeKeyFile(dir, password, master);
+  return master;
+}
+
+/// Embrulha a chave mestra com a senha e grava vault.json de forma atômica.
+void _writeKeyFile(String dir, String password, Uint8List master) {
+  final salt = _random(16), nonce = _random(8);
   final wrapped = _seal(_derive(password, salt, _iterations), nonce, 0, 1, master);
   final json = {
     'v': 1,
@@ -115,7 +122,6 @@ Uint8List createVault(String dir, String password) {
   final keyTmp = joinPath(dir, '$_keyFile.tmp'); // atômico: queda no meio não deixa cofre quebrado
   File(keyTmp).writeAsStringSync(jsonEncode(json), flush: true);
   File(keyTmp).renameSync(joinPath(dir, _keyFile));
-  return master;
 }
 
 /// Devolve a chave mestra ou lança [VaultException] com senha errada.
@@ -131,11 +137,21 @@ Uint8List unlockVault(String dir, String password) {
   // Limite: um vault.json adulterado com iterações absurdas travaria o desbloqueio.
   if (iter < 1 || iter > 10000000) throw const VaultException('Arquivo de chave do cofre danificado');
   Uint8List b(String k) => base64.decode(j[k] as String);
+  final Uint8List master;
   try {
-    return _unseal(_derive(password, b('salt'), iter), b('nonce'), 0, 1, b('key'));
+    master = _unseal(_derive(password, b('salt'), iter), b('nonce'), 0, 1, b('key'));
   } on VaultException {
     throw const VaultException('Senha incorreta');
   }
+  // Cofre criado com menos iterações: reforça a proteção da chave agora que a senha foi conferida.
+  if (iter < _iterations) {
+    try {
+      _writeKeyFile(dir, password, master);
+    } on FileSystemException {
+      // sem escrita agora: tenta de novo no próximo desbloqueio
+    }
+  }
+  return master;
 }
 
 void _writeBlock(RandomAccessFile out, Uint8List data) {

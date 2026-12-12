@@ -123,6 +123,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
         val intent = Intent(activity, MainActivity::class.java)
             .setAction(IncomingBridge.ACTION_OPEN_PATH)
             .putExtra(IncomingBridge.EXTRA_PATH, path)
+            .putExtra(IncomingBridge.EXTRA_TOKEN, shortcutToken(activity))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val info = ShortcutInfoCompat.Builder(activity, "path:" + path.hashCode())
             .setShortLabel(label.take(24))

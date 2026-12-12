@@ -34,6 +34,7 @@ import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/network/drive_fs.dart';
 import 'package:nexa_files/network/auto_backup.dart';
 import 'package:nexa_files/network/dlna.dart';
+import 'package:nexa_files/network/net_util.dart';
 import 'package:nexa_files/network/folder_sync.dart';
 import 'package:nexa_files/network/media_server.dart';
 import 'package:nexa_files/network/lan_scan.dart';
@@ -253,6 +254,35 @@ void main() {
     expect(listZip(zip).where((e) => !e.isDir).map((e) => e.name).toSet(), {'pasta/a.txt', 'b.txt'});
     extractZip(zip, p('ext'));
     expect(File(p('ext/pasta/a.txt')).readAsStringSync(), 'A');
+  });
+
+  test('extração para ao passar do limite (arquivo-bomba) e não deixa a pasta pela metade', () async {
+    write('grande.txt', 'x' * 100000);
+    final zip = createZip([p('grande.txt')], p('bomba.zip'), _noReport);
+    expect(() => extractZip(zip, p('z1'), maxBytes: 1000), throwsA(anything));
+    expect(Directory(p('z1')).existsSync(), isFalse);
+    extractZip(zip, p('z2'), maxBytes: 200000);
+    expect(File(p('z2/grande.txt')).lengthSync(), 100000);
+  });
+
+  test('isWithin resolve ".." antes de comparar', () {
+    expect(isWithin('/a/b', '/a/b/c'), isTrue);
+    expect(isWithin('/a/b', '/a/b/../../c'), isFalse);
+    expect(isWithin('/a/b', '/a/b/x/../y'), isTrue);
+    expect(isWithin('/a/b/', '/a/b'), isTrue);
+    expect(isWithin('/a/b', '/a/bc'), isFalse);
+  });
+
+  test('DLNA: só IP privado literal e controle no próprio aparelho', () {
+    expect(isPrivateIPv4('192.168.0.10'), isTrue);
+    expect(isPrivateIPv4('10.evil.com'), isFalse);
+    expect(isPrivateIPv4('192.168.evil.com'), isFalse);
+    expect(isPrivateIPv4('8.8.8.8'), isFalse);
+    const desc =
+        '<root><device><friendlyName>TV</friendlyName><serviceList><service>'
+        '<serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType>'
+        '<controlURL>http://203.0.113.5/ctl</controlURL></service></serviceList></device></root>';
+    expect(parseDeviceDescription(desc, Uri.parse('http://192.168.0.20:1400/d.xml')), isNull);
   });
 
   test('jobs rodam em isolate, reportam progresso e podem ser cancelados', () async {

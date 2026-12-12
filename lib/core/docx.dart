@@ -65,6 +65,9 @@ int _headingOf(String? style) {
 
 DocxDocument readDocx(Uint8List bytes) {
   final archive = ZipDecoder().decodeBytes(bytes);
+  // document.xml de 200 MB descompactado é bomba, não documento.
+  final declared = archive.fold<int>(0, (n, f) => n + f.size);
+  if (declared > 200 << 20) throw const FormatException('Documento grande demais para abrir');
   String? entry(String name) {
     final f = archive.findFile(name);
     return f == null ? null : utf8.decode(f.content as List<int>, allowMalformed: true);
