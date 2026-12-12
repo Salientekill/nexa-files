@@ -6,15 +6,26 @@ import 'package:workmanager/workmanager.dart';
 
 import 'app_state.dart';
 import 'auto_clean.dart';
+import 'fs.dart';
 import 'jobs.dart';
+import '../network/auto_backup.dart';
 
 const _uniqueName = 'nexa-auto-clean';
+const _backupTask = 'backup';
 
 /// Ponto de entrada do isolate de segundo plano do WorkManager (Android).
 @pragma('vm:entry-point')
 void autoCleanDispatcher() {
   Workmanager().executeTask((task, input) async {
     final i = input ?? const <String, dynamic>{};
+    if (task == _backupTask) {
+      await runBackupTask(
+        storePath: i['store'] as String,
+        settingsPath: i['settings'] as String,
+        ruleId: i['rule'] as String,
+      );
+      return true;
+    }
     final r = await runAutoClean(
       roots: (i['roots'] as String? ?? '').split('\n').where((s) => s.isNotEmpty).toList(),
       cacheDirs: [if (i['cache'] is String) i['cache'] as String],
@@ -60,5 +71,43 @@ Future<void> applyAutoClean(int days) async {
     await writeAutoCleanLog(log, r);
   } on Object catch (e) {
     debugPrint('Limpeza automática falhou: $e');
+  }
+}
+
+// ---- Backup automático ----
+
+Future<String> _supportDir() async => (await getApplicationSupportDirectory()).path;
+
+Future<BackupStore> backupStore() async => BackupStore(backupStorePath(await _supportDir()));
+
+/// Agenda a regra no WorkManager (Android). No Windows, [runOverdueBackups] roda ao abrir o app.
+Future<void> scheduleBackup(BackupRule rule) async {
+  if (!Platform.isAndroid) return;
+  final dir = await _supportDir();
+  await Workmanager().registerPeriodicTask(
+    'nexa-backup-${rule.id}',
+    _backupTask,
+    frequency: Duration(hours: rule.everyHours),
+    initialDelay: const Duration(minutes: 15),
+    inputData: {'store': backupStorePath(dir), 'settings': joinPath(dir, 'settings.json'), 'rule': rule.id},
+    constraints: Constraints(
+      networkType: rule.wifiOnly ? NetworkType.unmetered : NetworkType.connected,
+      requiresBatteryNotLow: true,
+    ),
+    existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
+  );
+}
+
+Future<void> cancelBackup(String id) async {
+  if (Platform.isAndroid) await Workmanager().cancelByUniqueName('nexa-backup-$id');
+}
+
+Future<void> runOverdueBackups() async {
+  if (Platform.isAndroid) return;
+  final dir = await _supportDir();
+  final store = BackupStore(backupStorePath(dir));
+  for (final r in await store.load()) {
+    final due = r.lastRun == null || DateTime.now().difference(r.lastRun!) >= Duration(hours: r.everyHours);
+    if (due) await runBackupTask(storePath: store.path, settingsPath: joinPath(dir, 'settings.json'), ruleId: r.id);
   }
 }

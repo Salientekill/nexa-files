@@ -27,6 +27,8 @@ import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/core/trash.dart';
+import 'package:nexa_files/core/app_state.dart';
+import 'package:nexa_files/network/auto_backup.dart';
 import 'package:nexa_files/network/folder_sync.dart';
 import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/remote_fs.dart';
@@ -577,6 +579,31 @@ void main() {
     expect(s3RegionOf('s3.us-west-004.backblazeb2.com'), 'us-west-004');
     expect(s3RegionOf('abc.r2.cloudflarestorage.com'), 'auto');
     expect(awsEncode('a b/ç', keepSlash: true), 'a%20b/%C3%A7');
+  });
+
+  test('backup automático cria a pasta remota e só envia o que falta', () async {
+    final local = await Directory.systemTemp.createTemp('nexa_bk_l');
+    final server = await Directory.systemTemp.createTemp('nexa_bk_r');
+    addTearDown(() async {
+      await local.delete(recursive: true);
+      await server.delete(recursive: true);
+    });
+    File(joinPath(local.path, 'foto1.jpg')).writeAsStringSync('1');
+    File(joinPath(local.path, 'foto2.jpg')).writeAsStringSync('22');
+    final rule = BackupRule(
+      id: 'x',
+      localDir: local.path,
+      server: const RemoteServer(kind: RemoteKind.webdav, host: 'h'),
+      remoteDir: '/Backup/Camera',
+    );
+    final fs = _DirFs(server.path);
+    expect(await backupInto(fs, rule), '2 enviado(s)');
+    expect(File(joinPath(server.path, 'Backup/Camera/foto2.jpg')).readAsStringSync(), '22');
+    File(joinPath(local.path, 'foto3.jpg')).writeAsStringSync('333');
+    expect(await backupInto(fs, rule), '1 enviado(s)');
+    expect(await backupInto(fs, rule), 'Nada novo para enviar');
+    final json = BackupRule.fromJson(rule.withResult(DateTime(2026), 'ok').toJson());
+    expect((json.remoteDir, json.lastResult, json.server.kind), ('/Backup/Camera', 'ok', RemoteKind.webdav));
   });
 }
 

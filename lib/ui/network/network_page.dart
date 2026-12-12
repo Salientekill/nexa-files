@@ -5,6 +5,7 @@ import '../../network/remote_fs.dart';
 import '../../network/server_passwords.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import 'auto_backup_page.dart';
 import 'ftp_server_page.dart';
 import 'nearby_page.dart';
 import 'remote_browser_page.dart';
@@ -108,6 +109,16 @@ class NetworkPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload_rounded),
+                title: const Text('Backup automático'),
+                subtitle: const Text('Envia sozinho fotos e pastas para um servidor seu.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AutoBackupPage())),
               ),
             ),
             const SizedBox(height: 12),

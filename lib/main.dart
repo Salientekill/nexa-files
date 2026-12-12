@@ -26,6 +26,7 @@ Future<void> main() async {
   final days = AppState.instance.settings.autoCleanDays;
   // Reagenda com os volumes atuais (cartão SD pode ter mudado); no Windows, roda se estiver atrasada.
   if (days > 0) unawaited(applyAutoClean(days));
+  unawaited(runOverdueBackups()); // só faz algo no Windows (no Android é o WorkManager)
   runApp(const NexaApp());
 }
 
