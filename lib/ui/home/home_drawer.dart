@@ -26,13 +26,6 @@ class HomeDrawer extends StatelessWidget {
       action();
     }
 
-    Widget header(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(28, 16, 16, 6),
-      child: Text(
-        text,
-        style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 13),
-      ),
-    );
     final folders = [
       for (final (dir, icon, color) in [
         ('Download', Icons.download_rounded, const Color(0xFF5B6BE8)),
@@ -53,60 +46,119 @@ class HomeDrawer extends StatelessWidget {
             ],
           ),
         ),
-        header('Locais'),
-        for (final v in app.volumes)
-          ListTile(
-            leading: IconBadge(
-              v.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded,
-              v.removable ? const Color(0xFFEF6C00) : const Color(0xFF3D8BFD),
-              size: 32,
-            ),
-            title: Text(v.label),
-            onTap: () => go(() => Nav.instance.openFolder(v.path)),
+        _Section(
+          'Locais',
+          children: [
+            for (final v in app.volumes)
+              ListTile(
+                leading: IconBadge(
+                  v.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded,
+                  v.removable ? const Color(0xFFEF6C00) : const Color(0xFF3D8BFD),
+                  size: 32,
+                ),
+                title: Text(v.label),
+                onTap: () => go(() => Nav.instance.openFolder(v.path)),
+              ),
+            for (final (path, icon, color) in folders)
+              ListTile(
+                leading: IconBadge(icon, color, size: 32),
+                title: Text(app.displayName(path)),
+                onTap: () => go(() => Nav.instance.openFolder(path)),
+              ),
+          ],
+        ),
+        if (app.bookmarks.isNotEmpty)
+          _Section(
+            'Favoritos',
+            children: [
+              for (final b in app.bookmarks)
+                ListTile(
+                  leading: const IconBadge(Icons.star_rounded, Color(0xFFF2A900), size: 32),
+                  title: Text(app.displayName(b), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () => go(() => openBookmark(outer, b)),
+                ),
+            ],
           ),
-        for (final (path, icon, color) in folders)
-          ListTile(
-            leading: IconBadge(icon, color, size: 32),
-            title: Text(app.displayName(path)),
-            onTap: () => go(() => Nav.instance.openFolder(path)),
-          ),
-        if (app.bookmarks.isNotEmpty) ...[
-          header('Favoritos'),
-          for (final b in app.bookmarks)
+        _Section(
+          'Biblioteca',
+          children: [
+            for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.archive])
+              ListTile(
+                leading: IconBadge(k.icon, k.accent, size: 32),
+                title: Text(k.label),
+                onTap: () => go(
+                  () => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k))),
+                ),
+              ),
+          ],
+        ),
+        _Section(
+          'Rede',
+          children: [
             ListTile(
-              leading: const IconBadge(Icons.star_rounded, Color(0xFFF2A900), size: 32),
-              title: Text(app.displayName(b), maxLines: 1, overflow: TextOverflow.ellipsis),
-              onTap: () => go(() => openBookmark(outer, b)),
+              leading: const IconBadge(Icons.lan_rounded, Color(0xFF0277BD), size: 32),
+              title: const Text('Servidores (SFTP, WebDAV, SMB, FTP)'),
+              onTap: () => go(() => Nav.instance.value = Nav.network),
             ),
-        ],
-        header('Biblioteca'),
-        for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.archive])
-          ListTile(
-            leading: IconBadge(k.icon, k.accent, size: 32),
-            title: Text(k.label),
-            onTap: () =>
-                go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k)))),
-          ),
-        header('Rede'),
-        ListTile(
-          leading: const IconBadge(Icons.lan_rounded, Color(0xFF0277BD), size: 32),
-          title: const Text('Servidores (SFTP, WebDAV, SMB, FTP)'),
-          onTap: () => go(() => Nav.instance.value = Nav.network),
+          ],
         ),
-        header('Ferramentas'),
-        for (final t in homeTools())
-          ListTile(
-            leading: IconBadge(t.icon, t.color, size: 32),
-            title: Text(t.label),
-            onTap: () => go(() => t.open(outer)),
-          ),
-        ListTile(
-          leading: IconBadge(Icons.widgets_rounded, scheme.outline, size: 32),
-          title: const Text('Caixa de ferramentas'),
-          onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const AllToolsPage()))),
+        _Section(
+          'Ferramentas',
+          children: [
+            for (final t in homeTools())
+              ListTile(
+                leading: IconBadge(t.icon, t.color, size: 32),
+                title: Text(t.label),
+                onTap: () => go(() => t.open(outer)),
+              ),
+            ListTile(
+              leading: IconBadge(Icons.widgets_rounded, scheme.outline, size: 32),
+              title: const Text('Caixa de ferramentas'),
+              onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const AllToolsPage()))),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        // Espaço da barra de navegação do sistema: o último item não fica escondido atrás dela.
+        SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom),
       ],
+    );
+  }
+}
+
+/// Seção recolhível do menu (como as abas do ES). Só "Locais" começa aberta; o que a pessoa
+/// abrir ou fechar continua assim enquanto o app estiver aberto.
+class _Section extends StatefulWidget {
+  const _Section(this.title, {required this.children});
+  final String title;
+  final List<Widget> children;
+
+  static final _open = <String>{'Locais'};
+
+  @override
+  State<_Section> createState() => _SectionState();
+}
+
+class _SectionState extends State<_Section> {
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Theme(
+      // Sem as linhas divisórias que o ExpansionTile desenha ao abrir.
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        initiallyExpanded: _Section._open.contains(widget.title),
+        onExpansionChanged: (open) => open ? _Section._open.add(widget.title) : _Section._open.remove(widget.title),
+        tilePadding: const EdgeInsets.fromLTRB(28, 0, 20, 0),
+        shape: const Border(),
+        collapsedShape: const Border(),
+        iconColor: scheme.primary,
+        collapsedIconColor: scheme.onSurfaceVariant,
+        title: Text(
+          widget.title,
+          style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 14),
+        ),
+        children: widget.children,
+      ),
     );
   }
 }
