@@ -32,6 +32,7 @@ class VaultSession {
 
   static void lock() {
     _key = null;
+    _clearOpened(); // cópias decifradas não sobrevivem ao cofre trancado
     _listener?.dispose();
     _listener = null;
     changes.value++;

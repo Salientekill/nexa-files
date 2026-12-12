@@ -13,6 +13,7 @@ class FtpServer {
   FtpServer(this.root);
 
   static const user = 'nexa';
+  static const maxSessions = 8;
   final String root;
   late final String password = _randomPassword();
   ServerSocket? _server;
@@ -38,6 +39,12 @@ class FtpServer {
     }
     address = host ?? await WifiServer.localIp();
     _server!.listen((s) {
+      if (_sessions.length >= maxSessions) {
+        s
+          ..write('421 Muitas conexões\r\n')
+          ..destroy();
+        return;
+      }
       final session = _Session(this, s);
       _sessions.add(session);
       session.run().whenComplete(() => _sessions.remove(session));
@@ -77,7 +84,18 @@ class _Session {
   Future<void> run() async {
     reply(220, 'Nexa Files FTP');
     try {
-      final lines = const Utf8Decoder(allowMalformed: true).bind(ctrl).transform(const LineSplitter());
+      // Linha gigante sem quebra encheria a memória: corta a conexão acima de 4 KiB pendentes.
+      var pending = 0;
+      final guarded = ctrl.map((b) {
+        final nl = b.lastIndexOf(10);
+        pending = nl < 0 ? pending + b.length : b.length - nl - 1;
+        if (pending > 4096) throw const FormatException('linha longa');
+        return b;
+      });
+      final lines = const Utf8Decoder(allowMalformed: true)
+          .bind(guarded)
+          .transform(const LineSplitter())
+          .timeout(const Duration(minutes: 5)); // sessão parada (pausa durante transferências)
       await for (final line in lines) {
         if (!await _command(line)) break;
       }
@@ -153,6 +171,11 @@ class _Session {
   String? _real(String arg) => resolveInside(server.root, _virtual(arg));
 
   Future<void> _fileCommand(String cmd, String arg) async {
+    final from = renameFrom; // RNFR só vale para o comando seguinte
+    renameFrom = null;
+    // A raiz compartilhada em si não é arquivo: não pode ser baixada, sobrescrita nem recriada.
+    const onFile = {'RETR', 'STOR', 'SIZE', 'MDTM', 'MKD', 'XMKD', 'DELE', 'RNTO'};
+    if (onFile.contains(cmd) && _virtual(arg) == '/') return reply(550, 'Não permitido');
     switch (cmd) {
       case 'PWD':
       case 'XPWD':
@@ -184,11 +207,13 @@ class _Session {
         final dir = _real(arg.startsWith('-') ? '' : arg); // ignora "-la" de alguns clientes
         if (dir == null || !await Directory(dir).exists()) return reply(550, 'Pasta não encontrada');
         final entries = await listDirectory(dir, showHidden: true);
-        final text = entries.map((e) => switch (cmd) {
-              'NLST' => e.name,
-              'MLSD' => _mlsd(e),
-              _ => _listLine(e),
-            });
+        final text = entries.map(
+          (e) => switch (cmd) {
+            'NLST' => e.name,
+            'MLSD' => _mlsd(e),
+            _ => _listLine(e),
+          },
+        );
         await _transfer((s) async => s.add(utf8.encode(text.map((l) => '$l\r\n').join())));
       case 'RETR':
         final path = _real(arg);
@@ -197,6 +222,7 @@ class _Session {
       case 'STOR':
         final path = _real(arg);
         if (path == null || validateName(baseName(path)) != null) return reply(553, 'Nome inválido');
+        if (await FileSystemEntity.isDirectory(path)) return reply(553, 'Já existe uma pasta com esse nome');
         await _store(path);
       case 'SIZE':
         final path = _real(arg);
@@ -225,14 +251,15 @@ class _Session {
         reply(250, 'Apagado');
       case 'RNFR':
         final path = _real(arg);
-        if (path == null || _virtual(arg) == '/' || await FileSystemEntity.type(path) == FileSystemEntityType.notFound) {
+        if (path == null ||
+            _virtual(arg) == '/' ||
+            await FileSystemEntity.type(path) == FileSystemEntityType.notFound) {
           return reply(550, 'Item não encontrado');
         }
         renameFrom = path;
         reply(350, 'Aguardando novo nome');
       case 'RNTO':
-        final from = renameFrom, to = _real(arg);
-        renameFrom = null;
+        final to = _real(arg);
         if (from == null || to == null || validateName(baseName(to)) != null) return reply(553, 'Nome inválido');
         if (await FileSystemEntity.type(to) != FileSystemEntityType.notFound) return reply(553, 'Já existe');
         await (await FileSystemEntity.isDirectory(from) ? Directory(from).rename(to) : File(from).rename(to));
@@ -250,11 +277,13 @@ class _Session {
     Socket? data;
     try {
       // Só aceita dados vindos do mesmo IP do login (evita outro aparelho "roubar" a porta passiva).
-      data = await listener.firstWhere((s) {
-        if (s.remoteAddress.address == ctrl.remoteAddress.address) return true;
-        s.destroy();
-        return false;
-      }).timeout(const Duration(seconds: 20));
+      data = await listener
+          .firstWhere((s) {
+            if (s.remoteAddress.address == ctrl.remoteAddress.address) return true;
+            s.destroy();
+            return false;
+          })
+          .timeout(const Duration(seconds: 20));
       reply(150, 'Abrindo conexão de dados');
       await body(data);
       await data.flush();
@@ -283,10 +312,11 @@ class _Session {
         rethrow;
       }
     });
-    if (ok) {
-      await File(tmp).rename(path);
-    } else {
-      await File(tmp).delete().catchError((_) => File(tmp));
+    try {
+      if (!ok) throw const FileSystemException('envio interrompido');
+      await File(tmp).rename(path); // falha, p.ex., se o destino é uma pasta
+    } on FileSystemException {
+      await File(tmp).delete().catchError((_) => File(tmp)); // nunca deixa o temporário para trás
     }
   }
 
@@ -303,7 +333,8 @@ class _Session {
   static String _listLine(FsEntry e) {
     final m = e.modified;
     final recent = DateTime.now().difference(m).inDays < 180;
-    final when = '${_months[m.month - 1]} ${m.day.toString().padLeft(2)} '
+    final when =
+        '${_months[m.month - 1]} ${m.day.toString().padLeft(2)} '
         '${recent ? '${_two(m.hour)}:${_two(m.minute)}' : ' ${m.year}'}';
     final perms = e.isDir ? 'drwxr-xr-x' : '-rw-r--r--';
     return '$perms 1 nexa nexa ${e.size.toString().padLeft(12)} $when ${e.name}';

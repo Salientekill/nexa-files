@@ -112,16 +112,27 @@ Uint8List createVault(String dir, String password) {
     'nonce': nonce,
     'key': wrapped,
   }.map((k, v) => MapEntry(k, v is Uint8List ? base64.encode(v) : v));
-  File(joinPath(dir, _keyFile)).writeAsStringSync(jsonEncode(json), flush: true);
+  final keyTmp = joinPath(dir, '$_keyFile.tmp'); // atômico: queda no meio não deixa cofre quebrado
+  File(keyTmp).writeAsStringSync(jsonEncode(json), flush: true);
+  File(keyTmp).renameSync(joinPath(dir, _keyFile));
   return master;
 }
 
 /// Devolve a chave mestra ou lança [VaultException] com senha errada.
 Uint8List unlockVault(String dir, String password) {
-  final j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
+  final Map<String, dynamic> j;
+  final int iter;
+  try {
+    j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
+    iter = j['iter'] as int;
+  } on Object {
+    throw const VaultException('Arquivo de chave do cofre danificado');
+  }
+  // Limite: um vault.json adulterado com iterações absurdas travaria o desbloqueio.
+  if (iter < 1 || iter > 10000000) throw const VaultException('Arquivo de chave do cofre danificado');
   Uint8List b(String k) => base64.decode(j[k] as String);
   try {
-    return _unseal(_derive(password, b('salt'), j['iter'] as int), b('nonce'), 0, 1, b('key'));
+    return _unseal(_derive(password, b('salt'), iter), b('nonce'), 0, 1, b('key'));
   } on VaultException {
     throw const VaultException('Senha incorreta');
   }
@@ -214,33 +225,42 @@ VaultItem readVaultItem(Uint8List key, String path) {
   );
 }
 
-/// Decifra [path] para [outPath] (via temporário: nunca deixa arquivo pela metade).
-void decryptFromVault(Uint8List key, String path, String outPath) {
+/// Decifra e autentica todos os blocos de conteúdo de [path], entregando cada um a [sink].
+void _readContent(Uint8List key, String path, void Function(Uint8List) sink) {
   final (f, prefix, _) = _open(key, path);
-  final tmp = '$outPath.nexa-tmp';
-  final out = File(tmp).openSync(mode: FileMode.write);
   try {
     final length = f.lengthSync();
     for (var counter = 1; ; counter++) {
       final block = _readBlock(f) ?? (throw const VaultException('Arquivo do cofre incompleto'));
       final last = f.positionSync() >= length ? 1 : 0; // truncado => o bloco final não foi cifrado com 1
-      out.writeFromSync(_unseal(key, prefix, counter, last, block));
+      sink(_unseal(key, prefix, counter, last, block));
       if (last == 1) break;
     }
+  } finally {
+    f.closeSync();
+  }
+}
+
+/// Decifra [path] para [outPath] (via temporário: nunca deixa arquivo pela metade).
+void decryptFromVault(Uint8List key, String path, String outPath) {
+  final tmp = '$outPath.nexa-tmp';
+  RandomAccessFile? out;
+  try {
+    out = File(tmp).openSync(mode: FileMode.write);
+    _readContent(key, path, out.writeFromSync);
     out
       ..flushSync()
       ..closeSync();
+    out = null;
     File(tmp).renameSync(outPath);
   } on Object {
     try {
-      out.closeSync();
+      out?.closeSync();
     } on FileSystemException {
       // já fechado
     }
     if (File(tmp).existsSync()) File(tmp).deleteSync();
     rethrow;
-  } finally {
-    f.closeSync();
   }
 }
 
@@ -264,12 +284,21 @@ List<VaultItem> listVault(Uint8List key, String vaultDir) {
 List<String> hideInVault(Uint8List key, List<String> paths, String vaultDir, Report report) {
   final removed = <String>[];
   for (final p in paths) {
+    if (isWithin(vaultDir, p)) throw const VaultException('Itens do próprio cofre não podem ir para o cofre');
     final files = FileSystemEntity.isDirectorySync(p)
         ? Directory(p).listSync(recursive: true, followLinks: false).whereType<File>().map((f) => f.path).toList()
         : [p];
-    for (final f in files) {
+    // Pasta que contém o cofre (ex.: a raiz): nunca cifra vault.json/.nxv dentro dele mesmo.
+    for (final f in files.where((f) => !isWithin(vaultDir, f))) {
       final enc = encryptIntoVault(key, f, vaultDir);
-      if (readVaultItem(key, enc).size != File(f).lengthSync()) {
+      // Confere o conteúdo inteiro (MAC de todos os blocos) antes de apagar a única cópia.
+      var size = 0;
+      try {
+        _readContent(key, enc, (b) => size += b.length);
+      } on VaultException {
+        size = -1;
+      }
+      if (size != File(f).lengthSync()) {
         File(enc).deleteSync();
         throw VaultException('Falha ao conferir "${baseName(f)}"');
       }

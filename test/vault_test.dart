@@ -76,6 +76,14 @@ void main() {
     expect(File(joinPath(tmp.path, 'nota (1).txt')).readAsStringSync(), 'oi');
     expect(listVault(key, vaultDir), isEmpty);
   });
+
+  test('esconder a pasta que contém o cofre não cifra o próprio cofre', () {
+    File(joinPath(tmp.path, 'solto.txt')).writeAsStringSync('x');
+    hideInVault(key, [tmp.path], vaultDir, (_) {});
+    expect(unlockVault(vaultDir, 'segredo 123'), key); // vault.json intacto
+    expect(listVault(key, vaultDir).map((i) => i.name), ['solto.txt']);
+    expect(() => hideInVault(key, [vaultDir], vaultDir, (_) {}), throwsA(isA<VaultException>()));
+  });
 }
 
 Uint8List _otherKey() => Uint8List(32);

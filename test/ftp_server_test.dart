@@ -56,6 +56,8 @@ void main() {
     await ftp.changeDirectory('../..');
     expect(await ftp.currentDirectory(), '/');
     expect((await ftp.sendCustomCommand('RNFR /')).code, 550);
+    expect((await ftp.sendCustomCommand('MKD /')).code, 550);
+    expect((await ftp.sendCustomCommand('RETR /')).code, 550);
     await ftp.disconnect();
   });
 

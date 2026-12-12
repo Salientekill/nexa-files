@@ -205,13 +205,17 @@ String? resolveInside(String root, String rel) {
   if (parts.any((p) => p.toLowerCase() == vaultFolderName.toLowerCase())) return null;
   final full = parts.fold(root, joinPath);
   if (!isWithin(root, full)) return null;
-  if (FileSystemEntity.typeSync(full) != FileSystemEntityType.notFound) {
-    try {
-      final real = File(full).resolveSymbolicLinksSync();
-      if (!isWithin(File(root).resolveSymbolicLinksSync(), real)) return null;
-    } on FileSystemException {
-      return null;
-    }
+  // Alvo ainda inexistente (upload, nova pasta): confere o ancestral existente mais próximo,
+  // que pode ser um link para fora. followLinks:false para um link quebrado não passar por "novo".
+  var probe = full;
+  while (FileSystemEntity.typeSync(probe, followLinks: false) == FileSystemEntityType.notFound && probe != root) {
+    probe = parentOf(probe);
+  }
+  try {
+    final real = File(probe).resolveSymbolicLinksSync();
+    if (!isWithin(File(root).resolveSymbolicLinksSync(), real)) return null;
+  } on FileSystemException {
+    return null;
   }
   return full;
 }
@@ -221,6 +225,9 @@ Future<List<String>> siblingsOfKind(String path) async {
   final kind = FileKind.of(path);
   final all = sortEntries(await listDirectory(parentOf(path)), SortBy.name);
   final name = baseName(path); // compara por nome: o separador pode vir "/" ou "\"
-  final list = [for (final e in all) if (!e.isDir && e.kind == kind) e.name == name ? path : e.path];
+  final list = [
+    for (final e in all)
+      if (!e.isDir && e.kind == kind) e.name == name ? path : e.path,
+  ];
   return list.contains(path) ? list : [path]; // ex.: arquivo oculto aberto direto
 }
