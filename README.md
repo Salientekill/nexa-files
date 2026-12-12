@@ -67,7 +67,24 @@
 - Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
 - Servidor FTP no celular: acesse as pastas pelo Explorador do Windows ou FileZilla (senha nova a cada início; use só em rede confiável).
   O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
-- **SFTP** (com verificação da identidade do servidor, como o OpenSSH), **WebDAV** (Nextcloud, ownCloud, NAS), FTP e SMB (**experimental**). Senhas nunca são salvas
+- **SFTP** (com verificação da identidade do servidor, como o OpenSSH; abre na pasta do usuário), **WebDAV** (Nextcloud, ownCloud, Yandex Disk, pCloud, Koofr, 4shared), **S3** (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO), FTP e SMB (**experimental**). A senha fica no cofre criptografado do sistema, nunca no arquivo de configurações
+- **Procurar na rede**: acha PCs, NAS e servidores (SMB, SFTP, FTP) e cadastra com um toque
+- **Sincronizar pastas** com o servidor (enviar, baixar ou os dois): copia só o que falta, nunca apaga nem sobrescreve
+- **Backup automático**: pastas do aparelho enviadas sozinhas a cada 6 h, diário ou semanal, opcionalmente só no Wi-Fi
+- **Enviar para aparelho**: celular ↔ celular ou celular ↔ PC com o Nexa na mesma rede; quem recebe confirma cada envio
+- **Transmitir para TV** (DLNA): vídeos, músicas e fotos para Samsung, LG, Sony e outras, com controle remoto na tela
+
+**Mais recursos**
+- **Navegação como no ZArchiver**: `..` no topo e seletor de caminho; sobe até `/storage/emulated` (pastas 0 e 999 dos apps duplicados da Xiaomi)
+- **Pastas com emblema** (câmera no DCIM, nota em Música…) e ícone do app nas pastas de apps; lista, lista compacta, grade e grade grande
+- **Análise completa** pelo "%" ao lado do caminho: rosca por tipo, recentes, lixo, duplicados, grandes, redundantes, pastas de apps e lixeira
+- **Miniaturas** de vídeo, capa de música e ícone de APK (com versão e se já está instalado); barra de "já assistido" nos vídeos
+- **Janelas** (abas) com prévia, reabertas ao iniciar; **Copiar/Mover para…**, **Selecionar intervalo**, **Abrir como…**, **Atalho na tela inicial**
+- **Player no nível do MX**: sincronizar legenda e áudio, estilo da legenda, equalizador e volume até 200%, cores do vídeo, timer, repetir trecho A-B, capturar quadro, tocar em segundo plano, decodificador HW/SW
+- **Vídeo para GIF**, juntar vídeos e música de fundo, editor de documentos do Word (.docx)
+- **Caixa de ferramentas** por categoria com "Minhas ferramentas" editáveis
+- **Limpeza automática** (cache, miniaturas, lixeira antiga) e restos de apps desinstalados
+- **Bloquear o app** com digital/PIN e **backup das configurações**
 
 **Visual**
 - Material 3 com cores do papel de parede (Material You, Android 12+), tema claro/escuro
@@ -140,8 +157,9 @@ legacy/       app Python original (Storage Analyzer PRO), mantido como referênc
 
 ## Privacidade
 
-O Nexa Files não tem anúncios, rastreamento nem acesso à internet além do que você inicia
-(transferência por Wi-Fi, servidor FTP, conexões SFTP/WebDAV/FTP/SMB e o Downloader).
+O Nexa Files não tem anúncios nem rastreamento, e nada sai do aparelho sem você pedir:
+só há rede no que você inicia (transferência por Wi-Fi, servidor FTP, enviar para aparelho,
+transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, backup automático, pesquisa na web e o Downloader).
 
 ---
 
