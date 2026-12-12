@@ -11,6 +11,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'core/app_state.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
+import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
@@ -29,7 +30,13 @@ Future<void> main() async {
   // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
   StorageIndexService.instance
     ..storeDir = (await getApplicationSupportDirectory()).path
-    ..volumeRoots = () => [for (final v in AppState.instance.volumes) v.path];
+    ..volumeRoots = (() => [for (final v in AppState.instance.volumes) v.path])
+    ..onIndexed = (idx) => unawaited(
+      StorageHistory.instance
+          .record(idx, AppState.instance.volumes)
+          .catchError((Object e) => debugPrint('Falha ao gravar o histórico: $e')),
+    );
+  StorageHistory.instance.dir = (await getApplicationSupportDirectory()).path;
   unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
   await initAutoClean();
   final days = AppState.instance.settings.autoCleanDays;

@@ -31,6 +31,7 @@ class _TreemapPageState extends State<TreemapPage> {
   final Set<String> _removed = {}; // excluídos aqui, até o índice se atualizar
   String? _error;
   bool _asList = false;
+  bool _zoomIn = true; // direção da animação: entrando numa pasta ou voltando
 
   @override
   void initState() {
@@ -48,13 +49,67 @@ class _TreemapPageState extends State<TreemapPage> {
   // Navegar é só consultar o índice: nenhuma varredura por pasta.
   void _enter(String path) => setState(() {
     _history.add(_path);
+    _zoomIn = path.length > _path.length;
     _path = path;
   });
 
   bool _back() {
     if (_history.isEmpty) return false;
-    setState(() => _path = _history.removeLast());
+    setState(() {
+      _zoomIn = false;
+      _path = _history.removeLast();
+    });
     return true;
+  }
+
+  /// Toque longo: o mesmo menu do navegador (abrir, copiar, mover, excluir…).
+  void _menu(AnalysisItem item) => showEntryMenu(
+    context,
+    FsEntry(path: item.path, isDir: item.isDir, size: item.size, modified: item.modified ?? DateTime.now()),
+  );
+
+  /// Caminho de [widget.root] até a pasta aberta, cada parte clicável.
+  List<(String, String)> _crumbs() {
+    final out = [(AppState.instance.displayName(widget.root), widget.root)];
+    var at = widget.root;
+    for (final part in _path.substring(min(widget.root.length, _path.length)).split(RegExp(r'[\\/]'))) {
+      if (part.isEmpty) continue;
+      at = joinPath(at, part);
+      out.add((part, at));
+    }
+    return out;
+  }
+
+  PreferredSizeWidget _breadcrumb(bool busy) {
+    final crumbs = _crumbs();
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(42),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              reverse: true, // a pasta atual fica sempre à vista
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [
+                for (final (i, (label, path)) in crumbs.indexed.toList().reversed)
+                  Row(
+                    children: [
+                      if (i > 0) const Icon(Icons.chevron_right_rounded, size: 18),
+                      TextButton(
+                        onPressed: path == _path ? null : () => _enter(path),
+                        child: Text(label, style: TextStyle(fontWeight: path == _path ? FontWeight.w700 : null)),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+          SizedBox(height: 2, child: busy ? const LinearProgressIndicator(minHeight: 2) : null),
+        ],
+      ),
+    );
   }
 
   void _tapItem(AnalysisItem? item) {
@@ -136,9 +191,7 @@ class _TreemapPageState extends State<TreemapPage> {
                 ),
             ],
           ),
-          bottom: busy
-              ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
-              : null,
+          bottom: _breadcrumb(busy),
           actions: [
             IndexRefreshButton(path: widget.root),
             IconButton(
@@ -167,21 +220,36 @@ class _TreemapPageState extends State<TreemapPage> {
               )
             : items.isEmpty
             ? const EmptyState(icon: Icons.folder_open_rounded, title: 'Pasta vazia')
-            : _asList
-            ? _list(items, total)
-            : SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Treemap(items: items, onTap: _tapItem),
-                      ),
-                      const SizedBox(height: 10),
-                      _Legend(items: items),
-                    ],
+            : AnimatedSwitcher(
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: _zoomIn ? .9 : 1.08, end: 1).animate(anim),
+                    child: child,
                   ),
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey((_path, _asList)),
+                  child: _asList
+                      ? _list(items, total)
+                      : SafeArea(
+                          top: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu),
+                                ),
+                                const SizedBox(height: 10),
+                                _Legend(items: items),
+                              ],
+                            ),
+                          ),
+                        ),
                 ),
               ),
       ),
@@ -210,22 +278,26 @@ class _TreemapPageState extends State<TreemapPage> {
         ),
         trailing: Text(formatBytes(it.size), style: const TextStyle(fontWeight: FontWeight.w600)),
         onTap: () => _tapItem(it),
+        onLongPress: () => _menu(it),
       );
     },
   );
 }
 
+/// Arquivos na cor do tipo (paleta validada); pastas e o bloco "menores" em tons neutros, para a cor
+/// marcar só o que é conteúdo.
 Color _colorFor(BuildContext context, AnalysisItem? item) {
-  final b = Theme.of(context).brightness;
-  if (item == null) return b == Brightness.dark ? const Color(0xFF3A4660) : const Color(0xFFB8C0CE);
-  if (item.isDir) return b == Brightness.dark ? folderColorDark : folderColorLight;
-  return FileKind.of(item.path).color(b);
+  final theme = Theme.of(context);
+  if (item == null) return theme.colorScheme.surfaceContainerHigh;
+  if (item.isDir) return theme.colorScheme.surfaceContainerHighest;
+  return FileKind.of(item.path).color(theme.brightness);
 }
 
 class Treemap extends StatelessWidget {
-  const Treemap({super.key, required this.items, required this.onTap});
+  const Treemap({super.key, required this.items, required this.onTap, this.onLongPress});
   final List<AnalysisItem> items;
   final void Function(AnalysisItem?) onTap;
+  final void Function(AnalysisItem)? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -251,6 +323,7 @@ class Treemap extends StatelessWidget {
                   rest: sorted.length - shown.length,
                   color: _colorFor(context, blocks[i].$2),
                   onTap: () => onTap(blocks[i].$2),
+                  onLongPress: blocks[i].$2 == null || onLongPress == null ? null : () => onLongPress!(blocks[i].$2!),
                 ),
               ),
           ],
@@ -261,12 +334,20 @@ class Treemap extends StatelessWidget {
 }
 
 class _Block extends StatelessWidget {
-  const _Block({required this.item, required this.size, required this.rest, required this.color, required this.onTap});
+  const _Block({
+    required this.item,
+    required this.size,
+    required this.rest,
+    required this.color,
+    required this.onTap,
+    this.onLongPress,
+  });
   final AnalysisItem? item;
   final int size;
   final int rest;
   final Color color;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -277,12 +358,14 @@ class _Block extends StatelessWidget {
       padding: const EdgeInsets.all(1.5), // respiro entre blocos
       child: Tooltip(
         message: '$name\n${formatBytes(size)}',
+        triggerMode: TooltipTriggerMode.manual, // no toque, segurar abre o menu; no mouse segue no hover
         child: Material(
           color: color,
           borderRadius: BorderRadius.circular(10),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            onLongPress: onLongPress,
             child: LayoutBuilder(
               builder: (context, c) {
                 if (c.maxWidth < 44 || c.maxHeight < 22) return const SizedBox.expand();
@@ -308,7 +391,8 @@ class _Block extends StatelessWidget {
                           ),
                         ],
                       ),
-                      if (c.maxHeight > 42) Text(formatBytes(size), style: TextStyle(color: ink, fontSize: 11.5)),
+                      if (c.maxHeight > 42)
+                        Text(formatBytes(size), style: TextStyle(color: ink.withValues(alpha: .72), fontSize: 11.5)),
                     ],
                   ),
                 );
@@ -331,7 +415,7 @@ class _Legend extends StatelessWidget {
     final entries = <String, Color>{};
     for (final i in items.take(_maxBlocks)) {
       if (i.isDir) {
-        entries['Pastas'] = b == Brightness.dark ? folderColorDark : folderColorLight;
+        entries['Pastas'] = Theme.of(context).colorScheme.surfaceContainerHighest;
       } else {
         final k = FileKind.of(i.path);
         entries[k.label] = k.color(b);

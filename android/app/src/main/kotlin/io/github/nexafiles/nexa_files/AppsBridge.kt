@@ -1,6 +1,9 @@
 package io.github.nexafiles.nexa_files
 
 import android.app.Activity
+import android.app.AppOpsManager
+import android.app.usage.StorageStatsManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -17,6 +20,8 @@ import android.webkit.MimeTypeMap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.os.storage.StorageManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -56,6 +61,9 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "setAs" -> runCatching { setAsIntent(requireNotNull(call.argument<String>("path"))) }
                 .fold({ start(result, it) }, { result.error("apps_error", it.message, null) })
             "installed" -> result.success(pkg != null && runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess)
+            "storageAccess" -> result.success(storageAccess())
+            "usageAccessSettings" -> openUsageAccess(result)
+            "storageStats" -> background(result) { storageStats() }
             else -> result.notImplemented()
         }
     }
@@ -103,6 +111,58 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 "launchable" to (pm.getLaunchIntentForPackage(app.packageName) != null),
             )
         }
+
+    /** "granted" / "denied" / "unsupported": o espaço por app exige Acesso ao uso (API 26+). */
+    private fun storageAccess(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "unsupported"
+        val ops = activity.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), activity.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), activity.packageName)
+        }
+        return if (mode == AppOpsManager.MODE_ALLOWED) "granted" else "denied"
+    }
+
+    /** Tela "Acesso ao uso" já no Nexa quando o aparelho aceita; senão a lista geral. */
+    private fun openUsageAccess(result: MethodChannel.Result) {
+        val generic = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        val direct = Intent(generic).setData(Uri.parse("package:${activity.packageName}"))
+        runCatching { activity.startActivity(direct) }
+            .recoverCatching { activity.startActivity(generic) }
+            .onSuccess { result.success(true) }
+            .onFailure { result.error("apps_error", it.message, null) }
+    }
+
+    /** App, dados e cache de cada app instalado (como em Configurações > Apps); {"denied": true} sem permissão. */
+    private fun storageStats(): Map<String, Any?> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return mapOf("unsupported" to true)
+        val ssm = activity.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager
+        val user = Process.myUserHandle()
+        return try {
+            val apps = pm.getInstalledApplications(0).mapNotNull { app ->
+                val stats = try {
+                    ssm.queryStatsForPackage(StorageManager.UUID_DEFAULT, app.packageName, user)
+                } catch (_: PackageManager.NameNotFoundException) {
+                    return@mapNotNull null // desinstalado no meio da leitura
+                }
+                mapOf(
+                    "package" to app.packageName,
+                    "label" to app.loadLabel(pm).toString(),
+                    "system" to ((app.flags and ApplicationInfo.FLAG_SYSTEM) != 0),
+                    "app" to stats.appBytes,
+                    "data" to stats.dataBytes,
+                    "cache" to stats.cacheBytes,
+                    "externalCache" to
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stats.externalCacheBytes else null,
+                )
+            }
+            mapOf("apps" to apps)
+        } catch (_: SecurityException) {
+            mapOf("denied" to true)
+        }
+    }
 
     /** Nome, pacote e versão de um .apk, e a versão instalada (se houver). */
     private fun apkInfo(path: String): Map<String, Any?>? {

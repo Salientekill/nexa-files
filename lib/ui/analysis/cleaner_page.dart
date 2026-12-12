@@ -1,12 +1,11 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/analysis.dart';
-import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/platform_bridge.dart';
@@ -32,7 +31,9 @@ class _CleanerPageState extends State<CleanerPage> {
   @override
   void initState() {
     super.initState();
-    _scan();
+    // A Análise já calculou a limpeza para esta versão do índice: mostra na hora.
+    final cached = InsightsService.instance.junkFor(widget.root, StorageIndexService.instance.indexFor(widget.root));
+    cached != null ? _apply(cached) : _scan();
   }
 
   @override
@@ -42,33 +43,30 @@ class _CleanerPageState extends State<CleanerPage> {
   }
 
   Future<void> _scan() async {
-    final temps = <String>[
-      (await getTemporaryDirectory()).path, // cache do próprio app
-      if (Platform.isWindows) ...[if (Platform.environment['TEMP'] != null) Platform.environment['TEMP']!],
-    ];
-    // Pacotes instalados: pastas em Android/media de apps que não existem mais viram lixo.
-    final installed = Platform.isAndroid
-        ? await listApps().then((a) => {for (final x in a) x.package}).catchError((_) => <String>{})
-        : <String>{};
     // Com o índice carregado, só as pastas de cache fora dele são percorridas.
     final index = StorageIndexService.instance.indexFor(widget.root);
+    final (temps, installed) = await junkInputs();
     final job = junkJob(widget.root, temps, installed, (n) {
       if (mounted) setState(() => _scanned = n);
     }, index: index);
     _job = job;
     try {
-      final groups = await job.result;
-      if (!mounted) return;
-      setState(() {
-        _groups = groups;
-        for (final g in groups.where((g) => g.preselect)) {
-          _checked.addAll(g.items.map((i) => i.path));
-        }
-      });
+      _show(await job.result);
     } on JobCancelled {
       // Saiu da tela.
     } catch (e) {
       if (mounted) showSnack(context, 'Falha na análise: $e');
+    }
+  }
+
+  void _show(List<JunkGroup> groups) {
+    if (mounted) setState(() => _apply(groups));
+  }
+
+  void _apply(List<JunkGroup> groups) {
+    _groups = groups;
+    for (final g in groups.where((g) => g.preselect)) {
+      _checked.addAll(g.items.map((i) => i.path));
     }
   }
 

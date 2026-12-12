@@ -21,6 +21,9 @@ class StorageIndexService extends ChangeNotifier {
   /// Raízes dos volumes: uma pasta dentro de um volume já indexado usa o índice do volume.
   List<String> Function() volumeRoots = () => const [];
 
+  /// Chamado a cada varredura/atualização concluída (ex.: grava o histórico de uso).
+  void Function(StorageIndex idx)? onIndexed;
+
   /// Idade a partir da qual abrir uma tela dispara uma atualização incremental em segundo plano.
   final Duration staleAfter;
 
@@ -161,6 +164,7 @@ class StorageIndexService extends ChangeNotifier {
         final idx = await job.result;
         _indexes.removeWhere((r, _) => isWithin(idx.root, r)); // um índice maior substitui os de dentro
         _indexes[idx.root] = idx;
+        onIndexed?.call(idx);
         final dir = storeDir;
         if (dir != null) {
           saved = saveIndex(idx, dir).catchError((Object e) => debugPrint('Falha ao salvar o índice: $e'));

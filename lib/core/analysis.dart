@@ -284,6 +284,9 @@ List<AnalysisItem> planDuplicateRemoval(List<AnalysisItem> dupes, {Set<String> s
   ];
 }
 
+/// Título do grupo de APKs da limpeza (a Análise mostra os APKs num card próprio).
+const junkApkGroupTitle = 'Instaladores APK';
+
 class JunkGroup {
   const JunkGroup(this.title, this.description, this.items, {this.preselect = false});
   final String title;
@@ -382,7 +385,7 @@ List<JunkGroup> findJunk(
       loose..sort(bySize),
     ),
     JunkGroup(
-      'Instaladores APK',
+      junkApkGroupTitle,
       'APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.',
       apks..sort(bySize),
     ),

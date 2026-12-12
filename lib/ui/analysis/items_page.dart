@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/search_filter.dart';
@@ -103,9 +104,9 @@ class ItemsPage extends StatefulWidget {
     (p) => indexDuplicatesJob(root, p),
   );
 
-  /// Lista já calculada (ex.: redundantes do painel de análise), com seleção e exclusão.
-  factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items) =>
-      ItemsPage._(ItemsMode.recent, root, title, subtitle, (_) => Job.start((_) => items));
+  /// Lista já calculada (ex.: recomendações da Análise), com seleção e exclusão. [kind] imagem = grade.
+  factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items, {FileKind? kind}) =>
+      ItemsPage._(ItemsMode.recent, root, title, subtitle, (_) => Job.wrap(Future.value(items)), kind: kind);
 
   final ItemsMode mode;
   final String root;
@@ -191,6 +192,7 @@ class _ItemsPageState extends State<ItemsPage> {
           _items = items;
           if (widget.mode == ItemsMode.duplicates) _keepers = duplicateKeepers(items);
         });
+        if (widget.mode == ItemsMode.duplicates) InsightsService.instance.confirmDuplicates(widget.root, items);
       }
     } on JobCancelled {
       // Saiu da tela: nada a fazer.

@@ -1,19 +1,26 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
-import '../../core/platform_bridge.dart';
+import '../../core/insights_service.dart';
 import '../../core/storage_index_service.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
 import '../widgets/common.dart';
+import 'app_storage_card.dart';
 import 'cleaner_page.dart';
-import 'index_status.dart';
+import 'history_card.dart';
 import 'items_page.dart';
+import 'recommendation_cards.dart';
+import 'storage_hero.dart';
 import 'treemap_page.dart';
 
+/// Aba Análise: o centro do app. Uso do volume, o que dá para liberar, histórico e ferramentas,
+/// tudo lido do índice de armazenamento.
 class AnalysisPage extends StatefulWidget {
   const AnalysisPage({super.key});
 
@@ -23,235 +30,174 @@ class AnalysisPage extends StatefulWidget {
 
 class _AnalysisPageState extends State<AnalysisPage> {
   String? _root;
-  String? _requested; // raiz cujo índice já foi pedido
+  String? _requested; // raiz cujo índice salvo já foi pedido
+  String? _scanned; // raiz cuja varredura já foi pedida (só com a aba visível)
+  final _recsKey = GlobalKey();
 
   String _currentRoot(AppState app) => _root ?? (app.volumes.isNotEmpty ? app.volumes.first.path : app.home);
 
   /// Analisa a pasta aberta na aba Arquivos (evita um seletor de pastas extra).
   void _pickFolder() => setState(() => _root = BrowserController.instance.tab.path);
 
-  void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  void _review() {
+    final target = _recsKey.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// Índice salvo sempre; a varredura só quando a aba está à vista (as abas são montadas juntas).
+  void _ensureIndex(String root, bool visible) {
+    final index = StorageIndexService.instance;
+    void log(Object e) => debugPrint('Falha ao carregar a análise: $e');
+    if (_requested != root) {
+      _requested = root;
+      index.preload(root).then((_) {}, onError: log);
+    }
+    if (visible && _scanned != root && index.indexFor(root) == null && !index.isBusy(root)) {
+      _scanned = root;
+      index.ensureLoaded(root).then((_) {}, onError: log);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
     final index = StorageIndexService.instance;
+    final insights = InsightsService.instance;
+    final visible = TickerMode.valuesOf(context).enabled;
     return ListenableBuilder(
-      listenable: Listenable.merge([app, index]),
+      listenable: Listenable.merge([app, index, insights]),
       builder: (context, _) {
         final root = _currentRoot(app);
         final vol = app.volumes.where((v) => v.path == root).firstOrNull;
-        if (_requested != root) {
-          _requested = root;
-          // Só o índice salvo: a varredura começa ao abrir uma ferramenta (no Windows a raiz pode ser C:\).
-          index.preload(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao carregar a análise: $e'));
-        }
+        _ensureIndex(root, visible);
         final idx = index.indexFor(root);
-        final kindSizes = idx?.sizeByKind(root) ?? const {};
+        if (idx != null) insights.update(root, idx); // recalcula só quando o índice muda
+        final recs = idx != null ? insights.recommendations : const <Never>[];
         return Scaffold(
           appBar: AppBar(title: const Text('Análise')),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
             children: [
-              _RootSelector(
+              StorageHero(
                 volumes: app.volumes,
                 root: root,
                 volume: vol,
+                index: idx,
+                freeable: insights.freeable,
+                ready: insights.ready,
                 onSelect: (p) => setState(() => _root = p),
                 onPickFolder: _pickFolder,
-                status: idx != null
-                    ? analyzedAgo(idx.scannedAt)
-                    : index.isBusy(root)
-                    ? 'Analisando… ${plural(index.scanned, 'arquivo', 'arquivos')}'
-                    : null,
+                onReview: _review,
               ),
-              const SectionHeader('Ferramentas'),
-              _ToolGrid(
-                tools: [
-                  _Tool(
-                    Icons.dashboard_rounded,
-                    toolColor('map'),
-                    'Mapa de espaço',
-                    'O que ocupa mais',
-                    () => _push(TreemapPage(root: root)),
-                  ),
-                  _Tool(
-                    Icons.cleaning_services_rounded,
-                    toolColor('clean'),
-                    'Limpeza',
-                    'Lixo e temporários',
-                    () => _push(CleanerPage(root: root)),
-                  ),
-                  _Tool(
-                    Icons.file_copy_rounded,
-                    toolColor('dupes'),
-                    'Duplicados',
-                    'Cópias idênticas',
-                    () => _push(ItemsPage.duplicates(root)),
-                  ),
-                  _Tool(
-                    Icons.sd_card_alert_rounded,
-                    toolColor('large'),
-                    'Arquivos grandes',
-                    'Acima de 100 MB',
-                    () => _push(ItemsPage.large(root)),
-                  ),
-                  _Tool(
-                    Icons.delete_sweep_rounded,
-                    toolColor('trash'),
-                    'Lixeira',
-                    'Restaurar ou esvaziar',
-                    () => _push(const TrashPage()),
-                  ),
-                ],
-              ),
-              const SectionHeader('Por tipo de arquivo'),
-              Card(
-                child: Column(
-                  children: [
-                    for (final k in FileKind.values.where((k) => k != FileKind.other))
-                      ListTile(
-                        leading: IconBadge(k.icon, k.accent, size: 36),
-                        title: Text(k.label),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (kindSizes[k] != null)
-                              Text(
-                                formatBytes(kindSizes[k]!),
-                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                              ),
-                            const Icon(Icons.chevron_right_rounded),
-                          ],
-                        ),
-                        onTap: () => _push(ItemsPage.kind(root, k)),
-                      ),
-                  ],
+              if (recs.isNotEmpty) ...[
+                SectionHeader(
+                  'O que dá para liberar',
+                  key: _recsKey,
+                  trailing: insights.computing
+                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      : null,
                 ),
-              ),
+                RecommendationList(root: root, recommendations: recs),
+              ],
+              if (Platform.isAndroid) ...[const SectionHeader('Espaço por app'), const AppStorageCard()],
+              if (vol != null) ...[const SectionHeader('Histórico'), HistoryCard(root: root)],
+              const SectionHeader('Ferramentas'),
+              _tools(root),
+              const SectionHeader('Por tipo de arquivo'),
+              _KindList(kinds: idx?.sizeByKind(root) ?? const {}, onOpen: (k) => _push(ItemsPage.kind(root, k))),
             ],
           ),
         );
       },
     );
   }
-}
 
-class _RootSelector extends StatelessWidget {
-  const _RootSelector({
-    required this.volumes,
-    required this.root,
-    required this.volume,
-    required this.onSelect,
-    required this.onPickFolder,
-    this.status,
-  });
-
-  final List<StorageVolume> volumes;
-  final String root;
-  final StorageVolume? volume;
-  final void Function(String) onSelect;
-  final VoidCallback onPickFolder;
-  final String? status; // "analisado há 5 min" ou progresso da varredura
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _tools(String root) {
     final scheme = Theme.of(context).colorScheme;
-    final v = volume;
-    final folder = v == null;
+    final tools = [
+      (Icons.dashboard_rounded, toolColor('map'), 'Mapa de espaço', 'O que ocupa mais', () => TreemapPage(root: root)),
+      (
+        Icons.cleaning_services_rounded,
+        toolColor('clean'),
+        'Limpeza',
+        'Lixo e temporários',
+        () => CleanerPage(root: root),
+      ),
+      (Icons.file_copy_rounded, toolColor('dupes'), 'Duplicados', 'Cópias idênticas', () => ItemsPage.duplicates(root)),
+      (
+        Icons.sd_card_alert_rounded,
+        toolColor('large'),
+        'Arquivos grandes',
+        'Acima de 100 MB',
+        () => ItemsPage.large(root),
+      ),
+      (Icons.delete_sweep_rounded, toolColor('trash'), 'Lixeira', 'Restaurar ou esvaziar', () => const TrashPage()),
+    ];
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (v != null && v.total > 0)
-                  UsageRing(v.usedFraction, size: 64, stroke: 6)
-                else
-                  IconBadge(Icons.folder_open_rounded, toolColor('report'), size: 56),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        v?.label ?? AppState.instance.friendlyPath(root),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      if (v != null && v.total > 0)
-                        Text(
-                          '${formatBytes(v.used)} usados • ${formatBytes(v.free)} livres',
-                          style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
-                        ),
-                      if (status != null) Text(status!, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-              ],
+      child: Column(
+        children: [
+          for (final (icon, color, title, subtitle, page) in tools)
+            ListTile(
+              leading: IconBadge(icon, color),
+              title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _push(page()),
             ),
-            const SizedBox(height: 14),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final vol in volumes) ...[
-                    ChoiceChip(
-                      avatar: Icon(vol.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded, size: 18),
-                      label: Text(vol.label),
-                      selected: vol.path == root,
-                      showCheckmark: false,
-                      onSelected: (_) => onSelect(vol.path),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  ChoiceChip(
-                    avatar: const Icon(Icons.folder_open_rounded, size: 18),
-                    label: const Text('Pasta atual'),
-                    tooltip: 'Analisar a pasta aberta na aba Arquivos',
-                    selected: folder,
-                    showCheckmark: false,
-                    onSelected: (_) => onPickFolder(),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
 }
 
-class _Tool {
-  const _Tool(this.icon, this.color, this.title, this.subtitle, this.onTap);
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-}
-
-class _ToolGrid extends StatelessWidget {
-  const _ToolGrid({required this.tools});
-  final List<_Tool> tools;
+/// Cada tipo com o tamanho e uma barra fina proporcional ao maior.
+class _KindList extends StatelessWidget {
+  const _KindList({required this.kinds, required this.onOpen});
+  final Map<FileKind, int> kinds;
+  final void Function(FileKind) onOpen;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final b = Theme.of(context).brightness;
+    final shown = FileKind.values.where((k) => k != FileKind.other).toList();
+    final biggest = shown.fold(0, (m, k) => (kinds[k] ?? 0) > m ? kinds[k]! : m);
     return Card(
       child: Column(
         children: [
-          for (final t in tools)
+          for (final k in shown)
             ListTile(
-              leading: IconBadge(t.icon, t.color),
-              title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(t.subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: t.onTap,
+              leading: IconBadge(k.icon, k.accent, size: 36),
+              title: Text(k.label),
+              subtitle: biggest > 0
+                  ? Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: (kinds[k] ?? 0) / biggest,
+                          minHeight: 4,
+                          color: k.color(b),
+                          backgroundColor: scheme.surfaceContainerHighest,
+                        ),
+                      ),
+                    )
+                  : null,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (kinds[k] != null) Text(formatBytes(kinds[k]!), style: TextStyle(color: scheme.onSurfaceVariant)),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+              onTap: () => onOpen(k),
             ),
         ],
       ),

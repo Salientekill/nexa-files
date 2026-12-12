@@ -20,6 +20,13 @@ Future<UpdatePrefs> _prefs() async =>
 /// configurações e a versão ignorada, e falha em silêncio (sem internet não é erro para avisar).
 Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async {
   final prefs = await _prefs();
+  // Instalador baixado há mais de um dia já foi usado (ou abandonado): não fica ocupando o cache.
+  final updates = Directory(joinPath((await getTemporaryDirectory()).path, 'updates'));
+  if (await updates.exists()) {
+    final age = DateTime.now().difference((await updates.stat()).modified);
+    if (age > const Duration(days: 1)) await updates.delete(recursive: true).catchError((_) => updates);
+  }
+  if (!context.mounted) return;
   if (!manual && (!AppState.instance.settings.checkUpdates || !await prefs.due())) return;
   final ReleaseInfo? release;
   try {
