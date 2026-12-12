@@ -3,7 +3,6 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/sftp_webdav.dart';
 
 void main() {
