@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'analysis.dart';
+import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'file_kinds.dart';
 import 'jobs.dart';
@@ -12,14 +13,22 @@ import 'vault.dart';
 
 typedef OnProgress = void Function(int scanned);
 
+Job<String> packJob(List<String> sources, String outPath, PackFormat format, {String? password}) =>
+    format == PackFormat.zip
+    ? Job.start((r) => createZip(sources, outPath, r, password: password))
+    : Job.start((r) => createMulti(sources, outPath, format, r, password: password));
+
 Job<String> zipJob(List<String> sources, String zipPath, {String? password}) =>
-    Job.start((r) => createZip(sources, zipPath, r, password: password));
+    packJob(sources, zipPath, PackFormat.zip, password: password);
 
-Job<String> unzipJob(String zipPath, String destDir, {String? password}) =>
-    Job.start((_) => extractZip(zipPath, destDir, password: password));
+/// Extrai ZIP, 7z, RAR, TAR ou GZ (o formato vem da extensão).
+Job<String> unzipJob(String path, String destDir, {String? password}) => isZipPath(path)
+    ? Job.start((_) => extractZip(path, destDir, password: password))
+    : Job.start((r) => extractMulti(path, destDir, r, password: password));
 
-Job<List<ZipEntryInfo>> listZipJob(String zipPath, {String? password}) =>
-    Job.start((_) => listZip(zipPath, password: password));
+Job<List<ZipEntryInfo>> listZipJob(String path, {String? password}) => isZipPath(path)
+    ? Job.start((_) => listZip(path, password: password))
+    : Job.start((_) => listMulti(path, password: password));
 
 Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress p) =>
     Job.start((r) => searchContent(folder, query, r), onProgress: p);

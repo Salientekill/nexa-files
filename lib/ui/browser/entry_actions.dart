@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../core/archive_multi.dart' show PackFormat;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
@@ -18,6 +19,7 @@ import '../viewers/media_player.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
+import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
 
@@ -30,7 +32,7 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
     page = ImageViewer(paths: images.isEmpty ? [e.path] : images, initial: e.path);
   } else if (FileKind.textExts.contains(ext) || (ext.isEmpty && e.size < 512 * 1024)) {
     page = TextEditor(path: e.path);
-  } else if (ext == 'zip') {
+  } else if (isArchivePath(e.path)) {
     page = ZipViewer(path: e.path);
   } else if (e.kind == FileKind.video && MediaPlayer.supported) {
     page = VideoPage(path: e.path);
@@ -193,26 +195,28 @@ Future<void> pasteFlow(BuildContext context, String targetDir) async {
 
 Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String dir) async {
   if (entries.isEmpty) return;
-  final suggested = entries.length == 1 ? '${entries.first.name}.zip' : 'Arquivos.zip';
-  final options = await _zipOptions(context, suggested);
+  final suggested = entries.length == 1 ? entries.first.name : 'Arquivos';
+  final options = await _packOptions(context, suggested);
   if (options == null || !context.mounted) return;
-  final (name, password) = options;
-  final zipPath = await uniquePath(dir, name.toLowerCase().endsWith('.zip') ? name : '$name.zip');
+  final (name, password, format) = options;
+  final suffix = '.${format.ext}';
+  final outPath = await uniquePath(dir, name.toLowerCase().endsWith(suffix) ? name : '$name$suffix');
   final sources = [for (final e in entries) e.path];
   if (!context.mounted) return;
-  final ok = await runJobDialog(context, 'Compactando…', zipJob(sources, zipPath, password: password));
-  if (!ok) await deletePermanently(zipPath); // cancelado/falhou: não deixa um ZIP corrompido
+  final ok = await runJobDialog(context, 'Compactando…', packJob(sources, outPath, format, password: password));
+  if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
   BrowserController.instance.refresh();
-  if (ok && password != null && context.mounted) showSnack(context, 'ZIP protegido com senha (AES) criado');
+  if (ok && password != null && context.mounted) showSnack(context, '${format.label} protegido com senha (AES-256) criado');
 }
 
-/// Nome do ZIP e senha opcional (digitada duas vezes para evitar erro de digitação).
-Future<(String, String?)?> _zipOptions(BuildContext context, String suggested) {
+/// Nome, formato e senha opcional (digitada duas vezes para evitar erro de digitação).
+Future<(String, String?, PackFormat)?> _packOptions(BuildContext context, String suggested) {
   final name = TextEditingController(text: suggested);
   final pass = TextEditingController(), again = TextEditingController();
   var protect = false;
+  var format = PackFormat.zip;
   String? error;
-  return showDialog<(String, String?)>(
+  return showDialog<(String, String?, PackFormat)>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
@@ -222,11 +226,11 @@ Future<(String, String?)?> _zipOptions(BuildContext context, String suggested) {
               (protect && pass.text.length < 4 ? 'A senha precisa de pelo menos 4 caracteres' : null) ??
               (protect && pass.text != again.text ? 'As senhas não conferem' : null);
           if (err != null) return setState(() => error = err);
-          Navigator.pop(ctx, (name.text.trim(), protect ? pass.text : null));
+          Navigator.pop(ctx, (name.text.trim(), protect && format.supportsPassword ? pass.text : null, format));
         }
 
         return AlertDialog(
-          title: const Text('Compactar em ZIP'),
+          title: const Text('Compactar'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -235,14 +239,33 @@ Future<(String, String?)?> _zipOptions(BuildContext context, String suggested) {
                   controller: name,
                   decoration: const InputDecoration(labelText: 'Nome'),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Proteger com senha'),
-                  subtitle: const Text('Criptografia AES'),
-                  value: protect,
-                  onChanged: (v) => setState(() => protect = v),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<PackFormat>(
+                    segments: [for (final f in PackFormat.values) ButtonSegment(value: f, label: Text(f.label))],
+                    selected: {format},
+                    onSelectionChanged: (v) => setState(() => format = v.first),
+                  ),
                 ),
-                if (protect) ...[
+                const SizedBox(height: 6),
+                Text(
+                  switch (format) {
+                    PackFormat.zip => 'Abre em qualquer aparelho, sem app extra.',
+                    PackFormat.sevenZ => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.',
+                    PackFormat.tar => 'Junta sem comprimir; comum em Linux e backups.',
+                  },
+                  style: Theme.of(ctx).textTheme.bodySmall,
+                ),
+                if (format.supportsPassword)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Proteger com senha'),
+                    subtitle: const Text('Criptografia AES-256'),
+                    value: protect,
+                    onChanged: (v) => setState(() => protect = v),
+                  ),
+                if (protect && format.supportsPassword) ...[
                   TextField(
                     controller: pass,
                     obscureText: true,
@@ -273,10 +296,10 @@ Future<(String, String?)?> _zipOptions(BuildContext context, String suggested) {
   );
 }
 
-/// Extrai numa pasta nova ao lado do ZIP (ou em [destDir]). Pede a senha se o ZIP for protegido.
+/// Extrai numa pasta nova ao lado do compactado (ou em [destDir]). Pede a senha se for protegido.
 Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}) async {
   final dir = destDir ?? parentOf(zipPath);
-  final stem = baseName(zipPath).replaceAll(RegExp(r'\.zip$', caseSensitive: false), '');
+  final stem = archiveStem(baseName(zipPath));
   final dest = await uniquePath(dir, stem);
   String? password;
   while (true) {
@@ -299,7 +322,7 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
     }
     password = await promptText(
       context,
-      password == null ? 'ZIP protegido' : 'Senha incorreta',
+      password == null ? 'Arquivo protegido por senha' : 'Senha incorreta',
       label: 'Senha',
       ok: 'Extrair',
       obscure: true,
@@ -377,6 +400,7 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
                     : '${formatBytes(snap.data!.$1)} (${formatCount(snap.data!.$1)} bytes)',
               ),
             ),
+            if (!e.isDir) ChecksumSection(path: e.path),
           ],
         ),
       ),
@@ -467,7 +491,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                   shareEntries([e]);
                 },
               ),
-            if (e.ext == 'zip')
+            if (isArchivePath(e.path))
               ListTile(
                 leading: const Icon(Icons.unarchive_rounded),
                 title: const Text('Extrair aqui'),
@@ -479,7 +503,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             else
               ListTile(
                 leading: const Icon(Icons.folder_zip_rounded),
-                title: const Text('Compactar (ZIP)'),
+                title: const Text('Compactar (ZIP/7z)'),
                 onTap: () {
                   close();
                   compressFlow(context, [e], parentOf(e.path));

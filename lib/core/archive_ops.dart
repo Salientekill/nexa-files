@@ -14,8 +14,32 @@ class ZipEntryInfo {
   final bool isDir;
 }
 
-/// true se o erro vindo de um Job é "ZIP protegido / senha errada".
-bool isPasswordError(Object e) => '$e'.toLowerCase().contains('password');
+/// true se o erro vindo de um Job é "compactado protegido / senha errada" (ZIP, 7z ou RAR).
+bool isPasswordError(Object e) {
+  final t = '$e'.toLowerCase();
+  return t.contains('password') || t.contains('encrypted');
+}
+
+/// Extensões que o app abre como compactado (as duplas como .tar.gz vêm primeiro).
+const archiveSuffixes = [
+  '.tar.gz', '.tar.bz2', '.tar.xz', '.zip', '.7z', '.rar', '.tar', '.tgz', '.gz', '.cbz', '.cb7', '.cbr', '.cbt',
+];
+
+bool isArchivePath(String path) => archiveSuffixes.any(path.toLowerCase().endsWith);
+
+bool isZipPath(String path) {
+  final p = path.toLowerCase();
+  return p.endsWith('.zip') || p.endsWith('.cbz');
+}
+
+/// "fotos.tar.gz" -> "fotos" (nome da pasta ao extrair).
+String archiveStem(String name) {
+  final lower = name.toLowerCase();
+  for (final s in archiveSuffixes) {
+    if (lower.endsWith(s) && name.length > s.length) return name.substring(0, name.length - s.length);
+  }
+  return name;
+}
 
 List<ZipEntryInfo> listZip(String zipPath, {String? password}) {
   final input = InputFileStream(zipPath);

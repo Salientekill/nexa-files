@@ -251,7 +251,7 @@ class SelectionActions extends StatelessWidget {
               ),
             ListTile(
               leading: const Icon(Icons.folder_zip_rounded),
-              title: const Text('Compactar (ZIP)'),
+              title: const Text('Compactar (ZIP/7z)'),
               onTap: () {
                 Navigator.pop(ctx);
                 controller.clearSelection();

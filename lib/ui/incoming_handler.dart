@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
-import '../core/file_kinds.dart';
+import '../core/archive_ops.dart' show isArchivePath;
 import '../core/fs.dart';
 import 'viewers/text_editor.dart';
 import 'viewers/zip_viewer.dart';
@@ -38,7 +38,7 @@ class _IncomingHandlerState extends State<IncomingHandler> {
     if (!mounted) return;
     final app = AppState.instance;
     final downloads = joinPath(app.volumes.isNotEmpty ? app.volumes.first.path : app.home, 'Download');
-    final page = extensionOf(path) == 'zip'
+    final page = isArchivePath(path)
         ? ZipViewer(path: path, extractTo: downloads)
         : TextEditor(path: path, copyTo: downloads);
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));

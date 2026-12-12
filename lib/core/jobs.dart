@@ -17,7 +17,7 @@ class Job<T> {
 
   void cancel() => _cancel();
 
-  static Job<T> start<T>(T Function(Report report) work, {void Function(int)? onProgress}) {
+  static Job<T> start<T>(FutureOr<T> Function(Report report) work, {void Function(int)? onProgress}) {
     final completer = Completer<T>();
     final port = ReceivePort();
     Isolate? isolate;
@@ -59,7 +59,7 @@ class Job<T> {
   }
 }
 
-void _entry<T>((SendPort, T Function(Report)) msg) {
+Future<void> _entry<T>((SendPort, FutureOr<T> Function(Report)) msg) async {
   final (port, work) = msg;
   var last = DateTime.now();
   void report(int n) {
@@ -71,7 +71,7 @@ void _entry<T>((SendPort, T Function(Report)) msg) {
   }
 
   try {
-    port.send(_Done(work(report)));
+    port.send(_Done(await work(report)));
   } catch (e, st) {
     port.send(_Failed('$e', '$st'));
   }

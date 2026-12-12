@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/checksum.dart';
 import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
@@ -306,5 +307,14 @@ void main() {
     expect(m.containsKey('a.mp4'), isFalse);
     m = updateResume(m, 'b.mp4', const Duration(seconds: 4), total); // mal começou
     expect(m, isEmpty);
+  });
+
+  test('checksums: valores conhecidos e comparação com hash colado', () async {
+    final f = File('${tmp.path}/abc.txt')..writeAsStringSync('abc');
+    final sums = await fileChecksums(f.path);
+    expect(sums['MD5'], '900150983cd24fb0d6963f7d28e17f72');
+    expect(sums['SHA-256'], 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    expect(matchChecksum(sums, ' A9993E364706816ABA3E25717850C26C9CD0D89D \n'), 'SHA-1');
+    expect(matchChecksum(sums, 'deadbeef'), isNull);
   });
 }

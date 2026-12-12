@@ -7,7 +7,7 @@ import '../../core/job_builders.dart';
 import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
 
-/// Mostra o conteúdo de um ZIP sem extrair, com botão para extrair tudo.
+/// Mostra o conteúdo de um compactado (ZIP, 7z, RAR, TAR, GZ) sem extrair, com botão para extrair tudo.
 /// [extractTo]: pasta de destino (padrão: ao lado do ZIP; arquivos vindos de outros apps vão para Downloads).
 class ZipViewer extends StatefulWidget {
   const ZipViewer({super.key, required this.path, this.extractTo});
@@ -22,7 +22,7 @@ class _ZipViewerState extends State<ZipViewer> {
   late Future<List<ZipEntryInfo>> _entries = listZipJob(widget.path).result;
 
   Future<void> _unlock() async {
-    final password = await promptText(context, 'ZIP protegido', label: 'Senha', ok: 'Abrir', obscure: true);
+    final password = await promptText(context, 'Arquivo protegido', label: 'Senha', ok: 'Abrir', obscure: true);
     if (password != null) setState(() => _entries = listZipJob(widget.path, password: password).result);
   }
 
@@ -45,7 +45,7 @@ class _ZipViewerState extends State<ZipViewer> {
             final locked = isPasswordError(snap.error!);
             return EmptyState(
               icon: locked ? Icons.lock_rounded : Icons.folder_zip_rounded,
-              title: locked ? 'ZIP protegido por senha' : 'ZIP inválido ou corrompido',
+              title: locked ? 'Protegido por senha' : 'Arquivo inválido, corrompido ou formato não suportado',
               message: locked ? null : '${snap.error}',
               action: locked ? FilledButton.tonal(onPressed: _unlock, child: const Text('Digitar senha')) : null,
             );
