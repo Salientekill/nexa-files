@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
@@ -190,37 +191,122 @@ Future<void> pasteFlow(BuildContext context, String targetDir) async {
 Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String dir) async {
   if (entries.isEmpty) return;
   final suggested = entries.length == 1 ? '${entries.first.name}.zip' : 'Arquivos.zip';
-  final name = await promptText(
-    context,
-    'Compactar em ZIP',
-    initial: suggested,
-    validate: validateName,
-    ok: 'Compactar',
-  );
-  if (name == null || !context.mounted) return;
+  final options = await _zipOptions(context, suggested);
+  if (options == null || !context.mounted) return;
+  final (name, password) = options;
   final zipPath = await uniquePath(dir, name.toLowerCase().endsWith('.zip') ? name : '$name.zip');
   final sources = [for (final e in entries) e.path];
   if (!context.mounted) return;
-  final ok = await runJobDialog(context, 'Compactando…', zipJob(sources, zipPath));
+  final ok = await runJobDialog(context, 'Compactando…', zipJob(sources, zipPath, password: password));
   if (!ok) await deletePermanently(zipPath); // cancelado/falhou: não deixa um ZIP corrompido
   BrowserController.instance.refresh();
+  if (ok && password != null && context.mounted) showSnack(context, 'ZIP protegido com senha (AES) criado');
 }
 
-Future<void> extractFlow(BuildContext context, String zipPath) async {
-  final dir = parentOf(zipPath);
+/// Nome do ZIP e senha opcional (digitada duas vezes para evitar erro de digitação).
+Future<(String, String?)?> _zipOptions(BuildContext context, String suggested) {
+  final name = TextEditingController(text: suggested);
+  final pass = TextEditingController(), again = TextEditingController();
+  var protect = false;
+  String? error;
+  return showDialog<(String, String?)>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        void submit() {
+          final err =
+              validateName(name.text) ??
+              (protect && pass.text.length < 4 ? 'A senha precisa de pelo menos 4 caracteres' : null) ??
+              (protect && pass.text != again.text ? 'As senhas não conferem' : null);
+          if (err != null) return setState(() => error = err);
+          Navigator.pop(ctx, (name.text.trim(), protect ? pass.text : null));
+        }
+
+        return AlertDialog(
+          title: const Text('Compactar em ZIP'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  decoration: const InputDecoration(labelText: 'Nome'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Proteger com senha'),
+                  subtitle: const Text('Criptografia AES'),
+                  value: protect,
+                  onChanged: (v) => setState(() => protect = v),
+                ),
+                if (protect) ...[
+                  TextField(
+                    controller: pass,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Senha'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: again,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Repita a senha'),
+                    onSubmitted: (_) => submit(),
+                  ),
+                ],
+                if (error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(error!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            FilledButton(onPressed: submit, child: const Text('Compactar')),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// Extrai numa pasta nova ao lado do ZIP (ou em [destDir]). Pede a senha se o ZIP for protegido.
+Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}) async {
+  final dir = destDir ?? parentOf(zipPath);
   final stem = baseName(zipPath).replaceAll(RegExp(r'\.zip$', caseSensitive: false), '');
   final dest = await uniquePath(dir, stem);
-  if (!context.mounted) return;
-  final ok = await runJobDialog(context, 'Extraindo…', unzipJob(zipPath, dest));
-  if (!ok) await deletePermanently(dest); // pasta nova e incompleta
-  if (ok) {
-    BrowserController.instance.refresh();
-    if (context.mounted) showSnack(context, 'Extraído em ${baseName(dest)}');
+  String? password;
+  while (true) {
+    if (!context.mounted) return;
+    Object? failure;
+    final ok = await runJobDialog(
+      context,
+      'Extraindo…',
+      unzipJob(zipPath, dest, password: password),
+      onError: (e) => failure = e,
+    );
+    if (ok) {
+      BrowserController.instance.refresh();
+      if (context.mounted) showSnack(context, 'Extraído em ${AppState.instance.friendlyPath(dest)}');
+      return;
+    }
+    if (failure == null || !isPasswordError(failure!) || !context.mounted) {
+      if (failure != null && context.mounted) showSnack(context, 'Não foi possível extrair: $failure');
+      return;
+    }
+    password = await promptText(
+      context,
+      password == null ? 'ZIP protegido' : 'Senha incorreta',
+      label: 'Senha',
+      ok: 'Extrair',
+      obscure: true,
+    );
+    if (password == null) return;
   }
 }
 
 /// Diálogo modal com progresso e botão Cancelar para um [Job]. Retorna true se concluiu.
-Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job) async {
+Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {void Function(Object)? onError}) async {
   var ok = false;
   final nav = Navigator.of(context);
   showDialog<void>(
@@ -242,7 +328,11 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job) asy
   } on JobCancelled {
     ok = false;
   } catch (e) {
-    if (context.mounted) showSnack(context, 'Erro: $e');
+    if (onError != null) {
+      onError(e);
+    } else if (context.mounted) {
+      showSnack(context, 'Erro: $e');
+    }
   } finally {
     nav.pop();
   }

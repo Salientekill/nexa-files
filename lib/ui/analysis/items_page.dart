@@ -31,6 +31,14 @@ class ItemsPage extends StatefulWidget {
     kind: kind,
   );
 
+  factory ItemsPage.content(String dir, String query) => ItemsPage._(
+    ItemsMode.search,
+    dir,
+    'Conteúdo: "$query"',
+    'Arquivos de texto em ${baseName(dir)}',
+    (p) => contentSearchJob(dir, query, p),
+  );
+
   factory ItemsPage.recent(String root, {int days = 7}) => ItemsPage._(
     ItemsMode.recent,
     root,
@@ -312,7 +320,10 @@ class _ItemsPageState extends State<ItemsPage> {
       selectedTileColor: scheme.secondaryContainer,
       leading: FileIcon(path: i.path, isDir: i.isDir),
       title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: i.snippet == null
+          ? Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Text('${i.snippet}\n$meta', maxLines: 3, overflow: TextOverflow.ellipsis),
+      isThreeLine: i.snippet != null,
       trailing: keep
           ? Chip(
               label: const Text('Original'),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -22,6 +23,7 @@ class AnalysisItem {
     this.modified,
     this.label,
     this.group = 0,
+    this.snippet,
   });
 
   final String path;
@@ -31,6 +33,7 @@ class AnalysisItem {
   final DateTime? modified;
   final String? label; // nome exibido quando não é um caminho (ex.: categoria)
   final int group; // grupo de duplicados (0 = nenhum)
+  final String? snippet; // trecho encontrado na busca por conteúdo
 
   String get name => label ?? baseName(path);
 }
@@ -121,6 +124,30 @@ List<AnalysisItem> recentFiles(String root, int days, Report report, {int limit 
         AnalysisItem(path: path, size: st.size, modified: st.modified),
   ]..sort((a, b) => b.modified!.compareTo(a.modified!));
   return out.take(limit).toList();
+}
+
+/// Busca dentro de arquivos de texto (até 4 MB cada). Devolve o trecho ao redor da 1ª ocorrência.
+List<AnalysisItem> searchContent(String folder, String query, Report report, {int limit = 300}) {
+  final q = query.toLowerCase();
+  final out = <AnalysisItem>[];
+  for (final (path, st) in walkFiles(folder, report)) {
+    if (out.length >= limit) break;
+    if (st.size > 4 * 1024 * 1024 || !FileKind.textExts.contains(extensionOf(path))) continue;
+    String text;
+    try {
+      text = utf8.decode(File(path).readAsBytesSync(), allowMalformed: true);
+    } on FileSystemException {
+      continue;
+    }
+    final at = text.toLowerCase().indexOf(q);
+    if (at < 0) continue;
+    final start = max(0, at - 40), end = min(text.length, at + q.length + 60);
+    final snippet =
+        '${start > 0 ? '…' : ''}${text.substring(start, end).replaceAll(RegExp(r'\s+'), ' ').trim()}'
+        '${end < text.length ? '…' : ''}';
+    out.add(AnalysisItem(path: path, size: st.size, modified: st.modified, snippet: snippet));
+  }
+  return out;
 }
 
 /// Busca recursiva por nome (sem diferenciar maiúsculas). Inclui pastas.

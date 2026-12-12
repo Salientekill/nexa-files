@@ -8,16 +8,23 @@ import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
 
 /// Mostra o conteúdo de um ZIP sem extrair, com botão para extrair tudo.
+/// [extractTo]: pasta de destino (padrão: ao lado do ZIP; arquivos vindos de outros apps vão para Downloads).
 class ZipViewer extends StatefulWidget {
-  const ZipViewer({super.key, required this.path});
+  const ZipViewer({super.key, required this.path, this.extractTo});
   final String path;
+  final String? extractTo;
 
   @override
   State<ZipViewer> createState() => _ZipViewerState();
 }
 
 class _ZipViewerState extends State<ZipViewer> {
-  late final Future<List<ZipEntryInfo>> _entries = listZipJob(widget.path).result;
+  late Future<List<ZipEntryInfo>> _entries = listZipJob(widget.path).result;
+
+  Future<void> _unlock() async {
+    final password = await promptText(context, 'ZIP protegido', label: 'Senha', ok: 'Abrir', obscure: true);
+    if (password != null) setState(() => _entries = listZipJob(widget.path, password: password).result);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,7 @@ class _ZipViewerState extends State<ZipViewer> {
       appBar: AppBar(title: Text(baseName(widget.path), style: const TextStyle(fontSize: 18))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await extractFlow(context, widget.path);
+          await extractFlow(context, widget.path, destDir: widget.extractTo);
           if (context.mounted) Navigator.pop(context);
         },
         icon: const Icon(Icons.unarchive_rounded),
@@ -35,10 +42,12 @@ class _ZipViewerState extends State<ZipViewer> {
         future: _entries,
         builder: (context, snap) {
           if (snap.hasError) {
+            final locked = isPasswordError(snap.error!);
             return EmptyState(
-              icon: Icons.folder_zip_rounded,
-              title: 'ZIP inválido ou protegido',
-              message: '${snap.error}',
+              icon: locked ? Icons.lock_rounded : Icons.folder_zip_rounded,
+              title: locked ? 'ZIP protegido por senha' : 'ZIP inválido ou corrompido',
+              message: locked ? null : '${snap.error}',
+              action: locked ? FilledButton.tonal(onPressed: _unlock, child: const Text('Digitar senha')) : null,
             );
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());

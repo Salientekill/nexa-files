@@ -1,6 +1,7 @@
 package io.github.nexafiles.nexa_files
 
 import android.content.Context
+import android.content.Intent
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.StatFs
@@ -10,8 +11,17 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var incoming: IncomingBridge? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        incoming?.handle(intent)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        incoming = IncomingBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/intent"))
+            .also { it.handle(intent) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/platform").setMethodCallHandler { call, result ->
             try {

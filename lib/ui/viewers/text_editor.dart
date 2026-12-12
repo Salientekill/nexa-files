@@ -3,15 +3,19 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../widgets/common.dart';
 
 const _maxEditableBytes = 2 * 1024 * 1024;
 
 /// Visualiza e edita arquivos de texto (até 2 MB). Pergunta antes de sair com alterações.
+/// [copyTo]: arquivo recebido de outro app (cópia temporária) — abre só para leitura e oferece
+/// "Salvar cópia" nessa pasta.
 class TextEditor extends StatefulWidget {
-  const TextEditor({super.key, required this.path});
+  const TextEditor({super.key, required this.path, this.copyTo});
   final String path;
+  final String? copyTo;
 
   @override
   State<TextEditor> createState() => _TextEditorState();
@@ -55,6 +59,17 @@ class _TextEditorState extends State<TextEditor> {
     if (mounted) setState(() => _loading = false);
   }
 
+  Future<void> _saveCopy() async {
+    try {
+      await Directory(widget.copyTo!).create(recursive: true);
+      final target = await uniquePath(widget.copyTo!, baseName(widget.path));
+      await File(widget.path).copy(target);
+      if (mounted) showSnack(context, 'Cópia salva em ${AppState.instance.friendlyPath(target)}');
+    } on FileSystemException catch (e) {
+      if (mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+    }
+  }
+
   Future<void> _save() async {
     try {
       await File(widget.path).writeAsString(_ctrl.text, flush: true);
@@ -94,7 +109,10 @@ class _TextEditorState extends State<TextEditor> {
               icon: Icon(_wrap ? Icons.wrap_text_rounded : Icons.notes_rounded),
               onPressed: () => setState(() => _wrap = !_wrap),
             ),
-            IconButton(tooltip: 'Salvar', icon: const Icon(Icons.save_rounded), onPressed: _dirty ? _save : null),
+            if (widget.copyTo != null)
+              IconButton(tooltip: 'Salvar cópia', icon: const Icon(Icons.save_alt_rounded), onPressed: _saveCopy)
+            else
+              IconButton(tooltip: 'Salvar', icon: const Icon(Icons.save_rounded), onPressed: _dirty ? _save : null),
           ],
         ),
         body: _loading
@@ -109,6 +127,7 @@ class _TextEditorState extends State<TextEditor> {
   Widget _editor(ColorScheme scheme) {
     final field = TextField(
       controller: _ctrl,
+      readOnly: widget.copyTo != null,
       maxLines: null,
       expands: _wrap,
       keyboardType: TextInputType.multiline,

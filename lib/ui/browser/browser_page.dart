@@ -114,9 +114,14 @@ class _BrowserPageState extends State<BrowserPage> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Buscar também nas subpastas',
+            tooltip: 'Buscar o nome nas subpastas',
             icon: const Icon(Icons.manage_search_rounded),
             onPressed: () => _deepSearch(t.path, _search.text),
+          ),
+          IconButton(
+            tooltip: 'Buscar dentro dos arquivos de texto',
+            icon: const Icon(Icons.find_in_page_rounded),
+            onPressed: () => _deepSearch(t.path, _search.text, content: true),
           ),
         ],
       );
@@ -183,9 +188,11 @@ class _BrowserPageState extends State<BrowserPage> {
     }
   }
 
-  void _deepSearch(String dir, String query) {
-    if (query.trim().isEmpty) return;
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.search(dir, query.trim())));
+  void _deepSearch(String dir, String query, {bool content = false}) {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => content ? ItemsPage.content(dir, q) : ItemsPage.search(dir, q)));
   }
 
   Future<void> _createMenu(String dir) async {

@@ -167,6 +167,7 @@ Future<String?> promptText(
   String label = 'Nome',
   String? Function(String)? validate,
   String ok = 'OK',
+  bool obscure = false,
 }) {
   final ctrl = TextEditingController(text: initial);
   final dot = initial.lastIndexOf('.');
@@ -190,6 +191,7 @@ Future<String?> promptText(
           content: TextField(
             controller: ctrl,
             autofocus: true,
+            obscureText: obscure,
             decoration: InputDecoration(labelText: label, errorText: error),
             onSubmitted: (_) => submit(),
           ),

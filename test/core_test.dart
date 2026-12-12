@@ -234,6 +234,26 @@ void main() {
     await expectLater(job.result, throwsA(isA<JobCancelled>()));
   });
 
+  test('zip com senha: AES, senha errada recusada sem deixar pasta', () {
+    write('segredo/a.txt', 'confidencial');
+    final zip = createZip([p('segredo')], p('s.zip'), _noReport, password: 'abc123');
+    expect(File(zip).readAsBytesSync().length, greaterThan(0));
+    expect(() => extractZip(zip, p('out1'), password: 'errada'), throwsA(predicate(isPasswordError)));
+    expect(() => extractZip(zip, p('out2')), throwsA(predicate(isPasswordError)));
+    expect(Directory(p('out1')).existsSync(), isFalse);
+    extractZip(zip, p('ok'), password: 'abc123');
+    expect(File(p('ok/segredo/a.txt')).readAsStringSync(), 'confidencial');
+  });
+
+  test('busca no conteúdo acha o trecho em arquivos de texto', () {
+    write('docs/receita.txt', 'Ingredientes:\n2 xícaras de farinha\n1 ovo');
+    write('docs/outro.md', 'nada aqui');
+    write('docs/foto.jpg', 'farinha'); // binário/imagem: ignorado
+    final found = searchContent(tmp.path, 'FARINHA', _noReport);
+    expect(found.map((i) => baseName(i.path)), ['receita.txt']);
+    expect(found.single.snippet, contains('2 xícaras de farinha'));
+  });
+
   test('nome de backup de app é um nome de arquivo válido', () {
     final app = AppInfo.fromMap({
       'package': 'com.x',

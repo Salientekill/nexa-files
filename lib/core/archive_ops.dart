@@ -14,10 +14,13 @@ class ZipEntryInfo {
   final bool isDir;
 }
 
-List<ZipEntryInfo> listZip(String zipPath) {
+/// true se o erro vindo de um Job é "ZIP protegido / senha errada".
+bool isPasswordError(Object e) => '$e'.toLowerCase().contains('password');
+
+List<ZipEntryInfo> listZip(String zipPath, {String? password}) {
   final input = InputFileStream(zipPath);
   try {
-    final archive = ZipDecoder().decodeStream(input);
+    final archive = ZipDecoder().decodeStream(input, password: password);
     return [for (final f in archive) ZipEntryInfo(f.name, f.size, f.isDirectory)];
   } finally {
     input.closeSync();
@@ -25,8 +28,9 @@ List<ZipEntryInfo> listZip(String zipPath) {
 }
 
 /// Compacta [sources] em [zipPath]. Pastas entram com o próprio nome na raiz do ZIP.
-String createZip(List<String> sources, String zipPath, Report report) {
-  final encoder = ZipFileEncoder()..create(zipPath);
+/// Com [password], usa AES (padrão WinZip; abre no 7-Zip, WinRAR e no próprio Nexa Files).
+String createZip(List<String> sources, String zipPath, Report report, {String? password}) {
+  final encoder = ZipFileEncoder(password: password == null || password.isEmpty ? null : password)..create(zipPath);
   var n = 0;
   try {
     for (final s in sources) {
@@ -44,11 +48,17 @@ String createZip(List<String> sources, String zipPath, Report report) {
 }
 
 /// Extrai em [destDir]. A biblioteca recusa entradas que apontam para fora do destino ("zip slip").
-String extractZip(String zipPath, String destDir) {
-  Directory(destDir).createSync(recursive: true);
+String extractZip(String zipPath, String destDir, {String? password}) {
   final input = InputFileStream(zipPath);
+  final existed = Directory(destDir).existsSync();
   try {
-    extractArchiveToDiskSync(ZipDecoder().decodeStream(input), destDir);
+    final archive = ZipDecoder().decodeStream(input, password: password);
+    Directory(destDir).createSync(recursive: true);
+    extractArchiveToDiskSync(archive, destDir, throwOnError: true);
+  } catch (_) {
+    // A senha só é conferida durante a extração: não deixa para trás uma pasta pela metade.
+    if (!existed && Directory(destDir).existsSync()) Directory(destDir).deleteSync(recursive: true);
+    rethrow;
   } finally {
     input.closeSync();
   }

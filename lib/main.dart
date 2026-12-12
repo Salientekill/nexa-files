@@ -2,6 +2,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_state.dart';
+import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
@@ -34,7 +35,7 @@ class NexaApp extends StatelessWidget {
             themeMode: s.themeMode,
             theme: buildTheme(light),
             darkTheme: buildTheme(dark),
-            home: const PermissionGate(child: Shell()),
+            home: const PermissionGate(child: IncomingHandler(child: Shell())),
           );
         },
       ),

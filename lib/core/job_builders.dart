@@ -9,11 +9,17 @@ import 'jobs.dart';
 
 typedef OnProgress = void Function(int scanned);
 
-Job<String> zipJob(List<String> sources, String zipPath) => Job.start((r) => createZip(sources, zipPath, r));
+Job<String> zipJob(List<String> sources, String zipPath, {String? password}) =>
+    Job.start((r) => createZip(sources, zipPath, r, password: password));
 
-Job<String> unzipJob(String zipPath, String destDir) => Job.start((_) => extractZip(zipPath, destDir));
+Job<String> unzipJob(String zipPath, String destDir, {String? password}) =>
+    Job.start((_) => extractZip(zipPath, destDir, password: password));
 
-Job<List<ZipEntryInfo>> listZipJob(String zipPath) => Job.start((_) => listZip(zipPath));
+Job<List<ZipEntryInfo>> listZipJob(String zipPath, {String? password}) =>
+    Job.start((_) => listZip(zipPath, password: password));
+
+Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress p) =>
+    Job.start((r) => searchContent(folder, query, r), onProgress: p);
 
 Job<List<AnalysisItem>> breakdownJob(String folder, OnProgress p) =>
     Job.start((r) => folderBreakdown(folder, r), onProgress: p);
