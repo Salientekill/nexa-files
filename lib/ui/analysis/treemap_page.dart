@@ -11,11 +11,13 @@ import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import 'folder_sizes_page.dart';
 import 'index_status.dart';
 
 const _maxBlocks = 60;
 
-/// "O que ocupa espaço": cada item é um bloco proporcional ao tamanho, colorido pelo tipo.
+/// "O que ocupa espaço": cada item é um bloco proporcional ao tamanho, colorido pelo tipo. A versão em
+/// lista é "Todos os arquivos" ([FolderSizesPage]).
 class TreemapPage extends StatefulWidget {
   const TreemapPage({super.key, required this.root});
   final String root;
@@ -30,7 +32,6 @@ class _TreemapPageState extends State<TreemapPage> {
   final List<String> _history = [];
   final Set<String> _removed = {}; // excluídos aqui, até o índice se atualizar
   String? _error;
-  bool _asList = false;
   bool _zoomIn = true; // direção da animação: entrando numa pasta ou voltando
 
   @override
@@ -195,9 +196,13 @@ class _TreemapPageState extends State<TreemapPage> {
           actions: [
             IndexRefreshButton(path: widget.root),
             IconButton(
-              tooltip: _asList ? 'Ver mapa' : 'Ver lista',
-              icon: Icon(_asList ? Icons.dashboard_rounded : Icons.view_list_rounded),
-              onPressed: () => setState(() => _asList = !_asList),
+              tooltip: 'Ver lista',
+              icon: const Icon(Icons.view_list_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => FolderSizesPage(root: widget.root, path: _path),
+                ),
+              ),
             ),
             IconButton(
               tooltip: 'Abrir no navegador',
@@ -232,56 +237,27 @@ class _TreemapPageState extends State<TreemapPage> {
                   ),
                 ),
                 child: KeyedSubtree(
-                  key: ValueKey((_path, _asList)),
-                  child: _asList
-                      ? _list(items, total)
-                      : SafeArea(
-                          top: false,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                            child: Column(
-                              children: [
-                                Expanded(
-                                  child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu),
-                                ),
-                                const SizedBox(height: 10),
-                                _Legend(items: items),
-                              ],
-                            ),
+                  key: ValueKey(_path),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu),
                           ),
-                        ),
+                          const SizedBox(height: 10),
+                          _Legend(items: items),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
       ),
     );
   }
-
-  Widget _list(List<AnalysisItem> items, int total) => ListView.builder(
-    itemCount: items.length,
-    itemBuilder: (context, i) {
-      final it = items[i];
-      final frac = total > 0 ? it.size / total : 0.0;
-      return ListTile(
-        leading: FileIcon(path: it.path, isDir: it.isDir),
-        title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Row(
-            children: [
-              Expanded(
-                child: LinearProgressIndicator(value: frac, minHeight: 6, color: _colorFor(context, it)),
-              ),
-              const SizedBox(width: 10),
-              Text(formatPercent(frac)),
-            ],
-          ),
-        ),
-        trailing: Text(formatBytes(it.size), style: const TextStyle(fontWeight: FontWeight.w600)),
-        onTap: () => _tapItem(it),
-        onLongPress: () => _menu(it),
-      );
-    },
-  );
 }
 
 /// Arquivos na cor do tipo (paleta validada); pastas e o bloco "menores" em tons neutros, para a cor

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analysis.dart';
+import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -7,8 +9,10 @@ import '../../core/insights.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
 import 'items_page.dart';
+import 'overview_cards.dart';
 
 typedef _Spec = ({IconData icon, Color color, String title, String why, String action});
 
@@ -27,56 +31,56 @@ _Spec _spec(Recommendation r) => switch (r.kind) {
     why: r.estimate != null
         ? 'Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.'
         : 'Cópias idênticas; a mais antiga de cada grupo é mantida.',
-    action: r.estimate != null ? 'Conferir' : 'Revisar',
+    action: r.estimate != null ? 'Conferir' : 'Ver tudo',
   ),
   RecKind.large => (
     icon: Icons.sd_card_alert_rounded,
     color: toolColor('large'),
     title: 'Arquivos grandes',
     why: 'Arquivos com ${formatBytes(largeFileBytes)} ou mais.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.videos => (
     icon: Icons.movie_rounded,
     color: FileKind.video.accent,
     title: 'Vídeos grandes',
     why: 'Vídeos com ${formatBytes(largeVideoBytes)} ou mais.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.oldDownloads => (
     icon: Icons.download_rounded,
     color: toolColor('downloader'),
     title: 'Downloads antigos',
     why: 'Na pasta Download e sem alteração há mais de $oldDownloadDays dias.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.installedApks => (
     icon: Icons.android_rounded,
     color: toolColor('apps'),
     title: 'APKs já instalados',
     why: 'O app já está no aparelho; o instalador não é mais necessário.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.screenshots => (
     icon: Icons.screenshot_monitor_rounded,
     color: FileKind.image.accent,
     title: 'Capturas de tela',
     why: 'Prints e gravações de tela acumulados.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.messengers => (
     icon: Icons.forum_rounded,
     color: toolColor('send'),
     title: 'Mídias do WhatsApp e Telegram',
     why: 'Fotos, vídeos, áudios e documentos recebidos e enviados.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.oldFiles => (
     icon: Icons.history_rounded,
     color: toolColor('recent'),
     title: 'Arquivos antigos',
     why: 'Com mais de ${formatBytes(oldFileBytes)} e sem alteração há mais de um ano.',
-    action: 'Revisar',
+    action: 'Ver tudo',
   ),
   RecKind.trash => (
     icon: Icons.delete_outline_rounded,
@@ -124,90 +128,51 @@ class _RecCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final s = _spec(rec);
-    final amount = '${rec.estimate != null ? 'até ' : ''}${formatBytes(rec.size)}';
     final what = rec.kind == RecKind.trash
         ? plural(rec.count, 'item', 'itens')
         : plural(rec.count, 'arquivo', 'arquivos');
-    return Card(
-      child: InkWell(
-        onTap: () => _push(context, _review(s)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 12, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconBadge(s.icon, s.color),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s.title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text('$amount • $what', style: const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text(s.why, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              for (final share in rec.breakdown.take(6)) _shareRow(context, share),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonal(onPressed: () => _push(context, _review(s)), child: Text(s.action)),
-              ),
-            ],
-          ),
-        ),
-      ),
+    // Mensageiros: as subpastas ("WhatsApp Video"…) dizem mais que os arquivos soltos.
+    final rows = rec.kind == RecKind.messengers
+        ? [for (final share in rec.breakdown.take(3)) _shareRow(context, share)]
+        : [
+            for (final i in rec.items.take(3))
+              rec.kind == RecKind.trash ||
+                      i
+                          .isDir // lixeira e restos de apps: revisa na tela própria
+                  ? itemPreview(context, root, i, _detail(i), onTap: () => _push(context, _review(s)))
+                  : itemPreview(context, root, i, _detail(i)),
+          ];
+    return PreviewCard(
+      icon: s.icon,
+      color: s.color,
+      title: s.title,
+      amount: '${rec.estimate != null ? 'até ' : ''}${formatBytes(rec.size)}',
+      why: '$what • ${s.why}',
+      rows: rows,
+      action: s.action,
+      onOpen: () => _push(context, _review(s)),
     );
   }
 
+  String _detail(AnalysisItem i) => rec.kind == RecKind.trash
+      ? 'Excluído ${formatRelativeDate(i.modified!)}'
+      : AppState.instance.friendlyPath(parentOf(i.path));
+
   /// Uma subpasta do mensageiro (ex.: "WhatsApp Video"): toque revisa só ela.
-  Widget _shareRow(BuildContext context, FolderShare share) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => _push(
-        context,
-        ItemsPage.list(
-          root,
-          share.label,
-          share.sent > 0 ? '${formatBytes(share.sent)} enviados por você' : 'Recebidos',
-          [
-            for (final i in rec.items)
-              if (isWithin(share.path, i.path)) i,
-          ],
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(54, 8, 4, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(share.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  Text(
-                    [
-                      plural(share.count, 'arquivo', 'arquivos'),
-                      if (share.sent > 0) '${formatBytes(share.sent)} enviados',
-                    ].join(' • '),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-                  ),
-                ],
-              ),
-            ),
-            Text(formatBytes(share.size), style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _shareRow(BuildContext context, FolderShare share) => PreviewRow(
+    item: AnalysisItem(path: share.path, size: share.size, isDir: true, label: share.label),
+    leading: FolderIcon(path: share.path, size: 40),
+    subtitle: [
+      plural(share.count, 'arquivo', 'arquivos'),
+      if (share.sent > 0) '${formatBytes(share.sent)} enviados',
+    ].join(' • '),
+    onTap: () => _push(
+      context,
+      ItemsPage.list(root, share.label, share.sent > 0 ? '${formatBytes(share.sent)} enviados por você' : 'Recebidos', [
+        for (final i in rec.items)
+          if (isWithin(share.path, i.path)) i,
+      ]),
+    ),
+  );
 }

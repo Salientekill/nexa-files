@@ -15,6 +15,7 @@ import 'app_storage_card.dart';
 import 'cleaner_page.dart';
 import 'history_card.dart';
 import 'items_page.dart';
+import 'overview_cards.dart';
 import 'recommendation_cards.dart';
 import 'storage_hero.dart';
 import 'treemap_page.dart';
@@ -80,6 +81,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
         final idx = index.indexFor(root);
         if (idx != null) insights.update(root, idx); // recalcula só quando o índice muda
         final recs = idx != null ? insights.recommendations : const <Never>[];
+        final overview = idx != null ? insights.insights : null;
         return Scaffold(
           appBar: AppBar(title: const Text('Análise')),
           body: ListView(
@@ -95,7 +97,20 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 onSelect: (p) => setState(() => _root = p),
                 onPickFolder: _pickFolder,
                 onReview: _review,
+                onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
               ),
+              if (idx != null) ...[
+                const SizedBox(height: 12),
+                AllFilesCard(
+                  root: root,
+                  index: idx,
+                  whole: vol != null && vol.total > 0 ? vol.total : idx.nodeAt(root)?.size ?? 0,
+                ),
+              ],
+              if (overview != null && overview.recent.count > 0) ...[
+                const SizedBox(height: 10),
+                RecentCard(root: root, recent: overview.recent),
+              ],
               if (recs.isNotEmpty) ...[
                 SectionHeader(
                   'O que dá para liberar',
@@ -105,6 +120,10 @@ class _AnalysisPageState extends State<AnalysisPage> {
                       : null,
                 ),
                 RecommendationList(root: root, recommendations: recs),
+              ],
+              if (overview != null && overview.appFolders.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                AppFoldersCard(root: root, apps: overview.appFolders),
               ],
               if (Platform.isAndroid) ...[const SectionHeader('Espaço por app'), const AppStorageCard()],
               if (vol != null) ...[const SectionHeader('Histórico'), HistoryCard(root: root)],

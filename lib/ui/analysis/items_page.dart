@@ -14,6 +14,7 @@ import '../../core/search_filter.dart';
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
+import '../browser/entry_more_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'search_filter_bar.dart';
@@ -314,20 +315,25 @@ class _ItemsPageState extends State<ItemsPage> {
           ],
         ),
         actions: [
-          if (selecting) ...[
+          if (items != null && items.isNotEmpty)
+            IconButton(
+              tooltip: _selected.length == items.length ? 'Limpar seleção' : 'Selecionar tudo',
+              icon: Icon(_selected.length == items.length ? Icons.deselect_rounded : Icons.select_all_rounded),
+              onPressed: () => setState(() {
+                final all = _selected.length == items.length;
+                _selected.clear();
+                if (!all) _selected.addAll(items.map((i) => i.path));
+              }),
+            ),
+          if (selecting)
             IconButton(
               tooltip: 'Compartilhar',
               icon: const Icon(Icons.share_rounded),
               onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
             ),
-            IconButton(
-              tooltip: 'Excluir',
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: () => _delete(_selected.toList()),
-            ),
-          ],
         ],
       ),
+      bottomNavigationBar: selecting ? _selectionBar() : null,
       floatingActionButton: widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: _cleanDuplicates,
@@ -343,6 +349,32 @@ class _ItemsPageState extends State<ItemsPage> {
                 Expanded(child: _body(items)),
               ],
             ),
+    );
+  }
+
+  /// Como no ES: Mover para / Excluir na base da tela enquanto há seleção.
+  Widget _selectionBar() {
+    final paths = _selected.toList();
+    Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
+      child: TextButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon),
+        label: Text(label),
+        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+      ),
+    );
+    return BottomAppBar(
+      height: 72,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          action(Icons.drive_file_move_rounded, 'Mover para', () async {
+            await copyToFlow(context, paths, move: true);
+            if (mounted) setState(_selected.clear); // o índice atualiza a lista quando a transferência terminar
+          }),
+          action(Icons.delete_outline_rounded, 'Excluir', () => _delete(paths)),
+        ],
+      ),
     );
   }
 
@@ -388,7 +420,10 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   Widget _summary(List<AnalysisItem> items, int total) {
-    var text = '${plural(items.length, 'item', 'itens')} • ${formatBytes(total)}';
+    var text = widget.mode == ItemsMode.large
+        ? '${plural(items.length, 'arquivo', 'arquivos')} ${widget.subtitle.replaceFirst('Com', 'com')} • '
+              '${formatBytes(total)} no total'
+        : '${plural(items.length, 'item', 'itens')} • ${formatBytes(total)}';
     if (widget.mode == ItemsMode.duplicates) {
       final onePerGroup = {for (final i in items) i.group: i.size}; // o que sobra mantendo 1 cópia
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
@@ -427,7 +462,7 @@ class _ItemsPageState extends State<ItemsPage> {
               side: BorderSide.none,
               backgroundColor: scheme.primaryContainer,
             )
-          : null,
+          : Checkbox(shape: const CircleBorder(), value: selected, onChanged: (_) => _toggle(i.path)),
       onTap: () => _open(i),
       onLongPress: () => _toggle(i.path),
     );

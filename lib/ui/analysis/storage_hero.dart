@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -10,7 +12,7 @@ import '../../core/storage_index_service.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
 
-/// Primeira tela da Análise: uso real do volume, barra por categoria, quanto dá para liberar e a
+/// Primeira tela da Análise: uso real do volume, rosca por categoria, quanto dá para liberar e a
 /// troca de volume / "Pasta atual".
 class StorageHero extends StatelessWidget {
   const StorageHero({
@@ -24,6 +26,7 @@ class StorageHero extends StatelessWidget {
     required this.onSelect,
     required this.onPickFolder,
     required this.onReview,
+    required this.onOpenKind,
   });
 
   final List<StorageVolume> volumes;
@@ -35,6 +38,7 @@ class StorageHero extends StatelessWidget {
   final void Function(String) onSelect;
   final VoidCallback onPickFolder;
   final VoidCallback onReview;
+  final void Function(FileKind) onOpenKind;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +87,7 @@ class StorageHero extends StatelessWidget {
                 children: [
                   const SizedBox(height: 14),
                   if (idx != null) ...[
-                    _UsageBar(kinds: idx.sizeByKind(root), volume: v),
+                    _UsageDonut(kinds: idx.sizeByKind(root), volume: v, onOpenKind: onOpenKind),
                   ] else
                     Text(
                       busy ? 'Analisando o armazenamento…' : 'Ainda não analisado. Toque em atualizar para começar.',
@@ -162,11 +166,15 @@ class StorageHero extends StatelessWidget {
   );
 }
 
-/// Barra empilhada por categoria (sobre a capacidade do volume, o resto é o espaço livre) com legenda.
-class _UsageBar extends StatelessWidget {
-  const _UsageBar({required this.kinds, required this.volume});
+/// Rosca fina por categoria sobre a capacidade do volume (o trilho é o espaço livre), com o % usado no
+/// centro e a legenda em duas colunas ao lado. Tocar numa categoria abre a lista dela.
+class _UsageDonut extends StatelessWidget {
+  const _UsageDonut({required this.kinds, required this.volume, required this.onOpenKind});
   final Map<FileKind, int> kinds;
   final StorageVolume? volume;
+  final void Function(FileKind) onOpenKind;
+
+  static const _size = 124.0;
 
   @override
   Widget build(BuildContext context) {
@@ -174,48 +182,66 @@ class _UsageBar extends StatelessWidget {
     final b = Theme.of(context).brightness;
     final v = volume;
     final slices = usageBreakdown(kinds, used: v?.used);
-    final whole = v?.total ?? slices.fold<int>(0, (s, x) => s + x.$2);
+    final used = slices.fold<int>(0, (s, x) => s + x.$2);
+    final whole = v?.total ?? used;
     final systemColor = scheme.onSurfaceVariant; // neutro: não é uma categoria de arquivo
     final rows = [
-      for (final (k, bytes) in slices) (k?.color(b) ?? systemColor, k?.label ?? 'Sistema e apps', bytes),
-      if (v != null && v.free > 0) (scheme.surfaceContainerHighest, 'Livre', v.free),
+      for (final (k, bytes) in slices) (k, k?.color(b) ?? systemColor, _shortLabel(k), bytes),
+      if (v != null && v.free > 0) (null, scheme.surfaceContainerHighest, 'Livre', v.free),
     ];
-    final text = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final fraction = whole > 0 ? (v?.used ?? used) / whole : 0.0;
+    return Row(
       children: [
         Semantics(
-          label: rows.map((r) => '${r.$2}: ${formatBytes(r.$3)}').join(', '),
-          child: SizedBox(
-            height: 14,
-            width: double.infinity,
-            child: CustomPaint(
-              painter: _StackPainter([
-                for (final (k, bytes) in slices) (k?.color(b) ?? systemColor, whole > 0 ? bytes / whole : 0.0),
-              ], scheme.surfaceContainerHighest),
+          label: '${formatPercent(fraction)} usado. ${rows.map((r) => '${r.$3}: ${formatBytes(r.$4)}').join(', ')}',
+          child: SizedBox.square(
+            dimension: _size,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, child) => CustomPaint(
+                painter: _RingPainter(
+                  [for (final (k, bytes) in slices) (k?.color(b) ?? systemColor, whole > 0 ? bytes / whole : 0.0)],
+                  scheme.surfaceContainerHighest,
+                  t,
+                ),
+                child: child,
+              ),
+              child: ExcludeSemantics(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(fraction * 100).round()}%',
+                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1),
+                      ),
+                      Text('usado', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        ExcludeSemantics(
-          child: Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            children: [
-              for (final (color, label, bytes) in rows)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+        const SizedBox(width: 14),
+        Expanded(
+          child: ExcludeSemantics(
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final w = c.maxWidth / 2;
+                return Wrap(
                   children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('$label ${formatBytes(bytes)}', style: text),
+                    for (final (k, color, label, bytes) in rows)
+                      SizedBox(
+                        width: w,
+                        child: _LegendItem(color, label, bytes, k == null ? null : () => onOpenKind(k)),
+                      ),
                   ],
-                ),
-            ],
+                );
+              },
+            ),
           ),
         ),
       ],
@@ -223,28 +249,85 @@ class _UsageBar extends StatelessWidget {
   }
 }
 
-class _StackPainter extends CustomPainter {
-  _StackPainter(this.segments, this.track);
+class _LegendItem extends StatelessWidget {
+  const _LegendItem(this.color, this.label, this.bytes, this.onTap);
+  final Color color;
+  final String label;
+  final int bytes;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8), // 48 dp de alvo de toque
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                  ),
+                  Text(formatBytes(bytes), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Anel fino: fatias na ordem da legenda a partir do topo, 2 px de folga entre elas, trilho = livre.
+/// [t] (0..1) revela as fatias no sentido horário.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.segments, this.track, this.t);
   final List<(Color, double)> segments; // cor e fração do total
   final Color track;
+  final double t;
 
-  static const _gap = 2.0;
+  static const _stroke = 11.0, _gap = 2.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.clipRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.height / 2)));
-    var x = 0.0;
+    final radius = (size.shortestSide - _stroke) / 2;
+    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke;
+    canvas.drawArc(rect, 0, 2 * pi, false, paint..color = track);
+    final gap = _gap / radius; // folga em radianos
+    final end = -pi / 2 + 2 * pi * t;
+    var start = -pi / 2;
     for (final (color, f) in segments) {
-      final w = f * size.width;
-      if (w < 1) continue; // fatia invisível: a legenda ainda a mostra
-      canvas.drawRect(Rect.fromLTWH(x, 0, (w - _gap).clamp(1, w), size.height), Paint()..color = color);
-      x += w;
+      final sweep = 2 * pi * f;
+      final visible = min(start + sweep, end) - start - gap;
+      if (visible > 0.01) canvas.drawArc(rect, start + gap / 2, visible, false, paint..color = color);
+      start += sweep;
     }
-    if (x < size.width) canvas.drawRect(Rect.fromLTWH(x, 0, size.width - x, size.height), Paint()..color = track);
   }
 
   @override
-  bool shouldRepaint(_StackPainter old) => old.track != track || !_same(old.segments, segments);
+  bool shouldRepaint(_RingPainter old) => old.t != t || old.track != track || !_same(old.segments, segments);
 
   static bool _same(List<(Color, double)> a, List<(Color, double)> b) {
     if (a.length != b.length) return false;
@@ -254,3 +337,12 @@ class _StackPainter extends CustomPainter {
     return true;
   }
 }
+
+/// Nomes curtos para caber na legenda de duas colunas ao lado do anel.
+String _shortLabel(FileKind? k) => switch (k) {
+  null => 'Sistema',
+  FileKind.archive => 'ZIP/RAR',
+  FileKind.apk => 'APKs',
+  FileKind.document => 'Docs',
+  _ => k.label,
+};

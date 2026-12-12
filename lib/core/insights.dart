@@ -2,6 +2,7 @@ import 'analysis.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
+import 'overview.dart';
 import 'storage_index.dart';
 
 // Recomendações da Análise ("Você pode liberar X"): tudo sai do índice, sem tocar no disco, exceto a
@@ -46,10 +47,18 @@ class Recommendation {
 }
 
 class Insights {
-  const Insights(this.recommendations, this.junk, this.apkFiles);
+  const Insights(
+    this.recommendations,
+    this.junk,
+    this.apkFiles, {
+    this.recent = (count: 0, size: 0, newest: const []),
+    this.appFolders = const [],
+  });
   final List<Recommendation> recommendations;
   final List<JunkGroup> junk; // resultado completo da limpeza (a tela de limpeza reaproveita)
   final List<AnalysisItem> apkFiles; // .apk soltos: a UI confere quais já estão instalados
+  final RecentSummary recent; // card "Criados recentemente"
+  final List<AppFolder> appFolders; // card "Pastas de apps"
 }
 
 /// Pastas de sistema, de apps e de projetos ficam fora das sugestões de arquivos "esquecidos".
@@ -199,14 +208,14 @@ Insights computeInsights(
   StorageIndex idx,
   String root, {
   List<String> cacheDirs = const [],
-  Set<String> installed = const {},
+  Map<String, String> apps = const {}, // pacote -> nome dos apps instalados
   DateTime? now,
   Report? report,
 }) {
   final node = idx.nodeAt(root);
   if (node == null) return const Insights([], [], []);
   final at = now ?? DateTime.now();
-  final junk = findJunk(root, cacheDirs, report ?? (_) {}, installed: installed, rootFiles: idx.files(root));
+  final junk = findJunk(root, cacheDirs, report ?? (_) {}, installed: apps.keys.toSet(), rootFiles: idx.files(root));
   final recs = [
     Recommendation(RecKind.junk, [
       for (final g in junk)
@@ -220,11 +229,17 @@ Insights computeInsights(
     messengerMedia(idx, root),
     Recommendation(RecKind.oldFiles, oldFiles(node, root, at)),
   ];
-  return Insights(recs, junk, apkFiles(node, root));
+  return Insights(
+    recs,
+    junk,
+    apkFiles(node, root),
+    recent: recentSummary(idx, root, now: at),
+    appFolders: appFolders(idx, root, apps: apps),
+  );
 }
 
-Job<Insights> insightsJob(StorageIndex idx, String root, List<String> cacheDirs, Set<String> installed) =>
-    Job.start((r) => computeInsights(idx, root, cacheDirs: cacheDirs, installed: installed, report: r));
+Job<Insights> insightsJob(StorageIndex idx, String root, List<String> cacheDirs, Map<String, String> apps) =>
+    Job.start((r) => computeInsights(idx, root, cacheDirs: cacheDirs, apps: apps, report: r));
 
 /// Visíveis (com algo a mostrar), maiores primeiro.
 List<Recommendation> ranked(Iterable<Recommendation> recs) =>

@@ -13,16 +13,19 @@ import 'jobs.dart';
 import 'storage_index.dart';
 import 'storage_index_service.dart';
 
-/// Pastas de cache fora do índice e pacotes instalados (para achar restos de apps desinstalados).
-Future<(List<String>, Set<String>)> junkInputs() async {
+/// Pastas de cache fora do índice e apps instalados, pacote -> nome (restos de apps desinstalados e
+/// pastas de apps).
+Future<(List<String>, Map<String, String>)> junkInputs() async {
   final temps = <String>[
     (await getTemporaryDirectory()).path, // cache do próprio app
     if (Platform.isWindows && Platform.environment['TEMP'] != null) Platform.environment['TEMP']!,
   ];
-  final installed = Platform.isAndroid
-      ? await listApps().then((a) => {for (final x in a) x.package}).catchError((Object _) => <String>{})
-      : <String>{};
-  return (temps, installed);
+  final apps = Platform.isAndroid
+      ? await listApps()
+            .then((a) => {for (final x in a) x.package: x.label})
+            .catchError((Object _) => <String, String>{})
+      : <String, String>{};
+  return (temps, apps);
 }
 
 /// Recomendações da Análise, calculadas uma vez por geração do índice (cada atualização cria um
@@ -47,6 +50,9 @@ class InsightsService extends ChangeNotifier {
 
   bool get computing => _job != null;
   bool get ready => _insights != null;
+
+  /// Último cálculo (recentes e pastas de apps saem daqui); null até o primeiro.
+  Insights? get insights => _insights;
 
   /// Pede as recomendações de [root]; só recalcula quando o índice mudou. Pode ser chamado no build.
   void update(String root, StorageIndex idx) {
@@ -77,9 +83,9 @@ class InsightsService extends ChangeNotifier {
   Future<void> _compute(String root, StorageIndex idx) async {
     Job<Insights>? job;
     try {
-      final (temps, installed) = await junkInputs();
+      final (temps, apps) = await junkInputs();
       if (!identical(idx, _idx)) return;
-      job = _job = insightsJob(idx, root, temps, installed);
+      job = _job = insightsJob(idx, root, temps, apps);
       notifyListeners();
       final insights = await job.result;
       if (!identical(idx, _idx)) return;

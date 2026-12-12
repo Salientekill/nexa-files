@@ -45,8 +45,8 @@ class _CleanerPageState extends State<CleanerPage> {
   Future<void> _scan() async {
     // Com o índice carregado, só as pastas de cache fora dele são percorridas.
     final index = StorageIndexService.instance.indexFor(widget.root);
-    final (temps, installed) = await junkInputs();
-    final job = junkJob(widget.root, temps, installed, (n) {
+    final (temps, apps) = await junkInputs();
+    final job = junkJob(widget.root, temps, apps.keys.toSet(), (n) {
       if (mounted) setState(() => _scanned = n);
     }, index: index);
     _job = job;
