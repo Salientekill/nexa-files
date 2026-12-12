@@ -122,7 +122,8 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
             ],
           ),
           actions: [
-            if (_path != '/' || widget.server.kind == RemoteKind.ftp) ...[
+            if (_path != '/' || widget.server.kind != RemoteKind.smb) ...[
+              // na raiz do SMB só há compartilhamentos
               IconButton(tooltip: 'Nova pasta', icon: const Icon(Icons.create_new_folder_rounded), onPressed: _mkdir),
               IconButton(
                 tooltip: 'Enviar copiados',

@@ -26,7 +26,7 @@ class NetworkPage extends StatelessWidget {
       ),
     );
     try {
-      final fs = await RemoteFs.connect(server, password);
+      final fs = await RemoteFs.connect(server, password, checkHostKey: (fp) => _checkHostKey(context, server, fp));
       if (!context.mounted) return;
       Navigator.pop(context);
       await Navigator.of(context).push(
@@ -100,7 +100,7 @@ class NetworkPage extends StatelessWidget {
                 child: ListTile(
                   leading: Icon(Icons.dns_rounded),
                   title: Text('Nenhum servidor salvo'),
-                  subtitle: Text('Adicione uma pasta compartilhada do Windows (SMB) ou um servidor FTP.'),
+                  subtitle: Text('Adicione um servidor SFTP, WebDAV (Nextcloud), SMB ou FTP.'),
                 ),
               )
             else
@@ -111,15 +111,15 @@ class NetworkPage extends StatelessWidget {
                       ListTile(
                         leading: CircleAvatar(
                           backgroundColor: scheme.secondaryContainer,
-                          child: Icon(
-                            s.kind == RemoteKind.smb ? Icons.computer_rounded : Icons.cloud_rounded,
-                            color: scheme.onSecondaryContainer,
-                          ),
+                          child: Icon(switch (s.kind) {
+                            RemoteKind.sftp => Icons.terminal_rounded,
+                            RemoteKind.smb => Icons.computer_rounded,
+                            RemoteKind.webdav => Icons.cloud_rounded,
+                            RemoteKind.ftp => Icons.dns_rounded,
+                          }, color: scheme.onSecondaryContainer),
                         ),
                         title: Text(s.title),
-                        subtitle: Text(
-                          '${s.kind.name.toUpperCase()} • ${s.host}${s.user.isEmpty ? '' : ' • ${s.user}'}',
-                        ),
+                        subtitle: Text('${s.kind.label} • ${s.host}${s.user.isEmpty ? '' : ' • ${s.user}'}'),
                         onTap: () => _connect(context, s),
                         trailing: PopupMenuButton<String>(
                           onSelected: (v) => v == 'edit' ? editServer(context, existing: s) : app.removeServer(s),
@@ -144,8 +144,42 @@ class NetworkPage extends StatelessWidget {
   }
 }
 
+/// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa
+/// (pode ser outro computador se passando pelo servidor) — como o OpenSSH faz.
+Future<bool> _checkHostKey(BuildContext context, RemoteServer server, String fingerprint) async {
+  final app = AppState.instance;
+  final key = '${server.host}:${server.port ?? server.kind.defaultPort}';
+  final known = app.knownHosts[key];
+  if (known == fingerprint) return true;
+  if (!context.mounted) return false;
+  if (known != null) {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.gpp_bad_rounded, color: Theme.of(ctx).colorScheme.error),
+        title: const Text('A identidade do servidor mudou'),
+        content: Text(
+          'A conexão foi bloqueada. Isso acontece quando o servidor é reinstalado, mas também pode '
+          'ser alguém se passando por ele.\n\nEsperado: $known\nRecebido: $fingerprint\n\n'
+          'Se a mudança for legítima, remova e adicione o servidor de novo.',
+        ),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendi'))],
+      ),
+    );
+    return false;
+  }
+  final trust = await confirm(
+    context,
+    'Primeira conexão com ${server.host}',
+    'Confira se a impressão digital abaixo é a do seu servidor:\n\n$fingerprint',
+    ok: 'Confiar e conectar',
+  );
+  if (trust) app.trustHost(key, fingerprint);
+  return trust;
+}
+
 Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
-  var kind = existing?.kind ?? RemoteKind.smb;
+  var kind = existing?.kind ?? RemoteKind.sftp;
   final host = TextEditingController(text: existing?.host);
   final port = TextEditingController(text: existing?.port?.toString() ?? '');
   final user = TextEditingController(text: existing?.user);
@@ -159,29 +193,37 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing}) async {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SegmentedButton<RemoteKind>(
-                segments: const [
-                  ButtonSegment(
-                    value: RemoteKind.smb,
-                    label: Text('SMB (Windows)'),
-                    icon: Icon(Icons.computer_rounded),
-                  ),
-                  ButtonSegment(value: RemoteKind.ftp, label: Text('FTP'), icon: Icon(Icons.cloud_rounded)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in RemoteKind.values)
+                    ChoiceChip(label: Text(k.label), selected: kind == k, onSelected: (_) => setState(() => kind = k)),
                 ],
-                selected: {kind},
-                onSelectionChanged: (s) => setState(() => kind = s.first),
               ),
+              const SizedBox(height: 8),
+              Text(switch (kind) {
+                RemoteKind.sftp => 'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.',
+                RemoteKind.webdav => 'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.',
+                RemoteKind.smb => 'Pastas compartilhadas do Windows (experimental).',
+                RemoteKind.ftp => 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.',
+              }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 16),
               TextField(
                 controller: host,
-                decoration: const InputDecoration(labelText: 'Endereço (ex.: 192.168.0.10)'),
+                keyboardType: kind == RemoteKind.webdav ? TextInputType.url : TextInputType.text,
+                decoration: InputDecoration(
+                  labelText: kind == RemoteKind.webdav
+                      ? 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)'
+                      : 'Endereço (ex.: 192.168.0.10)',
+                ),
               ),
               const SizedBox(height: 12),
-              if (kind == RemoteKind.ftp) ...[
+              if (kind == RemoteKind.sftp || kind == RemoteKind.ftp) ...[
                 TextField(
                   controller: port,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Porta (padrão 21)'),
+                  decoration: InputDecoration(labelText: 'Porta (padrão ${kind.defaultPort})'),
                 ),
                 const SizedBox(height: 12),
               ],

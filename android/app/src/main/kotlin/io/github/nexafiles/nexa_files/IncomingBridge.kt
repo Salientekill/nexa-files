@@ -37,6 +37,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     fun handle(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
+        if (!isAcceptable(uri)) return
         io.execute {
             val path = runCatching { copyToCache(uri) }.getOrNull() ?: return@execute
             main.post {
@@ -45,8 +46,18 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         }
     }
 
+    /**
+     * Só content:// de OUTROS apps. Um file:// ou um content:// dos provedores deste app deixaria
+     * outro app nos fazer abrir (e, via "Salvar cópia", publicar em Downloads) arquivos privados nossos.
+     */
+    private fun isAcceptable(uri: Uri): Boolean {
+        if (uri.scheme != "content") return false
+        val authority = uri.authority ?: return false
+        val provider = activity.packageManager.resolveContentProvider(authority, 0)
+        return provider?.packageName != activity.packageName
+    }
+
     private fun copyToCache(uri: Uri): String {
-        if (uri.scheme == "file") return requireNotNull(uri.path) { "caminho ausente" }
         val dir = File(activity.cacheDir, "incoming").apply { mkdirs() }
         val target = File(dir, safeName(displayName(uri)))
         activity.contentResolver.openInputStream(uri).use { input ->

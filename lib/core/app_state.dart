@@ -76,7 +76,16 @@ class Settings {
   }
 }
 
-enum RemoteKind { ftp, smb }
+enum RemoteKind {
+  sftp('SFTP', 22),
+  ftp('FTP', 21),
+  smb('SMB', 445),
+  webdav('WebDAV', 443);
+
+  const RemoteKind(this.label, this.defaultPort);
+  final String label;
+  final int defaultPort;
+}
 
 /// Servidor salvo. A senha nunca é gravada em disco: é pedida a cada conexão.
 @immutable
@@ -89,7 +98,7 @@ class RemoteServer {
   final String user;
   final String label;
 
-  String get title => label.isNotEmpty ? label : '${kind.name.toUpperCase()} • $host';
+  String get title => label.isNotEmpty ? label : '${kind.label} • $host';
 
   Map<String, Object?> toJson() => {'kind': kind.name, 'host': host, 'port': port, 'user': user, 'label': label};
 
@@ -116,6 +125,7 @@ class AppState extends ChangeNotifier {
   Settings settings = const Settings();
   List<String> bookmarks = const [];
   List<RemoteServer> servers = const [];
+  Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
   ClipboardData? clipboard;
   final List<TransferTask> tasks = [];
@@ -131,6 +141,7 @@ class AppState extends ChangeNotifier {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+        knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
         ];
@@ -159,6 +170,7 @@ class AppState extends ChangeNotifier {
       'settings': settings.toJson(),
       'bookmarks': bookmarks,
       'servers': [for (final s in servers) s.toJson()],
+      'knownHosts': knownHosts,
     };
     // Grava num temporário e renomeia: uma queda no meio não corrompe as configurações.
     final tmp = File('${f.path}.tmp');
@@ -207,6 +219,11 @@ class AppState extends ChangeNotifier {
   void saveServer(RemoteServer server, {RemoteServer? replacing}) {
     servers = [...servers.where((s) => s != replacing), server];
     notifyListeners();
+    _save();
+  }
+
+  void trustHost(String hostPort, String fingerprint) {
+    knownHosts = {...knownHosts, hostPort: fingerprint};
     _save();
   }
 

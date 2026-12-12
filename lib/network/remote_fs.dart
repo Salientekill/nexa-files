@@ -5,6 +5,7 @@ import 'package:smb_connect/smb_connect.dart';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import 'sftp_webdav.dart';
 
 class RemoteEntry {
   const RemoteEntry({required this.path, required this.isDir, this.size = 0, this.modified});
@@ -31,8 +32,20 @@ abstract class RemoteFs {
   Future<void> delete(RemoteEntry entry);
   Future<void> close();
 
-  static Future<RemoteFs> connect(RemoteServer server, String password) async {
+  static Future<RemoteFs> connect(RemoteServer server, String password, {required HostKeyCheck checkHostKey}) async {
     switch (server.kind) {
+      case RemoteKind.sftp:
+        return SftpFs.connect(
+          host: server.host,
+          port: server.port,
+          user: server.user,
+          password: password,
+          checkHostKey: checkHostKey,
+        );
+      case RemoteKind.webdav:
+        final fs = WebDavFs(server.host, server.user, password);
+        await fs.list('/'); // valida URL e credenciais já na conexão
+        return fs;
       case RemoteKind.ftp:
         final ftp = FTPConnect(
           server.host,
