@@ -5,6 +5,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
@@ -223,7 +224,7 @@ class SelectionActions extends StatelessWidget {
           action(
             Icons.delete_outline_rounded,
             'Excluir',
-            () => deleteFlow(context, paths),
+            () => deleteFlow(Navigator.of(context).context, paths),
             color: Theme.of(context).colorScheme.error,
           ),
           action(Icons.more_horiz_rounded, 'Mais', () => _more(context, entries, dir)),
@@ -233,6 +234,8 @@ class SelectionActions extends StatelessWidget {
   }
 
   Future<void> _more(BuildContext context, List<FsEntry> entries, String dir) async {
+    // Limpar a seleção tira esta barra da tela; as ações usam o contexto do navegador, que continua montado.
+    final outer = Navigator.of(context).context;
     await showModalBottomSheet<void>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -246,7 +249,7 @@ class SelectionActions extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(ctx);
                   controller.clearSelection();
-                  renameFlow(context, entries.first);
+                  renameFlow(outer, entries.first);
                 },
               ),
             ListTile(
@@ -255,15 +258,36 @@ class SelectionActions extends StatelessWidget {
               onTap: () {
                 Navigator.pop(ctx);
                 controller.clearSelection();
-                compressFlow(context, entries, dir);
+                compressFlow(outer, entries, dir);
               },
             ),
+            if (entries.length > 1 && entries.every((e) => e.ext == 'pdf'))
+              ListTile(
+                leading: const Icon(Icons.merge_rounded),
+                title: const Text('Juntar PDFs'),
+                subtitle: const Text('Na ordem da lista'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.clearSelection();
+                  mergePdfsFlow(outer, [for (final e in entries) e.path], dir);
+                },
+              ),
+            if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_rounded),
+                title: const Text('Criar PDF com as imagens'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.clearSelection();
+                  imagesToPdfFlow(outer, [for (final e in entries) e.path], dir);
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.lock_rounded),
               title: const Text('Mover para o cofre'),
               onTap: () {
                 Navigator.pop(ctx);
-                hideFlow(context, [for (final e in entries) e.path]);
+                hideFlow(outer, [for (final e in entries) e.path]);
               },
             ),
             if (entries.length == 1)
@@ -272,7 +296,7 @@ class SelectionActions extends StatelessWidget {
                 title: const Text('Detalhes'),
                 onTap: () {
                   Navigator.pop(ctx);
-                  showDetails(context, entries.first);
+                  showDetails(outer, entries.first);
                 },
               ),
           ],

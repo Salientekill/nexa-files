@@ -18,6 +18,7 @@ import '../editors/image_editor_page.dart';
 import '../editors/video_editor_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
+import '../viewers/pdf_viewer_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
@@ -34,6 +35,8 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
     page = ImageViewer(paths: images.isEmpty ? [e.path] : images, initial: e.path);
   } else if (FileKind.textExts.contains(ext) || (ext.isEmpty && e.size < 512 * 1024)) {
     page = TextEditor(path: e.path);
+  } else if (ext == 'pdf') {
+    page = PdfViewerPage(path: e.path);
   } else if (isArchivePath(e.path)) {
     page = ZipViewer(path: e.path);
   } else if (e.kind == FileKind.video && MediaPlayer.supported) {

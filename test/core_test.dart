@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
@@ -11,6 +12,8 @@ import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
 import 'package:nexa_files/core/job_builders.dart';
 import 'package:nexa_files/core/jobs.dart';
+import 'package:nexa_files/core/page_ranges.dart';
+import 'package:nexa_files/core/pdf_tools.dart';
 import 'package:nexa_files/core/resume_store.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
@@ -316,5 +319,26 @@ void main() {
     expect(sums['SHA-256'], 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
     expect(matchChecksum(sums, ' A9993E364706816ABA3E25717850C26C9CD0D89D \n'), 'SHA-1');
     expect(matchChecksum(sums, 'deadbeef'), isNull);
+  });
+
+  test('intervalos de páginas do PDF', () {
+    expect(parsePageRanges('1-3, 5', 10), [1, 2, 3, 5]);
+    expect(parsePageRanges('8-', 10), [8, 9, 10]);
+    expect(parsePageRanges('-2 2 4', 10), [1, 2, 4]);
+    expect(() => parsePageRanges('11', 10), throwsFormatException);
+    expect(() => parsePageRanges('5-2', 10), throwsFormatException);
+    expect(() => parsePageRanges('abc', 10), throwsFormatException);
+    expect(() => parsePageRanges('  ', 10), throwsFormatException);
+  });
+
+  test('fotos para PDF: reduz as grandes, vira JPEG e mantém a proporção', () {
+    final big = img.Image(width: 3000, height: 1000);
+    final f = File('${tmp.path}/grande.png')..writeAsBytesSync(img.encodePng(big));
+    final small = File('${tmp.path}/pequena.png')..writeAsBytesSync(img.encodePng(img.Image(width: 300, height: 400)));
+    final out = prepareImagesForPdf([f.path, small.path], (_) {});
+    expect((out[0].$2, out[0].$3), (2000, 667));
+    expect((out[1].$2, out[1].$3), (300, 400));
+    expect(out[0].$1.sublist(0, 2), [0xFF, 0xD8]); // assinatura JPEG
+    expect(() => prepareImagesForPdf(['${tmp.path}/nao-existe.png'], (_) {}), throwsA(anything));
   });
 }

@@ -1,5 +1,6 @@
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
 import 'ui/incoming_handler.dart';
@@ -9,6 +10,7 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
   await AppState.instance.load();
   runApp(const NexaApp());
 }

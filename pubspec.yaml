@@ -57,6 +57,8 @@ dependencies:
   re_highlight: ^0.0.3
   flutter_markdown_plus: ^1.1.0
   pro_video_editor: ^2.61.0
+  pdfrx: ^3.7.0
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:
