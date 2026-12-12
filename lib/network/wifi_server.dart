@@ -10,15 +10,21 @@ import 'net_util.dart';
 /// Servidor HTTP na rede local para trocar arquivos com o PC pelo navegador.
 /// Só responde dentro de `/token/` (token aleatório a cada início) e nunca fora de [root].
 class WifiServer {
-  WifiServer(this.root);
+  WifiServer(this.root, {this.apk});
 
   final String root;
+
+  /// "Compartilhar o Nexa": serve só este APK (o próprio app instalado), nada de [root].
+  final String? apk;
+  static const apkName = 'Nexa-Files.apk';
   HttpServer? _server;
   late final String token = randomToken(8, readable: true);
   String? address;
 
   bool get running => _server != null;
-  String? get url => address == null || _server == null ? null : 'http://$address:${_server!.port}/$token/';
+  String? get url => address == null || _server == null
+      ? null
+      : 'http://$address:${_server!.port}/$token/${apk == null ? '' : apkName}';
 
   Future<void> start({int port = 8080}) async {
     try {
@@ -47,6 +53,14 @@ class WifiServer {
         return;
       }
       final action = segs.length > 1 ? segs[1] : '';
+      if (apk != null) {
+        if (action == apkName) {
+          await _download(res, apk!, name: apkName);
+        } else {
+          res.statusCode = HttpStatus.notFound;
+        }
+        return;
+      }
       final rel = req.uri.queryParameters['p'] ?? '';
       final path = resolve(rel);
       if (path == null) {
@@ -74,16 +88,16 @@ class WifiServer {
     }
   }
 
-  Future<void> _download(HttpResponse res, String path) async {
+  Future<void> _download(HttpResponse res, String path, {String? name}) async {
     final f = File(path);
     if (!await f.exists()) {
       res.statusCode = HttpStatus.notFound;
       return;
     }
     res.headers
-      ..contentType = ContentType.binary
+      ..contentType = name == apkName ? ContentType('application', 'vnd.android.package-archive') : ContentType.binary
       ..contentLength = await f.length()
-      ..set('Content-Disposition', "attachment; filename*=UTF-8''${Uri.encodeComponent(baseName(path))}");
+      ..set('Content-Disposition', "attachment; filename*=UTF-8''${Uri.encodeComponent(name ?? baseName(path))}");
     await res.addStream(f.openRead());
   }
 

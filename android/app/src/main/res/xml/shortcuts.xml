@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cada intent aponta explicitamente para a MainActivity; IncomingBridge entrega "target" ao Dart (incoming_handler.dart). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="analysis"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_analysis">
+        <intent
+            android:action="io.github.nexafiles.SHORTCUT"
+            android:targetPackage="io.github.nexafiles.nexa_files"
+            android:targetClass="io.github.nexafiles.nexa_files.MainActivity">
+            <extra android:name="target" android:value="analysis" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="clean"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_clean">
+        <intent
+            android:action="io.github.nexafiles.SHORTCUT"
+            android:targetPackage="io.github.nexafiles.nexa_files"
+            android:targetClass="io.github.nexafiles.nexa_files.MainActivity">
+            <extra android:name="target" android:value="clean" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="downloads"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_downloads">
+        <intent
+            android:action="io.github.nexafiles.SHORTCUT"
+            android:targetPackage="io.github.nexafiles.nexa_files"
+            android:targetClass="io.github.nexafiles.nexa_files.MainActivity">
+            <extra android:name="target" android:value="downloads" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="send"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_send">
+        <intent
+            android:action="io.github.nexafiles.SHORTCUT"
+            android:targetPackage="io.github.nexafiles.nexa_files"
+            android:targetClass="io.github.nexafiles.nexa_files.MainActivity">
+            <extra android:name="target" android:value="send" />
+        </intent>
+    </shortcut>
+</shortcuts>

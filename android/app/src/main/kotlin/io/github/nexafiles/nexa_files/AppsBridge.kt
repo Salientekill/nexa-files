@@ -75,10 +75,13 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "uninstall" -> start(result, pkg?.let { Intent(Intent.ACTION_DELETE, Uri.parse("package:$it")) })
             "setAs" -> runCatching { setAsIntent(requireNotNull(call.argument<String>("path"))) }
                 .fold({ start(result, it) }, { result.error("apps_error", it.message, null) })
+            "takeRemoved" -> result.success(PackageRemovedReceiver.take(activity))
             "installed" -> background(result) { pkg != null && runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess }
             "storageAccess" -> result.success(storageAccess())
             "usageAccessSettings" -> openUsageAccess(result)
             "storageStats" -> background(result) { storageStats() }
+            // "Compartilhar o Nexa": o base.apk instalado, servido pela página Wi-Fi.
+            "ownApk" -> result.success(activity.applicationInfo.sourceDir)
             else -> result.notImplemented()
         }
     }

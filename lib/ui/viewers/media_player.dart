@@ -122,7 +122,12 @@ class _MediaPlayerState extends State<MediaPlayer> {
       if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
       setState(() => _error = 'Formato não suportado pelo player embutido.');
       final n = _q.nextIndex();
-      if (_isAudio && n != null && n != _index) _load(n); // pula a faixa ruim
+      if (_isAudio && n != null && n != _index) return _load(n); // pula a faixa ruim
+      // Nada mais para tocar: a tela de bloqueio não pode seguir mostrando a faixa anterior.
+      if (_sentMedia != null) {
+        _sentMedia = null;
+        Notifications.mediaStop();
+      }
     });
   }
 

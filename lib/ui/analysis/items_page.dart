@@ -13,16 +13,18 @@ import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/search_filter.dart';
+import '../../core/similar_images.dart' show similarMaxImages;
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
 import 'albums_page.dart';
 import 'search_filter_bar.dart';
 
-enum ItemsMode { search, kind, large, duplicates, recent }
+enum ItemsMode { search, kind, large, duplicates, similar, recent }
 
 /// Itens por página vindos do isolate do índice ("carregar mais" automático ao rolar).
 const _pageSize = 500;
@@ -45,8 +47,8 @@ Iterable<AnalysisItem> Function(StorageIndex) _searchList(String dir, String que
     (i) => i.search(dir, query, filter: f);
 Iterable<AnalysisItem> Function(StorageIndex) _kindList(String root, FileKind kind, bool skipNomedia) =>
     (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia);
-Iterable<AnalysisItem> Function(StorageIndex) _recentList(String root, int days) =>
-    (i) => i.recent(root, days);
+Iterable<AnalysisItem> Function(StorageIndex) _recentList(String root, int days, SearchFilter f) =>
+    (i) => filterRecent(i.recent(root, recentWindowDays(f, days)), f);
 Iterable<AnalysisItem> Function(StorageIndex) _largeList(String root, int minBytes) =>
     (i) => i.largest(root, minBytes: minBytes, limit: 10000);
 Iterable<AnalysisItem> Function(StorageIndex) _insightList(String root, RecKind kind) =>
@@ -114,7 +116,8 @@ class ItemsPage extends StatefulWidget {
     root,
     'Recentes',
     'Alterados nos últimos $days dias',
-    (o, p, _) => indexPageJob(root, 'recent:$root:$days', _recentList(root, days), o, _pageSize, p),
+    (o, p, f) => indexPageJob(root, 'recent:$root:$days:${_filterKey(f)}', _recentList(root, days, f), o, _pageSize, p),
+    filterable: true,
     live: true,
   );
 
@@ -133,6 +136,14 @@ class ItemsPage extends StatefulWidget {
     'Duplicados',
     'Conteúdo idêntico (SHA-256)',
     (_, p, _) => _whole(indexDuplicatesJob(root, p)),
+  );
+
+  factory ItemsPage.similar(String root) => ItemsPage._(
+    ItemsMode.similar,
+    root,
+    'Imagens semelhantes',
+    'Fotos quase iguais (até ${formatCount(similarMaxImages)} mais recentes)',
+    (_, p, _) => _whole(indexSimilarImagesJob(root, p)),
   );
 
   /// Lista já calculada (ex.: lixeira, APKs instalados), com seleção e exclusão. [kind] imagem = grade.
@@ -194,6 +205,28 @@ class _ItemsPageState extends State<ItemsPage> {
 
   bool get _gridMode => widget.kind == FileKind.image;
   Map<int, String> _keepers = const {};
+  KeepRule _rule = KeepRule.oldest;
+  String? _keepFolder;
+
+  bool get _grouped => widget.mode == ItemsMode.duplicates || widget.mode == ItemsMode.similar;
+
+  Map<int, String> _keepersOf(List<AnalysisItem> items) => duplicateKeepers(items, rule: _rule, folder: _keepFolder);
+
+  /// Smart select: troca qual cópia de cada grupo fica ("Numa pasta…" pede a pasta).
+  Future<void> _setRule(KeepRule rule) async {
+    var folder = _keepFolder;
+    if (rule == KeepRule.inFolder) {
+      folder = await pickFolder(context, title: 'Manter as cópias desta pasta', start: widget.root);
+      if (folder == null || !mounted) return;
+    }
+    setState(() {
+      _rule = rule;
+      _keepFolder = folder;
+      _keepers = _keepersOf(_items ?? const []);
+      _selected.clear();
+    });
+  }
+
   SearchFilter _filter = const SearchFilter();
 
   final _index = StorageIndexService.instance;
@@ -255,7 +288,7 @@ class _ItemsPageState extends State<ItemsPage> {
           _items = chunk.items;
           _total = chunk.total;
           _bytes = chunk.bytes;
-          if (widget.mode == ItemsMode.duplicates) _keepers = duplicateKeepers(chunk.items);
+          if (widget.mode == ItemsMode.duplicates) _keepers = _keepersOf(chunk.items);
         });
         if (widget.mode == ItemsMode.duplicates) InsightsService.instance.confirmDuplicates(widget.root, chunk.items);
       }
@@ -322,9 +355,9 @@ class _ItemsPageState extends State<ItemsPage> {
       final gone = paths.toSet();
       setState(() {
         _drop(gone);
-        if (widget.mode == ItemsMode.duplicates) {
+        if (_grouped) {
           _items = _dropLonelyGroups(_items!);
-          _keepers = duplicateKeepers(_items!);
+          _keepers = _keepersOf(_items!);
         }
         _selected.clear();
       });
@@ -340,9 +373,9 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   Future<void> _cleanDuplicates() async {
-    final plan = planDuplicateRemoval(_items!, selected: _selected);
+    final plan = planDuplicateRemoval(_items!, selected: _selected, rule: _rule, folder: _keepFolder);
     if (plan.isEmpty) {
-      showSnack(context, 'Nada a remover: a cópia mais antiga de cada grupo é sempre mantida.');
+      showSnack(context, 'Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.');
       return;
     }
     final size = plan.fold<int>(0, (t, i) => t + i.size);
@@ -353,7 +386,7 @@ class _ItemsPageState extends State<ItemsPage> {
       ok: 'Mover',
     );
     if (!ok) return;
-    final keepers = duplicateKeepers(_items!);
+    final keepers = _keepersOf(_items!);
     final byPath = {for (final i in _items!) i.path: i};
     final moved = <String>[];
     var skipped = 0;
@@ -375,7 +408,7 @@ class _ItemsPageState extends State<ItemsPage> {
     final gone = moved.toSet();
     setState(() {
       _items = _dropLonelyGroups(_items!.where((i) => !gone.contains(i.path)).toList());
-      _keepers = duplicateKeepers(_items!);
+      _keepers = _keepersOf(_items!);
       _selected.clear();
     });
     showSnack(
@@ -425,6 +458,17 @@ class _ItemsPageState extends State<ItemsPage> {
                   builder: (_) => AlbumsPage(root: widget.root, kind: widget.kind!),
                 ),
               ),
+            ),
+          if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
+            PopupMenuButton<KeepRule>(
+              tooltip: 'Qual cópia manter',
+              icon: const Icon(Icons.rule_rounded),
+              onSelected: _setRule,
+              itemBuilder: (_) => [
+                const PopupMenuItem(enabled: false, child: Text('Manter em cada grupo')),
+                for (final r in KeepRule.values)
+                  CheckedPopupMenuItem(value: r, checked: r == _rule, child: Text(r.label)),
+              ],
             ),
           if (items != null && items.isNotEmpty)
             IconButton(
@@ -556,7 +600,7 @@ class _ItemsPageState extends State<ItemsPage> {
     final i = items[index];
     final scheme = Theme.of(context).colorScheme;
     final selected = _selected.contains(i.path);
-    final dupHeader = widget.mode == ItemsMode.duplicates && (index == 0 || items[index - 1].group != i.group);
+    final dupHeader = _grouped && (index == 0 || items[index - 1].group != i.group);
     final keep = widget.mode == ItemsMode.duplicates && _keepers[i.group] == i.path;
     final meta = [
       if (!i.isDir) formatBytes(i.size),
@@ -590,7 +634,9 @@ class _ItemsPageState extends State<ItemsPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
-            'Grupo ${i.group} • ${i.count} cópias de ${formatBytes(i.size)}',
+            widget.mode == ItemsMode.similar
+                ? 'Grupo ${i.group} • ${i.count} imagens parecidas'
+                : 'Grupo ${i.group} • ${i.count} cópias de ${formatBytes(i.size)}',
             style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
           ),
         ),

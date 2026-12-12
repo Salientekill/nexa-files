@@ -21,6 +21,19 @@ class ServerPasswords {
 
   static Future<void> forget(RemoteServer s) => _storage.delete(key: _key(s));
 
+  /// Chave privada (PEM/OpenSSH) do SFTP, guardada inteira no cofre; a senha dela fica em [save].
+  static Future<String?> readKey(RemoteServer s) async {
+    try {
+      return await _storage.read(key: '${_key(s)}#key');
+    } on Object {
+      return null;
+    }
+  }
+
+  static Future<void> saveKey(RemoteServer s, String pem) => _storage.write(key: '${_key(s)}#key', value: pem);
+
+  static Future<void> forgetKey(RemoteServer s) => _storage.delete(key: '${_key(s)}#key');
+
   static const _ftpKey = 'ftp-server:password';
 
   /// Senha fixa do servidor FTP deste aparelho; '' = aleatória a cada início.

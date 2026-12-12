@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banner do launcher da Android TV (320x180): fundo e símbolo do ícone do app. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="320dp" android:height="180dp">
+        <bitmap android:src="@drawable/ic_launcher_background" android:gravity="fill" />
+    </item>
+    <item android:width="180dp" android:height="180dp" android:gravity="center">
+        <bitmap android:src="@drawable/ic_launcher_foreground" />
+    </item>
+</layer-list>

@@ -80,6 +80,7 @@ class Settings {
     this.editorLineNumbers = true,
     this.editorAutoSave = false,
     this.ftpPort = 0,
+    this.ftpRoot = '',
     this.lockServers = false,
     this.syncEdited = true,
     this.checkUpdates = true,
@@ -130,6 +131,7 @@ class Settings {
   final bool editorLineNumbers;
   final bool editorAutoSave; // editor de texto salva sozinho alguns segundos depois de cada mudança
   final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
+  final String ftpRoot; // pasta servida pelo FTP; '' = a pasta aberta (ver [configuredDir])
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
@@ -178,6 +180,7 @@ class Settings {
     bool? editorLineNumbers,
     bool? editorAutoSave,
     int? ftpPort,
+    String? ftpRoot,
     bool? lockServers,
     bool? syncEdited,
     bool? checkUpdates,
@@ -225,6 +228,7 @@ class Settings {
     editorLineNumbers: editorLineNumbers ?? this.editorLineNumbers,
     editorAutoSave: editorAutoSave ?? this.editorAutoSave,
     ftpPort: ftpPort ?? this.ftpPort,
+    ftpRoot: ftpRoot ?? this.ftpRoot,
     lockServers: lockServers ?? this.lockServers,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
@@ -274,6 +278,7 @@ class Settings {
     'editorLineNumbers': editorLineNumbers,
     'editorAutoSave': editorAutoSave,
     'ftpPort': ftpPort,
+    'ftpRoot': ftpRoot,
     'lockServers': lockServers,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
@@ -327,6 +332,7 @@ class Settings {
       editorLineNumbers: j['editorLineNumbers'] as bool? ?? d.editorLineNumbers,
       editorAutoSave: j['editorAutoSave'] as bool? ?? d.editorAutoSave,
       ftpPort: clampFtpPort((j['ftpPort'] as num?)?.toInt() ?? d.ftpPort),
+      ftpRoot: j['ftpRoot'] as String? ?? d.ftpRoot,
       lockServers: j['lockServers'] as bool? ?? d.lockServers,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
@@ -359,20 +365,48 @@ enum RemoteKind {
   final int defaultPort;
 }
 
-/// Servidor salvo. A senha fica no cofre do sistema (ServerPasswords), nunca no settings.json.
+/// Segurança do FTP: comum, TLS explícito (AUTH TLS, porta 21) ou implícito (porta 990).
+const ftpSecurities = ['ftp', 'ftpes', 'ftps'];
+
+/// Servidor salvo. A senha (e a chave privada do SFTP) fica no cofre do sistema (ServerPasswords),
+/// nunca no settings.json.
 @immutable
 class RemoteServer {
-  const RemoteServer({required this.kind, required this.host, this.port, this.user = '', this.label = ''});
+  const RemoteServer({
+    required this.kind,
+    required this.host,
+    this.port,
+    this.user = '',
+    this.label = '',
+    this.ftpSecurity = 'ftp',
+    this.ftpActive = false,
+    this.domain = '',
+    this.keyAuth = false,
+  });
 
   final RemoteKind kind;
   final String host;
   final int? port;
   final String user;
   final String label;
+  final String ftpSecurity; // um de [ftpSecurities]
+  final bool ftpActive; // FTP em modo ativo (padrão: passivo)
+  final String domain; // domínio/grupo de trabalho do SMB
+  final bool keyAuth; // SFTP com chave privada; a "senha" salva vira a senha da chave
 
   String get title => label.isNotEmpty ? label : '${kind.label} • $host';
 
-  Map<String, Object?> toJson() => {'kind': kind.name, 'host': host, 'port': port, 'user': user, 'label': label};
+  Map<String, Object?> toJson() => {
+    'kind': kind.name,
+    'host': host,
+    'port': port,
+    'user': user,
+    'label': label,
+    if (ftpSecurity != 'ftp') 'ftpSecurity': ftpSecurity,
+    if (ftpActive) 'ftpActive': true,
+    if (domain.isNotEmpty) 'domain': domain,
+    if (keyAuth) 'keyAuth': true,
+  };
 
   static RemoteServer fromJson(Map<String, dynamic> j) => RemoteServer(
     kind: RemoteKind.values.byName(j['kind'] as String),
@@ -380,6 +414,10 @@ class RemoteServer {
     port: j['port'] as int?,
     user: j['user'] as String? ?? '',
     label: j['label'] as String? ?? '',
+    ftpSecurity: ftpSecurities.contains(j['ftpSecurity']) ? j['ftpSecurity'] as String : 'ftp',
+    ftpActive: j['ftpActive'] == true,
+    domain: j['domain'] as String? ?? '',
+    keyAuth: j['keyAuth'] == true,
   );
 }
 

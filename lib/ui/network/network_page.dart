@@ -1,8 +1,10 @@
 import 'dart:io';
 
+import 'package:dartssh2/dartssh2.dart' show SSHKeyPair;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../core/fs.dart';
 import '../../network/drive_fs.dart';
 import '../../network/google_auth.dart';
 import '../../network/remote_fs.dart';
@@ -11,6 +13,7 @@ import '../app_lock.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
 import 'auto_backup_page.dart';
 import 'ftp_server_page.dart';
 import 'lan_scan_page.dart';
@@ -188,6 +191,7 @@ class NetworkPage extends StatelessWidget {
                                 if (context.mounted) showSnack(context, 'Senha esquecida');
                               default:
                                 await ServerPasswords.forget(s);
+                                await ServerPasswords.forgetKey(s);
                                 app.removeServer(s);
                             }
                           },
@@ -341,6 +345,12 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
   final port = TextEditingController(text: start?.port?.toString() ?? '');
   final user = TextEditingController(text: start?.user);
   final label = TextEditingController(text: start?.label);
+  final domain = TextEditingController(text: start?.domain);
+  var ftpSecurity = start?.ftpSecurity ?? 'ftp';
+  var ftpActive = start?.ftpActive ?? false;
+  var keyAuth = start?.keyAuth ?? false;
+  String? keyPem; // chave escolhida agora; null = mantém a já salva (se houver)
+  final hadKey = existing?.keyAuth ?? false;
   final saved = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -364,7 +374,10 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.sftp => 'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.',
                 RemoteKind.webdav => 'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.',
                 RemoteKind.smb => 'Pastas compartilhadas do Windows (experimental).',
-                RemoteKind.ftp => 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.',
+                RemoteKind.ftp =>
+                  ftpSecurity == 'ftp'
+                      ? 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.'
+                      : 'FTP com TLS: criptografado, mas o certificado do servidor não é conferido.',
                 RemoteKind.s3 => 'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.',
                 RemoteKind.gdrive => 'Ao salvar, abre o login da sua conta Google.',
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
@@ -405,7 +418,10 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                   TextField(
                     controller: port,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: 'Porta (padrão ${kind.defaultPort})'),
+                    decoration: InputDecoration(
+                      labelText:
+                          'Porta (padrão ${kind == RemoteKind.ftp && ftpSecurity == 'ftps' ? 990 : kind.defaultPort})',
+                    ),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -417,6 +433,61 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 ),
                 const SizedBox(height: 12),
               ],
+              if (kind == RemoteKind.ftp) ...[
+                DropdownButtonFormField<String>(
+                  initialValue: ftpSecurity,
+                  decoration: const InputDecoration(labelText: 'Criptografia'),
+                  isExpanded: true,
+                  items: const [
+                    DropdownMenuItem(value: 'ftp', child: Text('Nenhuma')),
+                    DropdownMenuItem(value: 'ftpes', child: Text('TLS explícito (FTPES)')),
+                    DropdownMenuItem(value: 'ftps', child: Text('TLS implícito (FTPS)')),
+                  ],
+                  onChanged: (v) => setState(() => ftpSecurity = v ?? 'ftp'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Modo ativo'),
+                  subtitle: const Text('Use só se o modo passivo (padrão) não listar as pastas.'),
+                  value: ftpActive,
+                  onChanged: (v) => setState(() => ftpActive = v),
+                ),
+              ],
+              if (kind == RemoteKind.smb) ...[
+                TextField(
+                  controller: domain,
+                  decoration: const InputDecoration(labelText: 'Domínio ou grupo de trabalho (opcional)'),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (kind == RemoteKind.sftp) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Entrar com chave privada'),
+                  subtitle: const Text('Arquivo PEM ou OpenSSH (id_rsa, id_ed25519…).'),
+                  value: keyAuth,
+                  onChanged: (v) => setState(() => keyAuth = v),
+                ),
+                if (keyAuth)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.key_rounded),
+                    title: Text(
+                      keyPem != null
+                          ? 'Chave escolhida'
+                          : hadKey
+                          ? 'Chave salva no cofre'
+                          : 'Nenhuma chave escolhida',
+                    ),
+                    trailing: TextButton(
+                      onPressed: () async {
+                        final pem = await _pickKey(ctx);
+                        if (pem != null) setState(() => keyPem = pem);
+                      },
+                      child: const Text('Escolher…'),
+                    ),
+                  ),
+              ],
               TextField(
                 controller: label,
                 decoration: const InputDecoration(labelText: 'Apelido (opcional)'),
@@ -426,7 +497,13 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Salvar')),
+          FilledButton(
+            // Login por chave sem chave nenhuma não teria como conectar.
+            onPressed: kind == RemoteKind.sftp && keyAuth && keyPem == null && !hadKey
+                ? null
+                : () => Navigator.pop(ctx, true),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     ),
@@ -438,16 +515,54 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
   final h = host.text.trim();
   if (saved != true || h.isEmpty) return;
   final p = int.tryParse(port.text.trim());
-  AppState.instance.saveServer(
-    RemoteServer(
-      kind: kind,
-      host: h,
-      port: p != null && p > 0 && p < 65536 ? p : null,
-      user: user.text.trim(),
-      label: label.text.trim(),
-    ),
-    replacing: existing,
+  final server = RemoteServer(
+    kind: kind,
+    host: h,
+    port: p != null && p > 0 && p < 65536 ? p : null,
+    user: user.text.trim(),
+    label: label.text.trim(),
+    ftpSecurity: kind == RemoteKind.ftp ? ftpSecurity : 'ftp',
+    ftpActive: kind == RemoteKind.ftp && ftpActive,
+    domain: kind == RemoteKind.smb ? domain.text.trim() : '',
+    keyAuth: kind == RemoteKind.sftp && keyAuth,
   );
+  try {
+    // O nome no cofre inclui usuário/host/porta: a chave salva passa para o servidor editado.
+    final pem = keyPem ?? (hadKey ? await ServerPasswords.readKey(existing!) : null);
+    if (existing != null) {
+      await ServerPasswords.forgetKey(existing);
+      // A senha salva era de outra coisa (senha da conta x senha da chave antiga).
+      if (existing.keyAuth != server.keyAuth || keyPem != null) await ServerPasswords.forget(existing);
+    }
+    if (server.keyAuth && pem != null) await ServerPasswords.saveKey(server, pem);
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, 'Não foi possível guardar a chave no cofre: $e');
+    return;
+  }
+  AppState.instance.saveServer(server, replacing: existing);
+}
+
+/// Lê a chave privada escolhida no aparelho; null (com aviso) se não for uma chave SSH.
+Future<String?> _pickKey(BuildContext context) async {
+  final ssh = joinPath(AppState.instance.home, '.ssh');
+  final picked = await pickFilesInFolders(
+    context,
+    title: 'Arquivo da chave privada',
+    accept: (_) => true, // id_rsa, id_ed25519 e afins não têm extensão
+    start: Directory(ssh).existsSync() ? ssh : null,
+  );
+  final path = picked?.firstOrNull;
+  if (path == null) return null;
+  try {
+    final file = File(path);
+    if (await file.length() > 64 * 1024) throw const FormatException('grande demais para uma chave');
+    final pem = await file.readAsString();
+    SSHKeyPair.isEncryptedPem(pem); // só confere o formato; decifrar fica para a conexão
+    return pem;
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, 'Esse arquivo não é uma chave privada SSH (PEM ou OpenSSH): $e');
+    return null;
+  }
 }
 
 /// Login Google com aviso de progresso; devolve a credencial ou null (cancelado/erro já avisado).
@@ -488,13 +603,28 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
   }
 }
 
-/// Senha digitada ou, no Google Drive, o login na conta.
-Future<String?> _askCredential(BuildContext context, RemoteServer server) => server.kind == RemoteKind.gdrive
-    ? _googleLogin(context)
-    : promptText(
-        context,
-        server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
-        label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
-        obscure: true,
-        ok: 'Conectar',
-      );
+/// Senha digitada, a senha da chave privada (SFTP) ou, no Google Drive, o login na conta.
+Future<String?> _askCredential(BuildContext context, RemoteServer server) async {
+  if (server.kind == RemoteKind.gdrive) return _googleLogin(context);
+  if (server.keyAuth) {
+    final pem = await ServerPasswords.readKey(server);
+    if (pem != null && !_encrypted(pem)) return ''; // chave sem senha: nada a perguntar
+    if (!context.mounted) return null;
+    return promptText(context, 'Senha da chave privada', label: 'Senha da chave', obscure: true, ok: 'Conectar');
+  }
+  return promptText(
+    context,
+    server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
+    label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
+    obscure: true,
+    ok: 'Conectar',
+  );
+}
+
+bool _encrypted(String pem) {
+  try {
+    return SSHKeyPair.isEncryptedPem(pem);
+  } on Object {
+    return true; // formato estranho: pergunta, e a conexão mostra o erro
+  }
+}

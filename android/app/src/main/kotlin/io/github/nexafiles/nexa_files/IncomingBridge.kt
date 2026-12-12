@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
@@ -71,6 +72,8 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     fun handle(intent: Intent?) {
         when (intent?.action) {
             ACTION_OPEN_PATH -> openPath(intent)
+            // Atalhos estáticos (res/xml/shortcuts.xml): só abrem telas do app; o Dart aceita uma lista fixa.
+            ACTION_SHORTCUT -> intent.getStringExtra(EXTRA_TARGET)?.let { deliver(TARGET_PREFIX + it) }
             Intent.ACTION_VIEW -> view(intent)
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> share(intent)
             Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT -> pick(intent)
@@ -94,8 +97,23 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             if (isSharedStorage(path)) deliver(VIEW_PREFIX + path)
             return
         }
+        if (intent.resolveType(activity) in FOLDER_MIMES) {
+            // Pasta via content://: só a do armazenamento externo vira caminho; não há o que copiar.
+            externalStoragePath(uri)?.let { if (isSharedStorage(it)) deliver(VIEW_PREFIX + it) }
+            return
+        }
         if (!isAcceptable(uri)) return
         describeAndDeliver("view", listOf(uri), null, null)
+    }
+
+    /** content://com.android.externalstorage.documents/(tree|document)/primary:Pasta → /storage/emulated/0/Pasta. */
+    private fun externalStoragePath(uri: Uri): String? {
+        if (uri.authority != "com.android.externalstorage.documents") return null
+        val id = runCatching { DocumentsContract.getDocumentId(uri) }
+            .recoverCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+        val volume = id.substringBefore(':', "").ifEmpty { return null }
+        val base = if (volume == "primary") "/storage/emulated/0" else "/storage/$volume"
+        return runCatching { File(base, id.substringAfter(':')).canonicalPath }.getOrNull()
     }
 
     private fun share(intent: Intent) {
@@ -245,6 +263,10 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         const val EXTRA_TOKEN = "token"
         const val SHORTCUT_PREFIX = "nexa-open:"
         const val VIEW_PREFIX = "nexa-view:"
+        const val ACTION_SHORTCUT = "io.github.nexafiles.SHORTCUT"
+        const val EXTRA_TARGET = "target"
+        const val TARGET_PREFIX = "nexa-target:"
+        val FOLDER_MIMES = setOf("resource/folder", "inode/directory", "vnd.android.document/directory")
     }
 }
 

@@ -178,7 +178,12 @@ class _ZipViewerState extends State<ZipViewer> {
               return EmptyState(
                 icon: locked ? Icons.lock_rounded : Icons.folder_zip_rounded,
                 title: locked ? 'Protegido por senha' : 'Arquivo inválido, corrompido ou formato não suportado',
-                message: locked ? null : '${snap.error}',
+                message: locked
+                    ? null
+                    : switch (snap.error) {
+                        FormatException(:final message) => message,
+                        final e => '$e',
+                      },
                 action: locked ? FilledButton.tonal(onPressed: _unlock, child: const Text('Digitar senha')) : null,
               );
             }

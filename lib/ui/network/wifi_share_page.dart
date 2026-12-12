@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,15 +12,18 @@ import '../widgets/common.dart';
 
 /// Liga um servidor na rede local: o PC abre o endereço no navegador e baixa/envia arquivos.
 class WifiSharePage extends StatefulWidget {
-  const WifiSharePage({super.key, required this.root});
+  const WifiSharePage({super.key, required this.root, this.shareApp = false});
   final String root;
+
+  /// "Compartilhar o Nexa": serve o APK instalado para quem ainda não tem o app (só Android).
+  final bool shareApp;
 
   @override
   State<WifiSharePage> createState() => _WifiSharePageState();
 }
 
 class _WifiSharePageState extends State<WifiSharePage> {
-  late final WifiServer _server = WifiServer(widget.root);
+  late WifiServer _server = WifiServer(widget.root);
   bool _starting = false;
   String? _error;
 
@@ -38,7 +42,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
     Notifications.askOnce();
     Notifications.show(
       _noticeId,
-      title: 'Compartilhamento por Wi-Fi ligado',
+      title: widget.shareApp ? 'Compartilhando o Nexa por Wi-Fi' : 'Compartilhamento por Wi-Fi ligado',
       text: _server.url ?? '',
       ongoing: true,
       server: true,
@@ -61,6 +65,12 @@ class _WifiSharePageState extends State<WifiSharePage> {
       _error = null;
     });
     try {
+      if (widget.shareApp && _server.apk == null) {
+        // ApplicationInfo.sourceDir (ver AppsBridge.kt): o base.apk do app instalado.
+        final apk = await const MethodChannel('nexa/apps').invokeMethod<String>('ownApk');
+        if (apk == null) throw const FileSystemException('APK do app não encontrado');
+        _server = WifiServer('', apk: apk);
+      }
       await _server.start();
       // Saiu da tela enquanto ligava: o dispose já rodou, então desliga aqui (senão o servidor fica aberto).
       if (!mounted) return await _server.stop();
@@ -80,7 +90,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
     final scheme = Theme.of(context).colorScheme;
     final url = _server.url;
     return Scaffold(
-      appBar: AppBar(title: const Text('Transferir por Wi-Fi')),
+      appBar: AppBar(title: Text(widget.shareApp ? 'Compartilhar o Nexa' : 'Transferir por Wi-Fi')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -90,10 +100,17 @@ class _WifiSharePageState extends State<WifiSharePage> {
               child: Column(
                 children: [
                   if (url == null) ...[
-                    Icon(Icons.wifi_tethering_rounded, size: 72, color: scheme.primary),
+                    Icon(
+                      widget.shareApp ? Icons.install_mobile_rounded : Icons.wifi_tethering_rounded,
+                      size: 72,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(height: 16),
                     Text(
-                      'Compartilhe "${AppState.instance.displayName(widget.root)}" com qualquer computador ou celular na mesma rede.',
+                      widget.shareApp
+                          ? 'Envie o instalador do Nexa para um celular que ainda não tem o app. '
+                                'Ele lê o QR na mesma rede Wi-Fi, baixa o APK e instala.'
+                          : 'Compartilhe "${AppState.instance.displayName(widget.root)}" com qualquer computador ou celular na mesma rede.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
@@ -104,7 +121,12 @@ class _WifiSharePageState extends State<WifiSharePage> {
                       child: QrImageView(data: url, size: 200),
                     ),
                     const SizedBox(height: 20),
-                    Text('Abra no navegador do outro aparelho:', style: TextStyle(color: scheme.onSurfaceVariant)),
+                    Text(
+                      widget.shareApp
+                          ? 'Leia o QR ou abra no navegador do outro celular:'
+                          : 'Abra no navegador do outro aparelho:',
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    ),
                     const SizedBox(height: 6),
                     SelectableText(
                       url,

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -8,10 +10,13 @@ import '../../core/notifications.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../network/nearby_share.dart';
+import '../../network/transfer_history.dart';
 import '../browser/browser_controller.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
+import 'transfer_history_page.dart';
+import 'wifi_share_page.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
@@ -25,6 +30,22 @@ class NearbyPage extends StatelessWidget {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Enviar para aparelho'),
+        actions: [
+          if (Platform.isAndroid)
+            IconButton(
+              tooltip: 'Compartilhar o Nexa',
+              icon: const Icon(Icons.qr_code_2_rounded),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const WifiSharePage(root: '', shareApp: true))),
+            ),
+          IconButton(
+            tooltip: 'Histórico',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TransferHistoryPage())),
+          ),
+        ],
         bottom: const TabBar(
           tabs: [
             Tab(icon: Icon(Icons.upload_rounded), text: 'Enviar'),
@@ -94,6 +115,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
     });
     var cancelled = false;
     final notice = TaskNotice('Enviando para ${peer.name}', onCancel: () => cancelled = true);
+    var bytes = 0;
     try {
       await sendToPeer(
         peer,
@@ -101,6 +123,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
         senderName: await deviceName(),
         onProgress: (sent, total, name) {
           if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
+          bytes = total;
           notice.progress(
             '$name • ${formatBytes(sent)} de ${formatBytes(total)}',
             fraction: total == 0 ? 1 : sent / total,
@@ -114,6 +137,16 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
         },
       );
       notice.finish(ok: true, text: plural(_paths.length, 'item', 'itens'));
+      await TransferHistory.add(
+        TransferRecord(
+          sent: true,
+          peer: peer.name,
+          count: _paths.length,
+          bytes: bytes,
+          at: DateTime.now(),
+          folder: parentOf(_paths.first),
+        ),
+      );
       if (mounted) setState(() => _status = 'Enviado para ${peer.name}');
     } on JobCancelled {
       notice.finish(ok: null);
@@ -270,6 +303,16 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
         ..onDone = (offer, saved) {
           _notice?.finish(ok: true, text: 'Recebidos ${formatCount(saved.length)} de ${offer.sender}');
           _notice = null;
+          TransferHistory.add(
+            TransferRecord(
+              sent: false,
+              peer: offer.sender,
+              count: saved.length,
+              bytes: offer.totalSize,
+              at: DateTime.now(),
+              folder: nearbySaveDir(),
+            ),
+          );
           if (!mounted) return;
           setState(() {
             _progress = null;

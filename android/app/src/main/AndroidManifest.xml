@@ -22,6 +22,9 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Espaço por app (app, dados, cache): o usuário libera em Acesso ao uso; opcional. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Android TV: aparece no launcher da TV, que não tem tela de toque. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- allowBackup=false: senhas ficam no Keystore, que não vai no backup (restaurar quebraria o cofre).
          usesCleartextTraffic: DLNA, servidores da rede local e downloads http falam com IPs da LAN. -->
     <application
@@ -29,7 +32,8 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:banner="@drawable/tv_banner">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -51,6 +55,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+            <!-- Atalhos estáticos (toque longo no ícone): Análise, Limpeza, Downloads, Enviar. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <!-- "Abrir pasta" vindo de outro app: file:// ou content:// do armazenamento externo (ver IncomingBridge.view). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="resource/folder" />
+                <data android:mimeType="inode/directory" />
+                <data android:mimeType="vnd.android.document/directory" />
             </intent-filter>
             <!-- "Abrir com Nexa": APK (estação), mídia, PDF, compactados e texto vindos de outros apps.
                  file:// só é aceito do armazenamento compartilhado (ver IncomingBridge.view). -->
@@ -115,6 +132,16 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+        <!-- PACKAGE_FULLY_REMOVED é isento do limite de broadcasts implícitos e protegido (só o sistema envia);
+             exported=false basta, pois o sistema (uid 1000) entrega a receivers não exportados e nenhum app o forja. -->
+        <receiver
+            android:name=".PackageRemovedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

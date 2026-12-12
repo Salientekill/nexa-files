@@ -4,13 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import 'analysis/cleaner_page.dart';
 import 'browser/browser_controller.dart';
 import 'browser/entry_actions.dart';
+import 'home/hub_tools.dart' show primaryRoot;
 import 'incoming_flows.dart';
+import 'network/nearby_page.dart';
 import 'shell.dart';
+import 'tools/downloader_page.dart' show downloadDir;
 
 const shortcutPrefix = 'nexa-open:'; // igual a IncomingBridge.SHORTCUT_PREFIX
 const viewPrefix = 'nexa-view:'; // igual a IncomingBridge.VIEW_PREFIX (file:// de outro app)
+const targetPrefix = 'nexa-target:'; // igual a IncomingBridge.TARGET_PREFIX (atalhos estáticos do launcher)
 
 /// Entradas de outros apps (ver IncomingBridge.kt): "Abrir com Nexa" (VIEW), "Salvar no Nexa" (SEND),
 /// seletor de arquivos (GET_CONTENT) e atalhos da tela inicial.
@@ -38,6 +43,7 @@ class _IncomingHandlerState extends State<IncomingHandler> {
     if (msg is String) {
       if (msg.startsWith(shortcutPrefix)) return _openShortcut(msg.substring(shortcutPrefix.length));
       if (msg.startsWith(viewPrefix)) return _openShortcut(msg.substring(viewPrefix.length), view: true);
+      if (msg.startsWith(targetPrefix)) return _openTarget(msg.substring(targetPrefix.length));
       return;
     }
     final m = msg as Map;
@@ -56,6 +62,26 @@ class _IncomingHandlerState extends State<IncomingHandler> {
           multiple: m['multiple'] == true,
         );
     }
+  }
+
+  /// Atalho estático do launcher (res/xml/shortcuts.xml). Valor desconhecido é ignorado.
+  void _openTarget(String target) {
+    Widget? page;
+    switch (target) {
+      case 'analysis':
+        Nav.instance.value = Nav.analysis;
+      case 'clean':
+        page = CleanerPage(root: primaryRoot());
+      case 'downloads':
+        Nav.instance.value = Nav.files;
+        BrowserController.instance.open(downloadDir());
+      case 'send':
+        page = const NearbyPage();
+      default:
+        return;
+    }
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (page != null) Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page!));
   }
 
   /// Atalho da tela inicial. Só caminhos dentro dos volumes: qualquer app pode mandar esse intent,

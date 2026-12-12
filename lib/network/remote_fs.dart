@@ -8,6 +8,7 @@ import '../core/fs.dart';
 import 'drive_fs.dart';
 import 'google_auth.dart';
 import 's3_fs.dart';
+import 'server_passwords.dart';
 import 'sftp_webdav.dart';
 
 class RemoteEntry {
@@ -33,6 +34,9 @@ abstract class RemoteFs {
   Future<void> upload(String localFile, String remoteDir);
   Future<void> mkdir(String path);
   Future<void> delete(RemoteEntry entry);
+
+  /// Renomeia na mesma pasta; [newName] é só o nome, sem "/".
+  Future<void> rename(RemoteEntry entry, String newName);
   Future<void> close();
 
   static Future<RemoteFs> connect(RemoteServer server, String password, {required HostKeyCheck checkHostKey}) async {
@@ -43,6 +47,12 @@ abstract class RemoteFs {
           port: server.port,
           user: server.user,
           password: password,
+          privateKey: server.keyAuth
+              ? await ServerPasswords.readKey(server) ??
+                    (throw const FileSystemException(
+                      'Chave privada não encontrada. Edite o servidor e escolha a chave.',
+                    ))
+              : null,
           checkHostKey: checkHostKey,
         );
       case RemoteKind.webdav:
@@ -64,7 +74,8 @@ abstract class RemoteFs {
           user: server.user.isEmpty ? 'anonymous' : server.user,
           pass: password,
           timeout: 20,
-        );
+          securityType: SecurityType.values.byName(server.ftpSecurity),
+        )..transferMode = server.ftpActive ? TransferMode.active : TransferMode.passive;
         if (!await ftp.connect()) throw const SocketException('Não foi possível entrar no servidor FTP');
         return _Ftp(ftp);
       case RemoteKind.smb:
@@ -72,7 +83,7 @@ abstract class RemoteFs {
           host: server.host,
           username: server.user,
           password: password,
-          domain: '',
+          domain: server.domain,
         );
         return _Smb(smb);
     }
@@ -131,6 +142,12 @@ class _Ftp implements RemoteFs {
   }
 
   @override
+  Future<void> rename(RemoteEntry entry, String newName) async {
+    await _ftp.changeDirectory(remoteParent(entry.path));
+    if (!await _ftp.rename(entry.name, newName)) throw FileSystemException('Falha ao renomear', entry.path);
+  }
+
+  @override
   Future<void> close() => _ftp.disconnect();
 }
 
@@ -177,6 +194,10 @@ class _Smb implements RemoteFs {
 
   @override
   Future<void> delete(RemoteEntry entry) async => _smb.delete(await _smb.file(entry.path));
+
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) async =>
+      _smb.rename(await _smb.file(entry.path), remoteJoin(remoteParent(entry.path), newName));
 
   @override
   Future<void> close() => _smb.close();

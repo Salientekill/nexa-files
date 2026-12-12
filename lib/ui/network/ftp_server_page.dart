@@ -4,16 +4,17 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart' show AppState;
+import '../../core/app_state.dart' show AppState, configuredDir;
 import '../../core/notifications.dart';
 import '../../network/ftp_server.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
 class FtpServerPage extends StatefulWidget {
   const FtpServerPage({super.key, required this.root});
-  final String root;
+  final String root; // usada quando nenhuma pasta foi escolhida (ou a escolhida sumiu)
 
   @override
   State<FtpServerPage> createState() => _FtpServerPageState();
@@ -21,7 +22,8 @@ class FtpServerPage extends StatefulWidget {
 
 class _FtpServerPageState extends State<FtpServerPage> {
   FtpServer? _ftp;
-  FtpServer get _server => _ftp ??= FtpServer(widget.root);
+  FtpServer get _server => _ftp ??= FtpServer(_root);
+  String get _root => configuredDir(AppState.instance.settings.ftpRoot, widget.root);
   bool _starting = false;
   String? _error;
 
@@ -65,7 +67,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
     final port = AppState.instance.settings.ftpPort;
     try {
       // A senha fixa (se houver) é lida a cada início: mudá-la nas Configurações vale na próxima vez.
-      _ftp = FtpServer(widget.root, password: await ServerPasswords.readFtp());
+      _ftp = FtpServer(_root, password: await ServerPasswords.readFtp());
       await _server.start(port: port == 0 ? null : port);
       // Saiu da tela enquanto ligava: o dispose já rodou, então desliga aqui (senão o servidor fica aberto).
       if (!mounted) return await _server.stop();
@@ -84,6 +86,15 @@ class _FtpServerPageState extends State<FtpServerPage> {
     }
     _syncNotice();
     if (mounted) setState(() => _starting = false);
+  }
+
+  /// Só com o servidor parado: a pasta é fixada no início.
+  Future<void> _pickRoot() async {
+    final dir = await pickFolder(context, title: 'Pasta do servidor FTP', start: _root, ok: 'Usar esta pasta');
+    if (dir == null || !mounted) return;
+    final app = AppState.instance;
+    app.updateSettings(app.settings.copyWith(ftpRoot: dir));
+    setState(() => _ftp = null);
   }
 
   Widget _field(String label, String value) {
@@ -122,7 +133,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        'Acesse "${AppState.instance.displayName(widget.root)}" pelo Explorador de Arquivos do Windows, '
+                        'Acesse "${AppState.instance.displayName(_root)}" pelo Explorador de Arquivos do Windows, '
                         'FileZilla ou outro cliente FTP na mesma rede.',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge,
@@ -162,6 +173,14 @@ class _FtpServerPageState extends State<FtpServerPage> {
             ),
           ),
           const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.folder_rounded),
+            title: const Text('Pasta compartilhada'),
+            subtitle: Text(AppState.instance.displayName(_root)),
+            trailing: TextButton(onPressed: url == null ? _pickRoot : null, child: const Text('Trocar')),
+            tileColor: scheme.surfaceContainerLow,
+          ),
+          const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.warning_amber_rounded),
             title: const Text('Use só em rede confiável'),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
@@ -27,13 +28,19 @@ class SftpFs implements RemoteFs {
     int? port,
     required String user,
     required String password,
+    String? privateKey, // PEM/OpenSSH; aí [password] é a senha da chave ('' = sem senha)
     required HostKeyCheck checkHostKey,
   }) async {
+    // Decifrar a chave (bcrypt do OpenSSH) leva segundos: fora do isolate da interface.
+    final keys = privateKey == null
+        ? null
+        : await Isolate.run(() => SSHKeyPair.fromPem(privateKey, password.isEmpty ? null : password));
     final socket = await SSHSocket.connect(host, port ?? 22, timeout: const Duration(seconds: 20));
     final ssh = SSHClient(
       socket,
       username: user,
-      onPasswordRequest: () => password,
+      identities: keys,
+      onPasswordRequest: keys == null ? () => password : null,
       onVerifyHostKey: (type, fingerprint) => checkHostKey(formatFingerprint(type, fingerprint)),
     );
     try {
@@ -87,6 +94,10 @@ class SftpFs implements RemoteFs {
 
   @override
   Future<void> delete(RemoteEntry entry) => entry.isDir ? _sftp.rmdir(entry.path) : _sftp.remove(entry.path);
+
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) =>
+      _sftp.rename(entry.path, remoteJoin(remoteParent(entry.path), newName));
 
   @override
   Future<void> close() async {
@@ -181,6 +192,14 @@ class WebDavFs implements RemoteFs {
   @override
   Future<void> delete(RemoteEntry entry) async =>
       (await _send('DELETE', entry.isDir ? '${entry.path}/' : entry.path)).drain<void>();
+
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) async {
+    final slash = entry.isDir ? '/' : '';
+    final target = remoteJoin(remoteParent(entry.path), newName) + slash;
+    final headers = {'Destination': _url(target).toString(), 'Overwrite': 'F'};
+    await (await _send('MOVE', entry.path + slash, headers: headers)).drain<void>();
+  }
 
   @override
   Future<void> close() async => _http.close(force: true);

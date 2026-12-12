@@ -297,7 +297,7 @@ Itens Falta e Parcial agrupados em lotes de trabalho relacionado, na ordem de va
 
 ### Lote 13: Remetente avançado: M
 - Histórico de enviados e recebidos (abrir a pasta, apagar o registro).
-- Hotspot local (`LocalOnlyHotspot`) com QR para quando não houver Wi-Fi em comum.
+- Hotspot local (`LocalOnlyHotspot`) com QR para quando não houver Wi-Fi em comum. **Adiado:** exige pedir NEARBY_WIFI_DEVICES (13+) ou localização ligada (até o 12) em tempo de execução, o SSID/senha são aleatórios e o hotspot só existe enquanto o app segura a reserva (sem internet para quem conecta); o hotspot do sistema já resolve (os dois aparelhos ficam na mesma rede e o Remetente funciona).
 - "Compartilhar o Nexa": servir o próprio APK pela página Wi-Fi.
 
 ### Lote 14: Análise e limpeza extra: M

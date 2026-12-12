@@ -173,6 +173,24 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
     _load();
   }
 
+  Future<void> _rename(RemoteEntry e) async {
+    final taken = {for (final x in _entries ?? const <RemoteEntry>[]) x.name};
+    final name = await promptText(
+      context,
+      'Renomear',
+      initial: e.name,
+      ok: 'Renomear',
+      validate: (v) => v.trim().isEmpty || v.contains('/') || v.contains(r'\')
+          ? 'Nome inválido'
+          : v.trim() != e.name && taken.contains(v.trim())
+          ? 'Já existe um item com esse nome'
+          : null,
+    );
+    if (name == null || name == e.name) return; // promptText já devolve sem espaços nas pontas
+    await _busyRun(() => widget.fs.rename(e, name), 'Renomeado');
+    _load();
+  }
+
   Future<void> _delete(RemoteEntry e) async {
     if (!await confirm(context, 'Excluir no servidor?', e.name, ok: 'Excluir', destructive: true)) return;
     await _busyRun(() => widget.fs.delete(e), 'Excluído');
@@ -252,11 +270,16 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                         onSelected: (v) => switch (v) {
                           'open' => _openRemote(e),
                           'dl' => _download(e),
+                          'ren' => _rename(e),
                           _ => _delete(e),
                         },
                         itemBuilder: (_) => [
                           if (!e.isDir) const PopupMenuItem(value: 'open', child: Text('Abrir em outro app')),
                           if (!e.isDir) const PopupMenuItem(value: 'dl', child: Text('Baixar')),
+                          // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
+                          if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
+                              !(widget.server.kind == RemoteKind.s3 && e.isDir))
+                            const PopupMenuItem(value: 'ren', child: Text('Renomear')),
                           const PopupMenuItem(value: 'del', child: Text('Excluir')),
                         ],
                       ),

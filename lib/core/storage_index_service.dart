@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'analysis.dart';
+import 'file_kinds.dart';
 import 'fs.dart';
 import 'index_isolate.dart';
 import 'job_builders.dart';
 import 'jobs.dart';
 import 'perf_log.dart';
+import 'similar_images.dart';
 import 'storage_history.dart';
 import 'storage_index.dart';
 
@@ -297,6 +299,18 @@ Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) =
 
 IndexQuery<List<AnalysisItem>> _duplicates(String path) => (idx, ctx) {
   final job = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], ctx.report);
+  ctx.onCancel(job.cancel);
+  return job.result;
+};
+
+/// Imagens semelhantes: a lista de imagens (mais novas primeiro, sem pastas .nomedia) vem do índice e o
+/// hash perceptual roda num isolate criado pelo do índice.
+Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress) =>
+    StorageIndexService.instance.queryJob(path, _similar(path), onProgress: onProgress);
+
+IndexQuery<List<AnalysisItem>> _similar(String path) => (idx, ctx) {
+  final images = idx.filesOfKind(path, FileKind.image, skipNomedia: true).take(similarMaxImages).toList();
+  final job = similarImagesJob(images, ctx.report);
   ctx.onCancel(job.cancel);
   return job.result;
 };

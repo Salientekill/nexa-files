@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Atalhos estáticos do launcher (xml/shortcuts.xml). -->
+    <string name="shortcut_analysis">Análise</string>
+    <string name="shortcut_clean">Limpeza</string>
+    <string name="shortcut_downloads">Downloads</string>
+    <string name="shortcut_send">Enviar</string>
+</resources>

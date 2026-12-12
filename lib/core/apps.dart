@@ -105,6 +105,29 @@ Future<void> uninstallApp(String package) => _channel.invokeMethod('uninstall', 
 /// Seletor "Usar como" do Android (papel de parede, foto do contato) para uma imagem.
 Future<void> setImageAs(String path) => _channel.invokeMethod('setAs', {'path': path});
 
+/// Pacotes que o receiver viu serem removidos (com pastas sobrando) desde a última leitura.
+Future<List<String>> takeRemovedApps() async {
+  if (!Platform.isAndroid) return const [];
+  return await _channel.invokeListMethod<String>('takeRemoved') ?? const [];
+}
+
+/// Desinstalados pelo próprio app nesta sessão: a tela de Apps já oferece a limpeza deles.
+final uninstalledHere = <String>{};
+
+/// Backups de APK em [dir] (.apk e .apks), mais novos primeiro.
+List<FileSystemEntity> listAppBackups(String dir) {
+  try {
+    final files = Directory(dir).listSync().whereType<File>().where((f) {
+      final p = f.path.toLowerCase();
+      return p.endsWith('.apk') || p.endsWith('.apks');
+    }).toList();
+    files.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
+    return files;
+  } on FileSystemException {
+    return const []; // pasta ainda não criada
+  }
+}
+
 Future<bool> isAppInstalled(String package) async =>
     await _channel.invokeMethod<bool>('installed', {'package': package}) ?? false;
 

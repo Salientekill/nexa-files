@@ -154,6 +154,13 @@ class _AnalysisPageState extends State<AnalysisPage> {
       ),
       (Icons.file_copy_rounded, toolColor('dupes'), 'Duplicados', 'Cópias idênticas', () => ItemsPage.duplicates(root)),
       (
+        Icons.burst_mode_rounded,
+        toolColor('dupes'),
+        'Imagens semelhantes',
+        'Fotos quase iguais',
+        () => ItemsPage.similar(root),
+      ),
+      (
         Icons.sd_card_alert_rounded,
         toolColor('large'),
         'Arquivos grandes',

@@ -254,6 +254,8 @@ class _VideoPageState extends State<VideoPage> {
       await c.initialize();
     } on Object {
       if (mounted && identical(c, _ctrl)) {
+        // Sem isso a tela de bloqueio continua mostrando o vídeo anterior.
+        if (_sentMedia != null) _stopMedia();
         setState(
           () => _error = widget.isStream
               ? 'Não foi possível abrir o stream. Confira o link e a conexão.'

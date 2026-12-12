@@ -247,6 +247,11 @@ void main() {
     });
   });
 
+  test('zip: arquivo corrompido dá erro em vez de lista vazia', () {
+    write('ruim.apk', 'isto não é um zip ' * 50);
+    expect(() => listZip(p('ruim.apk')), throwsFormatException);
+  });
+
   test('zip: compactar e extrair preservando conteúdo', () {
     write('pasta/a.txt', 'A');
     write('b.txt', 'B');
@@ -923,6 +928,8 @@ class _DirFs implements RemoteFs {
   Future<void> mkdir(String path) => Directory(_abs(path)).create();
   @override
   Future<void> delete(RemoteEntry entry) => File(_abs(entry.path)).delete();
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) => throw UnimplementedError();
   @override
   Future<void> close() async {}
 }

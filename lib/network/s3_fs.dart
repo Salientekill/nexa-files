@@ -113,13 +113,14 @@ class S3Fs implements RemoteFs {
     Map<String, String> query = const {},
     Stream<List<int>>? body,
     int? length,
+    Map<String, String> amzHeaders = const {}, // x-amz-* extras (assinados), ex.: x-amz-copy-source
   }) async {
     final path =
         '/${[if (bucket.isNotEmpty) bucket, if (key.isNotEmpty) key].map((s) => awsEncode(s, keepSlash: true)).join('/')}';
     final date = amzDate(DateTime.now());
     final payload = body == null ? emptySha256 : unsignedPayload;
     final host = _base.hasPort ? '${_base.host}:${_base.port}' : _base.host;
-    final headers = {'host': host, 'x-amz-date': date, 'x-amz-content-sha256': payload};
+    final headers = {'host': host, 'x-amz-date': date, 'x-amz-content-sha256': payload, ...amzHeaders};
     final auth = sigV4Authorization(
       method: method,
       path: path.isEmpty ? '/' : path,
@@ -138,6 +139,7 @@ class S3Fs implements RemoteFs {
       ..set('x-amz-date', date)
       ..set('x-amz-content-sha256', payload)
       ..set('authorization', auth);
+    amzHeaders.forEach(req.headers.set);
     if (body != null) {
       req.contentLength = length ?? -1;
       await req.addStream(body);
@@ -233,6 +235,28 @@ class S3Fs implements RemoteFs {
         // pasta "virtual" sem marcador: nada a apagar
       }
       return;
+    }
+    await (await _send('DELETE', bucket, key)).drain<void>();
+  }
+
+  /// S3 não renomeia: copia para a chave nova e apaga a antiga. Pastas exigiriam copiar tudo, então só arquivos.
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) async {
+    if (entry.isDir) throw const FileSystemException('No S3 só é possível renomear arquivos');
+    final (bucket, key) = _split(entry.path);
+    final (_, target) = _split(remoteJoin(remoteParent(entry.path), newName));
+    final source = awsEncode('/$bucket/$key', keepSlash: true);
+    final res = await _send(
+      'PUT',
+      bucket,
+      target,
+      body: const Stream.empty(),
+      length: 0,
+      amzHeaders: {'x-amz-copy-source': source},
+    );
+    // A cópia pode falhar com HTTP 200 e <Error> no corpo: só apaga o original se ela deu certo.
+    if ((await utf8.decoder.bind(res).join()).contains('<Error>')) {
+      throw FileSystemException('S3: falha ao copiar', entry.path);
     }
     await (await _send('DELETE', bucket, key)).drain<void>();
   }

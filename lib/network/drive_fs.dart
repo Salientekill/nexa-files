@@ -211,5 +211,12 @@ class DriveFs implements RemoteFs {
   }
 
   @override
+  Future<void> rename(RemoteEntry entry, String newName) async {
+    final f = await _resolve(entry.path);
+    await (await _send('PATCH', '/drive/v3/files/${f.id}', json: {'name': newName})).drain<void>();
+    _ids.removeWhere((p, _) => p == entry.path || p.startsWith('${entry.path}/')); // relistados sob o nome novo
+  }
+
+  @override
   Future<void> close() async => _client.close(force: true);
 }

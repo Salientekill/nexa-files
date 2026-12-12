@@ -141,10 +141,14 @@ class TransferTask extends ChangeNotifier {
       await Directory(dest).create(recursive: true);
       var ok = true;
       await for (final e in Directory(source).list(followLinks: false)) {
-        if (_cancel) return false;
+        if (_cancel) break;
         ok = await _copy(e.path, joinPath(dest, baseName(e.path))) && ok;
       }
-      return ok;
+      if (!_cancel) return ok;
+      // Cancelou: não deixa pasta vazia criada por esta cópia ("BigTest (1)"). delete() sem recursive
+      // falha se já houver arquivos copiados, e esses ficam.
+      await Directory(dest).delete().catchError((_) => Directory(dest));
+      return false;
     }
     if (type != FileSystemEntityType.file) return true;
     current = baseName(source);

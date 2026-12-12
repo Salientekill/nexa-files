@@ -5,6 +5,7 @@ import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
+import 'similar_images.dart';
 import 'vault.dart';
 
 // Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
@@ -43,6 +44,9 @@ Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress
 /// Hash dos [candidates] (ex.: grupos de mesmo tamanho do índice) num isolate.
 Job<List<AnalysisItem>> duplicatesJob(List<AnalysisItem> candidates, OnProgress p) =>
     Job.start((r) => findDuplicates(candidates, r), onProgress: p);
+
+Job<List<AnalysisItem>> similarImagesJob(List<AnalysisItem> images, OnProgress p) =>
+    Job.start((r) => findSimilarImages(images, r), onProgress: p);
 
 Job<List<AnalysisItem>> searchJob(
   String folder,

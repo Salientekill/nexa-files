@@ -90,6 +90,8 @@ List<ZipEntryInfo> listZip(String zipPath, {String? password}) {
   final input = InputFileStream(zipPath);
   try {
     final archive = ZipDecoder().decodeStream(input, password: password);
+    // O decoder tolera lixo e devolve lista vazia; um ZIP vazio de verdade tem só o diretório final (22 bytes).
+    if (archive.isEmpty && input.length > 22) throw const FormatException('Nenhuma entrada ZIP encontrada');
     return [for (final f in archive) ZipEntryInfo(f.name, f.size, f.isDirectory)];
   } finally {
     input.closeSync();

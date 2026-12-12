@@ -131,6 +131,14 @@ List<AnalysisItem> searchByName(
   return out;
 }
 
+/// Itens de "Recentes" que passam em [f] (tipo, tamanho, data); sem filtro, a própria lista.
+Iterable<AnalysisItem> filterRecent(Iterable<AnalysisItem> items, SearchFilter f, {DateTime? now}) => f.isEmpty
+    ? items
+    : [
+        for (final i in items)
+          if (f.matches(path: i.path, isDir: false, size: i.size, modified: i.modified ?? DateTime(0), now: now)) i,
+      ];
+
 /// Bytes, arquivos e pastas de [paths], somando o conteúdo das pastas (sem seguir links). As próprias
 /// pastas de [paths] entram na contagem de pastas.
 (int bytes, int files, int dirs) treeStats(List<String> paths, Report report) {
@@ -260,20 +268,44 @@ const devFolderNames = {'.git', '.svn', '.hg', 'node_modules', '.venv', 'venv', 
 
 bool isInDevFolder(String path) => path.split(RegExp(r'[\\/]')).any((p) => devFolderNames.contains(p.toLowerCase()));
 
-/// Grupo -> caminho da cópia que fica. A lista vem com a mais antiga primeiro; um grupo só com
-/// cópias protegidas fica sem entrada (e nada dele é removido).
-Map<int, String> duplicateKeepers(List<AnalysisItem> dupes) {
-  final keep = <int, String>{};
-  for (final d in dupes) {
-    if (!isInDevFolder(d.path)) keep.putIfAbsent(d.group, () => d.path);
-  }
-  return keep;
+/// Qual cópia de cada grupo de duplicados fica (smart select, como no ES).
+enum KeepRule {
+  oldest('Mais antiga'),
+  newest('Mais nova'),
+  shortestPath('Caminho mais curto'),
+  inFolder('Numa pasta…');
+
+  const KeepRule(this.label);
+  final String label;
 }
 
-/// Cópias extras a remover: em cada grupo mantém a mais antiga FORA de pastas de projeto
+/// Grupo -> caminho da cópia que fica, segundo [rule] ([folder] para [KeepRule.inFolder]; sem cópia
+/// nela, fica a mais antiga). A lista vem com a mais antiga primeiro; um grupo só com cópias
+/// protegidas fica sem entrada (e nada dele é removido).
+Map<int, String> duplicateKeepers(List<AnalysisItem> dupes, {KeepRule rule = KeepRule.oldest, String? folder}) {
+  final groups = <int, List<AnalysisItem>>{};
+  for (final d in dupes) {
+    if (!isInDevFolder(d.path)) (groups[d.group] ??= []).add(d);
+  }
+  AnalysisItem pick(List<AnalysisItem> g) => switch (rule) {
+    KeepRule.oldest => g.first,
+    // reduce mantém o primeiro nos empates: a ordem de entrada desempata.
+    KeepRule.newest => g.reduce((a, b) => (b.modified ?? DateTime(0)).isAfter(a.modified ?? DateTime(0)) ? b : a),
+    KeepRule.shortestPath => g.reduce((a, b) => b.path.length < a.path.length ? b : a),
+    KeepRule.inFolder => g.firstWhere((d) => folder != null && isWithin(folder, d.path), orElse: () => g.first),
+  };
+  return {for (final e in groups.entries) e.key: pick(e.value).path};
+}
+
+/// Cópias extras a remover: em cada grupo mantém a escolhida por [rule] FORA de pastas de projeto
 /// (que nunca são tocadas). Com [selected] vazio, vale para todos os grupos.
-List<AnalysisItem> planDuplicateRemoval(List<AnalysisItem> dupes, {Set<String> selected = const {}}) {
-  final keep = duplicateKeepers(dupes);
+List<AnalysisItem> planDuplicateRemoval(
+  List<AnalysisItem> dupes, {
+  Set<String> selected = const {},
+  KeepRule rule = KeepRule.oldest,
+  String? folder,
+}) {
+  final keep = duplicateKeepers(dupes, rule: rule, folder: folder);
   return [
     for (final d in dupes)
       if (keep.containsKey(d.group) &&

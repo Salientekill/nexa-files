@@ -58,3 +58,7 @@ class SearchFilter {
     return !modified.isBefore(cutoff);
   }
 }
+
+/// Janela de "Recentes" com o filtro de data: sem data escolhida, vale [fallbackDays].
+int recentWindowDays(SearchFilter f, int fallbackDays) =>
+    f.modified == ModifiedWithin.any ? fallbackDays : f.modified.days;
