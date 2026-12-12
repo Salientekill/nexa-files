@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
 import 'package:nexa_files/core/job_builders.dart';
@@ -266,6 +267,16 @@ void main() {
     });
     expect(backupName(app), 'Meu_App_Pro2_1.2_beta');
     expect(validateName('${backupName(app)}.apk'), isNull);
+  });
+
+  test('downloader: só http(s) e nome de arquivo seguro', () {
+    expect(DownloadTask.parse('file:///etc/passwd'), isNull);
+    expect(DownloadTask.parse('content://x/y'), isNull);
+    expect(DownloadTask.parse('https://ex.com/a.zip')?.host, 'ex.com');
+    final u = Uri.parse('https://ex.com/dir/relat%C3%B3rio.pdf');
+    expect(DownloadTask.nameFrom(u, null), 'relatório.pdf');
+    expect(DownloadTask.nameFrom(u, 'attachment; filename="../../segredo.txt"'), '.._.._segredo.txt');
+    expect(DownloadTask.nameFrom(Uri.parse('https://ex.com/'), null), 'download');
   });
 
   test('servidor Wi-Fi não sai da pasta compartilhada', () {

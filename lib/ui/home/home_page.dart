@@ -2,133 +2,132 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../core/job_builders.dart';
 import '../../core/platform_bridge.dart';
-import '../analysis/cleaner_page.dart';
-import '../apps/apps_page.dart';
 import '../analysis/items_page.dart';
 import '../analysis/treemap_page.dart';
-import '../network/wifi_share_page.dart';
+import '../apps/apps_page.dart';
+import '../browser/entry_actions.dart';
 import '../settings_page.dart';
 import '../shell.dart';
-import '../trash_page.dart';
 import '../widgets/common.dart';
+import 'home_drawer.dart';
+import 'hub_tools.dart';
 
+/// Hub inicial no estilo do ES File Explorer: biblioteca, armazenamento, ferramentas, recentes e favoritos.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
-
-  static const _androidFolders = [
-    ('Download', Icons.download_rounded, 'Downloads'),
-    ('DCIM', Icons.photo_camera_rounded, 'Câmera'),
-    ('Pictures', Icons.photo_library_rounded, 'Imagens'),
-    ('Documents', Icons.article_rounded, 'Documentos'),
-    ('Music', Icons.library_music_rounded, 'Músicas'),
-    ('Movies', Icons.video_library_rounded, 'Filmes'),
-  ];
-  static const _windowsFolders = [
-    ('Downloads', Icons.download_rounded, 'Downloads'),
-    ('Desktop', Icons.desktop_windows_rounded, 'Área de trabalho'),
-    ('Documents', Icons.article_rounded, 'Documentos'),
-    ('Pictures', Icons.photo_library_rounded, 'Imagens'),
-    ('Music', Icons.library_music_rounded, 'Músicas'),
-    ('Videos', Icons.video_library_rounded, 'Vídeos'),
-  ];
 
   void _push(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
+    final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final primary = app.volumes.isNotEmpty ? app.volumes.first.path : app.home;
-        final folders = [
-          for (final (dir, icon, label) in Platform.isWindows ? _windowsFolders : _androidFolders)
-            if (Directory(joinPath(app.home, dir)).existsSync()) (joinPath(app.home, dir), icon, label),
-        ];
+        final root = primaryRoot();
+        final tools = hubTools().where((t) => t.featured).toList();
         return Scaffold(
+          drawer: const HomeDrawer(),
+          appBar: AppBar(
+            titleSpacing: 0,
+            title: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(24)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.home_rounded, size: 20, color: scheme.onSurface),
+                  const SizedBox(width: 8),
+                  const Text('Página inicial', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                ],
+              ),
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Buscar em todo o armazenamento',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () async {
+                  final q = await promptText(context, 'Buscar arquivos', label: 'Nome contém…', ok: 'Buscar');
+                  if (q != null && q.isNotEmpty && context.mounted) _push(context, ItemsPage.search(root, q));
+                },
+              ),
+              PopupMenuButton<String>(
+                onSelected: (v) =>
+                    v == 'settings' ? _push(context, const SettingsPage()) : _push(context, const AllToolsPage()),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'tools', child: Text('Todas as ferramentas')),
+                  PopupMenuItem(value: 'settings', child: Text('Configurações')),
+                ],
+              ),
+            ],
+          ),
           body: RefreshIndicator(
-            onRefresh: app.refreshVolumes,
-            child: CustomScrollView(
-              slivers: [
-                SliverAppBar.large(
-                  title: const Text('Nexa Files'),
-                  actions: [
-                    IconButton(
-                      tooltip: 'Configurações',
-                      icon: const Icon(Icons.settings_rounded),
-                      onPressed: () => _push(context, const SettingsPage()),
+            onRefresh: () async {
+              RecentTimeline.invalidate();
+              await app.refreshVolumes();
+            },
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
+              children: [
+                _Library(
+                  onOpen: (k) => k == null ? _push(context, const AppsPage()) : _push(context, ItemsPage.kind(root, k)),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openFolder(root)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _AnalyzeCard(
+                        volume: app.volumes.firstOrNull,
+                        onTap: () => _push(context, TreemapPage(root: root)),
+                      ),
                     ),
                   ],
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-                  sliver: SliverList.list(
-                    children: [
-                      for (final v in app.volumes) ...[
-                        _StorageCard(volume: v, onTap: () => Nav.instance.openFolder(v.path)),
-                        const SizedBox(height: 12),
-                      ],
-                      const SectionHeader('Categorias'),
-                      _CategoryGrid(onOpen: (k) => _push(context, ItemsPage.kind(primary, k))),
-                      if (folders.isNotEmpty) ...[const SectionHeader('Acesso rápido'), _FolderChips(folders: folders)],
-                      const SectionHeader('Ferramentas'),
-                      GridView.count(
-                        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 6 : 4,
-                        shrinkWrap: true,
-                        padding: EdgeInsets.zero,
-                        physics: const NeverScrollableScrollPhysics(),
-                        childAspectRatio: .95,
-                        children: [
-                          _ToolButton(
-                            Icons.history_rounded,
-                            'Recentes',
-                            () => _push(context, ItemsPage.recent(primary)),
-                          ),
-                          if (Platform.isAndroid)
-                            _ToolButton(Icons.apps_rounded, 'Apps', () => _push(context, const AppsPage())),
-                          _ToolButton(
-                            Icons.cleaning_services_rounded,
-                            'Limpar',
-                            () => _push(context, CleanerPage(root: primary)),
-                          ),
-                          _ToolButton(
-                            Icons.dashboard_rounded,
-                            'Mapa',
-                            () => _push(context, TreemapPage(root: primary)),
-                          ),
-                          _ToolButton(Icons.wifi_rounded, 'Wi-Fi', () => _push(context, WifiSharePage(root: primary))),
-                          _ToolButton(Icons.delete_outline_rounded, 'Lixeira', () => _push(context, const TrashPage())),
-                        ],
-                      ),
-                      if (app.bookmarks.isNotEmpty) ...[
-                        const SectionHeader('Favoritos'),
-                        Card(
-                          child: Column(
-                            children: [
-                              for (final b in app.bookmarks)
-                                ListTile(
-                                  leading: const FileIcon(path: '', isDir: true, size: 40),
-                                  title: Text(baseName(b).isEmpty ? b : baseName(b)),
-                                  subtitle: Text(b, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  trailing: IconButton(
-                                    tooltip: 'Remover dos favoritos',
-                                    icon: const Icon(Icons.star_rounded),
-                                    onPressed: () => app.toggleBookmark(b),
-                                  ),
-                                  onTap: () => Nav.instance.openFolder(b),
-                                ),
-                            ],
+                for (final v in app.volumes.skip(1)) ...[
+                  const SizedBox(height: 10),
+                  _StorageCard(volume: v, onTap: () => Nav.instance.openFolder(v.path)),
+                ],
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: GridView.count(
+                      crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 8 : 5,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const NeverScrollableScrollPhysics(),
+                      childAspectRatio: .78,
+                      children: [
+                        for (final t in tools) ToolTile(t),
+                        ToolTile(
+                          HubTool(
+                            Icons.grid_view_rounded,
+                            'Todas',
+                            scheme.outline,
+                            (c) => _push(c, const AllToolsPage()),
                           ),
                         ),
                       ],
-                    ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 12),
+                const RecentTimeline(),
+                const SizedBox(height: 12),
+                const _Favorites(),
               ],
             ),
           ),
@@ -138,81 +137,130 @@ class HomePage extends StatelessWidget {
   }
 }
 
+/// Atalhos da biblioteca em círculos coloridos (null = Apps).
+class _Library extends StatelessWidget {
+  const _Library({required this.onOpen});
+  final void Function(FileKind?) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = Theme.of(context).brightness;
+    final items = <(FileKind?, String, IconData, Color)>[
+      (FileKind.image, 'Fotos', Icons.photo_rounded, FileKind.image.color(b)),
+      (FileKind.video, 'Vídeos', Icons.videocam_rounded, const Color(0xFFB04BD6)),
+      (FileKind.document, 'Documentos', Icons.description_rounded, FileKind.video.color(b)),
+      (FileKind.audio, 'Música', Icons.music_note_rounded, const Color(0xFFE5484D)),
+      if (Platform.isAndroid)
+        (null, 'Apps', Icons.android_rounded, FileKind.audio.color(b))
+      else
+        (FileKind.apk, 'Programas', Icons.apps_rounded, FileKind.audio.color(b)),
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          for (final (kind, label, icon, color) in items)
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onOpen(kind),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color.lerp(color, Colors.white, .25)!, color],
+                          ),
+                          boxShadow: [
+                            BoxShadow(color: color.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4)),
+                          ],
+                        ),
+                        child: Icon(icon, color: Colors.white, size: 28),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _StorageCard extends StatelessWidget {
   const _StorageCard({required this.volume, required this.onTap});
-  final StorageVolume volume;
+  final StorageVolume? volume;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final v = volume;
+    final f = v?.usedFraction ?? 0;
     final scheme = Theme.of(context).colorScheme;
-    final f = volume.usedFraction;
     return Card(
-      color: scheme.primaryContainer,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               SizedBox(
-                width: 76,
-                height: 76,
+                width: 46,
+                height: 46,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
                     CircularProgressIndicator(
                       value: f,
-                      strokeWidth: 8,
+                      strokeWidth: 5,
                       strokeCap: StrokeCap.round,
                       color: UsageBar.statusColor(f),
-                      backgroundColor: scheme.onPrimaryContainer.withValues(alpha: .12),
+                      backgroundColor: scheme.surfaceContainerHighest,
                     ),
                     Center(
                       child: Text(
-                        formatPercent(f).replaceAll(',0', ''),
-                        style: TextStyle(fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer),
+                        '${(f * 100).round()}%',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          volume.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded,
-                          size: 18,
-                          color: scheme.onPrimaryContainer,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            volume.label,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onPrimaryContainer),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
                     Text(
-                      formatBytes(volume.free),
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer),
+                      v?.label ?? 'Armazenamento',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
+                    const SizedBox(height: 2),
                     Text(
-                      'livres de ${formatBytes(volume.total)}',
-                      style: TextStyle(color: scheme.onPrimaryContainer.withValues(alpha: .8)),
+                      v == null ? '—' : '${formatBytes(v.used)} / ${formatBytes(v.total)}',
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: scheme.onPrimaryContainer),
             ],
           ),
         ),
@@ -221,92 +269,230 @@ class _StorageCard extends StatelessWidget {
   }
 }
 
-class _CategoryGrid extends StatelessWidget {
-  const _CategoryGrid({required this.onOpen});
-  final void Function(FileKind) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
-    final kinds = [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.apk, FileKind.archive];
-    return GridView.count(
-      crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 6 : 3,
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 1.05,
-      children: [
-        for (final k in kinds)
-          Card(
-            child: InkWell(
-              onTap: () => onOpen(k),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: k.color(b).withValues(alpha: .16),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(k.icon, color: k.color(b), size: 28),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    k.label,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _FolderChips extends StatelessWidget {
-  const _FolderChips({required this.folders});
-  final List<(String, IconData, String)> folders;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final (path, icon, label) in folders)
-        ActionChip(avatar: Icon(icon, size: 18), label: Text(label), onPressed: () => Nav.instance.openFolder(path)),
-    ],
-  );
-}
-
-class _ToolButton extends StatelessWidget {
-  const _ToolButton(this.icon, this.label, this.onTap);
-  final IconData icon;
-  final String label;
+class _AnalyzeCard extends StatelessWidget {
+  const _AnalyzeCard({required this.volume, required this.onTap});
+  final StorageVolume? volume;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final low = (volume?.usedFraction ?? 0) >= .85;
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.pie_chart_rounded, size: 44, color: low ? UsageBar.statusColor(.95) : scheme.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      low ? 'Pouco espaço' : 'Analisar espaço',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      low ? 'veja o que limpar' : 'o que ocupa mais',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Recentes" em linha do tempo: arquivos dos últimos 3 dias agrupados por pasta, com miniaturas.
+class RecentTimeline extends StatefulWidget {
+  const RecentTimeline({super.key});
+
+  static Future<List<AnalysisItem>>? _cache; // uma varredura por sessão; puxar para atualizar refaz
+  static void invalidate() => _cache = null;
+
+  @override
+  State<RecentTimeline> createState() => _RecentTimelineState();
+}
+
+class _RecentTimelineState extends State<RecentTimeline> {
+  static bool _visible = true;
+
+  String _ago(DateTime d) {
+    final m = DateTime.now().difference(d).inMinutes;
+    if (m < 60) return 'há ${m < 1 ? 1 : m} min';
+    if (m < 60 * 24) return 'há ${m ~/ 60} h';
+    return formatRelativeDate(d);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final root = primaryRoot();
+    final future = RecentTimeline._cache ??= recentJob(root, 3, (_) {}).result;
+    return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(18)),
-              child: Icon(icon, color: scheme.onSecondaryContainer),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Recentes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+                IconButton(
+                  tooltip: _visible ? 'Ocultar' : 'Mostrar',
+                  icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                  onPressed: () => setState(() => _visible = !_visible),
+                ),
+                IconButton(
+                  tooltip: 'Ver todos',
+                  icon: const Icon(Icons.chevron_right_rounded),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            if (_visible)
+              FutureBuilder<List<AnalysisItem>>(
+                future: future,
+                builder: (context, snap) {
+                  if (!snap.hasData) {
+                    return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+                  }
+                  final groups = <String, List<AnalysisItem>>{};
+                  for (final i in snap.data!) {
+                    (groups[parentOf(i.path)] ??= []).add(i);
+                  }
+                  if (groups.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(
+                        'Nada alterado nos últimos 3 dias.',
+                        style: TextStyle(color: scheme.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  return Column(children: [for (final e in groups.entries.take(4)) _group(context, e.key, e.value)]);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _group(BuildContext context, String dir, List<AnalysisItem> items) {
+    final scheme = Theme.of(context).colorScheme;
+    final kinds = items.map((i) => FileKind.of(i.path)).toSet();
+    final what = kinds.length == 1 && kinds.first == FileKind.image ? 'imagem(ns)' : 'arquivo(s)';
+    final entries = [for (final i in items) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!)];
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, right: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => Nav.instance.openFolder(dir),
+            child: Row(
+              children: [
+                Text(
+                  _ago(items.first.modified!),
+                  style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${items.length} $what de ${AppState.instance.displayName(dir)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 18, color: scheme.outline),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 72,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: entries.length.clamp(0, 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (context, i) => GestureDetector(
+                onTap: () => openEntry(context, entries[i], siblings: entries),
+                child: FileIcon(path: entries[i].path, isDir: false, size: 72),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Favorites extends StatefulWidget {
+  const _Favorites();
+
+  @override
+  State<_Favorites> createState() => _FavoritesState();
+}
+
+class _FavoritesState extends State<_Favorites> {
+  static bool _visible = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppState.instance;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text('Favoritos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                ),
+                IconButton(
+                  tooltip: _visible ? 'Ocultar' : 'Mostrar',
+                  icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                  onPressed: () => setState(() => _visible = !_visible),
+                ),
+              ],
+            ),
+            if (_visible && app.bookmarks.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8, right: 12),
+                child: Text(
+                  'No menu ⋮ de uma pasta, toque em "Adicionar aos favoritos".',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            if (_visible)
+              for (final b in app.bookmarks)
+                ListTile(
+                  contentPadding: const EdgeInsets.only(right: 4),
+                  leading: const FileIcon(path: '', isDir: true, size: 40),
+                  title: Text(app.displayName(b)),
+                  subtitle: Text(app.friendlyPath(b), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () => Nav.instance.openFolder(b),
+                ),
           ],
         ),
       ),

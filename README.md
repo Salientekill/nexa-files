@@ -13,6 +13,12 @@
 
 ## Recursos
 
+**Página inicial (estilo ES File Explorer)**
+- Biblioteca (Fotos, Vídeos, Documentos, Música, Apps), cartões de armazenamento e análise
+- Grade de ferramentas: Limpeza, Nuvem, ZIP, Enviar, Editor, Lixeira, Downloader, Ver no PC, Mapa e Todas
+- Recentes em linha do tempo agrupados por pasta, Favoritos e menu lateral (Locais, Biblioteca, Rede, Ferramentas)
+- Downloader: baixa de um link para Downloads com progresso
+
 **Arquivos**
 - Navegação com abas, trilha de pastas clicável, lista ou grade com miniaturas
 - Copiar, recortar, colar (com escolha em conflitos: manter os dois, substituir ou pular), renomear, excluir
@@ -46,7 +52,7 @@
 **Rede**
 - Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
   O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
-- Cliente FTP e SMB (pastas compartilhadas do Windows — **experimental**). Senhas nunca são salvas
+- **SFTP** (com verificação da identidade do servidor, como o OpenSSH), **WebDAV** (Nextcloud, ownCloud, NAS), FTP e SMB (**experimental**). Senhas nunca são salvas
 
 **Visual**
 - Material 3 com cores do papel de parede (Material You, Android 12+), tema claro/escuro

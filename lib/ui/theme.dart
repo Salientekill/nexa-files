@@ -18,7 +18,8 @@ ThemeData buildTheme(ColorScheme scheme) {
     ),
     cardTheme: CardThemeData(
       elevation: 0,
-      color: scheme.surfaceContainerLow,
+      // No escuro, o tom "Low" quase some no fundo: usa um degrau acima.
+      color: scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: radius),
       clipBehavior: Clip.antiAlias,

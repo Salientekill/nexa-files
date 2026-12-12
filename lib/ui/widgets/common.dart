@@ -96,7 +96,7 @@ class FileIcon extends StatelessWidget {
     final b = Theme.of(context).brightness;
     final kind = FileKind.of(path);
     final color = isDir ? (b == Brightness.dark ? folderColorDark : folderColorLight) : kind.color(b);
-    final radius = BorderRadius.circular(size * .3);
+    final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     if (!isDir && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
       final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(

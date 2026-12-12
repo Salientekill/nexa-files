@@ -53,8 +53,11 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     private fun isAcceptable(uri: Uri): Boolean {
         if (uri.scheme != "content") return false
         val authority = uri.authority ?: return false
-        val provider = activity.packageManager.resolveContentProvider(authority, 0)
-        return provider?.packageName != activity.packageName
+        // "0@autoridade" (prefixo de usuário) é removido pelo ContentResolver mas não por resolveContentProvider.
+        if ('@' in authority) return false
+        val provider = activity.packageManager.resolveContentProvider(authority, 0) ?: return false
+        return provider.packageName != activity.packageName &&
+            provider.applicationInfo?.uid != android.os.Process.myUid()
     }
 
     private fun copyToCache(uri: Uri): String {
