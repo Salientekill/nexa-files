@@ -15,6 +15,7 @@ import '../settings_page.dart';
 import '../shell.dart';
 import '../tools/downloader_page.dart';
 import '../trash_page.dart';
+import '../vault/vault_page.dart';
 import '../viewers/text_editor.dart';
 import '../widgets/common.dart';
 
@@ -81,11 +82,13 @@ List<HubTool> hubTools() => [
     const Color(0xFF26A69A),
     (c) => _push(c, FtpServerPage(root: primaryRoot())),
   ),
+  HubTool(Icons.lock_rounded, 'Cofre', const Color(0xFF8E6CEF), (c) => _push(c, const VaultPage())),
   HubTool(
     Icons.dashboard_rounded,
     'Mapa',
     const Color(0xFFE87BA4),
     (c) => _push(c, TreemapPage(root: primaryRoot())),
+    featured: false,
   ),
   if (Platform.isAndroid)
     HubTool(Icons.apps_rounded, 'Apps', const Color(0xFF00A86B), (c) => _push(c, const AppsPage()), featured: false),

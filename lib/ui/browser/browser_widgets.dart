@@ -5,6 +5,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../vault/vault_page.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
 import 'entry_actions.dart';
@@ -255,6 +256,14 @@ class SelectionActions extends StatelessWidget {
                 Navigator.pop(ctx);
                 controller.clearSelection();
                 compressFlow(context, entries, dir);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.lock_rounded),
+              title: const Text('Mover para o cofre'),
+              onTap: () {
+                Navigator.pop(ctx);
+                hideFlow(context, [for (final e in entries) e.path]);
               },
             ),
             if (entries.length == 1)

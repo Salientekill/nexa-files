@@ -286,6 +286,7 @@ void main() {
     expect(s.resolve('../fora'), isNull);
     expect(s.resolve('a/../../fora'), isNull);
     expect(s.resolve('C:/Windows'), isNull);
+    expect(s.resolve('.nexavault/vault.json'), isNull);
   });
 
   test('playlist: músicas da mesma pasta, em ordem de nome', () async {

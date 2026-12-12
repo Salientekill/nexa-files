@@ -194,11 +194,15 @@ Future<void> deletePermanently(String path) async {
   }
 }
 
+const vaultFolderName = '.NexaVault';
+
 /// Caminho relativo vindo da rede (Wi-Fi, FTP) -> absoluto dentro de [root], ou null se tentar sair dela
 /// (por "..", unidade "C:" ou link/junção que aponta para fora).
 String? resolveInside(String root, String rel) {
   final parts = rel.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).toList();
   if (parts.any((p) => p == '..' || p == '.' || p.contains(':'))) return null;
+  // O cofre nunca é exposto pela rede: mesmo cifrado, apagar vault.json perderia tudo.
+  if (parts.any((p) => p.toLowerCase() == vaultFolderName.toLowerCase())) return null;
   final full = parts.fold(root, joinPath);
   if (!isWithin(root, full)) return null;
   if (FileSystemEntity.typeSync(full) != FileSystemEntityType.notFound) {
