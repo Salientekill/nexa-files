@@ -6,7 +6,7 @@
 
 <p align="center">
   Gerenciador de arquivos moderno para <b>Android</b> e <b>Windows</b> — navegação, análise de espaço,
-  limpeza, ZIP, visualizadores e transferência pela rede. 100% offline e de código aberto.
+  limpeza, ZIP, visualizadores e transferência pela rede. 100% offline, sem anúncios nem rastreamento. Código-fonte disponível para consulta (uso comercial proibido — veja Licença).
 </p>
 
 ---
@@ -165,3 +165,16 @@ transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, Google Drive, backup auto
 
 Inspirado na experiência de gerenciadores clássicos como o ES File Explorer. Projeto independente,
 sem relação com os donos dessa marca.
+
+## Licença
+
+Copyright (c) 2026 Salientekill. O código é distribuído sob a
+[PolyForm Noncommercial 1.0.0](LICENSE.md): você pode ler, estudar, compilar e modificar para uso
+**pessoal e não comercial**. É proibido qualquer uso comercial — vender, cobrar, exibir anúncios,
+publicar em lojas para lucrar ou incluir em produto/serviço pago — sem autorização por escrito do autor.
+
+O nome "Nexa Files", o ícone e a identidade visual não estão incluídos na licença: veja
+[TRADEMARKS.md](TRADEMARKS.md). Cópias e versões modificadas não podem ser publicadas em lojas de
+aplicativos com esse nome ou ícone.
+
+As bibliotecas de terceiros usadas pelo app continuam sob as licenças delas.

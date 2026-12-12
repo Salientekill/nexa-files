@@ -129,7 +129,7 @@ class SettingsPage extends StatelessWidget {
                         builder: (_, snap) => Text('Nexa Files ${snap.data?.version ?? ''}'),
                       ),
                       subtitle: const Text(
-                        'Gerenciador de arquivos de código aberto, sem anúncios nem rastreamento. '
+                        '© 2026 Salientekill. Sem anúncios nem rastreamento; uso comercial proibido. '
                         'Nada sai do aparelho sem você pedir.',
                       ),
                     ),
