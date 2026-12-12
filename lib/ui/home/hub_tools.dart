@@ -7,27 +7,54 @@ import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../analysis/cleaner_page.dart';
 import '../analysis/items_page.dart';
+import '../analysis/storage_report_page.dart';
 import '../analysis/treemap_page.dart';
 import '../apps/apps_page.dart';
+import '../browser/windows_page.dart';
+import '../editors/image_editor_page.dart';
+import '../editors/video_editor_page.dart';
+import '../network/auto_backup_page.dart';
 import '../network/ftp_server_page.dart';
+import '../network/lan_scan_page.dart';
 import '../network/nearby_page.dart';
+import '../network/wifi_share_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../tools/downloader_page.dart';
+import '../tools/pdf_flows.dart';
+import '../tools/video_gif_flow.dart';
 import '../trash_page.dart';
 import '../vault/vault_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../widgets/common.dart';
+import '../widgets/file_picker_page.dart';
+
+/// Seções da Caixa de ferramentas (como no ES).
+enum ToolCategory {
+  files('Gerenciar arquivos'),
+  clean('Limpeza e análise'),
+  network('Rede e nuvem'),
+  transfer('Transferência'),
+  media('Mídia e documentos'),
+  system('Sistema');
+
+  const ToolCategory(this.label);
+  final String label;
+}
 
 class HubTool {
-  const HubTool(this.icon, this.label, this.color, this.open, {this.featured = true});
+  const HubTool(this.id, this.icon, this.label, this.color, this.category, this.open);
+  final String id; // fixo: é o que fica salvo em "Minhas ferramentas"
   final IconData icon;
   final String label;
   final Color color;
+  final ToolCategory category;
   final void Function(BuildContext context) open;
-  final bool featured; // aparece na grade do início (as demais só em "Todas as ferramentas")
 }
+
+/// Ferramentas que aparecem no início até a pessoa editar.
+const defaultHomeTools = ['clean', 'cloud', 'zip', 'send', 'editor', 'trash', 'downloader', 'pc', 'vault'];
 
 String primaryRoot() {
   final app = AppState.instance;
@@ -38,7 +65,7 @@ void _push(BuildContext context, Widget page) => Navigator.of(context).push(Mate
 
 /// Nova nota em Documentos, aberta direto no editor (como o "Editor de texto" do ES).
 Future<void> _newNote(BuildContext context) async {
-  final dir = joinPath(primaryRoot(), Platform.isWindows ? 'Documents' : 'Documents');
+  final dir = joinPath(primaryRoot(), 'Documents');
   final now = DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
   try {
@@ -54,102 +81,291 @@ Future<void> _newNote(BuildContext context) async {
   }
 }
 
-List<HubTool> hubTools() => [
-  HubTool(
-    Icons.cleaning_services_rounded,
-    'Limpeza',
-    const Color(0xFFB07A52),
-    (c) => _push(c, CleanerPage(root: primaryRoot())),
-  ),
-  HubTool(Icons.cloud_rounded, 'Nuvem', const Color(0xFF1BAF7A), (_) => Nav.instance.value = Nav.network),
-  HubTool(
-    Icons.folder_zip_rounded,
-    'ZIP',
-    const Color(0xFF2A78D6),
-    (c) => _push(c, ItemsPage.kind(primaryRoot(), FileKind.archive)),
-  ),
-  HubTool(
-    Icons.send_to_mobile_rounded,
-    'Enviar',
-    const Color(0xFF34A853),
-    (c) => _push(c, const NearbyPage()),
-  ),
-  HubTool(Icons.edit_note_rounded, 'Editor', const Color(0xFF3D8BFD), _newNote),
-  HubTool(Icons.delete_outline_rounded, 'Lixeira', const Color(0xFF7A7FB0), (c) => _push(c, const TrashPage())),
-  HubTool(Icons.download_rounded, 'Downloader', const Color(0xFF5B6BE8), (c) => _push(c, const DownloaderPage())),
-  HubTool(
-    Icons.computer_rounded,
-    'Ver no PC',
-    const Color(0xFF26A69A),
-    (c) => _push(c, FtpServerPage(root: primaryRoot())),
-  ),
-  HubTool(Icons.lock_rounded, 'Cofre', const Color(0xFF8E6CEF), (c) => _push(c, const VaultPage())),
-  HubTool(
-    Icons.dashboard_rounded,
-    'Mapa',
-    const Color(0xFFE87BA4),
-    (c) => _push(c, TreemapPage(root: primaryRoot())),
-    featured: false,
-  ),
-  if (Platform.isAndroid)
-    HubTool(Icons.live_tv_rounded, 'Stream', const Color(0xFFE0533D), openStreamFlow, featured: false),
-  if (Platform.isAndroid)
-    HubTool(Icons.apps_rounded, 'Apps', const Color(0xFF00A86B), (c) => _push(c, const AppsPage()), featured: false),
-  HubTool(
-    Icons.file_copy_rounded,
-    'Duplicados',
-    const Color(0xFFEB6834),
-    (c) => _push(c, ItemsPage.duplicates(primaryRoot())),
-    featured: false,
-  ),
-  HubTool(
-    Icons.sd_card_alert_rounded,
-    'Arquivos grandes',
-    const Color(0xFFD55181),
-    (c) => _push(c, ItemsPage.large(primaryRoot())),
-    featured: false,
-  ),
-  HubTool(
-    Icons.history_rounded,
-    'Recentes',
-    const Color(0xFF6250D6),
-    (c) => _push(c, ItemsPage.recent(primaryRoot())),
-    featured: false,
-  ),
-  HubTool(
-    Icons.settings_rounded,
-    'Configurações',
-    const Color(0xFF7A8699),
-    (c) => _push(c, const SettingsPage()),
-    featured: false,
-  ),
-];
+/// Escolhe arquivos e roda [then] com eles (ferramentas que precisam de entrada).
+void Function(BuildContext) _withFiles(
+  FileKind kind,
+  void Function(BuildContext, List<String>) then, {
+  bool multiple = false,
+  Set<String>? exts,
+  String? title,
+}) => (context) async {
+  final picked = await pickFiles(context, kind, multiple: multiple, exts: exts, title: title);
+  if (picked != null && picked.isNotEmpty && context.mounted) then(context, picked);
+};
+
+List<HubTool> hubTools() {
+  final android = Platform.isAndroid;
+  return [
+    // Gerenciar arquivos
+    HubTool(
+      'zip',
+      Icons.folder_zip_rounded,
+      'Compactados',
+      const Color(0xFF2A78D6),
+      ToolCategory.files,
+      (c) => _push(c, ItemsPage.kind(primaryRoot(), FileKind.archive)),
+    ),
+    HubTool(
+      'recent',
+      Icons.history_rounded,
+      'Recentes',
+      const Color(0xFF6250D6),
+      ToolCategory.files,
+      (c) => _push(c, ItemsPage.recent(primaryRoot())),
+    ),
+    HubTool(
+      'trash',
+      Icons.delete_outline_rounded,
+      'Lixeira',
+      const Color(0xFF7A7FB0),
+      ToolCategory.files,
+      (c) => _push(c, const TrashPage()),
+    ),
+    HubTool(
+      'vault',
+      Icons.lock_rounded,
+      'Cofre',
+      const Color(0xFF8E6CEF),
+      ToolCategory.files,
+      (c) => _push(c, const VaultPage()),
+    ),
+    HubTool('editor', Icons.edit_note_rounded, 'Editor', const Color(0xFF3D8BFD), ToolCategory.files, _newNote),
+    HubTool(
+      'downloader',
+      Icons.download_rounded,
+      'Downloader',
+      const Color(0xFF5B6BE8),
+      ToolCategory.files,
+      (c) => _push(c, const DownloaderPage()),
+    ),
+    HubTool(
+      'windows',
+      Icons.grid_view_rounded,
+      'Janelas',
+      const Color(0xFF4F8A8B),
+      ToolCategory.files,
+      (c) => _push(c, const WindowsPage()),
+    ),
+    // Limpeza e análise
+    HubTool(
+      'clean',
+      Icons.cleaning_services_rounded,
+      'Limpeza',
+      const Color(0xFFB07A52),
+      ToolCategory.clean,
+      (c) => _push(c, CleanerPage(root: primaryRoot())),
+    ),
+    HubTool(
+      'report',
+      Icons.donut_large_rounded,
+      'Análise',
+      const Color(0xFF00897B),
+      ToolCategory.clean,
+      (c) => _push(c, StorageReportPage(root: primaryRoot())),
+    ),
+    HubTool(
+      'map',
+      Icons.dashboard_rounded,
+      'Mapa',
+      const Color(0xFFE87BA4),
+      ToolCategory.clean,
+      (c) => _push(c, TreemapPage(root: primaryRoot())),
+    ),
+    HubTool(
+      'dupes',
+      Icons.file_copy_rounded,
+      'Duplicados',
+      const Color(0xFFEB6834),
+      ToolCategory.clean,
+      (c) => _push(c, ItemsPage.duplicates(primaryRoot())),
+    ),
+    HubTool(
+      'large',
+      Icons.sd_card_alert_rounded,
+      'Grandes',
+      const Color(0xFFD55181),
+      ToolCategory.clean,
+      (c) => _push(c, ItemsPage.large(primaryRoot())),
+    ),
+    if (android)
+      HubTool(
+        'apps',
+        Icons.apps_rounded,
+        'Apps',
+        const Color(0xFF00A86B),
+        ToolCategory.clean,
+        (c) => _push(c, const AppsPage()),
+      ),
+    // Rede e nuvem
+    HubTool(
+      'cloud',
+      Icons.cloud_rounded,
+      'Nuvem',
+      const Color(0xFF1BAF7A),
+      ToolCategory.network,
+      (_) => Nav.instance.value = Nav.network,
+    ),
+    HubTool(
+      'backup',
+      Icons.cloud_upload_rounded,
+      'Backup',
+      const Color(0xFF2E7D32),
+      ToolCategory.network,
+      (c) => _push(c, const AutoBackupPage()),
+    ),
+    HubTool(
+      'scan',
+      Icons.radar_rounded,
+      'Procurar rede',
+      const Color(0xFF0277BD),
+      ToolCategory.network,
+      (c) => _push(c, const LanScanPage()),
+    ),
+    if (android)
+      HubTool('stream', Icons.live_tv_rounded, 'Stream', const Color(0xFFE0533D), ToolCategory.network, openStreamFlow),
+    // Transferência
+    HubTool(
+      'send',
+      Icons.send_to_mobile_rounded,
+      'Enviar',
+      const Color(0xFF34A853),
+      ToolCategory.transfer,
+      (c) => _push(c, const NearbyPage()),
+    ),
+    HubTool(
+      'pc',
+      Icons.computer_rounded,
+      'Ver no PC',
+      const Color(0xFF26A69A),
+      ToolCategory.transfer,
+      (c) => _push(c, FtpServerPage(root: primaryRoot())),
+    ),
+    HubTool(
+      'wifi',
+      Icons.wifi_rounded,
+      'Wi-Fi',
+      const Color(0xFF7E57C2),
+      ToolCategory.transfer,
+      (c) => _push(c, WifiSharePage(root: primaryRoot())),
+    ),
+    // Mídia e documentos
+    if (android) ...[
+      HubTool(
+        'gif',
+        Icons.gif_box_rounded,
+        'Vídeo p/ GIF',
+        const Color(0xFFD81B60),
+        ToolCategory.media,
+        _withFiles(FileKind.video, (c, p) => videoToGifFlow(c, p.first), title: 'Vídeo para GIF'),
+      ),
+      HubTool(
+        'merge',
+        Icons.video_library_rounded,
+        'Juntar vídeos',
+        const Color(0xFF8E24AA),
+        ToolCategory.media,
+        _withFiles(
+          FileKind.video,
+          (c, p) => mergeVideosFlow(c, p, parentOf(p.first)),
+          multiple: true,
+          title: 'Escolha os vídeos na ordem',
+        ),
+      ),
+      HubTool(
+        'vedit',
+        Icons.movie_edit,
+        'Editar vídeo',
+        const Color(0xFF5E35B1),
+        ToolCategory.media,
+        _withFiles(FileKind.video, (c, p) => editVideoFlow(c, p.first)),
+      ),
+    ],
+    HubTool(
+      'iedit',
+      Icons.auto_fix_high_rounded,
+      'Editar imagem',
+      const Color(0xFFF4511E),
+      ToolCategory.media,
+      _withFiles(FileKind.image, (c, p) => editImageFlow(c, p.first), exts: editableImageExts),
+    ),
+    HubTool(
+      'img2pdf',
+      Icons.picture_as_pdf_rounded,
+      'Imagens p/ PDF',
+      const Color(0xFFE53935),
+      ToolCategory.media,
+      _withFiles(
+        FileKind.image,
+        (c, p) => imagesToPdfFlow(c, p, parentOf(p.first)),
+        multiple: true,
+        title: 'Escolha as imagens na ordem',
+      ),
+    ),
+    HubTool(
+      'pdfmerge',
+      Icons.merge_type_rounded,
+      'Juntar PDFs',
+      const Color(0xFFC62828),
+      ToolCategory.media,
+      _withFiles(
+        FileKind.document,
+        (c, p) => mergePdfsFlow(c, p, parentOf(p.first)),
+        multiple: true,
+        exts: const {'pdf'},
+        title: 'Escolha os PDFs na ordem',
+      ),
+    ),
+    // Sistema
+    HubTool(
+      'settings',
+      Icons.settings_rounded,
+      'Configurações',
+      const Color(0xFF7A8699),
+      ToolCategory.system,
+      (c) => _push(c, const SettingsPage()),
+    ),
+  ];
+}
+
+/// "Minhas ferramentas" na ordem escolhida (ignora as que não existem nesta plataforma).
+List<HubTool> homeTools() {
+  final all = {for (final t in hubTools()) t.id: t};
+  return [for (final id in AppState.instance.homeTools ?? defaultHomeTools) ?all[id]];
+}
 
 class ToolTile extends StatelessWidget {
-  const ToolTile(this.tool, {super.key});
+  const ToolTile(this.tool, {super.key, this.badge, this.onTap});
   final HubTool tool;
+  final Widget? badge; // "+"/"−" no modo de edição
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => InkWell(
     borderRadius: BorderRadius.circular(16),
-    onTap: () => tool.open(context),
+    onTap: onTap ?? () => tool.open(context),
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(tool.color, Colors.white, .18)!, tool.color],
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color.lerp(tool.color, Colors.white, .18)!, tool.color],
+                  ),
+                ),
+                child: Icon(tool.icon, color: Colors.white, size: 26),
               ),
-            ),
-            child: Icon(tool.icon, color: Colors.white, size: 26),
+              if (badge != null) Positioned(top: -6, right: -6, child: badge!),
+            ],
           ),
           const SizedBox(height: 8),
           Text(
@@ -165,17 +381,85 @@ class ToolTile extends StatelessWidget {
   );
 }
 
-class AllToolsPage extends StatelessWidget {
+/// Caixa de ferramentas: todas por categoria e "Minhas ferramentas" (as do início), editáveis.
+class AllToolsPage extends StatefulWidget {
   const AllToolsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Todas as ferramentas')),
-    body: GridView.count(
-      padding: const EdgeInsets.all(16),
-      crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 6 : 4,
+  State<AllToolsPage> createState() => _AllToolsPageState();
+}
+
+class _AllToolsPageState extends State<AllToolsPage> {
+  bool _editing = false;
+
+  List<String> get _mine => [for (final t in homeTools()) t.id];
+
+  void _toggle(HubTool t) {
+    final mine = _mine;
+    AppState.instance.setHomeTools(mine.contains(t.id) ? [...mine.where((i) => i != t.id)] : [...mine, t.id]);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final all = hubTools();
+    final mine = homeTools();
+    final columns = MediaQuery.sizeOf(context).width > 600 ? 6 : 4;
+    Widget grid(List<HubTool> tools, {required bool inMine}) => GridView.count(
+      crossAxisCount: columns,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: .9,
-      children: [for (final t in hubTools()) ToolTile(t)],
-    ),
-  );
+      children: [
+        for (final t in tools)
+          ToolTile(
+            t,
+            onTap: _editing ? () => _toggle(t) : null,
+            badge: !_editing
+                ? null
+                : CircleAvatar(
+                    radius: 10,
+                    backgroundColor: inMine || mine.any((m) => m.id == t.id) ? scheme.error : scheme.primary,
+                    child: Icon(
+                      inMine || mine.any((m) => m.id == t.id) ? Icons.remove_rounded : Icons.add_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  ),
+          ),
+      ],
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Caixa de ferramentas'),
+        actions: [
+          if (_editing)
+            TextButton(
+              onPressed: () {
+                AppState.instance.setHomeTools(defaultHomeTools);
+                setState(() {});
+              },
+              child: const Text('Padrão'),
+            ),
+          TextButton(
+            onPressed: () => setState(() => _editing = !_editing),
+            child: Text(_editing ? 'Concluir' : 'Editar'),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+        children: [
+          SectionHeader(_editing ? 'Minhas ferramentas (toque para tirar do início)' : 'Minhas ferramentas'),
+          Card(child: grid(mine, inMine: true)),
+          for (final cat in ToolCategory.values)
+            if (all.where((t) => t.category == cat).toList() case final tools when tools.isNotEmpty) ...[
+              SectionHeader(cat.label),
+              Card(child: grid(tools, inMine: false)),
+            ],
+        ],
+      ),
+    );
+  }
 }

@@ -89,12 +89,17 @@ class HomeDrawer extends StatelessWidget {
           onTap: () => go(() => Nav.instance.value = Nav.network),
         ),
         header('Ferramentas'),
-        for (final t in hubTools())
+        for (final t in homeTools())
           ListTile(
             leading: Icon(t.icon, color: t.color),
             title: Text(t.label),
             onTap: () => go(() => t.open(outer)),
           ),
+        ListTile(
+          leading: const Icon(Icons.widgets_rounded),
+          title: const Text('Caixa de ferramentas'),
+          onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const AllToolsPage()))),
+        ),
         const SizedBox(height: 16),
       ],
     );

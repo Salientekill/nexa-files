@@ -33,7 +33,7 @@ class HomePage extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         final root = primaryRoot();
-        final tools = hubTools().where((t) => t.featured).toList();
+        final tools = homeTools();
         return Scaffold(
           drawer: const HomeDrawer(),
           appBar: AppBar(
@@ -114,9 +114,11 @@ class HomePage extends StatelessWidget {
                         for (final t in tools) ToolTile(t),
                         ToolTile(
                           HubTool(
-                            Icons.grid_view_rounded,
+                            'all',
+                            Icons.widgets_rounded,
                             'Todas',
                             scheme.outline,
+                            ToolCategory.system,
                             (c) => _push(c, const AllToolsPage()),
                           ),
                         ),

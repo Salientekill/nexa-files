@@ -16,6 +16,7 @@ import 'package:nexa_files/core/docx.dart';
 import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
+import 'package:nexa_files/core/gif_maker.dart';
 import 'package:nexa_files/core/job_builders.dart';
 import 'package:nexa_files/core/jobs.dart';
 import 'package:nexa_files/core/page_ranges.dart';
@@ -616,6 +617,18 @@ void main() {
     );
     expect(hosts.single.ip, '127.0.0.1');
     expect(hosts.single.services, {RemoteKind.ftp});
+  });
+
+  test('GIF animado com um quadro por imagem e repetição infinita', () {
+    final frames = [
+      for (final c in [0xFF0000, 0x00FF00, 0x0000FF])
+        img.encodeJpg(img.Image(width: 16, height: 9)..clear(img.ColorRgb8(c >> 16, (c >> 8) & 255, c & 255))),
+    ];
+    final gif = framesToGif(frames, fps: 10);
+    expect(String.fromCharCodes(gif.take(6)), 'GIF89a');
+    final anim = img.decodeGif(gif)!;
+    expect(anim.numFrames, 3);
+    expect(anim.width, 16);
   });
 }
 

@@ -167,6 +167,7 @@ class AppState extends ChangeNotifier {
   Settings settings = const Settings();
   List<String> bookmarks = const [];
   List<String> openTabs = const []; // janelas do navegador, reabertas ao iniciar
+  List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
   int activeTab = 0;
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
@@ -187,6 +188,7 @@ class AppState extends ChangeNotifier {
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
+        homeTools = (j['homeTools'] as List?)?.cast<String>();
         knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
@@ -218,6 +220,7 @@ class AppState extends ChangeNotifier {
       'bookmarks': bookmarks,
       'openTabs': openTabs,
       'activeTab': activeTab,
+      'homeTools': ?homeTools,
       'servers': [for (final s in servers) s.toJson()],
       'knownHosts': knownHosts,
     };
@@ -261,6 +264,12 @@ class AppState extends ChangeNotifier {
     if (listEquals(paths, openTabs) && active == activeTab) return;
     openTabs = List.unmodifiable(paths);
     activeTab = active;
+    _save();
+  }
+
+  void setHomeTools(List<String> ids) {
+    homeTools = List.unmodifiable(ids);
+    notifyListeners();
     _save();
   }
 

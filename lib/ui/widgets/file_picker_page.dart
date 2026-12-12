@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analysis.dart';
+import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -11,18 +12,26 @@ import 'common.dart';
 
 /// Escolhe arquivos de um tipo (vídeos, músicas…) de todo o armazenamento, mais recentes primeiro.
 /// Devolve os caminhos na ordem em que foram tocados, ou null se cancelou.
-Future<List<String>?> pickFiles(BuildContext context, FileKind kind, {bool multiple = false, String? title}) =>
+/// [exts] restringe ainda mais (ex.: só "pdf" dentro de Documentos).
+Future<List<String>?> pickFiles(
+  BuildContext context,
+  FileKind kind, {
+  bool multiple = false,
+  String? title,
+  Set<String>? exts,
+}) =>
     Navigator.of(context).push<List<String>>(
       MaterialPageRoute(
-        builder: (_) => _PickerPage(kind: kind, multiple: multiple, title: title),
+        builder: (_) => _PickerPage(kind: kind, multiple: multiple, title: title, exts: exts),
       ),
     );
 
 class _PickerPage extends StatefulWidget {
-  const _PickerPage({required this.kind, required this.multiple, this.title});
+  const _PickerPage({required this.kind, required this.multiple, this.title, this.exts});
   final FileKind kind;
   final bool multiple;
   final String? title;
+  final Set<String>? exts;
 
   @override
   State<_PickerPage> createState() => _PickerPageState();
@@ -38,7 +47,8 @@ class _PickerPageState extends State<_PickerPage> {
   void initState() {
     super.initState();
     _job.result.then((items) {
-      final sorted = [...items]..sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
+      final exts = widget.exts;
+      final sorted = [...items.where((i) => exts == null || exts.contains(extensionOf(i.path)))]..sort((a, b) => (b.modified ?? DateTime(0)).compareTo(a.modified ?? DateTime(0)));
       if (mounted) setState(() => _items = sorted);
     }, onError: (_) => mounted ? setState(() => _items = const []) : null);
   }
@@ -92,7 +102,7 @@ class _PickerPageState extends State<_PickerPage> {
                   leading: FileIcon(path: it.path, isDir: false, size: 44),
                   title: Text(baseName(it.path), maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    '${formatBytes(it.size)} • ${parentOf(it.path)}',
+                    '${formatBytes(it.size)} • ${AppState.instance.friendlyPath(parentOf(it.path))}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
