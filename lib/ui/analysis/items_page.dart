@@ -63,6 +63,10 @@ class ItemsPage extends StatefulWidget {
     (p) => duplicatesJob(root, p),
   );
 
+  /// Lista já calculada (ex.: redundantes do painel de análise), com seleção e exclusão.
+  factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items) =>
+      ItemsPage._(ItemsMode.recent, root, title, subtitle, (_) => Job.start((_) => items));
+
   final ItemsMode mode;
   final String root;
   final String title;

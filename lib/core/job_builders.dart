@@ -5,6 +5,7 @@ import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'file_kinds.dart';
 import 'jobs.dart';
+import 'storage_report.dart';
 import 'vault.dart';
 
 // Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
@@ -70,3 +71,5 @@ Job<List<String>> restoreJob(Uint8List key, List<String> files, String? destDir)
     Job.start((r) => restoreFromVault(key, files, destDir, r));
 
 Job<void> decryptJob(Uint8List key, String file, String out) => Job.start((_) => decryptFromVault(key, file, out));
+
+Job<StorageReport> reportJob(String root, OnProgress p) => Job.start((r) => buildStorageReport(root, r), onProgress: p);

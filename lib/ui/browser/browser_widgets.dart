@@ -11,7 +11,9 @@ import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
+import '../analysis/storage_report_page.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_icon.dart';
 import 'browser_controller.dart';
 import 'entry_actions.dart';
 
@@ -343,11 +345,13 @@ class EntryListTile extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
     required this.onMenu,
+    this.compact = false,
   });
 
   final FsEntry entry;
   final bool selected;
   final bool selecting;
+  final bool compact; // linha baixa, ícone menor, nome e detalhes na mesma linha
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onMenu;
@@ -370,7 +374,7 @@ class EntryListTile extends StatelessWidget {
               const SizedBox(width: 10),
               Stack(
                 children: [
-                  FileIcon(path: entry.path, isDir: entry.isDir),
+                  FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44),
                   if (selected)
                     Positioned.fill(
                       child: Container(
@@ -392,8 +396,10 @@ class EntryListTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                     ),
-                    const SizedBox(height: 2),
-                    Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+                    if (!compact) ...[
+                      const SizedBox(height: 2),
+                      Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+                    ],
                   ],
                 ),
               ),
@@ -486,6 +492,82 @@ class EntryGridTile extends StatelessWidget {
                 Text(formatBytes(entry.size), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha ".." que sobe uma pasta.
+class UpListTile extends StatelessWidget {
+  const UpListTile({super.key, required this.onTap, this.compact = false});
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Row(
+        children: [
+          const SizedBox(width: 10),
+          FolderIcon(emblem: Icons.arrow_upward_rounded, size: compact ? 32 : 44),
+          const SizedBox(width: 14),
+          Text('..', style: Theme.of(context).textTheme.titleMedium),
+        ],
+      ),
+    ),
+  );
+}
+
+class UpGridTile extends StatelessWidget {
+  const UpGridTile({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surfaceContainerLow,
+    borderRadius: BorderRadius.circular(20),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64), SizedBox(height: 8), Text('..')],
+      ),
+    ),
+  );
+}
+
+/// "16%" com mini pizza ao lado do caminho (como no ES): abre a análise completa do volume.
+class UsageChip extends StatelessWidget {
+  const UsageChip({super.key, required this.volume});
+  final StorageVolume volume;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final used = volume.total <= 0 ? 0.0 : (volume.total - volume.free) / volume.total;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        tooltip: 'Análise completa do armazenamento',
+        avatar: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(
+            value: used,
+            strokeWidth: 9,
+            backgroundColor: scheme.surfaceContainerHighest,
+            color: used > .9 ? scheme.error : scheme.primary,
+          ),
+        ),
+        label: Text('${(used * 100).round()}%'),
+        visualDensity: VisualDensity.compact,
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => StorageReportPage(root: volume.path)),
         ),
       ),
     );

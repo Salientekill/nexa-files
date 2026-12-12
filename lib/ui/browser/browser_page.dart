@@ -47,13 +47,17 @@ class _BrowserPageState extends State<BrowserPage> {
     setState(() => _searching = false);
   }
 
+  Future<void> _goUp() async {
+    _ctrl.tab.history.clear(); // subir não deve criar um "voltar" de volta para cá
+    await _ctrl.up();
+    _ctrl.tab.history.clear();
+  }
+
   Future<void> _onBack() async {
     if (_searching) return _closeSearch();
     if (await _ctrl.back()) return;
     if (_ctrl.canGoUp) {
-      _ctrl.tab.history.clear(); // subir não deve criar um "voltar" de volta para cá
-      await _ctrl.up();
-      _ctrl.tab.history.clear();
+      await _goUp();
     } else {
       Nav.instance.value = Nav.home;
     }
@@ -86,7 +90,12 @@ class _BrowserPageState extends State<BrowserPage> {
             body: Column(
               children: [
                 if (_ctrl.tabs.length > 1) TabStrip(controller: _ctrl),
-                Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                Row(
+                  children: [
+                    Expanded(child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open)),
+                    if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
+                  ],
+                ),
                 if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
                 Expanded(child: _content(t)),
               ],
@@ -133,18 +142,31 @@ class _BrowserPageState extends State<BrowserPage> {
     }
     final s = _app.settings;
     return AppBar(
-      title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _pickAncestor(t.path),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const Icon(Icons.arrow_drop_down_rounded),
+          ],
+        ),
+      ),
       actions: [
         IconButton(
           tooltip: 'Buscar',
           icon: const Icon(Icons.search_rounded),
           onPressed: () => setState(() => _searching = true),
         ),
-        IconButton(
-          tooltip: s.viewMode == ViewMode.list ? 'Ver em grade' : 'Ver em lista',
-          icon: Icon(s.viewMode == ViewMode.list ? Icons.grid_view_rounded : Icons.view_list_rounded),
-          onPressed: () =>
-              _app.updateSettings(s.copyWith(viewMode: s.viewMode == ViewMode.list ? ViewMode.grid : ViewMode.list)),
+        PopupMenuButton<ViewMode>(
+          tooltip: 'Modo de exibição',
+          icon: Icon(_viewIcon(s.viewMode)),
+          onSelected: (v) => _app.updateSettings(s.copyWith(viewMode: v)),
+          itemBuilder: (_) => [
+            for (final v in ViewMode.values)
+              CheckedPopupMenuItem(value: v, checked: v == s.viewMode, child: Text(v.label)),
+          ],
         ),
         SortButton(settings: s),
         PopupMenuButton<String>(
@@ -165,6 +187,13 @@ class _BrowserPageState extends State<BrowserPage> {
       ],
     );
   }
+
+  static IconData _viewIcon(ViewMode v) => switch (v) {
+    ViewMode.list => Icons.view_list_rounded,
+    ViewMode.compact => Icons.view_headline_rounded,
+    ViewMode.grid => Icons.grid_view_rounded,
+    ViewMode.gallery => Icons.view_module_rounded,
+  };
 
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
@@ -191,6 +220,36 @@ class _BrowserPageState extends State<BrowserPage> {
       case 'settings':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
     }
+  }
+
+  /// Como o ZArchiver: escolhe qualquer pasta acima da atual, até a raiz do sistema
+  /// (ex.: /storage/emulated para ver o 0 e o 999 dos apps duplicados da Xiaomi).
+  Future<void> _pickAncestor(String path) async {
+    final chain = <String>[path];
+    while (parentOf(chain.last) != chain.last) {
+      chain.add(parentOf(chain.last));
+    }
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final (i, p) in chain.reversed.indexed)
+              ListTile(
+                contentPadding: EdgeInsets.only(left: 16.0 + i * 12, right: 16),
+                leading: FileIcon(path: p, isDir: true, size: 32),
+                title: Text(_app.displayName(p)),
+                subtitle: Text(p, maxLines: 1, overflow: TextOverflow.ellipsis),
+                selected: p == path,
+                onTap: () => Navigator.pop(ctx, p),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && picked != path) _ctrl.open(picked);
   }
 
   void _deepSearch(String dir, String query, {bool content = false}) {
@@ -254,50 +313,64 @@ class _BrowserPageState extends State<BrowserPage> {
       return EmptyState(
         icon: Icons.lock_rounded,
         title: t.error!,
-        action: FilledButton.tonal(onPressed: _ctrl.up, child: const Text('Voltar para a pasta acima')),
+        action: FilledButton.tonal(onPressed: _goUp, child: const Text('Voltar para a pasta acima')),
       );
     }
     final items = t.visible;
-    if (items.isEmpty) {
+    // ".." no topo (como no ZArchiver): sobe uma pasta, inclusive acima da raiz do armazenamento.
+    final up = _ctrl.canGoUp && t.filter.isEmpty && t.selected.isEmpty;
+    if (items.isEmpty && !up) {
       return EmptyState(
         icon: t.filter.isEmpty ? Icons.folder_open_rounded : Icons.search_off_rounded,
         title: t.filter.isEmpty ? 'Pasta vazia' : 'Nada encontrado nesta pasta',
         message: t.filter.isEmpty ? null : 'Toque em 🔍 para buscar também nas subpastas.',
       );
     }
-    final grid = _app.settings.viewMode == ViewMode.grid;
+    final mode = _app.settings.viewMode;
+    final grid = mode.isGrid;
+    final big = mode == ViewMode.gallery;
+    final compact = mode == ViewMode.compact;
     return RefreshIndicator(
       onRefresh: _ctrl.refresh,
       child: grid
           ? GridView.builder(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 128,
-                mainAxisExtent: 142,
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: big ? 200 : 128,
+                mainAxisExtent: big ? 214 : 142,
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
               ),
-              itemCount: items.length,
-              itemBuilder: (_, i) => EntryGridTile(
-                entry: items[i],
-                selected: t.selected.contains(items[i].path),
-                onTap: () => _activate(items[i]),
-                onLongPress: () => _ctrl.toggleSelect(items[i].path),
-                onMenu: () => showEntryMenu(context, items[i]),
-              ),
+              itemCount: items.length + (up ? 1 : 0),
+              itemBuilder: (_, j) {
+                if (up && j == 0) return UpGridTile(onTap: _goUp);
+                final e = items[j - (up ? 1 : 0)];
+                return EntryGridTile(
+                  entry: e,
+                  selected: t.selected.contains(e.path),
+                  onTap: () => _activate(e),
+                  onLongPress: () => _ctrl.toggleSelect(e.path),
+                  onMenu: () => showEntryMenu(context, e),
+                );
+              },
             )
           : ListView.builder(
               padding: const EdgeInsets.only(bottom: 120),
-              itemCount: items.length,
-              itemExtent: 68,
-              itemBuilder: (_, i) => EntryListTile(
-                entry: items[i],
-                selected: t.selected.contains(items[i].path),
-                selecting: t.selected.isNotEmpty,
-                onTap: () => _activate(items[i]),
-                onLongPress: () => _ctrl.toggleSelect(items[i].path),
-                onMenu: () => showEntryMenu(context, items[i]),
-              ),
+              itemCount: items.length + (up ? 1 : 0),
+              itemExtent: compact ? 50 : 68,
+              itemBuilder: (_, j) {
+                if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact);
+                final e = items[j - (up ? 1 : 0)];
+                return EntryListTile(
+                  entry: e,
+                  compact: compact,
+                  selected: t.selected.contains(e.path),
+                  selecting: t.selected.isNotEmpty,
+                  onTap: () => _activate(e),
+                  onLongPress: () => _ctrl.toggleSelect(e.path),
+                  onMenu: () => showEntryMenu(context, e),
+                );
+              },
             ),
     );
   }

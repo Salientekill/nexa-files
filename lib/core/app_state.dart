@@ -10,7 +10,17 @@ import 'platform_bridge.dart';
 import 'transfer.dart';
 import 'trash.dart';
 
-enum ViewMode { list, grid }
+enum ViewMode {
+  list('Lista', 'list'),
+  compact('Lista compacta', 'compact'),
+  grid('Grade', 'grid'),
+  gallery('Grade grande', 'gallery');
+
+  const ViewMode(this.label, this.id);
+  final String label;
+  final String id;
+  bool get isGrid => this == grid || this == gallery;
+}
 
 @immutable
 class Settings {
@@ -162,6 +172,7 @@ class AppState extends ChangeNotifier {
       debugPrint('Configurações ilegíveis, usando padrão: $e');
     }
     home = await defaultHome();
+    sdVolumeSource = () async => [for (final v in volumes) v.path];
     await refreshVolumes();
   }
 

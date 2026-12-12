@@ -20,6 +20,7 @@ import 'package:nexa_files/core/page_ranges.dart';
 import 'package:nexa_files/core/pdf_tools.dart';
 import 'package:nexa_files/ui/viewers/video_tracks.dart';
 import 'package:nexa_files/core/resume_store.dart';
+import 'package:nexa_files/core/storage_report.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
@@ -455,6 +456,33 @@ void main() {
     expect(File(joinPath(server.path, 'fotos/2026/a.jpg')).readAsStringSync(), 'aaa');
     expect(File(joinPath(local.path, 'doc.txt')).readAsStringSync(), 'dd');
     expect(planSync(await listLocalTree(local.path), (await listRemoteTree(fs, '/')).$1, SyncMode.both).isEmpty, isTrue);
+  });
+
+  test('análise completa: tipos, recentes, grandes, redundantes e pastas vazias', () {
+    final root = Directory.systemTemp.createTempSync('nexa_report');
+    addTearDown(() => root.deleteSync(recursive: true));
+    void put(String rel, int bytes, {DateTime? at}) {
+      final f = File(joinPath(root.path, rel.replaceAll('/', Platform.pathSeparator)))..createSync(recursive: true);
+      f.writeAsBytesSync(List.filled(bytes, 1));
+      if (at != null) f.setLastModifiedSync(at);
+    }
+
+    final now = DateTime(2026, 12, 12);
+    put('DCIM/a.jpg', 300, at: now.subtract(const Duration(days: 1)));
+    put('Music/b.mp3', 200, at: now.subtract(const Duration(days: 30)));
+    put('Download/x.tmp', 10, at: now.subtract(const Duration(days: 30)));
+    put('Download/vazio.txt', 0, at: now.subtract(const Duration(days: 30)));
+    put('Pictures/.thumbnails/t.jpg', 50, at: now.subtract(const Duration(days: 30)));
+    put('Android/data/app/cache.tmp', 5, at: now.subtract(const Duration(days: 30)));
+    Directory(joinPath(root.path, 'Vazia')).createSync();
+    final r = buildStorageReport(root.path, (_) {}, now: now);
+    expect(r.files, 6);
+    expect(r.sizeByKind[FileKind.image], 350);
+    expect(r.sizeByKind[FileKind.audio], 200);
+    expect(r.recentCount, 1);
+    expect(r.thumbsSize, 50);
+    expect(r.redundant.map((i) => baseName(i.path)).toSet(), {'x.tmp', 'vazio.txt', 'Vazia'});
+    expect(r.topFolders.first.name, 'DCIM');
   });
 }
 

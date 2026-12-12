@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/file_kinds.dart';
 import '../../core/thumbs.dart';
+import 'folder_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 
@@ -95,6 +96,7 @@ class FileIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isDir) return FolderIcon(path: path, size: size);
     final b = Theme.of(context).brightness;
     final kind = FileKind.of(path);
     final color = isDir ? (b == Brightness.dark ? folderColorDark : folderColorLight) : kind.color(b);

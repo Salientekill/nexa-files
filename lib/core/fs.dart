@@ -66,7 +66,44 @@ List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = f
   return [...entries]..sort(cmp);
 }
 
+/// IDs de usuário do Android com pasta em /storage/emulated: 0 = principal, 10/11 = segundo espaço
+/// (Xiaomi), 95/150 = Dual Messenger/Pasta Segura (Samsung), 128 = App Twin (Huawei), 999 = apps
+/// duplicados (Xiaomi). O Android não deixa listar /storage/emulated, mas deixa abrir cada uma.
+const androidUserIds = [0, 10, 11, 12, 95, 128, 150, 999];
+
 Future<List<FsEntry>> listDirectory(String dir, {bool showHidden = false}) async {
+  final norm = dir.endsWith('/') && dir.length > 1 ? dir.substring(0, dir.length - 1) : dir;
+  if (Platform.isAndroid && norm == '/storage/emulated') {
+    final found = await _probeUsers(norm);
+    if (found.isNotEmpty) return found;
+  }
+  try {
+    return await _list(dir, showHidden);
+  } on FileSystemException {
+    // /storage também é fechado: mostra o que dá para abrir (emulated e cartões SD/USB).
+    if (!Platform.isAndroid || norm != '/storage') rethrow;
+    final names = {'emulated', for (final v in await _sdVolumes()) baseName(v)};
+    return [
+      for (final n in names)
+        if (await statEntry('/storage/$n') case final e? when e.isDir) e,
+    ];
+  }
+}
+
+/// Raízes de cartões SD/pendrives ("/storage/XXXX-XXXX"), do mesmo jeito que o app lista volumes.
+Future<List<String>> Function() _sdVolumes = () async => const [];
+set sdVolumeSource(Future<List<String>> Function() f) => _sdVolumes = f;
+
+Future<List<FsEntry>> _probeUsers(String base) async {
+  final out = <FsEntry>[];
+  for (final id in androidUserIds) {
+    final e = await statEntry('$base/$id');
+    if (e != null && e.isDir) out.add(e);
+  }
+  return out;
+}
+
+Future<List<FsEntry>> _list(String dir, bool showHidden) async {
   final out = <FsEntry>[];
   await for (final e in Directory(dir).list(followLinks: false)) {
     try {
