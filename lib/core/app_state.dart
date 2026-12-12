@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
+import 'storage_index_service.dart';
 import 'platform_bridge.dart';
 import 'transfer.dart';
 import 'trash.dart';
@@ -606,6 +607,11 @@ class AppState extends ChangeNotifier {
     task.addListener(notifyListeners);
     notifyListeners();
     task.run().then((_) {
+      // Destinos (inclusive os sobrescritos, que não mudam o mtime da pasta) e, ao mover, as origens.
+      StorageIndexService.instance.markDirty([
+        for (final s in sources) joinPath(targetDir, baseName(s)),
+        if (move) ...sources,
+      ]);
       if (task.state == TransferState.done && task.errors.isEmpty) {
         Future.delayed(const Duration(seconds: 4), () {
           if (tasks.contains(task)) dismissTask(task);

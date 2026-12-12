@@ -17,6 +17,20 @@ class Job<T> {
 
   void cancel() => _cancel();
 
+  /// Trabalho que já roda em outro lugar (ex.: o índice compartilhado). Cancelar conclui com
+  /// [JobCancelled] e chama [onCancel].
+  static Job<T> wrap<T>(Future<T> work, {void Function()? onCancel}) {
+    final completer = Completer<T>();
+    work.then(
+      (v) => completer.isCompleted ? null : completer.complete(v),
+      onError: (Object e, StackTrace st) => completer.isCompleted ? null : completer.completeError(e, st),
+    );
+    return Job._(completer.future, () {
+      onCancel?.call();
+      if (!completer.isCompleted) completer.completeError(const JobCancelled());
+    });
+  }
+
   static Job<T> start<T>(FutureOr<T> Function(Report report) work, {void Function(int)? onProgress}) {
     final completer = Completer<T>();
     final port = ReceivePort();
@@ -71,7 +85,9 @@ Future<void> _entry<T>((SendPort, FutureOr<T> Function(Report)) msg) async {
   }
 
   try {
-    port.send(_Done(await work(report)));
+    final value = await work(report);
+    // exit entrega o resultado sem copiar (o isolate termina aqui de qualquer jeito).
+    Isolate.exit(port, _Done(value));
   } catch (e, st) {
     port.send(_Failed('$e', '$st'));
   }

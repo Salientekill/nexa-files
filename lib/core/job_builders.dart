@@ -3,10 +3,9 @@ import 'dart:typed_data';
 import 'analysis.dart';
 import 'archive_multi.dart';
 import 'archive_ops.dart';
-import 'file_kinds.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
-import 'storage_report.dart';
+import 'storage_index.dart';
 import 'vault.dart';
 
 // Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
@@ -40,20 +39,9 @@ Job<List<ZipEntryInfo>> listZipJob(String path, {String? password}) => isZipPath
 Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress p) =>
     Job.start((r) => searchContent(folder, query, r), onProgress: p);
 
-Job<List<AnalysisItem>> breakdownJob(String folder, OnProgress p) =>
-    Job.start((r) => folderBreakdown(folder, r), onProgress: p);
-
-Job<List<AnalysisItem>> largeJob(String folder, int minBytes, OnProgress p) =>
-    Job.start((r) => largeFiles(folder, minBytes, r), onProgress: p);
-
-Job<List<AnalysisItem>> duplicatesJob(String folder, OnProgress p) =>
-    Job.start((r) => findDuplicates(folder, r), onProgress: p);
-
-Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p, {bool skipNomedia = false}) =>
-    Job.start((r) => filesOfKind(folder, kind, r, skipNomedia: skipNomedia), onProgress: p);
-
-Job<List<AnalysisItem>> recentJob(String root, int days, OnProgress p) =>
-    Job.start((r) => recentFiles(root, days, r), onProgress: p);
+/// Hash dos [candidates] (ex.: grupos de mesmo tamanho do índice) num isolate.
+Job<List<AnalysisItem>> duplicatesJob(List<AnalysisItem> candidates, OnProgress p) =>
+    Job.start((r) => findDuplicates(candidates, r), onProgress: p);
 
 Job<List<AnalysisItem>> searchJob(
   String folder,
@@ -64,8 +52,17 @@ Job<List<AnalysisItem>> searchJob(
 
 Job<(int, int, int)> treeStatsJob(List<String> paths) => Job.start((r) => treeStats(paths, r));
 
-Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, Set<String> installed, OnProgress p) =>
-    Job.start((r) => findJunk(root, tempDirs, r, installed: installed), onProgress: p);
+/// [index]: com ele, os arquivos de [root] vêm do índice (só as pastas de cache são percorridas).
+Job<List<JunkGroup>> junkJob(
+  String root,
+  List<String> tempDirs,
+  Set<String> installed,
+  OnProgress p, {
+  StorageIndex? index,
+}) => Job.start(
+  (r) => findJunk(root, tempDirs, r, installed: installed, rootFiles: index?.files(root)),
+  onProgress: p,
+);
 
 Job<Uint8List> createVaultJob(String dir, String password) => Job.start((_) => createVault(dir, password));
 
@@ -80,5 +77,3 @@ Job<List<String>> restoreJob(Uint8List key, List<String> files, String? destDir)
     Job.start((r) => restoreFromVault(key, files, destDir, r));
 
 Job<void> decryptJob(Uint8List key, String file, String out) => Job.start((_) => decryptFromVault(key, file, out));
-
-Job<StorageReport> reportJob(String root, OnProgress p) => Job.start((r) => buildStorageReport(root, r), onProgress: p);

@@ -5,11 +5,13 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 import 'package:fvp/fvp.dart' as fvp;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
+import 'core/storage_index_service.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
@@ -24,6 +26,10 @@ Future<void> main() async {
   fvp.registerWith();
   await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
   await AppState.instance.load();
+  // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
+  StorageIndexService.instance
+    ..storeDir = (await getApplicationSupportDirectory()).path
+    ..volumeRoots = () => [for (final v in AppState.instance.volumes) v.path];
   unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
   await initAutoClean();
   final days = AppState.instance.settings.autoCleanDays;

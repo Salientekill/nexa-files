@@ -5,8 +5,8 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
-import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
+import '../../core/storage_index_service.dart';
 import '../home/hub_tools.dart';
 import 'common.dart';
 
@@ -37,7 +37,11 @@ class _PickerPage extends StatefulWidget {
 }
 
 class _PickerPageState extends State<_PickerPage> {
-  late final Job<List<AnalysisItem>> _job = kindJob(primaryRoot(), widget.kind, (_) {});
+  late final Job<List<AnalysisItem>> _job = indexJob(
+    primaryRoot(),
+    (i) => i.filesOfKind(primaryRoot(), widget.kind),
+    (_) {},
+  );
   List<AnalysisItem>? _items;
   final _chosen = <String>[];
   String _filter = '';

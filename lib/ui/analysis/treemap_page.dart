@@ -7,11 +7,11 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
-import '../../core/job_builders.dart';
-import '../../core/jobs.dart';
+import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import 'index_status.dart';
 
 const _maxBlocks = 60;
 
@@ -25,58 +25,35 @@ class TreemapPage extends StatefulWidget {
 }
 
 class _TreemapPageState extends State<TreemapPage> {
+  final _index = StorageIndexService.instance;
   late String _path = widget.root;
   final List<String> _history = [];
-  final Map<String, List<AnalysisItem>> _cache = {};
-  Job<List<AnalysisItem>>? _job;
-  int _scanned = 0;
+  final Set<String> _removed = {}; // excluídos aqui, até o índice se atualizar
   String? _error;
   bool _asList = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _index
+        .ensureLoaded(widget.root)
+        .then(
+          (_) {},
+          onError: (Object e) {
+            if (mounted) setState(() => _error = '$e');
+          },
+        );
   }
 
-  @override
-  void dispose() {
-    _job?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _load() async {
-    if (_cache.containsKey(_path)) return setState(() {});
-    _job?.cancel();
-    final path = _path;
-    final job = breakdownJob(path, (n) {
-      if (mounted) setState(() => _scanned = n);
-    });
-    setState(() {
-      _job = job;
-      _scanned = 0;
-      _error = null;
-    });
-    try {
-      final items = await job.result;
-      if (mounted) setState(() => _cache[path] = items);
-    } on JobCancelled {
-      // Trocou de pasta ou saiu da tela.
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    }
-  }
-
-  void _enter(String path) {
+  // Navegar é só consultar o índice: nenhuma varredura por pasta.
+  void _enter(String path) => setState(() {
     _history.add(_path);
     _path = path;
-    _load();
-  }
+  });
 
   bool _back() {
     if (_history.isEmpty) return false;
-    _path = _history.removeLast();
-    _load();
+    setState(() => _path = _history.removeLast());
     return true;
   }
 
@@ -121,9 +98,7 @@ class _TreemapPageState extends State<TreemapPage> {
               title: const Text('Excluir'),
               onTap: () async {
                 Navigator.pop(ctx);
-                if (await deleteFlow(context, [item.path])) {
-                  setState(() => _cache[_path] = _cache[_path]!.where((i) => i.path != item.path).toList());
-                }
+                if (await deleteFlow(context, [item.path])) setState(() => _removed.add(item.path));
               },
             ),
           ],
@@ -133,9 +108,13 @@ class _TreemapPageState extends State<TreemapPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final items = _cache[_path];
+  Widget build(BuildContext context) => ListenableBuilder(listenable: _index, builder: (context, _) => _page(context));
+
+  Widget _page(BuildContext context) {
+    final idx = _index.indexFor(_path);
+    final items = idx?.children(_path).where((i) => !_removed.contains(i.path)).toList();
     final total = items?.fold<int>(0, (s, i) => s + i.size) ?? 0;
+    final busy = items != null && _index.isBusy(_path);
     return PopScope(
       canPop: _history.isEmpty,
       onPopInvokedWithResult: (didPop, _) {
@@ -152,12 +131,16 @@ class _TreemapPageState extends State<TreemapPage> {
               ),
               if (items != null)
                 Text(
-                  '${formatBytes(total)} em ${plural(items.length, 'item', 'itens')}',
+                  '${formatBytes(total)} em ${plural(items.length, 'item', 'itens')} • ${analyzedAgo(idx!.scannedAt)}',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
             ],
           ),
+          bottom: busy
+              ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
+              : null,
           actions: [
+            IndexRefreshButton(path: widget.root),
             IconButton(
               tooltip: _asList ? 'Ver mapa' : 'Ver lista',
               icon: Icon(_asList ? Icons.dashboard_rounded : Icons.view_list_rounded),
@@ -179,7 +162,7 @@ class _TreemapPageState extends State<TreemapPage> {
             ? EmptyState(
                 icon: Icons.donut_large_rounded,
                 title: 'Medindo pastas…',
-                message: plural(_scanned, 'arquivo', 'arquivos'),
+                message: plural(_index.scanned, 'arquivo', 'arquivos'),
                 action: const SizedBox(width: 200, child: LinearProgressIndicator()),
               )
             : items.isEmpty

@@ -40,8 +40,7 @@ class AnalysisItem {
 }
 
 /// Percorre arquivos sem seguir links/junctions (evita loops e contagem dupla).
-/// [skipNomedia]: como as galerias do Android, pula pastas com um arquivo .nomedia (e as subpastas).
-Iterable<(String, FileStat)> walkFiles(String root, Report report, {bool skipNomedia = false}) sync* {
+Iterable<(String, FileStat)> walkFiles(String root, Report report) sync* {
   final stack = [root];
   var seen = 0;
   while (stack.isNotEmpty) {
@@ -52,8 +51,6 @@ Iterable<(String, FileStat)> walkFiles(String root, Report report, {bool skipNom
     } on FileSystemException {
       continue;
     }
-    // A própria listagem já diz se há .nomedia: nenhuma consulta extra ao disco por pasta.
-    if (skipNomedia && list.any((e) => e is File && baseName(e.path) == '.nomedia')) continue;
     for (final e in list) {
       if (e is Directory) {
         if (!skipDirNames.contains(baseName(e.path))) stack.add(e.path);
@@ -69,65 +66,6 @@ Iterable<(String, FileStat)> walkFiles(String root, Report report, {bool skipNom
       }
     }
   }
-}
-
-/// Tamanho de cada item imediato da pasta, com subpastas somadas.
-List<AnalysisItem> folderBreakdown(String folder, Report report) {
-  final out = <AnalysisItem>[];
-  for (final e in Directory(folder).listSync(followLinks: false)) {
-    if (e is Directory) {
-      if (skipDirNames.contains(baseName(e.path))) continue;
-      var size = 0, count = 0;
-      for (final (_, st) in walkFiles(e.path, report)) {
-        size += st.size;
-        count++;
-      }
-      out.add(AnalysisItem(path: e.path, size: size, isDir: true, count: count));
-    } else if (e is File) {
-      try {
-        final st = e.statSync();
-        out.add(AnalysisItem(path: e.path, size: st.size, modified: st.modified));
-      } on FileSystemException {
-        continue;
-      }
-    }
-  }
-  return out..sort((a, b) => b.size.compareTo(a.size));
-}
-
-List<AnalysisItem> typeBreakdown(String folder, Report report) {
-  final size = <FileKind, int>{}, count = <FileKind, int>{};
-  for (final (path, st) in walkFiles(folder, report)) {
-    final k = FileKind.of(path);
-    size[k] = (size[k] ?? 0) + st.size;
-    count[k] = (count[k] ?? 0) + 1;
-  }
-  return [for (final k in size.keys) AnalysisItem(path: k.name, label: k.label, size: size[k]!, count: count[k]!)]
-    ..sort((a, b) => b.size.compareTo(a.size));
-}
-
-List<AnalysisItem> largeFiles(String folder, int minBytes, Report report) => [
-  for (final (path, st) in walkFiles(folder, report))
-    if (st.size >= minBytes) AnalysisItem(path: path, size: st.size, modified: st.modified),
-]..sort((a, b) => b.size.compareTo(a.size));
-
-/// Arquivos de uma categoria (Imagens, Vídeos…), do mais novo para o mais antigo.
-List<AnalysisItem> filesOfKind(String folder, FileKind kind, Report report, {bool skipNomedia = false}) => [
-  for (final (path, st) in walkFiles(folder, report, skipNomedia: skipNomedia))
-    if (FileKind.of(path) == kind) AnalysisItem(path: path, size: st.size, modified: st.modified),
-]..sort((a, b) => b.modified!.compareTo(a.modified!));
-
-/// Arquivos alterados nos últimos [days] dias, mais novos primeiro. Ignora pastas ocultas e dados
-/// internos de apps (Android/), que mudam o tempo todo e não interessam a quem procura "o que eu mexi".
-List<AnalysisItem> recentFiles(String root, int days, Report report, {int limit = 500}) {
-  final cutoff = DateTime.now().subtract(Duration(days: days));
-  bool noise(String rel) => rel.split(RegExp(r'[\\/]')).any((p) => p.startsWith('.') || p.toLowerCase() == 'android');
-  final out = [
-    for (final (path, st) in walkFiles(root, report))
-      if (st.modified.isAfter(cutoff) && !noise(path.substring(root.length)))
-        AnalysisItem(path: path, size: st.size, modified: st.modified),
-  ]..sort((a, b) => b.modified!.compareTo(a.modified!));
-  return out.take(limit).toList();
 }
 
 /// Busca dentro de arquivos de texto (até 4 MB cada). Devolve o trecho ao redor da 1ª ocorrência.
@@ -286,14 +224,15 @@ Iterable<(Object, String)> _hashed(Iterable<String> paths, Map<String, int> size
   }
 }
 
-/// Grupos de arquivos com conteúdo idêntico (SHA-256), maiores primeiro.
-/// Em cada grupo a cópia mais antiga vem primeiro: é a que a limpeza mantém.
-List<AnalysisItem> findDuplicates(String folder, Report report) {
+/// Grupos de arquivos com conteúdo idêntico (SHA-256), maiores primeiro, entre os [candidates]
+/// (ex.: os grupos de mesmo tamanho do índice). Em cada grupo a cópia mais antiga vem primeiro: é a
+/// que a limpeza mantém.
+List<AnalysisItem> findDuplicates(Iterable<AnalysisItem> candidates, Report report) {
   final sizeOf = <String, int>{}, mtime = <String, DateTime>{};
-  for (final (path, st) in walkFiles(folder, report)) {
-    if (st.size > 0) {
-      sizeOf[path] = st.size;
-      mtime[path] = st.modified;
+  for (final c in candidates) {
+    if (c.size > 0 && !c.isDir) {
+      sizeOf[c.path] = c.size;
+      mtime[c.path] = c.modified ?? DateTime(0);
     }
   }
   final sameSize = _groups(sizeOf.entries.map((e) => (e.value, e.key)));
@@ -364,12 +303,22 @@ bool _inSystemFolder(String path) =>
 
 /// Itens que costumam ser lixo. A UI pede confirmação; pastas de projeto e de sistema ficam de fora.
 /// [installed]: pacotes instalados; vazio = não procura restos de apps desinstalados.
-List<JunkGroup> findJunk(String root, List<String> cacheDirs, Report report, {Set<String> installed = const {}}) {
+/// [rootFiles]: arquivos de [root] já conhecidos (do índice); sem eles, percorre o disco.
+List<JunkGroup> findJunk(
+  String root,
+  List<String> cacheDirs,
+  Report report, {
+  Set<String> installed = const {},
+  Iterable<AnalysisItem>? rootFiles,
+}) {
   final thumbs = <AnalysisItem>[], cache = <AnalysisItem>[], loose = <AnalysisItem>[], apks = <AnalysisItem>[];
-  for (final (path, st) in walkFiles(root, report)) {
+  final files =
+      rootFiles ??
+      walkFiles(root, report).map((f) => AnalysisItem(path: f.$1, size: f.$2.size, modified: f.$2.modified));
+  for (final item in files) {
+    final path = item.path;
     // .nomedia impede a galeria de indexar a pasta; apagá-lo faz miniaturas/cache aparecerem nela.
     if (isInDevFolder(path) || baseName(path) == '.nomedia') continue;
-    final item = AnalysisItem(path: path, size: st.size, modified: st.modified);
     if (path.split(RegExp(r'[\\/]')).contains('.thumbnails')) {
       thumbs.add(item);
     } else if (_inSystemFolder(path.substring(root.length))) {

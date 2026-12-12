@@ -6,8 +6,8 @@ import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../core/storage_index_service.dart';
 import '../../core/fs.dart';
-import '../../core/job_builders.dart';
 import '../../core/platform_bridge.dart';
 import '../analysis/items_page.dart';
 import '../analysis/treemap_page.dart';
@@ -311,8 +311,11 @@ class _AnalyzeCard extends StatelessWidget {
 class RecentTimeline extends StatefulWidget {
   const RecentTimeline({super.key});
 
-  static Future<List<AnalysisItem>>? _cache; // uma varredura por sessão; puxar para atualizar refaz
-  static void invalidate() => _cache = null;
+  static Future<List<AnalysisItem>>? _cache; // vem do índice de armazenamento; puxar para atualizar o atualiza
+  static void invalidate() {
+    final root = primaryRoot();
+    _cache = StorageIndexService.instance.refresh(root).then((i) => i.recent(root, 3));
+  }
 
   @override
   State<RecentTimeline> createState() => _RecentTimelineState();
@@ -332,7 +335,9 @@ class _RecentTimelineState extends State<RecentTimeline> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final root = primaryRoot();
-    final future = RecentTimeline._cache ??= recentJob(root, 3, (_) {}).result;
+    final future = RecentTimeline._cache ??= StorageIndexService.instance
+        .ensureLoaded(root)
+        .then((i) => i.recent(root, 3));
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),

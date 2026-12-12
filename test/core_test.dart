@@ -25,6 +25,7 @@ import 'package:nexa_files/core/page_ranges.dart';
 import 'package:nexa_files/core/pdf_tools.dart';
 import 'package:nexa_files/ui/viewers/video_tracks.dart';
 import 'package:nexa_files/core/resume_store.dart';
+import 'package:nexa_files/core/storage_index.dart';
 import 'package:nexa_files/core/storage_report.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
@@ -186,7 +187,7 @@ void main() {
       write('.git/objects/3.bin', big);
       write('s1.txt', 'pequeno');
       write('s2.txt', 'pequeno');
-      final dupes = findDuplicates(tmp.path, _noReport);
+      final dupes = findDuplicates(scanIndexSync(tmp.path).sizeGroups(tmp.path).expand((g) => g), _noReport);
       final groups = <int, Set<String>>{};
       for (final d in dupes) {
         (groups[d.group] ??= {}).add(baseName(d.path));
@@ -222,16 +223,15 @@ void main() {
       File(p('Documents/velho.txt')).setLastModifiedSync(DateTime.now().subtract(const Duration(days: 30)));
       write('.cache/oculto.bin', 'x');
       write('Android/data/app/x.db', 'x');
-      expect(recentFiles(tmp.path, 7, _noReport).map((i) => baseName(i.path)), ['novo.txt']);
+      expect(scanIndexSync(tmp.path).recent(tmp.path, 7).map((i) => baseName(i.path)), ['novo.txt']);
     });
 
     test('tipos e pastas', () {
       write('v.mp4', 'v' * 300);
       write('sub/i.jpg', 'i' * 100);
-      final types = typeBreakdown(tmp.path, _noReport);
-      expect([for (final t in types) (t.label, t.size)], [('Vídeos', 300), ('Imagens', 100)]);
-      final folder = folderBreakdown(tmp.path, _noReport);
-      expect(folder.firstWhere((i) => i.isDir).count, 1);
+      final idx = scanIndexSync(tmp.path);
+      expect(idx.sizeByKind(tmp.path), {FileKind.image: 100, FileKind.video: 300});
+      expect(idx.children(tmp.path).firstWhere((i) => i.isDir).count, 1);
     });
 
     test('treemap preenche a área sem sair dela', () {
@@ -288,11 +288,11 @@ void main() {
   test('jobs rodam em isolate, reportam progresso e podem ser cancelados', () async {
     write('a/1.txt', 'abc');
     write('a/2.txt', 'de');
-    final items = await breakdownJob(tmp.path, (_) {}).result;
-    expect(items.single.size, 5);
+    final idx = await scanIndexJob(tmp.path).result;
+    expect(idx.children(tmp.path).single.size, 5);
     final zip = await zipJob([p('a')], p('a.zip')).result;
     expect(await File(zip).exists(), isTrue);
-    final job = duplicatesJob(tmp.path, (_) {});
+    final job = contentSearchJob(tmp.path, 'abc', (_) {});
     job.cancel();
     await expectLater(job.result, throwsA(isA<JobCancelled>()));
   });
@@ -597,7 +597,8 @@ void main() {
     File(joinPath(nested.path, 'velha.jpg')).writeAsStringSync('x');
 
     List<String> names({required bool skip}) =>
-        [for (final i in filesOfKind(root.path, FileKind.image, (_) {}, skipNomedia: skip)) i.name]..sort();
+        [for (final i in scanIndexSync(root.path).filesOfKind(root.path, FileKind.image, skipNomedia: skip)) i.name]
+          ..sort();
     expect(names(skip: true), ['foto.jpg']);
     expect(names(skip: false), ['foto.jpg', 'sticker.jpg', 'velha.jpg']);
   });
@@ -683,7 +684,7 @@ void main() {
     put('Pictures/.thumbnails/t.jpg', 50, at: now.subtract(const Duration(days: 30)));
     put('Android/data/app/cache.tmp', 5, at: now.subtract(const Duration(days: 30)));
     Directory(joinPath(root.path, 'Vazia')).createSync();
-    final r = buildStorageReport(root.path, (_) {}, now: now);
+    final r = reportFromIndex(scanIndexSync(root.path), root.path, now: now);
     expect(r.files, 6);
     expect(r.sizeByKind[FileKind.image], 350);
     expect(r.sizeByKind[FileKind.audio], 200);

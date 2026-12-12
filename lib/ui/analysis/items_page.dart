@@ -10,6 +10,8 @@ import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/search_filter.dart';
+import '../../core/storage_index.dart';
+import '../../core/storage_index_service.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
@@ -19,33 +21,52 @@ enum ItemsMode { search, kind, large, duplicates, recent }
 
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão.
 class ItemsPage extends StatefulWidget {
-  const ItemsPage._(this.mode, this.root, this.title, this.subtitle, this.starter, {this.kind, this.filtered});
+  const ItemsPage._(
+    this.mode,
+    this.root,
+    this.title,
+    this.subtitle,
+    this.starter, {
+    this.kind,
+    this.filtered,
+    this.live = false,
+  });
 
   /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
-  factory ItemsPage.search(String dir, String query) => ItemsPage._(
-    ItemsMode.search,
-    dir,
-    'Busca: "$query"',
-    baseName(dir),
-    (p) => searchJob(dir, query, p),
-    filtered: (p, f) => searchJob(dir, query, p, filter: f),
-  );
+  /// Dentro de uma pasta já indexada consulta o índice; fora dele percorre o disco.
+  factory ItemsPage.search(String dir, String query) {
+    Job<List<AnalysisItem>> run(OnProgress p, SearchFilter f) => StorageIndexService.instance.indexFor(dir) != null
+        ? indexJob(dir, (i) => i.search(dir, query, filter: f), p)
+        : searchJob(dir, query, p, filter: f);
+    return ItemsPage._(
+      ItemsMode.search,
+      dir,
+      'Busca: "$query"',
+      baseName(dir),
+      (p) => run(p, const SearchFilter()),
+      filtered: run,
+    );
+  }
 
   factory ItemsPage.kind(String root, FileKind kind) => ItemsPage._(
     ItemsMode.kind,
     root,
     kind.label,
     'Mais recentes primeiro',
-    (p) => kindJob(
+    (p) => indexJob(
       root,
-      kind,
+      (i) => i.filesOfKind(
+        root,
+        kind,
+        // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
+        skipNomedia:
+            AppState.instance.settings.respectNomedia &&
+            const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind),
+      ),
       p,
-      // Como nas galerias: pastas com .nomedia (miniaturas, figurinhas, cache de apps) ficam de fora.
-      skipNomedia:
-          AppState.instance.settings.respectNomedia &&
-          const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind),
     ),
     kind: kind,
+    live: true,
   );
 
   factory ItemsPage.content(String dir, String query) => ItemsPage._(
@@ -61,7 +82,8 @@ class ItemsPage extends StatefulWidget {
     root,
     'Recentes',
     'Alterados nos últimos $days dias',
-    (p) => recentJob(root, days, p),
+    (p) => indexJob(root, (i) => i.recent(root, days), p),
+    live: true,
   );
 
   factory ItemsPage.large(String root, {int minBytes = 100 * 1024 * 1024}) => ItemsPage._(
@@ -69,7 +91,8 @@ class ItemsPage extends StatefulWidget {
     root,
     'Arquivos grandes',
     'Com ${formatBytes(minBytes)} ou mais',
-    (p) => largeJob(root, minBytes, p),
+    (p) => indexJob(root, (i) => i.largest(root, minBytes: minBytes, limit: 10000), p),
+    live: true,
   );
 
   factory ItemsPage.duplicates(String root) => ItemsPage._(
@@ -77,7 +100,7 @@ class ItemsPage extends StatefulWidget {
     root,
     'Duplicados',
     'Conteúdo idêntico (SHA-256)',
-    (p) => duplicatesJob(root, p),
+    (p) => indexDuplicatesJob(root, p),
   );
 
   /// Lista já calculada (ex.: redundantes do painel de análise), com seleção e exclusão.
@@ -91,6 +114,9 @@ class ItemsPage extends StatefulWidget {
   final FileKind? kind;
   final Job<List<AnalysisItem>> Function(OnProgress) starter;
   final Job<List<AnalysisItem>> Function(OnProgress, SearchFilter)? filtered;
+
+  /// Resultado vem do índice: refaz a consulta quando ele é atualizado.
+  final bool live;
 
   @override
   State<ItemsPage> createState() => _ItemsPageState();
@@ -107,16 +133,33 @@ class _ItemsPageState extends State<ItemsPage> {
   Map<int, String> _keepers = const {};
   SearchFilter _filter = const SearchFilter();
 
+  final _index = StorageIndexService.instance;
+  StorageIndex? _seen;
+
   @override
   void initState() {
     super.initState();
+    if (widget.live) {
+      _seen = _index.indexFor(widget.root);
+      _index.addListener(_onIndex);
+    }
     _run();
   }
 
   @override
   void dispose() {
+    _index.removeListener(_onIndex);
     _job?.cancel();
     super.dispose();
+  }
+
+  /// O índice foi atualizado (ex.: depois de excluir algo): refaz a consulta, salvo no meio de uma seleção.
+  void _onIndex() {
+    final idx = _index.indexFor(widget.root);
+    if (idx == null || identical(idx, _seen)) return;
+    final first = _seen == null;
+    _seen = idx;
+    if (!first && _items != null && _selected.isEmpty) _run();
   }
 
   /// Filtros mudaram: refaz a varredura (o limite de resultados vale depois do filtro, não antes).
@@ -137,6 +180,7 @@ class _ItemsPageState extends State<ItemsPage> {
       if (mounted) setState(() => _scanned = n);
     }
 
+    _job?.cancel();
     final filtered = widget.filtered;
     final job = filtered != null ? filtered(progress, _filter) : widget.starter(progress);
     _job = job;
@@ -224,6 +268,7 @@ class _ItemsPageState extends State<ItemsPage> {
         skipped++;
       }
     }
+    StorageIndexService.instance.markDirty(moved);
     if (!mounted) return;
     final gone = moved.toSet();
     setState(() {
@@ -241,7 +286,10 @@ class _ItemsPageState extends State<ItemsPage> {
   Future<bool> _unchanged(AnalysisItem? item) async {
     if (item == null) return false;
     final st = await FileStat.stat(item.path);
-    return st.type == FileSystemEntityType.file && st.size == item.size && st.modified == item.modified;
+    // O índice guarda o mtime em ms: compara na mesma precisão.
+    return st.type == FileSystemEntityType.file &&
+        st.size == item.size &&
+        st.modified.millisecondsSinceEpoch == item.modified?.millisecondsSinceEpoch;
   }
 
   @override

@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/platform_bridge.dart';
+import '../../core/storage_index_service.dart';
 import '../widgets/common.dart';
 
 /// Encontra lixo comum e apaga só o que a pessoa marcar.
@@ -49,9 +50,11 @@ class _CleanerPageState extends State<CleanerPage> {
     final installed = Platform.isAndroid
         ? await listApps().then((a) => {for (final x in a) x.package}).catchError((_) => <String>{})
         : <String>{};
+    // Com o índice carregado, só as pastas de cache fora dele são percorridas.
+    final index = StorageIndexService.instance.indexFor(widget.root);
     final job = junkJob(widget.root, temps, installed, (n) {
       if (mounted) setState(() => _scanned = n);
-    });
+    }, index: index);
     _job = job;
     try {
       final groups = await job.result;
@@ -93,6 +96,7 @@ class _CleanerPageState extends State<CleanerPage> {
       }
     }
     await scanMedia(_checked);
+    StorageIndexService.instance.markDirty(_checked);
     if (!mounted) return;
     showSnack(context, '${formatBytes(freed)} liberados${failed > 0 ? ' • $failed em uso foram ignorados' : ''}');
     setState(() {

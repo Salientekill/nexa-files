@@ -1,12 +1,9 @@
-import 'dart:io';
-
 import 'analysis.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
-import 'jobs.dart';
+import 'storage_index.dart';
 
-// Painel "Análise completa" (como o ES): uma única varredura calcula tudo o que os cartões mostram.
-// Roda num isolate (ver [Job]); por isso I/O síncrono.
+// Painel "Análise completa" (como o ES): tudo o que os cartões mostram sai do índice de armazenamento.
 
 const recentDays = 7;
 const largeMinBytes = 50 * 1024 * 1024;
@@ -39,75 +36,70 @@ class StorageReport {
   int get redundantSize => redundant.fold(0, (s, i) => s + i.size);
 }
 
-bool _isRedundant(String path, int size) {
-  final name = baseName(path);
+bool _isRedundant(String name, int size) {
   if (name == '.nomedia' || name.startsWith('.')) return false; // marcadores de apps/galeria
-  return size == 0 || redundantExts.contains(extensionOf(path));
+  return size == 0 || redundantExts.contains(extensionOf(name));
 }
 
-StorageReport buildStorageReport(String root, Report report, {DateTime? now}) {
+/// Relatório de [path] calculado só a partir do índice (nenhum acesso ao disco).
+StorageReport reportFromIndex(StorageIndex index, String path, {DateTime? now}) {
+  final start = index.nodeAt(path);
   final at = now ?? DateTime.now();
-  final recentLimit = at.subtract(const Duration(days: recentDays));
+  final recentLimit = at.subtract(const Duration(days: recentDays)).millisecondsSinceEpoch;
   final sizeByKind = <FileKind, int>{}, countByKind = <FileKind, int>{};
-  final topSize = <String, int>{};
   final redundant = <AnalysisItem>[];
-  var files = 0, size = 0, recentCount = 0, recentSize = 0, largeCount = 0, largeSize = 0, thumbs = 0;
-  var seen = 0;
-  final stack = [root];
-  while (stack.isNotEmpty) {
-    final dir = stack.removeLast();
-    List<FileSystemEntity> list;
-    try {
-      list = Directory(dir).listSync(followLinks: false);
-    } on FileSystemException {
-      continue;
+  var recentCount = 0, recentSize = 0, largeCount = 0, largeSize = 0, thumbs = 0;
+  final apps = joinPath(path, 'Android');
+
+  void visit(IndexDir d, String dir, {required bool inThumbs, required bool inDev}) {
+    final inApps = isWithin(apps, dir); // dados internos de apps: só contam no total
+    if (d.files.length == 0 && d.dirs.isEmpty && !d.hasUnlisted && !identical(d, start) && !inApps) {
+      if (!d.name.startsWith('.')) redundant.add(AnalysisItem(path: dir, size: 0, isDir: true));
     }
-    final inApps = isWithin(joinPath(root, 'Android'), dir); // dados internos de apps: só contam no total
-    if (list.isEmpty && dir != root && !inApps && !baseName(dir).startsWith('.')) {
-      redundant.add(AnalysisItem(path: dir, size: 0, isDir: true));
-    }
-    for (final e in list) {
-      if (e is Directory) {
-        if (!skipDirNames.contains(baseName(e.path))) stack.add(e.path);
-        continue;
-      }
-      if (e is! File) continue;
-      FileStat st;
-      try {
-        st = e.statSync();
-      } on FileSystemException {
-        continue;
-      }
-      report(++seen);
-      final path = e.path;
-      files++;
-      size += st.size;
-      final kind = FileKind.of(path);
-      sizeByKind[kind] = (sizeByKind[kind] ?? 0) + st.size;
+    for (var i = 0; i < d.files.length; i++) {
+      final size = d.files.sizes[i], name = d.files.name(i);
+      final kind = FileKind.values[d.files.kinds[i]];
       countByKind[kind] = (countByKind[kind] ?? 0) + 1;
-      if (st.modified.isAfter(recentLimit)) {
+      if (d.files.mtimes[i] > recentLimit) {
         recentCount++;
-        recentSize += st.size;
+        recentSize += size;
       }
-      if (st.size >= largeMinBytes) {
+      if (size >= largeMinBytes) {
         largeCount++;
-        largeSize += st.size;
+        largeSize += size;
       }
-      final rel = path.substring(root.length).split(RegExp(r'[\\/]')).where((s) => s.isNotEmpty).toList();
-      if (rel.length > 1) topSize[rel.first] = (topSize[rel.first] ?? 0) + st.size;
-      if (rel.contains('.thumbnails')) {
-        thumbs += st.size;
-      } else if (!inApps && !isInDevFolder(path) && _isRedundant(path, st.size)) {
-        redundant.add(AnalysisItem(path: path, size: st.size, modified: st.modified));
+      if (inThumbs || name == '.thumbnails') {
+        thumbs += size;
+      } else if (!inApps && !inDev && !devFolderNames.contains(name.toLowerCase()) && _isRedundant(name, size)) {
+        final p = joinPath(dir, name);
+        redundant.add(
+          AnalysisItem(path: p, size: size, modified: DateTime.fromMillisecondsSinceEpoch(d.files.mtimes[i])),
+        );
       }
+    }
+    for (final c in d.dirs) {
+      visit(
+        c,
+        joinPath(dir, c.name),
+        inThumbs: inThumbs || c.name == '.thumbnails',
+        inDev: inDev || devFolderNames.contains(c.name.toLowerCase()),
+      );
     }
   }
-  final top = [for (final e in topSize.entries) AnalysisItem(path: joinPath(root, e.key), size: e.value, isDir: true)]
-    ..sort((a, b) => b.size.compareTo(a.size));
+
+  if (start != null) visit(start, path, inThumbs: false, inDev: isInDevFolder(path));
+  for (final k in FileKind.values) {
+    final s = start?.kindSizes[k.index] ?? 0;
+    if (countByKind.containsKey(k)) sizeByKind[k] = s;
+  }
+  final top = [
+    for (final c in start?.dirs ?? const <IndexDir>[])
+      if (c.fileCount > 0) AnalysisItem(path: joinPath(path, c.name), size: c.size, isDir: true),
+  ]..sort((a, b) => b.size.compareTo(a.size));
   redundant.sort((a, b) => b.size.compareTo(a.size));
   return StorageReport(
-    files: files,
-    size: size,
+    files: start?.fileCount ?? 0,
+    size: start?.size ?? 0,
     sizeByKind: sizeByKind,
     countByKind: countByKind,
     recentCount: recentCount,

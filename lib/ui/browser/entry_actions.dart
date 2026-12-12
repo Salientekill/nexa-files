@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../core/storage_index_service.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
@@ -138,6 +139,7 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
     }
   }
   if (!toTrash) await scanMedia(paths);
+  StorageIndexService.instance.markDirty(paths);
   BrowserController.instance
     ..clearSelection()
     ..refresh();
@@ -224,6 +226,7 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
     packJob(sources, outPath, format, password: password, level: level),
   );
   if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
+  StorageIndexService.instance.markDirty([outPath]);
   BrowserController.instance.refresh();
   if (ok && password != null && context.mounted) {
     showSnack(context, '${format.label} protegido com senha (AES-256) criado');
@@ -349,6 +352,7 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
       onError: (e) => failure = e,
     );
     if (ok) {
+      StorageIndexService.instance.markDirty([dest]);
       BrowserController.instance.refresh();
       if (context.mounted) showSnack(context, 'Extraído em ${AppState.instance.friendlyPath(dest)}');
       return;

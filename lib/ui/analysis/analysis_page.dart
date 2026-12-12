@@ -4,11 +4,13 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/platform_bridge.dart';
+import '../../core/storage_index_service.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
 import '../widgets/common.dart';
 import 'cleaner_page.dart';
+import 'index_status.dart';
 import 'items_page.dart';
 import 'treemap_page.dart';
 
@@ -21,6 +23,7 @@ class AnalysisPage extends StatefulWidget {
 
 class _AnalysisPageState extends State<AnalysisPage> {
   String? _root;
+  String? _requested; // raiz cujo índice já foi pedido
 
   String _currentRoot(AppState app) => _root ?? (app.volumes.isNotEmpty ? app.volumes.first.path : app.home);
 
@@ -32,11 +35,19 @@ class _AnalysisPageState extends State<AnalysisPage> {
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
+    final index = StorageIndexService.instance;
     return ListenableBuilder(
-      listenable: app,
+      listenable: Listenable.merge([app, index]),
       builder: (context, _) {
         final root = _currentRoot(app);
         final vol = app.volumes.where((v) => v.path == root).firstOrNull;
+        if (_requested != root) {
+          _requested = root;
+          // Só o índice salvo: a varredura começa ao abrir uma ferramenta (no Windows a raiz pode ser C:\).
+          index.preload(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao carregar a análise: $e'));
+        }
+        final idx = index.indexFor(root);
+        final kindSizes = idx?.sizeByKind(root) ?? const {};
         return Scaffold(
           appBar: AppBar(title: const Text('Análise')),
           body: ListView(
@@ -48,6 +59,11 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 volume: vol,
                 onSelect: (p) => setState(() => _root = p),
                 onPickFolder: _pickFolder,
+                status: idx != null
+                    ? analyzedAgo(idx.scannedAt)
+                    : index.isBusy(root)
+                    ? 'Analisando… ${plural(index.scanned, 'arquivo', 'arquivos')}'
+                    : null,
               ),
               const SectionHeader('Ferramentas'),
               _ToolGrid(
@@ -97,7 +113,17 @@ class _AnalysisPageState extends State<AnalysisPage> {
                       ListTile(
                         leading: IconBadge(k.icon, k.accent, size: 36),
                         title: Text(k.label),
-                        trailing: const Icon(Icons.chevron_right_rounded),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (kindSizes[k] != null)
+                              Text(
+                                formatBytes(kindSizes[k]!),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              ),
+                            const Icon(Icons.chevron_right_rounded),
+                          ],
+                        ),
                         onTap: () => _push(ItemsPage.kind(root, k)),
                       ),
                   ],
@@ -118,6 +144,7 @@ class _RootSelector extends StatelessWidget {
     required this.volume,
     required this.onSelect,
     required this.onPickFolder,
+    this.status,
   });
 
   final List<StorageVolume> volumes;
@@ -125,6 +152,7 @@ class _RootSelector extends StatelessWidget {
   final StorageVolume? volume;
   final void Function(String) onSelect;
   final VoidCallback onPickFolder;
+  final String? status; // "analisado há 5 min" ou progresso da varredura
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +187,7 @@ class _RootSelector extends StatelessWidget {
                           '${formatBytes(v.used)} usados • ${formatBytes(v.free)} livres',
                           style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
                         ),
+                      if (status != null) Text(status!, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
                     ],
                   ),
                 ),

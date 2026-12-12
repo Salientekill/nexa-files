@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
-import '../../core/job_builders.dart';
-import '../../core/jobs.dart';
+import '../../core/storage_index.dart';
+import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart';
 import '../browser/browser_controller.dart';
 import '../shell.dart';
@@ -15,6 +15,7 @@ import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
+import 'index_status.dart';
 import 'items_page.dart';
 import 'treemap_page.dart';
 
@@ -29,9 +30,9 @@ class StorageReportPage extends StatefulWidget {
 }
 
 class _StorageReportPageState extends State<StorageReportPage> {
-  Job<StorageReport>? _job;
+  final _index = StorageIndexService.instance;
+  StorageIndex? _source; // índice de onde saiu o relatório atual
   StorageReport? _report;
-  int _scanned = 0;
   String? _error;
   List<(AnalysisItem, String)>? _appFolders;
   int? _trashSize;
@@ -39,43 +40,46 @@ class _StorageReportPageState extends State<StorageReportPage> {
   @override
   void initState() {
     super.initState();
-    _scan();
+    _index.addListener(_sync);
+    _index
+        .ensureLoaded(widget.root)
+        .then(
+          (_) => _sync(),
+          onError: (Object e) {
+            if (mounted) setState(() => _error = '$e');
+          },
+        );
+    AppState.instance.trash.list().then((items) {
+      if (mounted) setState(() => _trashSize = items.fold<int>(0, (s, i) => s + i.size));
+    });
   }
 
   @override
   void dispose() {
-    _job?.cancel();
+    _index.removeListener(_sync);
     super.dispose();
   }
 
-  Future<void> _scan() async {
+  /// Recalcula o relatório quando o índice muda (carregou, atualizou); senão só redesenha o progresso.
+  void _sync() {
+    if (!mounted) return;
+    final idx = _index.indexFor(widget.root);
+    if (idx == null || identical(idx, _source)) return setState(() {});
+    final r = reportFromIndex(idx, widget.root);
     setState(() {
-      _report = null;
-      _error = null;
-      _scanned = 0;
+      _source = idx;
+      _report = r;
     });
-    final job = reportJob(widget.root, (n) {
-      if (mounted) setState(() => _scanned = n);
-    });
-    _job = job;
-    AppState.instance.trash.list().then((items) {
-      if (mounted) setState(() => _trashSize = items.fold<int>(0, (s, i) => s + i.size));
-    });
-    try {
-      final r = await job.result;
-      if (!mounted) return;
-      setState(() => _report = r);
-      final apps = <(AnalysisItem, String)>[];
-      for (final f in r.topFolders) {
-        final pkg = await folderApp(f.path);
-        if (pkg != null) apps.add((f, pkg));
-      }
-      if (mounted) setState(() => _appFolders = apps);
-    } on JobCancelled {
-      // saiu da tela
-    } on Object catch (e) {
-      if (mounted) setState(() => _error = '$e');
+    _findAppFolders(r);
+  }
+
+  Future<void> _findAppFolders(StorageReport r) async {
+    final apps = <(AnalysisItem, String)>[];
+    for (final f in r.topFolders) {
+      final pkg = await folderApp(f.path);
+      if (pkg != null) apps.add((f, pkg));
     }
+    if (mounted && identical(r, _report)) setState(() => _appFolders = apps);
   }
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -91,10 +95,16 @@ class _StorageReportPageState extends State<StorageReportPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Análise do armazenamento'),
-            Text(app.displayName(widget.root), style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              [app.displayName(widget.root), if (_source != null) analyzedAgo(_source!.scannedAt)].join(' • '),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
-        actions: [IconButton(tooltip: 'Analisar de novo', icon: const Icon(Icons.refresh_rounded), onPressed: _scan)],
+        actions: [IndexRefreshButton(path: widget.root)],
+        bottom: r != null && _index.isBusy(widget.root)
+            ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
+            : null,
       ),
       body: _error != null
           ? EmptyState(icon: Icons.error_outline_rounded, title: 'Falha na análise', message: _error)
@@ -105,7 +115,7 @@ class _StorageReportPageState extends State<StorageReportPage> {
                 children: [
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
-                  Text('${formatCount(_scanned)} arquivos analisados…'),
+                  Text('${formatCount(_index.scanned)} arquivos analisados…'),
                 ],
               ),
             )
