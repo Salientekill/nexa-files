@@ -1,0 +1,37 @@
+import 'analysis.dart';
+import 'archive_ops.dart';
+import 'file_kinds.dart';
+import 'jobs.dart';
+
+// Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
+// os parâmetros. Criada dentro de um método async da UI, ela poderia levar junto o
+// BuildContext/State (não enviáveis) e falhar em tempo de execução.
+
+typedef OnProgress = void Function(int scanned);
+
+Job<String> zipJob(List<String> sources, String zipPath) => Job.start((r) => createZip(sources, zipPath, r));
+
+Job<String> unzipJob(String zipPath, String destDir) => Job.start((_) => extractZip(zipPath, destDir));
+
+Job<List<ZipEntryInfo>> listZipJob(String zipPath) => Job.start((_) => listZip(zipPath));
+
+Job<List<AnalysisItem>> breakdownJob(String folder, OnProgress p) =>
+    Job.start((r) => folderBreakdown(folder, r), onProgress: p);
+
+Job<List<AnalysisItem>> typesJob(String folder, OnProgress p) =>
+    Job.start((r) => typeBreakdown(folder, r), onProgress: p);
+
+Job<List<AnalysisItem>> largeJob(String folder, int minBytes, OnProgress p) =>
+    Job.start((r) => largeFiles(folder, minBytes, r), onProgress: p);
+
+Job<List<AnalysisItem>> duplicatesJob(String folder, OnProgress p) =>
+    Job.start((r) => findDuplicates(folder, r), onProgress: p);
+
+Job<List<AnalysisItem>> kindJob(String folder, FileKind kind, OnProgress p) =>
+    Job.start((r) => filesOfKind(folder, kind, r), onProgress: p);
+
+Job<List<AnalysisItem>> searchJob(String folder, String query, OnProgress p) =>
+    Job.start((r) => searchByName(folder, query, r), onProgress: p);
+
+Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, OnProgress p) =>
+    Job.start((r) => findJunk(root, tempDirs, r), onProgress: p);

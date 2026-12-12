@@ -1,0 +1,255 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:path_provider/path_provider.dart';
+
+import 'fs.dart';
+import 'platform_bridge.dart';
+import 'transfer.dart';
+import 'trash.dart';
+
+enum ViewMode { list, grid }
+
+@immutable
+class Settings {
+  const Settings({
+    this.themeMode = ThemeMode.system,
+    this.dynamicColor = true,
+    this.showHidden = false,
+    this.viewMode = ViewMode.list,
+    this.sortBy = SortBy.name,
+    this.sortDesc = false,
+    this.useTrash = true,
+  });
+
+  final ThemeMode themeMode;
+  final bool dynamicColor;
+  final bool showHidden;
+  final ViewMode viewMode;
+  final SortBy sortBy;
+  final bool sortDesc;
+  final bool useTrash;
+
+  Settings copyWith({
+    ThemeMode? themeMode,
+    bool? dynamicColor,
+    bool? showHidden,
+    ViewMode? viewMode,
+    SortBy? sortBy,
+    bool? sortDesc,
+    bool? useTrash,
+  }) => Settings(
+    themeMode: themeMode ?? this.themeMode,
+    dynamicColor: dynamicColor ?? this.dynamicColor,
+    showHidden: showHidden ?? this.showHidden,
+    viewMode: viewMode ?? this.viewMode,
+    sortBy: sortBy ?? this.sortBy,
+    sortDesc: sortDesc ?? this.sortDesc,
+    useTrash: useTrash ?? this.useTrash,
+  );
+
+  Map<String, Object> toJson() => {
+    'themeMode': themeMode.name,
+    'dynamicColor': dynamicColor,
+    'showHidden': showHidden,
+    'viewMode': viewMode.name,
+    'sortBy': sortBy.name,
+    'sortDesc': sortDesc,
+    'useTrash': useTrash,
+  };
+
+  static Settings fromJson(Map<String, dynamic> j) {
+    T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
+        values.where((v) => v.name == name).firstOrNull ?? fallback;
+    const d = Settings();
+    return Settings(
+      themeMode: pick(ThemeMode.values, j['themeMode'], d.themeMode),
+      dynamicColor: j['dynamicColor'] as bool? ?? d.dynamicColor,
+      showHidden: j['showHidden'] as bool? ?? d.showHidden,
+      viewMode: pick(ViewMode.values, j['viewMode'], d.viewMode),
+      sortBy: pick(SortBy.values, j['sortBy'], d.sortBy),
+      sortDesc: j['sortDesc'] as bool? ?? d.sortDesc,
+      useTrash: j['useTrash'] as bool? ?? d.useTrash,
+    );
+  }
+}
+
+enum RemoteKind { ftp, smb }
+
+/// Servidor salvo. A senha nunca é gravada em disco: é pedida a cada conexão.
+@immutable
+class RemoteServer {
+  const RemoteServer({required this.kind, required this.host, this.port, this.user = '', this.label = ''});
+
+  final RemoteKind kind;
+  final String host;
+  final int? port;
+  final String user;
+  final String label;
+
+  String get title => label.isNotEmpty ? label : '${kind.name.toUpperCase()} • $host';
+
+  Map<String, Object?> toJson() => {'kind': kind.name, 'host': host, 'port': port, 'user': user, 'label': label};
+
+  static RemoteServer fromJson(Map<String, dynamic> j) => RemoteServer(
+    kind: RemoteKind.values.byName(j['kind'] as String),
+    host: j['host'] as String,
+    port: j['port'] as int?,
+    user: j['user'] as String? ?? '',
+    label: j['label'] as String? ?? '',
+  );
+}
+
+@immutable
+class ClipboardData {
+  const ClipboardData(this.paths, {required this.cut});
+  final List<String> paths;
+  final bool cut;
+}
+
+class AppState extends ChangeNotifier {
+  AppState._();
+  static final instance = AppState._();
+
+  Settings settings = const Settings();
+  List<String> bookmarks = const [];
+  List<RemoteServer> servers = const [];
+  List<StorageVolume> volumes = const [];
+  ClipboardData? clipboard;
+  final List<TransferTask> tasks = [];
+  String home = '';
+  late Trash trash;
+  File? _file;
+
+  Future<void> load() async {
+    final dir = await getApplicationSupportDirectory();
+    _file = File(joinPath(dir.path, 'settings.json'));
+    try {
+      if (await _file!.exists()) {
+        final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
+        settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
+        bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
+        servers = [
+          for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
+        ];
+      }
+    } on Object catch (e) {
+      debugPrint('Configurações ilegíveis, usando padrão: $e');
+    }
+    home = await defaultHome();
+    await refreshVolumes();
+  }
+
+  Future<void> refreshVolumes() async {
+    try {
+      volumes = await listVolumes();
+    } on Object catch (e) {
+      debugPrint('Falha ao listar volumes: $e');
+    }
+    trash = Trash(volumes);
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    final f = _file;
+    if (f == null) return;
+    final data = {
+      'settings': settings.toJson(),
+      'bookmarks': bookmarks,
+      'servers': [for (final s in servers) s.toJson()],
+    };
+    // Grava num temporário e renomeia: uma queda no meio não corrompe as configurações.
+    final tmp = File('${f.path}.tmp');
+    await tmp.writeAsString(jsonEncode(data));
+    await tmp.rename(f.path);
+  }
+
+  void updateSettings(Settings s) {
+    settings = s;
+    notifyListeners();
+    _save();
+  }
+
+  StorageVolume? volumeOf(String path) {
+    StorageVolume? best;
+    for (final v in volumes) {
+      if (isWithin(v.path, path) && (best == null || v.path.length > best.path.length)) best = v;
+    }
+    return best;
+  }
+
+  /// Nome para exibir: a raiz de um volume aparece como "Armazenamento interno", não "0".
+  String displayName(String path) {
+    final v = volumeOf(path);
+    if (v != null && isWithin(path, v.path)) return v.label;
+    final name = baseName(path);
+    return name.isEmpty ? path : name;
+  }
+
+  /// "/storage/emulated/0/DCIM/Camera" -> "Armazenamento interno/DCIM/Camera".
+  String friendlyPath(String path) {
+    final v = volumeOf(path);
+    if (v == null) return path;
+    final rest = path.substring(v.path.length).replaceAll(r'\', '/');
+    return '${v.label}${rest.startsWith('/') || rest.isEmpty ? rest : '/$rest'}';
+  }
+
+  bool isBookmarked(String path) => bookmarks.contains(path);
+
+  void toggleBookmark(String path) {
+    bookmarks = isBookmarked(path) ? [...bookmarks.where((b) => b != path)] : [...bookmarks, path];
+    notifyListeners();
+    _save();
+  }
+
+  void saveServer(RemoteServer server, {RemoteServer? replacing}) {
+    servers = [...servers.where((s) => s != replacing), server];
+    notifyListeners();
+    _save();
+  }
+
+  void removeServer(RemoteServer server) {
+    servers = [...servers.where((s) => s != server)];
+    notifyListeners();
+    _save();
+  }
+
+  void setClipboard(List<String> paths, {required bool cut}) {
+    clipboard = ClipboardData(List.unmodifiable(paths), cut: cut);
+    notifyListeners();
+  }
+
+  void clearClipboard() {
+    clipboard = null;
+    notifyListeners();
+  }
+
+  /// Inicia cópia/movimentação em segundo plano. A UI acompanha por [tasks].
+  TransferTask startTransfer(
+    List<String> sources,
+    String targetDir, {
+    required bool move,
+    ConflictPolicy policy = ConflictPolicy.keepBoth,
+  }) {
+    final task = TransferTask(sources: sources, targetDir: targetDir, move: move, policy: policy);
+    tasks.add(task);
+    task.addListener(notifyListeners);
+    notifyListeners();
+    task.run().then((_) {
+      if (task.state == TransferState.done && task.errors.isEmpty) {
+        Future.delayed(const Duration(seconds: 4), () {
+          if (tasks.contains(task)) dismissTask(task);
+        });
+      }
+    });
+    return task;
+  }
+
+  void dismissTask(TransferTask task) {
+    tasks.remove(task);
+    task.removeListener(notifyListeners);
+    notifyListeners();
+  }
+}

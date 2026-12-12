@@ -1,0 +1,43 @@
+import 'package:dynamic_color/dynamic_color.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'core/app_state.dart';
+import 'ui/permission_gate.dart';
+import 'ui/shell.dart';
+import 'ui/theme.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppState.instance.load();
+  runApp(const NexaApp());
+}
+
+class NexaApp extends StatelessWidget {
+  const NexaApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppState.instance;
+    return DynamicColorBuilder(
+      builder: (lightDynamic, darkDynamic) => ListenableBuilder(
+        listenable: state,
+        builder: (context, _) {
+          final s = state.settings;
+          final useDynamic = s.dynamicColor && lightDynamic != null && darkDynamic != null;
+          final light = useDynamic ? lightDynamic.harmonized() : ColorScheme.fromSeed(seedColor: seedColor);
+          final dark = useDynamic
+              ? darkDynamic.harmonized()
+              : ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark);
+          return MaterialApp(
+            title: 'Nexa Files',
+            debugShowCheckedModeBanner: false,
+            themeMode: s.themeMode,
+            theme: buildTheme(light),
+            darkTheme: buildTheme(dark),
+            home: const PermissionGate(child: Shell()),
+          );
+        },
+      ),
+    );
+  }
+}

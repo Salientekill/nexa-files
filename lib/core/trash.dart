@@ -1,0 +1,139 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'fs.dart';
+import 'platform_bridge.dart';
+
+const trashFolderName = '.NexaTrash';
+
+class TrashItem {
+  const TrashItem({
+    required this.id,
+    required this.trashRoot,
+    required this.originalPath,
+    required this.deletedAt,
+    required this.isDir,
+    required this.size,
+  });
+
+  final String id;
+  final String trashRoot;
+  final String originalPath;
+  final DateTime deletedAt;
+  final bool isDir;
+  final int size;
+
+  String get storedPath => joinPath(joinPath(trashRoot, 'files'), id);
+  String get infoPath => joinPath(joinPath(trashRoot, 'info'), '$id.json');
+  String get name => baseName(originalPath);
+}
+
+/// Lixeira guardada no mesmo volume do arquivo, para "excluir" ser só um rename (instantâneo).
+/// No Windows a raiz do disco do sistema não é gravável sem admin, então ali usa a pasta do usuário.
+class Trash {
+  Trash(this.volumes, {String? home})
+    : _home = home ?? Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '';
+
+  final List<StorageVolume> volumes;
+  final String _home;
+
+  String trashRootFor(String path) {
+    StorageVolume? best;
+    for (final v in volumes) {
+      if (isWithin(v.path, path) && (best == null || v.path.length > best.path.length)) best = v;
+    }
+    if (best == null) return joinPath(_home, trashFolderName);
+    if (Platform.isWindows) {
+      final systemDrive = '${Platform.environment['SystemDrive'] ?? 'C:'}\\';
+      if (best.path.toLowerCase() == systemDrive.toLowerCase()) return joinPath(_home, trashFolderName);
+    }
+    return joinPath(best.path, trashFolderName);
+  }
+
+  Iterable<String> get _roots => {
+    for (final v in volumes) trashRootFor(joinPath(v.path, 'x')),
+    joinPath(_home, trashFolderName),
+  };
+
+  Future<TrashItem> moveToTrash(String path) async {
+    final root = trashRootFor(path);
+    if (isWithin(root, path)) throw FileSystemException('O item já está na lixeira', path);
+    await Directory(joinPath(root, 'files')).create(recursive: true);
+    await Directory(joinPath(root, 'info')).create(recursive: true);
+    final type = await FileSystemEntity.type(path, followLinks: false);
+    final (size, _) = await measure(path);
+    final item = TrashItem(
+      id: '${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(1 << 32).toRadixString(36)}',
+      trashRoot: root,
+      originalPath: path,
+      deletedAt: DateTime.now(),
+      isDir: type == FileSystemEntityType.directory,
+      size: size,
+    );
+    // Grava o info antes de mover: se o rename falhar, só sobra um .json órfão (inofensivo).
+    await File(item.infoPath).writeAsString(
+      jsonEncode({
+        'path': item.originalPath,
+        'deletedAt': item.deletedAt.toIso8601String(),
+        'isDir': item.isDir,
+        'size': item.size,
+      }),
+    );
+    try {
+      item.isDir ? await Directory(path).rename(item.storedPath) : await File(path).rename(item.storedPath);
+    } on FileSystemException {
+      await File(item.infoPath).delete().catchError((_) => File(item.infoPath));
+      rethrow;
+    }
+    await scanMedia([path]);
+    return item;
+  }
+
+  Future<List<TrashItem>> list() async {
+    final items = <TrashItem>[];
+    for (final root in _roots) {
+      final info = Directory(joinPath(root, 'info'));
+      if (!await info.exists()) continue;
+      await for (final f in info.list()) {
+        if (f is! File || !f.path.endsWith('.json')) continue;
+        try {
+          final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+          final id = baseName(f.path).replaceAll('.json', '');
+          final item = TrashItem(
+            id: id,
+            trashRoot: root,
+            originalPath: j['path'] as String,
+            deletedAt: DateTime.parse(j['deletedAt'] as String),
+            isDir: j['isDir'] as bool,
+            size: (j['size'] as num).toInt(),
+          );
+          if (await FileSystemEntity.type(item.storedPath) != FileSystemEntityType.notFound) {
+            items.add(item);
+          }
+        } on Object {
+          // Info corrompido: ignora em vez de esconder o resto da lixeira.
+        }
+      }
+    }
+    items.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    return items;
+  }
+
+  /// Restaura no local original (com sufixo " (1)" se o nome já estiver em uso). Retorna o caminho final.
+  Future<String> restore(TrashItem item) async {
+    final parent = parentOf(item.originalPath);
+    await Directory(parent).create(recursive: true);
+    final target = await uniquePath(parent, item.name);
+    item.isDir ? await Directory(item.storedPath).rename(target) : await File(item.storedPath).rename(target);
+    await File(item.infoPath).delete();
+    await scanMedia([target]);
+    return target;
+  }
+
+  Future<void> deleteForever(TrashItem item) async {
+    await deletePermanently(item.storedPath);
+    final info = File(item.infoPath);
+    if (await info.exists()) await info.delete();
+  }
+}

@@ -1,0 +1,425 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../core/app_state.dart';
+import '../../core/file_kinds.dart';
+import '../../core/format.dart';
+import '../../core/fs.dart';
+import '../../core/job_builders.dart';
+import '../../core/jobs.dart';
+import '../../core/platform_bridge.dart';
+import '../../core/transfer.dart';
+import '../viewers/image_viewer.dart';
+import '../viewers/media_player.dart';
+import '../viewers/text_editor.dart';
+import '../viewers/zip_viewer.dart';
+import '../widgets/common.dart';
+import 'browser_controller.dart';
+
+/// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
+Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
+  final ext = e.ext;
+  Widget? page;
+  if (e.kind == FileKind.image && ext != 'psd' && ext != 'raw') {
+    final images = siblings.where((s) => !s.isDir && s.kind == FileKind.image).map((s) => s.path).toList();
+    page = ImageViewer(paths: images.isEmpty ? [e.path] : images, initial: e.path);
+  } else if (FileKind.textExts.contains(ext) || (ext.isEmpty && e.size < 512 * 1024)) {
+    page = TextEditor(path: e.path);
+  } else if (ext == 'zip') {
+    page = ZipViewer(path: e.path);
+  } else if ((e.kind == FileKind.video || e.kind == FileKind.audio) && MediaPlayer.supported) {
+    page = MediaPlayer(path: e.path);
+  }
+  if (page != null) {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
+    return;
+  }
+  await openExternally(context, e.path);
+}
+
+Future<void> openExternally(BuildContext context, String path) async {
+  final r = await OpenFilex.open(path);
+  if (r.type != ResultType.done && context.mounted) {
+    showSnack(context, r.type == ResultType.noAppToOpen ? 'Nenhum app instalado abre este tipo de arquivo' : r.message);
+  }
+}
+
+Future<void> shareEntries(List<FsEntry> entries) async {
+  final files = [
+    for (final e in entries)
+      if (!e.isDir) XFile(e.path),
+  ];
+  if (files.isEmpty) return;
+  await SharePlus.instance.share(ShareParams(files: files));
+}
+
+Future<void> renameFlow(BuildContext context, FsEntry e) async {
+  final name = await promptText(context, 'Renomear', initial: e.name, validate: validateName, ok: 'Renomear');
+  if (name == null || name == e.name) return;
+  try {
+    final newPath = await renameEntry(e.path, name);
+    await scanMedia([e.path, newPath]);
+    BrowserController.instance.refresh();
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+  }
+}
+
+Future<void> newFolderFlow(BuildContext context, String dir) async {
+  final name = await promptText(context, 'Nova pasta', validate: validateName, ok: 'Criar');
+  if (name == null) return;
+  try {
+    await createFolder(dir, name);
+    BrowserController.instance.refresh();
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+  }
+}
+
+Future<void> newFileFlow(BuildContext context, String dir) async {
+  final name = await promptText(
+    context,
+    'Novo arquivo de texto',
+    initial: 'nota.txt',
+    validate: validateName,
+    ok: 'Criar',
+  );
+  if (name == null) return;
+  try {
+    final path = await createTextFile(dir, name);
+    BrowserController.instance.refresh();
+    if (context.mounted) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TextEditor(path: path)));
+    }
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+  }
+}
+
+/// Exclui (para a lixeira por padrão). Retorna true se algo foi removido.
+Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
+  if (paths.isEmpty) return false;
+  final app = AppState.instance;
+  final toTrash = app.settings.useTrash;
+  final what = paths.length == 1 ? '"${baseName(paths.first)}"' : '${formatCount(paths.length)} itens';
+  final ok = await confirm(
+    context,
+    toTrash ? 'Mover para a lixeira?' : 'Excluir permanentemente?',
+    toTrash ? '$what poderá ser restaurado pela Lixeira.' : '$what será apagado para sempre.',
+    ok: toTrash ? 'Mover' : 'Excluir',
+    destructive: !toTrash,
+  );
+  if (!ok) return false;
+  var failed = 0;
+  for (final p in paths) {
+    try {
+      toTrash ? await app.trash.moveToTrash(p) : await deletePermanently(p);
+    } on FileSystemException {
+      failed++;
+    }
+  }
+  if (!toTrash) await scanMedia(paths);
+  BrowserController.instance
+    ..clearSelection()
+    ..refresh();
+  if (context.mounted) {
+    final done = paths.length - failed;
+    showSnack(
+      context,
+      failed == 0
+          ? (toTrash
+                ? '${formatCount(done)} item(ns) movido(s) para a lixeira'
+                : '${formatCount(done)} item(ns) excluído(s)')
+          : 'Concluído com $failed falha(s) — verifique as permissões',
+    );
+  }
+  return failed < paths.length;
+}
+
+Future<void> pasteFlow(BuildContext context, String targetDir) async {
+  final app = AppState.instance;
+  final clip = app.clipboard;
+  if (clip == null) return;
+  final names = clip.paths.map(baseName).toSet();
+  final existing = await listDirectory(targetDir, showHidden: true);
+  final conflicts = existing.where((e) => names.contains(e.name)).length;
+  var policy = ConflictPolicy.keepBoth;
+  if (conflicts > 0 && context.mounted) {
+    final chosen = await showModalBottomSheet<ConflictPolicy>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                '${formatCount(conflicts)} item(ns) já existe(m) aqui',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.library_add_rounded),
+              title: const Text('Manter os dois'),
+              subtitle: const Text('Os novos recebem " (1)" no nome'),
+              onTap: () => Navigator.pop(ctx, ConflictPolicy.keepBoth),
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz_rounded),
+              title: const Text('Substituir'),
+              onTap: () => Navigator.pop(ctx, ConflictPolicy.overwrite),
+            ),
+            ListTile(
+              leading: const Icon(Icons.skip_next_rounded),
+              title: const Text('Pular os repetidos'),
+              onTap: () => Navigator.pop(ctx, ConflictPolicy.skip),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null) return;
+    policy = chosen;
+  }
+  app.startTransfer(clip.paths, targetDir, move: clip.cut, policy: policy);
+  app.clearClipboard();
+}
+
+Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String dir) async {
+  if (entries.isEmpty) return;
+  final suggested = entries.length == 1 ? '${entries.first.name}.zip' : 'Arquivos.zip';
+  final name = await promptText(
+    context,
+    'Compactar em ZIP',
+    initial: suggested,
+    validate: validateName,
+    ok: 'Compactar',
+  );
+  if (name == null || !context.mounted) return;
+  final zipPath = await uniquePath(dir, name.toLowerCase().endsWith('.zip') ? name : '$name.zip');
+  final sources = [for (final e in entries) e.path];
+  if (!context.mounted) return;
+  final ok = await runJobDialog(context, 'Compactando…', zipJob(sources, zipPath));
+  if (!ok) await deletePermanently(zipPath); // cancelado/falhou: não deixa um ZIP corrompido
+  BrowserController.instance.refresh();
+}
+
+Future<void> extractFlow(BuildContext context, String zipPath) async {
+  final dir = parentOf(zipPath);
+  final stem = baseName(zipPath).replaceAll(RegExp(r'\.zip$', caseSensitive: false), '');
+  final dest = await uniquePath(dir, stem);
+  if (!context.mounted) return;
+  final ok = await runJobDialog(context, 'Extraindo…', unzipJob(zipPath, dest));
+  if (!ok) await deletePermanently(dest); // pasta nova e incompleta
+  if (ok) {
+    BrowserController.instance.refresh();
+    if (context.mounted) showSnack(context, 'Extraído em ${baseName(dest)}');
+  }
+}
+
+/// Diálogo modal com progresso e botão Cancelar para um [Job]. Retorna true se concluiu.
+Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job) async {
+  var ok = false;
+  final nav = Navigator.of(context);
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    // PopScope: o "voltar" do Android não fecha o diálogo (o pop final fecharia a tela errada).
+    builder: (ctx) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(title),
+        content: const LinearProgressIndicator(),
+        actions: [TextButton(onPressed: job.cancel, child: const Text('Cancelar'))],
+      ),
+    ),
+  );
+  try {
+    await job.result;
+    ok = true;
+  } on JobCancelled {
+    ok = false;
+  } catch (e) {
+    if (context.mounted) showSnack(context, 'Erro: $e');
+  } finally {
+    nav.pop();
+  }
+  return ok;
+}
+
+Future<void> showDetails(BuildContext context, FsEntry e) async {
+  final measured = e.isDir ? measure(e.path) : Future.value((e.size, 1));
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                FileIcon(path: e.path, isDir: e.isDir, size: 56),
+                const SizedBox(width: 16),
+                Expanded(child: Text(e.name, style: Theme.of(ctx).textTheme.titleLarge)),
+              ],
+            ),
+            const SizedBox(height: 20),
+            _detail(ctx, 'Local', parentOf(e.path)),
+            _detail(ctx, 'Tipo', e.isDir ? 'Pasta' : '${e.kind.label} (.${e.ext.isEmpty ? '—' : e.ext})'),
+            _detail(ctx, 'Modificado', formatDate(e.modified)),
+            FutureBuilder<(int, int)>(
+              future: measured,
+              builder: (ctx, snap) => _detail(
+                ctx,
+                'Tamanho',
+                !snap.hasData
+                    ? 'Calculando…'
+                    : e.isDir
+                    ? '${formatBytes(snap.data!.$1)} em ${formatCount(snap.data!.$2)} arquivo(s)'
+                    : '${formatBytes(snap.data!.$1)} (${formatCount(snap.data!.$1)} bytes)',
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Widget _detail(BuildContext context, String label, String value) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 6),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(
+        width: 110,
+        child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ),
+      Expanded(child: SelectableText(value)),
+    ],
+  ),
+);
+
+/// Menu de um item (toque longo no celular / botão direito no PC).
+Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
+  final app = AppState.instance;
+  final ctrl = BrowserController.instance;
+  void close() => Navigator.pop(context);
+  await showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: FileIcon(path: e.path, isDir: e.isDir, size: 40),
+              title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text(entrySubtitle(e)),
+            ),
+            const Divider(),
+            if (e.isDir)
+              ListTile(
+                leading: const Icon(Icons.tab_rounded),
+                title: const Text('Abrir em nova aba'),
+                onTap: () {
+                  close();
+                  ctrl.open(e.path, newTab: true);
+                },
+              ),
+            if (!e.isDir)
+              ListTile(
+                leading: const Icon(Icons.open_in_new_rounded),
+                title: const Text('Abrir com…'),
+                onTap: () {
+                  close();
+                  openExternally(context, e.path);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.copy_rounded),
+              title: const Text('Copiar'),
+              onTap: () {
+                close();
+                app.setClipboard([e.path], cut: false);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.content_cut_rounded),
+              title: const Text('Recortar'),
+              onTap: () {
+                close();
+                app.setClipboard([e.path], cut: true);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline_rounded),
+              title: const Text('Renomear'),
+              onTap: () {
+                close();
+                renameFlow(context, e);
+              },
+            ),
+            if (!e.isDir)
+              ListTile(
+                leading: const Icon(Icons.share_rounded),
+                title: const Text('Compartilhar'),
+                onTap: () {
+                  close();
+                  shareEntries([e]);
+                },
+              ),
+            if (e.ext == 'zip')
+              ListTile(
+                leading: const Icon(Icons.unarchive_rounded),
+                title: const Text('Extrair aqui'),
+                onTap: () {
+                  close();
+                  extractFlow(context, e.path);
+                },
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.folder_zip_rounded),
+                title: const Text('Compactar (ZIP)'),
+                onTap: () {
+                  close();
+                  compressFlow(context, [e], parentOf(e.path));
+                },
+              ),
+            if (e.isDir)
+              ListTile(
+                leading: Icon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
+                title: Text(app.isBookmarked(e.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
+                onTap: () {
+                  close();
+                  app.toggleBookmark(e.path);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.info_outline_rounded),
+              title: const Text('Detalhes'),
+              onTap: () {
+                close();
+                showDetails(context, e);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
+              title: Text('Excluir', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              onTap: () {
+                close();
+                deleteFlow(context, [e.path]);
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

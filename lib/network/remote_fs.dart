@@ -1,0 +1,164 @@
+import 'dart:io';
+
+import 'package:ftpconnect/ftpconnect.dart';
+import 'package:smb_connect/smb_connect.dart';
+
+import '../core/app_state.dart';
+import '../core/fs.dart';
+
+class RemoteEntry {
+  const RemoteEntry({required this.path, required this.isDir, this.size = 0, this.modified});
+  final String path;
+  final bool isDir;
+  final int size;
+  final DateTime? modified;
+  String get name => baseName(path);
+}
+
+String remoteJoin(String dir, String name) => dir.endsWith('/') ? '$dir$name' : '$dir/$name';
+
+String remoteParent(String path) {
+  final i = path.lastIndexOf('/');
+  return i <= 0 ? '/' : path.substring(0, i);
+}
+
+/// Operações comuns a FTP e SMB. Caminhos remotos sempre com "/".
+abstract class RemoteFs {
+  Future<List<RemoteEntry>> list(String path);
+  Future<void> download(RemoteEntry entry, String localDir);
+  Future<void> upload(String localFile, String remoteDir);
+  Future<void> mkdir(String path);
+  Future<void> delete(RemoteEntry entry);
+  Future<void> close();
+
+  static Future<RemoteFs> connect(RemoteServer server, String password) async {
+    switch (server.kind) {
+      case RemoteKind.ftp:
+        final ftp = FTPConnect(
+          server.host,
+          port: server.port,
+          user: server.user.isEmpty ? 'anonymous' : server.user,
+          pass: password,
+          timeout: 20,
+        );
+        if (!await ftp.connect()) throw const SocketException('Não foi possível entrar no servidor FTP');
+        return _Ftp(ftp);
+      case RemoteKind.smb:
+        final smb = await SmbConnect.connectAuth(
+          host: server.host,
+          username: server.user,
+          password: password,
+          domain: '',
+        );
+        return _Smb(smb);
+    }
+  }
+}
+
+class _Ftp implements RemoteFs {
+  _Ftp(this._ftp);
+  final FTPConnect _ftp;
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async {
+    if (!await _ftp.changeDirectory(path)) throw FileSystemException('Pasta inacessível', path);
+    final entries = await _ftp.listDirectoryContent();
+    return [
+      for (final e in entries)
+        if (e.name != '.' && e.name != '..')
+          RemoteEntry(
+            path: remoteJoin(path, e.name),
+            isDir: e.type == FTPEntryType.dir,
+            size: e.size ?? 0,
+            modified: e.modifyTime,
+          ),
+    ];
+  }
+
+  @override
+  Future<void> download(RemoteEntry entry, String localDir) async {
+    await _ftp.changeDirectory(remoteParent(entry.path));
+    final target = await uniquePath(localDir, entry.name);
+    if (!await _ftp.downloadFile(entry.name, File(target))) {
+      throw FileSystemException('Falha ao baixar', entry.path);
+    }
+  }
+
+  @override
+  Future<void> upload(String localFile, String remoteDir) async {
+    await _ftp.changeDirectory(remoteDir);
+    if (!await _ftp.uploadFile(File(localFile), sRemoteName: baseName(localFile))) {
+      throw FileSystemException('Falha ao enviar', localFile);
+    }
+  }
+
+  @override
+  Future<void> mkdir(String path) async {
+    await _ftp.changeDirectory(remoteParent(path));
+    if (!await _ftp.makeDirectory(baseName(path))) throw FileSystemException('Falha ao criar pasta', path);
+  }
+
+  @override
+  Future<void> delete(RemoteEntry entry) async {
+    await _ftp.changeDirectory(remoteParent(entry.path));
+    final ok = entry.isDir ? await _ftp.deleteDirectory(entry.name) : await _ftp.deleteFile(entry.name);
+    if (!ok) throw FileSystemException('Falha ao excluir', entry.path);
+  }
+
+  @override
+  Future<void> close() => _ftp.disconnect();
+}
+
+class _Smb implements RemoteFs {
+  _Smb(this._smb);
+  final SmbConnect _smb;
+
+  RemoteEntry _entry(SmbFile f) => RemoteEntry(
+    path: f.path,
+    isDir: f.isDirectory(),
+    size: f.size,
+    modified: f.lastModified > 0 ? DateTime.fromMillisecondsSinceEpoch(f.lastModified) : null,
+  );
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async {
+    // Na raiz, as "pastas" são os compartilhamentos do servidor.
+    final files = path == '/' ? await _smb.listShares() : await _smb.listFiles(await _smb.file(path));
+    return [
+      for (final f in files)
+        if (!f.isHidden() && !f.path.endsWith(r'$') && !f.path.endsWith(r'$/')) _entry(f),
+    ];
+  }
+
+  @override
+  Future<void> download(RemoteEntry entry, String localDir) async {
+    final target = await uniquePath(localDir, entry.name);
+    final out = File(target).openWrite();
+    try {
+      await out.addStream(await _smb.openRead(await _smb.file(entry.path)));
+    } finally {
+      await out.close();
+    }
+  }
+
+  @override
+  Future<void> upload(String localFile, String remoteDir) async {
+    final remote = await _smb.createFile(remoteJoin(remoteDir, baseName(localFile)));
+    final sink = await _smb.openWrite(remote);
+    try {
+      await sink.addStream(File(localFile).openRead());
+      await sink.flush();
+    } finally {
+      await sink.close();
+    }
+  }
+
+  @override
+  Future<void> mkdir(String path) => _smb.createFolder(path);
+
+  @override
+  Future<void> delete(RemoteEntry entry) async => _smb.delete(await _smb.file(entry.path));
+
+  @override
+  Future<void> close() => _smb.close();
+}

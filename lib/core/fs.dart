@@ -1,0 +1,195 @@
+import 'dart:io';
+
+import 'file_kinds.dart';
+
+final _sep = Platform.pathSeparator;
+
+class FsEntry {
+  const FsEntry({required this.path, required this.isDir, required this.size, required this.modified});
+
+  final String path;
+  final bool isDir;
+  final int size;
+  final DateTime modified;
+
+  String get name => baseName(path);
+  bool get hidden => name.startsWith('.');
+  FileKind get kind => FileKind.of(path);
+  String get ext => extensionOf(path);
+}
+
+String baseName(String path) {
+  final trimmed = path.length > 1 && (path.endsWith('/') || path.endsWith('\\'))
+      ? path.substring(0, path.length - 1)
+      : path;
+  final i = trimmed.lastIndexOf(RegExp(r'[\\/]'));
+  return i < 0 ? trimmed : trimmed.substring(i + 1);
+}
+
+String parentOf(String path) {
+  final i = path.lastIndexOf(RegExp(r'[\\/]'));
+  if (i <= 0) return path.substring(0, i + 1);
+  final parent = path.substring(0, i);
+  return parent.endsWith(':') ? '$parent$_sep' : parent; // "C:" -> "C:\"
+}
+
+String joinPath(String dir, String name) => dir.endsWith('/') || dir.endsWith('\\') ? '$dir$name' : '$dir$_sep$name';
+
+/// true se [child] está dentro de [parent] (ou é ele). Ignora maiúsculas no Windows.
+bool isWithin(String parent, String child) {
+  String norm(String p) {
+    final s = p.replaceAll('\\', '/');
+    final t = s.endsWith('/') ? s.substring(0, s.length - 1) : s;
+    return Platform.isWindows ? t.toLowerCase() : t;
+  }
+
+  final p = norm(parent), c = norm(child);
+  return c == p || c.startsWith('$p/');
+}
+
+enum SortBy { name, size, date, type }
+
+List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = false}) {
+  int cmp(FsEntry a, FsEntry b) {
+    if (a.isDir != b.isDir) return a.isDir ? -1 : 1; // pastas sempre primeiro
+    final r = switch (by) {
+      SortBy.name => 0,
+      SortBy.size => a.size.compareTo(b.size),
+      SortBy.date => a.modified.compareTo(b.modified),
+      SortBy.type => a.ext.compareTo(b.ext),
+    };
+    final byName = a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final res = r != 0 ? r : byName;
+    return descending ? -res : res;
+  }
+
+  return [...entries]..sort(cmp);
+}
+
+Future<List<FsEntry>> listDirectory(String dir, {bool showHidden = false}) async {
+  final out = <FsEntry>[];
+  await for (final e in Directory(dir).list(followLinks: false)) {
+    try {
+      final st = await e.stat();
+      final entry = FsEntry(
+        path: e.path,
+        isDir: st.type == FileSystemEntityType.directory,
+        size: st.type == FileSystemEntityType.directory ? 0 : st.size,
+        modified: st.modified,
+      );
+      if (showHidden || !entry.hidden) out.add(entry);
+    } on FileSystemException {
+      // Item sem permissão de leitura: some da lista em vez de travar a pasta inteira.
+    }
+  }
+  return out;
+}
+
+Future<FsEntry?> statEntry(String path) async {
+  final st = await FileStat.stat(path);
+  if (st.type == FileSystemEntityType.notFound) return null;
+  final isDir = st.type == FileSystemEntityType.directory;
+  return FsEntry(path: path, isDir: isDir, size: isDir ? 0 : st.size, modified: st.modified);
+}
+
+/// Retorna a mensagem de erro, ou null se o nome é válido em Android e Windows.
+String? validateName(String name) {
+  final n = name.trim();
+  if (n.isEmpty) return 'Digite um nome';
+  if (n == '.' || n == '..') return 'Nome inválido';
+  if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(n)) return 'Não use < > : " / \\ | ? *';
+  if (n.endsWith('.') || n.endsWith(' ')) return 'O nome não pode terminar com ponto ou espaço';
+  const reserved = {'CON', 'PRN', 'AUX', 'NUL', 'COM1', 'COM2', 'COM3', 'LPT1', 'LPT2', 'LPT3'};
+  if (reserved.contains(n.split('.').first.toUpperCase())) return 'Nome reservado pelo sistema';
+  if (n.length > 255) return 'Nome muito longo';
+  return null;
+}
+
+/// "foto.jpg" -> "foto (1).jpg" até achar um nome livre em [dir].
+Future<String> uniquePath(String dir, String name) async {
+  var candidate = joinPath(dir, name);
+  if (await FileSystemEntity.type(candidate, followLinks: false) == FileSystemEntityType.notFound) {
+    return candidate;
+  }
+  final dot = name.lastIndexOf('.');
+  final stem = dot > 0 ? name.substring(0, dot) : name;
+  final ext = dot > 0 ? name.substring(dot) : '';
+  for (var i = 1; ; i++) {
+    candidate = joinPath(dir, '$stem ($i)$ext');
+    if (await FileSystemEntity.type(candidate, followLinks: false) == FileSystemEntityType.notFound) {
+      return candidate;
+    }
+  }
+}
+
+Future<String> createFolder(String dir, String name) async {
+  final err = validateName(name);
+  if (err != null) throw FileSystemException(err, name);
+  final path = joinPath(dir, name.trim());
+  if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
+    throw FileSystemException('Já existe um item com esse nome', path);
+  }
+  await Directory(path).create();
+  return path;
+}
+
+Future<String> createTextFile(String dir, String name) async {
+  final err = validateName(name);
+  if (err != null) throw FileSystemException(err, name);
+  final path = joinPath(dir, name.trim());
+  if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
+    throw FileSystemException('Já existe um item com esse nome', path);
+  }
+  await File(path).create();
+  return path;
+}
+
+Future<String> renameEntry(String path, String newName) async {
+  final err = validateName(newName);
+  if (err != null) throw FileSystemException(err, newName);
+  final target = joinPath(parentOf(path), newName.trim());
+  if (target == path) return path;
+  // No Android "Foto.jpg" e "foto.jpg" são arquivos diferentes: só no Windows é o mesmo.
+  final caseOnly = Platform.isWindows && target.toLowerCase() == path.toLowerCase();
+  if (!caseOnly && await FileSystemEntity.type(target) != FileSystemEntityType.notFound) {
+    throw FileSystemException('Já existe um item com esse nome', target);
+  }
+  final type = await FileSystemEntity.type(path, followLinks: false);
+  final renamed = type == FileSystemEntityType.directory
+      ? await Directory(path).rename(target)
+      : await File(path).rename(target);
+  return renamed.path;
+}
+
+/// Soma recursiva de tamanho e quantidade de arquivos.
+Future<(int bytes, int files)> measure(String path) async {
+  final type = await FileSystemEntity.type(path, followLinks: false);
+  if (type != FileSystemEntityType.directory) {
+    return type == FileSystemEntityType.file ? (await File(path).length(), 1) : (0, 0);
+  }
+  var bytes = 0, files = 0;
+  try {
+    await for (final e in Directory(path).list(recursive: true, followLinks: false)) {
+      if (e is File) {
+        try {
+          bytes += await e.length();
+          files++;
+        } on FileSystemException {
+          // Arquivo sem acesso: fica fora da soma.
+        }
+      }
+    }
+  } on FileSystemException {
+    // Subpasta protegida: devolve o que deu para somar.
+  }
+  return (bytes, files);
+}
+
+Future<void> deletePermanently(String path) async {
+  final type = await FileSystemEntity.type(path, followLinks: false);
+  if (type == FileSystemEntityType.directory) {
+    await Directory(path).delete(recursive: true);
+  } else if (type != FileSystemEntityType.notFound) {
+    await File(path).delete();
+  }
+}

@@ -1,0 +1,89 @@
+import 'dart:async';
+import 'dart:isolate';
+
+typedef Report = void Function(int scanned);
+
+class JobCancelled implements Exception {
+  const JobCancelled();
+}
+
+/// Trabalho pesado num isolate separado: não trava a interface e pode ser cancelado de verdade
+/// (o isolate é encerrado). [onProgress] recebe quantos arquivos já foram vistos.
+class Job<T> {
+  Job._(this.result, this._cancel);
+
+  final Future<T> result;
+  final void Function() _cancel;
+
+  void cancel() => _cancel();
+
+  static Job<T> start<T>(T Function(Report report) work, {void Function(int)? onProgress}) {
+    final completer = Completer<T>();
+    final port = ReceivePort();
+    Isolate? isolate;
+    var cancelled = false;
+
+    void finish() {
+      port.close();
+      isolate?.kill(priority: Isolate.immediate);
+    }
+
+    port.listen((msg) {
+      if (msg is int) {
+        onProgress?.call(msg);
+      } else if (msg is _Done) {
+        finish();
+        if (!completer.isCompleted) completer.complete(msg.value as T);
+      } else if (msg is _Failed) {
+        finish();
+        if (!completer.isCompleted) completer.completeError(msg.error, StackTrace.fromString(msg.stack));
+      }
+    });
+
+    // Entrada de nível superior: uma closure local levaria junto a ReceivePort (não enviável).
+    Isolate.spawn(_entry<T>, (port.sendPort, work)).then(
+      (iso) {
+        isolate = iso;
+        if (cancelled) iso.kill(priority: Isolate.immediate);
+      },
+      onError: (Object e) {
+        if (!completer.isCompleted) completer.completeError(e);
+      },
+    );
+
+    return Job._(completer.future, () {
+      cancelled = true;
+      finish();
+      if (!completer.isCompleted) completer.completeError(const JobCancelled());
+    });
+  }
+}
+
+void _entry<T>((SendPort, T Function(Report)) msg) {
+  final (port, work) = msg;
+  var last = DateTime.now();
+  void report(int n) {
+    final now = DateTime.now();
+    if (now.difference(last).inMilliseconds >= 150) {
+      last = now;
+      port.send(n);
+    }
+  }
+
+  try {
+    port.send(_Done(work(report)));
+  } catch (e, st) {
+    port.send(_Failed('$e', '$st'));
+  }
+}
+
+class _Done {
+  const _Done(this.value);
+  final Object? value;
+}
+
+class _Failed {
+  const _Failed(this.error, this.stack);
+  final String error;
+  final String stack;
+}

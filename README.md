@@ -1,0 +1,120 @@
+<p align="center">
+  <img src="assets/icon/icon.png" width="112" alt="Ícone do Nexa Files">
+</p>
+
+<h1 align="center">Nexa Files</h1>
+
+<p align="center">
+  Gerenciador de arquivos moderno para <b>Android</b> e <b>Windows</b> — navegação, análise de espaço,
+  limpeza, ZIP, visualizadores e transferência pela rede. 100% offline e de código aberto.
+</p>
+
+---
+
+## Recursos
+
+**Arquivos**
+- Navegação com abas, trilha de pastas clicável, lista ou grade com miniaturas
+- Copiar, recortar, colar (com escolha em conflitos: manter os dois, substituir ou pular), renomear, excluir
+- Progresso em segundo plano com cancelamento; mover entre volumes (interno ↔ cartão SD) copia e apaga com segurança
+- Lixeira própria: tudo que é excluído pode ser restaurado
+- Busca na pasta (instantânea) e em todas as subpastas
+- Favoritos, acesso rápido (Downloads, Câmera, Documentos…), arquivos ocultos opcionais
+- Compartilhar, abrir com outro app, detalhes (tamanho de pastas calculado)
+
+**Análise e limpeza**
+- Mapa de espaço (treemap): blocos proporcionais ao tamanho, coloridos por tipo; toque para entrar nas pastas
+- Categorias: imagens, vídeos, áudio, documentos, APKs, compactados
+- Arquivos grandes e duplicados (SHA-256). A remoção de duplicados mantém sempre a cópia mais antiga
+  e nunca toca em pastas de projeto (`.git`, `node_modules`…)
+- Limpeza: miniaturas em cache, temporários/logs e instaladores APK, com revisão antes de apagar
+
+**Visualizadores**
+- Galeria com zoom e deslize entre as fotos da pasta
+- Editor de texto (até 2 MB) com aviso de alterações não salvas
+- Player de vídeo e áudio (Android; no Windows abre no player do sistema)
+- ZIP: ver o conteúdo, extrair e compactar
+
+**Rede**
+- Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
+  O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
+- Cliente FTP e SMB (pastas compartilhadas do Windows — **experimental**). Senhas nunca são salvas
+
+**Visual**
+- Material 3 com cores do papel de parede (Material You, Android 12+), tema claro/escuro
+- Layout adaptável: barra inferior no celular, trilho lateral em telas largas e no Windows
+
+## Instalação
+
+Baixe na aba **[Releases](../../releases)**:
+
+| Arquivo | Para |
+|---|---|
+| `NexaFiles-arm64.apk` | Celulares Android dos últimos ~8 anos (recomendado) |
+| `NexaFiles-arm32.apk` | Celulares Android antigos |
+| `NexaFiles-universal.apk` | Se não souber qual escolher |
+| `NexaFiles-Windows-x64.zip` | Windows 10/11 — extraia e rode `nexa_files.exe` |
+
+No Android, permita "instalar apps desconhecidos" para o navegador/gerenciador que abriu o APK.
+Na primeira abertura o app pede **Acesso a todos os arquivos**, necessário para um gerenciador de arquivos
+funcionar em todas as pastas.
+
+## Compilar
+
+Requisitos: [Flutter](https://docs.flutter.dev/get-started/install) 3.50+, JDK 17, Android SDK; para Windows,
+Visual Studio com "Desenvolvimento para desktop com C++" e o **Modo de Desenvolvedor** do Windows ligado.
+
+```bash
+flutter pub get
+flutter test
+flutter build apk --release            # build/app/outputs/flutter-apk/app-release.apk
+flutter build windows --release        # build/windows/x64/runner/Release/
+```
+
+### Assinatura do APK
+
+Para que cada versão nova instale **por cima** da anterior, todas precisam ser assinadas com a mesma chave.
+
+- **Local:** crie `android/key.properties` (já ignorado pelo git):
+  ```properties
+  storeFile=C:/caminho/para/nexa-files-release.jks
+  storePassword=...
+  keyAlias=nexa
+  keyPassword=...
+  ```
+- **GitHub Actions:** cadastre em *Settings → Secrets and variables → Actions*:
+  - `ANDROID_KEYSTORE_BASE64` — o `.jks` em base64 (`base64 -w0 nexa-files-release.jks`)
+  - `ANDROID_KEYSTORE_PASSWORD` — a senha
+
+Sem a chave, o APK é assinado com a chave de debug: instala normalmente, mas não atualiza uma versão anterior.
+
+### Publicar uma versão
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+O workflow `.github/workflows/build.yml` testa, compila APKs e o pacote do Windows e cria a Release.
+
+## Estrutura
+
+```
+lib/
+  core/       lógica sem interface: arquivos, cópia/movimentação, lixeira, análise, ZIP, configurações
+  network/    servidor Wi-Fi, clientes FTP/SMB
+  ui/         telas (início, arquivos, análise, rede, visualizadores, configurações)
+android/      código nativo mínimo (volumes, espaço livre, reindexação de mídia)
+test/         testes do núcleo
+legacy/       app Python original (Storage Analyzer PRO), mantido como referência
+```
+
+## Privacidade
+
+O Nexa Files não tem anúncios, rastreamento nem acesso à internet além do que você inicia
+(transferência por Wi-Fi, FTP, SMB).
+
+---
+
+Inspirado na experiência de gerenciadores clássicos como o ES File Explorer. Projeto independente,
+sem relação com os donos dessa marca.

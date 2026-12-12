@@ -1,0 +1,432 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_state.dart';
+import '../../core/file_kinds.dart';
+import '../../core/format.dart';
+import '../../core/fs.dart';
+import '../../core/platform_bridge.dart';
+import '../widgets/common.dart';
+import 'browser_controller.dart';
+import 'entry_actions.dart';
+
+class TabStrip extends StatelessWidget {
+  const TabStrip({super.key, required this.controller});
+  final BrowserController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 44,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        itemCount: controller.tabs.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (_, i) {
+          final active = i == controller.index;
+          return InputChip(
+            label: Text(controller.tabs[i].title, maxLines: 1),
+            selected: active,
+            showCheckmark: false,
+            selectedColor: scheme.secondaryContainer,
+            onPressed: () => controller.switchTab(i),
+            onDeleted: () => controller.closeTab(i),
+            deleteIcon: const Icon(Icons.close_rounded, size: 16),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Trilha clicável: "Interno › DCIM › Camera". A raiz do volume aparece com o nome amigável.
+class Breadcrumbs extends StatelessWidget {
+  const Breadcrumbs({super.key, required this.path, required this.volumes, required this.onTap});
+  final String path;
+  final List<StorageVolume> volumes;
+  final void Function(String) onTap;
+
+  List<(String label, String path)> _crumbs() {
+    StorageVolume? vol;
+    for (final v in volumes) {
+      if (isWithin(v.path, path) && (vol == null || v.path.length > vol.path.length)) vol = v;
+    }
+    final base = vol?.path ?? (path.startsWith('/') ? '/' : path.substring(0, path.indexOf(RegExp(r'[\\/]')) + 1));
+    final crumbs = <(String, String)>[(vol?.label ?? base, base)];
+    final rest = path.substring(base.length).split(RegExp(r'[\\/]')).where((s) => s.isNotEmpty);
+    var acc = base;
+    for (final seg in rest) {
+      acc = joinPath(acc, seg);
+      crumbs.add((seg, acc));
+    }
+    return crumbs;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final crumbs = _crumbs();
+    return SizedBox(
+      height: 40,
+      // shrinkWrap + Align: caminho curto fica à esquerda; longo rola mantendo a pasta atual visível.
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ListView.builder(
+          shrinkWrap: true,
+          scrollDirection: Axis.horizontal,
+          reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          itemCount: crumbs.length,
+          itemBuilder: (_, ri) {
+            final i = crumbs.length - 1 - ri;
+            final (label, p) = crumbs[i];
+            final last = i == crumbs.length - 1;
+            return Row(
+              children: [
+                if (i > 0) Icon(Icons.chevron_right_rounded, size: 18, color: scheme.outline),
+                if (last)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      label,
+                      style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
+                    ),
+                  )
+                else
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 36),
+                      foregroundColor: scheme.onSurfaceVariant,
+                    ),
+                    onPressed: () => onTap(p),
+                    child: Text(label),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class PasteBar extends StatelessWidget {
+  const PasteBar({super.key, required this.targetDir});
+  final String targetDir;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppState.instance;
+    final clip = app.clipboard!;
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
+          child: Row(
+            children: [
+              Icon(clip.cut ? Icons.content_cut_rounded : Icons.copy_rounded, color: scheme.onTertiaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '${formatCount(clip.paths.length)} item(ns) para ${clip.cut ? 'mover' : 'copiar'}',
+                  style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
+                ),
+              ),
+              TextButton(onPressed: app.clearClipboard, child: const Text('Cancelar')),
+              FilledButton(onPressed: () => pasteFlow(context, targetDir), child: const Text('Colar aqui')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SortButton extends StatelessWidget {
+  const SortButton({super.key, required this.settings});
+  final Settings settings;
+
+  static const _labels = {SortBy.name: 'Nome', SortBy.size: 'Tamanho', SortBy.date: 'Data', SortBy.type: 'Tipo'};
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppState.instance;
+    return PopupMenuButton<Object>(
+      tooltip: 'Ordenar',
+      icon: const Icon(Icons.sort_rounded),
+      onSelected: (v) {
+        if (v is SortBy) {
+          // Tamanho e data fazem mais sentido do maior/mais novo para o menor/mais antigo.
+          app.updateSettings(settings.copyWith(sortBy: v, sortDesc: v == SortBy.size || v == SortBy.date));
+        } else {
+          app.updateSettings(settings.copyWith(sortDesc: !settings.sortDesc));
+        }
+      },
+      itemBuilder: (_) => [
+        for (final e in _labels.entries)
+          CheckedPopupMenuItem(value: e.key, checked: settings.sortBy == e.key, child: Text(e.value)),
+        const PopupMenuDivider(),
+        CheckedPopupMenuItem(value: 'desc', checked: settings.sortDesc, child: const Text('Ordem decrescente')),
+      ],
+    );
+  }
+}
+
+class SelectionActions extends StatelessWidget {
+  const SelectionActions({super.key, required this.controller});
+  final BrowserController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppState.instance;
+    final entries = controller.selectedEntries;
+    final paths = [for (final e in entries) e.path];
+    final dir = controller.tab.path;
+    Widget action(IconData icon, String label, VoidCallback onTap, {Color? color}) => Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(height: 4),
+              Text(label, style: TextStyle(fontSize: 12, color: color)),
+            ],
+          ),
+        ),
+      ),
+    );
+    return BottomAppBar(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          action(Icons.copy_rounded, 'Copiar', () {
+            app.setClipboard(paths, cut: false);
+            controller.clearSelection();
+          }),
+          action(Icons.content_cut_rounded, 'Recortar', () {
+            app.setClipboard(paths, cut: true);
+            controller.clearSelection();
+          }),
+          action(Icons.share_rounded, 'Enviar', () => shareEntries(entries)),
+          action(
+            Icons.delete_outline_rounded,
+            'Excluir',
+            () => deleteFlow(context, paths),
+            color: Theme.of(context).colorScheme.error,
+          ),
+          action(Icons.more_horiz_rounded, 'Mais', () => _more(context, entries, dir)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _more(BuildContext context, List<FsEntry> entries, String dir) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (entries.length == 1)
+              ListTile(
+                leading: const Icon(Icons.drive_file_rename_outline_rounded),
+                title: const Text('Renomear'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.clearSelection();
+                  renameFlow(context, entries.first);
+                },
+              ),
+            ListTile(
+              leading: const Icon(Icons.folder_zip_rounded),
+              title: const Text('Compactar (ZIP)'),
+              onTap: () {
+                Navigator.pop(ctx);
+                controller.clearSelection();
+                compressFlow(context, entries, dir);
+              },
+            ),
+            if (entries.length == 1)
+              ListTile(
+                leading: const Icon(Icons.info_outline_rounded),
+                title: const Text('Detalhes'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showDetails(context, entries.first);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EntryListTile extends StatelessWidget {
+  const EntryListTile({
+    super.key,
+    required this.entry,
+    required this.selected,
+    required this.selecting,
+    required this.onTap,
+    required this.onLongPress,
+    required this.onMenu,
+  });
+
+  final FsEntry entry;
+  final bool selected;
+  final bool selecting;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      child: Material(
+        color: selected ? scheme.secondaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onMenu,
+          child: Row(
+            children: [
+              const SizedBox(width: 10),
+              Stack(
+                children: [
+                  FileIcon(path: entry.path, isDir: entry.isDir),
+                  if (selected)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(13)),
+                        child: Icon(Icons.check_rounded, color: scheme.onPrimary),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(entrySubtitle(entry), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5)),
+                  ],
+                ),
+              ),
+              if (!selecting)
+                IconButton(tooltip: 'Opções', icon: const Icon(Icons.more_vert_rounded), onPressed: onMenu)
+              else
+                const SizedBox(width: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class EntryGridTile extends StatelessWidget {
+  const EntryGridTile({
+    super.key,
+    required this.entry,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+    required this.onMenu,
+  });
+
+  final FsEntry entry;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: selected ? scheme.secondaryContainer : scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        onSecondaryTap: onMenu,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            children: [
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (_, c) => Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (!entry.isDir && entry.kind == FileKind.image)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: SizedBox(
+                            width: c.maxWidth,
+                            height: c.maxHeight,
+                            child: FittedBox(
+                              fit: BoxFit.cover,
+                              clipBehavior: Clip.hardEdge,
+                              child: FileIcon(path: entry.path, isDir: false, size: c.maxWidth),
+                            ),
+                          ),
+                        )
+                      else
+                        FileIcon(path: entry.path, isDir: entry.isDir, size: c.maxHeight.clamp(40, 76)),
+                      if (selected)
+                        Positioned(
+                          top: 0,
+                          right: 0,
+                          child: CircleAvatar(
+                            radius: 12,
+                            backgroundColor: scheme.primary,
+                            child: Icon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                entry.name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+              ),
+              if (!entry.isDir)
+                Text(formatBytes(entry.size), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

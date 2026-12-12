@@ -1,0 +1,51 @@
+STORAGE ANALYZER PRO — EDIÇÃO AVANÇADA
+Windows 10 e Windows 11
+
+RECURSOS
+- Painel de unidades com capacidade, uso, espaço livre e barra colorida
+  (verde / amarelo a partir de 75% / vermelho a partir de 90%).
+- "Analisar pasta" mostra o que ocupa espaço: cada subpasta com o tamanho somado.
+  Duplo clique entra na pasta; "Pasta acima" volta. Duplo clique numa unidade
+  analisa a unidade inteira.
+- Mapa visual (treemap): botão "Mapa" mostra cada item como um bloco proporcional
+  ao tamanho, colorido pelo tipo de arquivo. Passe o mouse para detalhes; duplo
+  clique numa pasta para entrar nela.
+- Tipos de arquivo: quanto espaço vídeos, imagens, programas, builds etc. ocupam.
+- Arquivos grandes (500 MB ou mais) e arquivos antigos (dias configuráveis).
+- Duplicados confirmados por SHA-256 (pré-filtro rápido + leitura em paralelo),
+  agrupados, com o espaço recuperável calculado. "Mover cópias extras para a
+  Lixeira" mantém sempre a cópia mais antiga de cada grupo e ignora pastas do
+  Windows, de programas, AppData e de projetos (.git, node_modules). Sem seleção, vale para todos os grupos.
+- Programas instalados (Registro do Windows), com o tamanho informado pelo instalador.
+- Temporários: limpeza só dos itens selecionados (Ctrl+A seleciona tudo), com
+  escolha entre excluir permanentemente ou mover para a Lixeira.
+- Filtro (atualiza ao parar de digitar), ordenação por coluna, botão Cancelar nas varreduras,
+  menu de botão direito (mostrar no Explorer, copiar caminho).
+- Exportação CSV (abre direto no Excel em português) e relatório HTML.
+- Não envia dados para a internet.
+
+COMO GERAR O .EXE
+1. Extraia o ZIP para uma pasta.
+2. Instale Python 3.10 ou superior: https://www.python.org/downloads/
+   Marque "Add Python to PATH" durante a instalação.
+3. Execute BUILD_EXE.bat.
+4. O executável ficará em dist\StorageAnalyzerPRO.exe.
+5. Copie o .EXE para onde desejar. Em alguns computadores, o Windows Defender
+   pode verificar o executável recém-compilado.
+
+SEGURANÇA / LIMITAÇÕES
+- O pacote contém o código-fonte e o construtor do .EXE. O executável Windows
+  é compilado no computador do usuário por meio do PyInstaller.
+- Varreduras em discos inteiros podem levar bastante tempo; prefira selecionar
+  pastas específicas.
+- A busca de duplicados lê o conteúdo dos arquivos candidatos e pode consumir
+  tempo e disco.
+- A lista de programas usa as entradas de desinstalação do Registro; o tamanho
+  instalado não é fornecido de forma confiável pelo Windows e, por isso, não é
+  estimado.
+- A análise de arquivos ocultos é incluída quando o Windows permite o acesso.
+  Arquivos protegidos e diretórios especiais podem ser ignorados.
+- Não há exclusão automática de arquivos antigos, duplicados, do Windows Update
+  ou de sistema. Não apague manualmente itens de sistema sem saber sua função.
+- A limpeza integrada limita a exclusão aos arquivos encontrados nas pastas
+  temporárias do usuário e do Windows, e ainda exige seleção e confirmação.

@@ -1,0 +1,230 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexa_files/core/analysis.dart';
+import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/file_kinds.dart';
+import 'package:nexa_files/core/format.dart';
+import 'package:nexa_files/core/job_builders.dart';
+import 'package:nexa_files/core/jobs.dart';
+import 'package:nexa_files/core/fs.dart';
+import 'package:nexa_files/core/platform_bridge.dart';
+import 'package:nexa_files/core/transfer.dart';
+import 'package:nexa_files/core/trash.dart';
+import 'package:nexa_files/network/wifi_server.dart';
+
+void _noReport(int _) {}
+
+void main() {
+  late Directory tmp;
+  String p(String rel) => joinPath(tmp.path, rel.replaceAll('/', Platform.pathSeparator));
+  void write(String rel, String content) => File(p(rel))
+    ..createSync(recursive: true)
+    ..writeAsStringSync(content);
+
+  setUp(() => tmp = Directory.systemTemp.createTempSync('nexa_test_'));
+  tearDown(() => tmp.deleteSync(recursive: true));
+
+  group('format', () {
+    test('bytes e números no padrão brasileiro', () {
+      expect(formatBytes(512), '512 B');
+      expect(formatBytes(1536), '1,5 KB');
+      expect(formatBytes(5 * 1024 * 1024 * 1024), '5,0 GB');
+      expect(formatBytes(150 * 1024 * 1024), '150 MB');
+      expect(formatCount(1234567), '1.234.567');
+      expect(formatRelativeDate(DateTime(2026, 3, 1, 9, 5), now: DateTime(2026, 3, 1, 20)), 'Hoje 09:05');
+    });
+
+    test('categoria por extensão', () {
+      expect(FileKind.of('foto.JPG'), FileKind.image);
+      expect(FileKind.of('/a/b/app.apk'), FileKind.apk);
+      expect(FileKind.of('semextensao'), FileKind.other);
+      expect(extensionOf('.oculto'), '');
+    });
+  });
+
+  group('fs', () {
+    test('validação de nomes', () {
+      expect(validateName('ok.txt'), isNull);
+      expect(validateName(''), isNotNull);
+      expect(validateName('a/b'), isNotNull);
+      expect(validateName('CON.txt'), isNotNull);
+      expect(validateName('fim.'), isNotNull);
+    });
+
+    test('caminhos: pai, contido, nome livre', () async {
+      expect(isWithin(tmp.path, p('a/b')), isTrue);
+      expect(isWithin(p('a'), p('ab/c')), isFalse);
+      expect(parentOf(p('a/b')), p('a'));
+      write('x.txt', '1');
+      expect(baseName(await uniquePath(tmp.path, 'x.txt')), 'x (1).txt');
+      expect(baseName(await uniquePath(tmp.path, 'novo.txt')), 'novo.txt');
+    });
+
+    test('listar, ordenar e ocultos', () async {
+      write('b.txt', '22');
+      write('a.txt', '1');
+      write('.oculto', '');
+      Directory(p('pasta')).createSync();
+      final list = sortEntries(await listDirectory(tmp.path), SortBy.name);
+      expect(list.map((e) => e.name), ['pasta', 'a.txt', 'b.txt']);
+      expect((await listDirectory(tmp.path, showHidden: true)).length, 4);
+    });
+
+    test('renomear recusa nome existente', () async {
+      write('a.txt', '1');
+      write('b.txt', '2');
+      expect(() => renameEntry(p('a.txt'), 'b.txt'), throwsA(isA<FileSystemException>()));
+      expect(baseName(await renameEntry(p('a.txt'), 'c.txt')), 'c.txt');
+    });
+  });
+
+  group('transfer', () {
+    test('copia pasta recursivamente e mantém os dois em conflito', () async {
+      write('src/sub/f.txt', 'conteudo');
+      Directory(p('dst/src')).createSync(recursive: true);
+      final t = TransferTask(sources: [p('src')], targetDir: p('dst'), move: false);
+      await t.run();
+      expect(t.state, TransferState.done);
+      expect(File(p('dst/src (1)/sub/f.txt')).readAsStringSync(), 'conteudo');
+      expect(Directory(p('src')).existsSync(), isTrue);
+    });
+
+    test('mover apaga a origem; copiar pasta para dentro dela mesma falha', () async {
+      write('src/f.txt', 'x');
+      Directory(p('dst')).createSync();
+      final move = TransferTask(sources: [p('src')], targetDir: p('dst'), move: true);
+      await move.run();
+      expect(Directory(p('src')).existsSync(), isFalse);
+      expect(File(p('dst/src/f.txt')).existsSync(), isTrue);
+
+      final loop = TransferTask(sources: [p('dst')], targetDir: p('dst/src'), move: false);
+      await loop.run();
+      expect(loop.state, TransferState.failed);
+    });
+
+    test('substituir troca o conteúdo e não deixa temporários', () async {
+      write('src/a.txt', 'novo');
+      write('dst/a.txt', 'antigo');
+      final t = TransferTask(sources: [p('src/a.txt')], targetDir: p('dst'), move: false, policy: ConflictPolicy.overwrite);
+      await t.run();
+      expect(t.state, TransferState.done);
+      expect(File(p('dst/a.txt')).readAsStringSync(), 'novo');
+      expect(Directory(p('dst')).listSync().map((e) => baseName(e.path)), ['a.txt']);
+    });
+
+    test('substituir nunca apaga um destino que contém a origem', () async {
+      write('X/Y/Y/dado.txt', 'importante');
+      final t = TransferTask(sources: [p('X/Y/Y')], targetDir: p('X'), move: false, policy: ConflictPolicy.overwrite);
+      await t.run();
+      expect(File(p('X/Y/Y/dado.txt')).readAsStringSync(), 'importante');
+    });
+  });
+
+  group('lixeira', () {
+    test('mover para a lixeira, listar e restaurar', () async {
+      write('docs/nota.txt', 'oi');
+      final trash = Trash([StorageVolume(path: tmp.path, label: 't', total: 0, free: 0)], home: tmp.path);
+      final item = await trash.moveToTrash(p('docs/nota.txt'));
+      expect(File(p('docs/nota.txt')).existsSync(), isFalse);
+      expect((await trash.list()).single.originalPath, p('docs/nota.txt'));
+      write('docs/nota.txt', 'nova'); // nome ocupado: restaura com sufixo
+      final restored = await trash.restore(item);
+      expect(baseName(restored), 'nota (1).txt');
+      expect(File(restored).readAsStringSync(), 'oi');
+      expect(await trash.list(), isEmpty);
+    });
+  });
+
+  group('análise', () {
+    test('duplicados, plano de remoção e pastas de projeto', () {
+      final big = 'x' * 100000;
+      write('a/1.bin', big);
+      write('b/2.bin', big);
+      write('c.bin', '${'x' * 99999}y'); // mesmo tamanho, conteúdo diferente
+      write('.git/objects/3.bin', big);
+      write('s1.txt', 'pequeno');
+      write('s2.txt', 'pequeno');
+      final dupes = findDuplicates(tmp.path, _noReport);
+      final groups = <int, Set<String>>{};
+      for (final d in dupes) {
+        (groups[d.group] ??= {}).add(baseName(d.path));
+      }
+      expect(
+        groups.values,
+        containsAll([
+          {'1.bin', '2.bin', '3.bin'},
+          {'s1.txt', 's2.txt'},
+        ]),
+      );
+      final plan = planDuplicateRemoval(dupes).map((d) => d.path);
+      expect(plan.any(isInDevFolder), isFalse);
+      expect(plan.length, 2); // uma cópia extra por grupo (a do .git é protegida)
+    });
+
+    test('limpeza ignora .nomedia e pastas de projeto', () {
+      write('Pictures/.thumbnails/.nomedia', '');
+      write('Pictures/.thumbnails/t1.jpg', 'x');
+      write('app/debug.log', 'log');
+      write('proj/node_modules/x/a.log', 'log');
+      write('Android/data/outro.app/files/sessao.tmp', 'dados de outro app');
+      final groups = findJunk(tmp.path, const [], _noReport);
+      final junk = {for (final g in groups) g.title: g.items.map((i) => baseName(i.path))};
+      expect(junk['Miniaturas em cache'], ['t1.jpg']);
+      expect(junk['Logs e temporários soltos'], ['debug.log']);
+      expect(groups.firstWhere((g) => g.title.startsWith('Logs')).preselect, isFalse);
+    });
+
+    test('tipos e pastas', () {
+      write('v.mp4', 'v' * 300);
+      write('sub/i.jpg', 'i' * 100);
+      final types = typeBreakdown(tmp.path, _noReport);
+      expect([for (final t in types) (t.label, t.size)], [('Vídeos', 300), ('Imagens', 100)]);
+      final folder = folderBreakdown(tmp.path, _noReport);
+      expect(folder.firstWhere((i) => i.isDir).count, 1);
+    });
+
+    test('treemap preenche a área sem sair dela', () {
+      final values = <double>[500, 300, 120, 50, 20, 9, 1];
+      final rects = squarify(values, const Rectangle(0, 0, 400, 300));
+      expect(rects.length, values.length);
+      final area = rects.fold<double>(0, (s, r) => s + r.width * r.height);
+      expect(area, closeTo(400 * 300, 1e-6));
+      for (final r in rects) {
+        expect(r.left >= -1e-9 && r.top >= -1e-9 && r.right <= 400 + 1e-6 && r.bottom <= 300 + 1e-6, isTrue);
+      }
+      expect(squarify([], const Rectangle(0, 0, 10, 10)), isEmpty);
+    });
+  });
+
+  test('zip: compactar e extrair preservando conteúdo', () {
+    write('pasta/a.txt', 'A');
+    write('b.txt', 'B');
+    final zip = createZip([p('pasta'), p('b.txt')], p('out.zip'), _noReport);
+    expect(listZip(zip).where((e) => !e.isDir).map((e) => e.name).toSet(), {'pasta/a.txt', 'b.txt'});
+    extractZip(zip, p('ext'));
+    expect(File(p('ext/pasta/a.txt')).readAsStringSync(), 'A');
+  });
+
+  test('jobs rodam em isolate, reportam progresso e podem ser cancelados', () async {
+    write('a/1.txt', 'abc');
+    write('a/2.txt', 'de');
+    final items = await breakdownJob(tmp.path, (_) {}).result;
+    expect(items.single.size, 5);
+    final zip = await zipJob([p('a')], p('a.zip')).result;
+    expect(await File(zip).exists(), isTrue);
+    final job = duplicatesJob(tmp.path, (_) {});
+    job.cancel();
+    await expectLater(job.result, throwsA(isA<JobCancelled>()));
+  });
+
+  test('servidor Wi-Fi não sai da pasta compartilhada', () {
+    final s = WifiServer(tmp.path);
+    expect(s.resolve('docs/a.txt'), p('docs/a.txt'));
+    expect(s.resolve(''), tmp.path);
+    expect(s.resolve('../fora'), isNull);
+    expect(s.resolve('a/../../fora'), isNull);
+    expect(s.resolve('C:/Windows'), isNull);
+  });
+}
