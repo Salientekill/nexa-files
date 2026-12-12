@@ -50,6 +50,11 @@
 - **Stream por link**: MP4, HLS (.m3u8/IPTV), DASH e rádios online (Ferramentas › Stream)
 - Player de música com playlist da pasta, anterior/próxima e reprodução em segundo plano
 - Tema **preto puro (OLED)** para economizar bateria
+- **7z, RAR, TAR e GZ**: criar 7z (LZMA2, AES-256) e TAR, abrir/extrair 7z, RAR, TAR, .tar.gz e GZ
+- **Verificar integridade**: MD5, SHA-1 e SHA-256 nos detalhes do arquivo, com comparação de hash colado
+- **Editor de código**: destaque de sintaxe (~30 linguagens), números de linha, localizar/substituir, desfazer/refazer
+- **Markdown** com pré-visualização
+- **Editor de imagem**: cortar, girar, ajustes, filtros, desfoque, desenho, texto e emojis
 - **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
 - ZIP: ver o conteúdo, extrair e compactar
 
