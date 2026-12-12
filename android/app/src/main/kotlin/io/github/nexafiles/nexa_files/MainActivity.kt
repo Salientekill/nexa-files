@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.MediaScannerConnection
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.StatFs
 import android.os.storage.StorageManager
@@ -22,6 +23,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pipChannel: MethodChannel? = null
     // Proporção do vídeo tocando; não nulo = entra em janela flutuante ao apertar Home.
     private var autoPip: Rational? = null
+    private var multicast: WifiManager.MulticastLock? = null
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
@@ -106,6 +108,26 @@ class MainActivity : FlutterFragmentActivity() {
                         autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
                         result.success(null)
                     }
+                    "multicastLock" -> {
+                        // Sem a trava, muitos aparelhos descartam broadcasts do Wi-Fi para poupar bateria.
+                        if (call.argument<Boolean>("on") == true) {
+                            if (multicast == null) {
+                                val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+                                multicast = wifi.createMulticastLock("nexa-nearby").apply {
+                                    setReferenceCounted(false)
+                                    acquire()
+                                }
+                            }
+                        } else {
+                            multicast?.release()
+                            multicast = null
+                        }
+                        result.success(null)
+                    }
+                    "deviceName" -> result.success(
+                        Settings.Global.getString(contentResolver, "device_name")
+                            ?: "${Build.MANUFACTURER} ${Build.MODEL}",
+                    )
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {

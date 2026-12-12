@@ -14,6 +14,7 @@ import '../vault/vault_page.dart';
 import '../analysis/storage_report_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
+import '../network/nearby_page.dart';
 import 'entry_more_actions.dart';
 import 'windows_page.dart';
 import 'browser_controller.dart';
@@ -293,6 +294,15 @@ class SelectionActions extends StatelessWidget {
                 onTap: () {
                   Navigator.pop(ctx);
                   copyToFlow(outer, paths, move: false);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.send_to_mobile_rounded),
+                title: const Text('Enviar para aparelho'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  controller.clearSelection();
+                  Navigator.of(outer).push(MaterialPageRoute<void>(builder: (_) => NearbyPage(paths: paths)));
                 },
               ),
               if (entries.length == 1)

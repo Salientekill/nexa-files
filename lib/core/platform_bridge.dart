@@ -174,3 +174,14 @@ final ValueNotifier<bool> pipMode = () {
   }
   return n;
 }();
+
+// ---- Remetente ----
+
+/// Liga/desliga a recepção de broadcasts do Wi-Fi (Android).
+Future<void> setMulticastLock(bool on) => _call('multicastLock', {'on': on});
+
+/// Nome do aparelho para os outros verem no Remetente.
+Future<String> deviceName() async {
+  if (Platform.isAndroid) return await _call<String>('deviceName') ?? 'Android';
+  return Platform.localHostname;
+}

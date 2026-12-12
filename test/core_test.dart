@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -27,6 +28,7 @@ import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/network/folder_sync.dart';
+import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/wifi_server.dart';
 
@@ -492,6 +494,46 @@ void main() {
     expect(audioFilterGraph(boost: 1.5), 'volume=1.50,alimiter=limit=0.95');
     expect(audioFilterGraph(boost: .5), 'volume=0.50');
     expect(audioFilterGraph(delayMs: 300, boost: 1), 'adelay=300:all=1');
+  });
+
+  test('remetente: descobre, envia pasta, recusa e barra nomes perigosos', () async {
+    final src = await Directory.systemTemp.createTemp('nexa_send');
+    final dst = await Directory.systemTemp.createTemp('nexa_recv');
+    addTearDown(() async {
+      await src.delete(recursive: true);
+      await dst.delete(recursive: true);
+    });
+    final album = Directory(joinPath(src.path, 'Album'))..createSync();
+    File(joinPath(album.path, 'a.jpg')).writeAsBytesSync(List.filled(1000, 7));
+    File(joinPath(src.path, 'nota.txt')).writeAsStringSync('oi');
+    var allow = true;
+    NearbyOffer? seen;
+    final receiver = NearbyReceiver(name: 'Teste', saveDir: joinPath(dst.path, 'Nexa Recebidos'), accept: (o) async {
+      seen = o;
+      return allow;
+    });
+    final done = Completer<List<String>>();
+    receiver.onDone = (_, saved) => done.complete(saved);
+    await receiver.start(udpPort: 45999);
+    addTearDown(receiver.stop);
+    final peers = await discoverPeers(targets: [InternetAddress.loopbackIPv4], port: 45999);
+    expect(peers.single.name, 'Teste');
+    await sendToPeer(peers.single, [album.path, joinPath(src.path, 'nota.txt')], senderName: 'Eu');
+    final saved = await done.future;
+    expect(saved.length, 2);
+    expect(seen!.sender, 'Eu');
+    final inbox = joinPath(dst.path, 'Nexa Recebidos'); // pasta que ainda não existia
+    expect(File(joinPath(joinPath(inbox, 'Album'), 'a.jpg')).lengthSync(), 1000);
+    expect(File(joinPath(inbox, 'nota.txt')).readAsStringSync(), 'oi');
+    allow = false;
+    await expectLater(
+      sendToPeer(peers.single, [joinPath(src.path, 'nota.txt')], senderName: 'Eu'),
+      throwsA(isA<NearbyRejected>()),
+    );
+    expect(isSafeRelativeName('../fora.txt'), isFalse);
+    expect(isSafeRelativeName('/etc/passwd'), isFalse);
+    expect(isSafeRelativeName('C:/x'), isFalse);
+    expect(isSafeRelativeName('pasta/ok.txt'), isTrue);
   });
 }
 

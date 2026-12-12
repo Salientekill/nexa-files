@@ -6,6 +6,7 @@ import '../../network/server_passwords.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 import 'ftp_server_page.dart';
+import 'nearby_page.dart';
 import 'remote_browser_page.dart';
 import 'wifi_share_page.dart';
 
@@ -105,6 +106,16 @@ class NetworkPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.send_to_mobile_rounded),
+                title: const Text('Enviar para aparelho'),
+                subtitle: const Text('Celular ↔ celular ou celular ↔ PC com o Nexa, na mesma rede Wi-Fi.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NearbyPage())),
               ),
             ),
             const SizedBox(height: 12),

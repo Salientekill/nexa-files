@@ -10,7 +10,7 @@ import '../analysis/items_page.dart';
 import '../analysis/treemap_page.dart';
 import '../apps/apps_page.dart';
 import '../network/ftp_server_page.dart';
-import '../network/wifi_share_page.dart';
+import '../network/nearby_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../tools/downloader_page.dart';
@@ -72,7 +72,7 @@ List<HubTool> hubTools() => [
     Icons.send_to_mobile_rounded,
     'Enviar',
     const Color(0xFF34A853),
-    (c) => _push(c, WifiSharePage(root: primaryRoot())),
+    (c) => _push(c, const NearbyPage()),
   ),
   HubTool(Icons.edit_note_rounded, 'Editor', const Color(0xFF3D8BFD), _newNote),
   HubTool(Icons.delete_outline_rounded, 'Lixeira', const Color(0xFF7A7FB0), (c) => _push(c, const TrashPage())),
