@@ -1,0 +1,23 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../core/app_state.dart';
+
+/// Senhas de servidores no cofre do sistema (Keystore no Android, DPAPI no Windows), nunca no
+/// settings.json. Chave = tipo/usuário/host/porta: editar o servidor invalida a senha salva.
+class ServerPasswords {
+  static const _storage = FlutterSecureStorage();
+
+  static String _key(RemoteServer s) => 'srv:${s.kind.name}://${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
+
+  static Future<String?> read(RemoteServer s) async {
+    try {
+      return await _storage.read(key: _key(s));
+    } on Object {
+      return null; // cofre indisponível/corrompido: pede a senha de novo
+    }
+  }
+
+  static Future<void> save(RemoteServer s, String password) => _storage.write(key: _key(s), value: password);
+
+  static Future<void> forget(RemoteServer s) => _storage.delete(key: _key(s));
+}

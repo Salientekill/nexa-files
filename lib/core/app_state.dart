@@ -23,6 +23,7 @@ class Settings {
     this.sortDesc = false,
     this.useTrash = true,
     this.oled = false,
+    this.autoCleanDays = 0,
   });
 
   final ThemeMode themeMode;
@@ -33,6 +34,7 @@ class Settings {
   final bool sortDesc;
   final bool useTrash;
   final bool oled; // tema escuro em preto puro (economiza bateria em telas OLED/AMOLED)
+  final int autoCleanDays; // 0 = desligada
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -43,6 +45,7 @@ class Settings {
     bool? sortDesc,
     bool? useTrash,
     bool? oled,
+    int? autoCleanDays,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -52,6 +55,7 @@ class Settings {
     sortDesc: sortDesc ?? this.sortDesc,
     useTrash: useTrash ?? this.useTrash,
     oled: oled ?? this.oled,
+    autoCleanDays: autoCleanDays ?? this.autoCleanDays,
   );
 
   Map<String, Object> toJson() => {
@@ -63,6 +67,7 @@ class Settings {
     'sortDesc': sortDesc,
     'useTrash': useTrash,
     'oled': oled,
+    'autoCleanDays': autoCleanDays,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -78,6 +83,7 @@ class Settings {
       sortDesc: j['sortDesc'] as bool? ?? d.sortDesc,
       useTrash: j['useTrash'] as bool? ?? d.useTrash,
       oled: j['oled'] as bool? ?? d.oled,
+      autoCleanDays: (j['autoCleanDays'] as num?)?.toInt() ?? d.autoCleanDays,
     );
   }
 }

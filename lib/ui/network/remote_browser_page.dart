@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../network/remote_fs.dart';
+import '../../network/sftp_webdav.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import 'sync_dialog.dart';
 
 /// Navega num servidor FTP/SMB. Baixar salva na pasta aberta em Arquivos; enviar manda os
 /// itens copiados/recortados no app para a pasta remota atual.
@@ -27,7 +29,24 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _start();
+  }
+
+  /// SFTP abre na pasta do usuário (como o terminal); "voltar" ainda leva até a raiz.
+  Future<void> _start() async {
+    final fs = widget.fs;
+    if (fs is SftpFs) {
+      try {
+        final home = await fs.home();
+        if (home.startsWith('/') && home != '/') {
+          _history.add('/');
+          _path = home;
+        }
+      } on Object {
+        // Servidor sem realpath: fica na raiz.
+      }
+    }
+    if (mounted) _load();
   }
 
   @override
@@ -129,6 +148,14 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                 tooltip: 'Enviar copiados',
                 icon: const Icon(Icons.upload_rounded),
                 onPressed: _uploadClipboard,
+              ),
+              IconButton(
+                tooltip: 'Sincronizar com a pasta aberta em Arquivos',
+                icon: const Icon(Icons.sync_rounded),
+                onPressed: () async {
+                  await syncFlow(context, widget.fs, _path);
+                  _load();
+                },
               ),
             ],
           ],

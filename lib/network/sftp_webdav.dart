@@ -44,6 +44,9 @@ class SftpFs implements RemoteFs {
     }
   }
 
+  /// Pasta inicial do usuário no servidor (ex.: /home/fulano).
+  Future<String> home() => _sftp.absolute('.');
+
   @override
   Future<List<RemoteEntry>> list(String path) async => [
     for (final n in await _sftp.listdir(path))

@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/auto_clean.dart';
+import '../core/auto_clean_scheduler.dart';
+import '../core/format.dart';
 import 'widgets/common.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -98,11 +101,13 @@ class SettingsPage extends StatelessWidget {
                   onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
                 ),
               ),
+              const SectionHeader('Limpeza automática'),
+              Card(child: _AutoCleanTile(days: s.autoCleanDays)),
               const SectionHeader('Sobre'),
               const Card(
                 child: ListTile(
                   leading: Icon(Icons.folder_special_rounded),
-                  title: Text('Nexa Files 1.0.0'),
+                  title: Text('Nexa Files 1.6.0'),
                   subtitle: Text(
                     'Gerenciador de arquivos de código aberto. Funciona 100% offline; '
                     'nada é enviado para a internet.',
@@ -113,6 +118,74 @@ class SettingsPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Limpa miniaturas, cache e itens com mais de 30 dias na lixeira, sozinha, de tempos em tempos.
+class _AutoCleanTile extends StatefulWidget {
+  const _AutoCleanTile({required this.days});
+  final int days;
+
+  @override
+  State<_AutoCleanTile> createState() => _AutoCleanTileState();
+}
+
+class _AutoCleanTileState extends State<_AutoCleanTile> {
+  AutoCleanResult? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    autoCleanLog().then(readAutoCleanLog).then((r) => mounted ? setState(() => _last = r) : null);
+  }
+
+  Future<void> _set(int days) async {
+    final app = AppState.instance;
+    app.updateSettings(app.settings.copyWith(autoCleanDays: days));
+    try {
+      await applyAutoClean(days);
+    } on Object catch (e) {
+      if (mounted) showSnack(context, 'Não foi possível agendar: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final last = _last;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de 30 dias na lixeira.',
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Desligada')),
+              ButtonSegment(value: 1, label: Text('Diária')),
+              ButtonSegment(value: 7, label: Text('Semanal')),
+              ButtonSegment(value: 30, label: Text('Mensal')),
+            ],
+            selected: {widget.days},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => _set(v.first),
+          ),
+          if (last != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Última: ${formatDate(last.at)} • ${formatBytes(last.freed)} liberados (${last.files} itens)',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+          if (!Platform.isAndroid && widget.days > 0) ...[
+            const SizedBox(height: 4),
+            Text('No Windows, roda ao abrir o app.', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ],
+      ),
     );
   }
 }

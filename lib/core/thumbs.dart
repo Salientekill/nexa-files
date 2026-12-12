@@ -1,0 +1,30 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+
+import 'file_kinds.dart';
+
+const _channel = MethodChannel('nexa/apps');
+const _maxEntries = 400;
+
+// Último usado vai para o fim; o mais antigo sai quando passa do limite.
+final _cache = <String, Future<Uint8List?>>{};
+
+/// Tipos com miniatura gerada pelo Android (vídeo, capa de música, ícone de APK).
+bool hasMediaThumb(String path) {
+  if (!Platform.isAndroid) return false; // shortcut: no Windows ficam os ícones; daria para usar o fvp/shell do Windows
+  final kind = FileKind.of(path);
+  return kind == FileKind.video || kind == FileKind.audio || extensionOf(path) == 'apk';
+}
+
+Future<Uint8List?> mediaThumb(String path, int px) {
+  final hit = _cache.remove(path);
+  if (hit != null) return _cache[path] = hit;
+  final kind = extensionOf(path) == 'apk' ? 'apk' : FileKind.of(path).name;
+  final f = _channel
+      .invokeMethod<Uint8List>('thumb', {'path': path, 'kind': kind, 'size': px.clamp(96, 512)})
+      .catchError((Object _) => null);
+  _cache[path] = f;
+  if (_cache.length > _maxEntries) _cache.remove(_cache.keys.first);
+  return f;
+}

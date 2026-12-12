@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/file_kinds.dart';
+import '../../core/thumbs.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 
@@ -112,7 +114,28 @@ class FileIcon extends StatelessWidget {
         ),
       );
     }
-    return _tile(color, isDir ? Icons.folder_rounded : kind.icon, radius);
+    final tile = _tile(color, isDir ? Icons.folder_rounded : kind.icon, radius);
+    if (isDir || !hasMediaThumb(path)) return tile;
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
+    return FutureBuilder<Uint8List?>(
+      future: mediaThumb(path, px),
+      builder: (context, snap) {
+        final bytes = snap.data;
+        if (bytes == null) return tile;
+        final img = ClipRRect(
+          borderRadius: radius,
+          child: Image.memory(bytes, width: size, height: size, fit: BoxFit.cover, gaplessPlayback: true),
+        );
+        if (kind != FileKind.video) return img;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            img,
+            Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
+          ],
+        );
+      },
+    );
   }
 
   Widget _tile(Color color, IconData icon, BorderRadius radius) => Container(

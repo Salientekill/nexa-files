@@ -7,6 +7,7 @@ import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_ops.dart';
+import 'package:nexa_files/core/auto_clean.dart';
 import 'package:nexa_files/core/batch_rename.dart';
 import 'package:nexa_files/core/checksum.dart';
 import 'package:nexa_files/core/docx.dart';
@@ -23,6 +24,8 @@ import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/core/trash.dart';
+import 'package:nexa_files/network/folder_sync.dart';
+import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/wifi_server.dart';
 
 void _noReport(int _) {}
@@ -391,4 +394,91 @@ void main() {
     expect((r.underline, r.strike, back.paragraphs[4].align), (true, true, 'center'));
     expect(() => readDocx(Uint8List.fromList([1, 2, 3])), throwsA(anything));
   });
+
+  test('limpeza automática apaga só cache/miniaturas e lixeira antiga', () async {
+    final root = await Directory.systemTemp.createTemp('nexa_auto');
+    addTearDown(() => root.delete(recursive: true));
+    final cache = await Directory.systemTemp.createTemp('nexa_cache');
+    addTearDown(() => cache.exists().then((e) => e ? cache.delete(recursive: true) : null));
+    final thumb = File(joinPath(joinPath(root.path, '.thumbnails'), 'a.jpg'))..createSync(recursive: true);
+    thumb.writeAsBytesSync(List.filled(100, 1));
+    final log = File(joinPath(root.path, 'notas.log'))..writeAsStringSync('mantém');
+    File(joinPath(cache.path, 'x.tmp')).writeAsBytesSync(List.filled(50, 1));
+    final now = DateTime(2026, 12, 12);
+    final trash = Trash([StorageVolume(path: root.path, label: '', total: 0, free: 0)], home: root.path);
+    final old = File(joinPath(root.path, 'velho.txt'))..writeAsStringSync('v');
+    final recent = File(joinPath(root.path, 'novo.txt'))..writeAsStringSync('n');
+    final oldItem = await trash.moveToTrash(old.path);
+    final recentItem = await trash.moveToTrash(recent.path);
+    // Envelhece o primeiro item (a data vem do info .json).
+    File(oldItem.infoPath).writeAsStringSync(
+      File(oldItem.infoPath).readAsStringSync().replaceFirst(RegExp(r'"deletedAt":"[^"]+"'), '"deletedAt":"2026-10-01T00:00:00.000"'),
+    );
+    final r = await runAutoClean(roots: [root.path], cacheDirs: [cache.path], home: root.path, now: now);
+    expect(thumb.existsSync(), isFalse);
+    expect(log.existsSync(), isTrue, reason: '.log solto precisa de revisão manual');
+    expect(File(joinPath(cache.path, 'x.tmp')).existsSync(), isFalse);
+    expect(File(oldItem.storedPath).existsSync(), isFalse);
+    expect(File(recentItem.storedPath).existsSync(), isTrue);
+    expect(r.files, 3);
+  });
+
+  test('planSync copia só o que falta e separa conflitos', () {
+    final local = {'a.jpg': 10, 'fotos/b.jpg': 20, 'c.txt': 5};
+    final remote = {'a.jpg': 10, 'c.txt': 7, 'd.pdf': 3};
+    final up = planSync(local, remote, SyncMode.upload);
+    expect([up.upload, up.download, up.conflicts], [['fotos/b.jpg'], <String>[], ['c.txt']]);
+    final down = planSync(local, remote, SyncMode.download);
+    expect([down.upload, down.download], [<String>[], ['d.pdf']]);
+    final both = planSync(local, remote, SyncMode.both);
+    expect([both.upload, both.download], [['fotos/b.jpg'], ['d.pdf']]);
+    expect(planSync({'x': 1}, {'x': 1}, SyncMode.both).isEmpty, isTrue);
+  });
+
+  test('runSync cria subpastas no servidor e baixa o que falta', () async {
+    final local = await Directory.systemTemp.createTemp('nexa_sync_l');
+    final server = await Directory.systemTemp.createTemp('nexa_sync_r');
+    addTearDown(() async {
+      await local.delete(recursive: true);
+      await server.delete(recursive: true);
+    });
+    File(joinPath(local.path, 'fotos/2026/a.jpg'.replaceAll('/', Platform.pathSeparator)))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('aaa');
+    File(joinPath(server.path, 'doc.txt')).writeAsStringSync('dd');
+    File(joinPath(server.path, '..evil')).writeAsStringSync('x'); // nome estranho mas seguro
+    final fs = _DirFs(server.path);
+    final (remote, dirs) = await listRemoteTree(fs, '/');
+    final plan = planSync(await listLocalTree(local.path), remote, SyncMode.both);
+    final failed = await runSync(fs, local.path, '/', plan, dirs, (_, _, _) {});
+    expect(failed, isEmpty);
+    expect(File(joinPath(server.path, 'fotos/2026/a.jpg')).readAsStringSync(), 'aaa');
+    expect(File(joinPath(local.path, 'doc.txt')).readAsStringSync(), 'dd');
+    expect(planSync(await listLocalTree(local.path), (await listRemoteTree(fs, '/')).$1, SyncMode.both).isEmpty, isTrue);
+  });
+}
+
+/// "Servidor" de teste: uma pasta local exposta como RemoteFs.
+class _DirFs implements RemoteFs {
+  _DirFs(this.root);
+  final String root;
+  String _abs(String p) => joinPath(root, p.replaceFirst(RegExp('^/'), ''));
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async => [
+    for (final e in Directory(_abs(path)).listSync())
+      RemoteEntry(path: remoteJoin(path, baseName(e.path)), isDir: e is Directory, size: e is File ? e.lengthSync() : 0),
+  ];
+  @override
+  Future<void> download(RemoteEntry entry, String localDir) =>
+      File(_abs(entry.path)).copy(joinPath(localDir, entry.name));
+  @override
+  Future<void> upload(String localFile, String remoteDir) =>
+      File(localFile).copy(joinPath(_abs(remoteDir), baseName(localFile)));
+  @override
+  Future<void> mkdir(String path) => Directory(_abs(path)).create();
+  @override
+  Future<void> delete(RemoteEntry entry) => File(_abs(entry.path)).delete();
+  @override
+  Future<void> close() async {}
 }

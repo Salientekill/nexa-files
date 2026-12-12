@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../network/remote_fs.dart';
+import '../../network/server_passwords.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 import 'ftp_server_page.dart';
@@ -12,12 +13,17 @@ class NetworkPage extends StatelessWidget {
   const NetworkPage({super.key});
 
   Future<void> _connect(BuildContext context, RemoteServer server) async {
-    final password = await promptText(
-      context,
-      'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
-      label: 'Senha (deixe vazio se não houver)',
-      ok: 'Conectar',
-    );
+    final saved = await ServerPasswords.read(server);
+    if (!context.mounted) return;
+    final password =
+        saved ??
+        await promptText(
+          context,
+          'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
+          label: 'Senha (deixe vazio se não houver)',
+          obscure: true,
+          ok: 'Conectar',
+        );
     if (password == null || !context.mounted) return;
     showDialog<void>(
       context: context,
@@ -28,6 +34,7 @@ class NetworkPage extends StatelessWidget {
     );
     try {
       final fs = await RemoteFs.connect(server, password, checkHostKey: (fp) => _checkHostKey(context, server, fp));
+      if (saved == null) await ServerPasswords.save(server, password);
       if (!context.mounted) return;
       Navigator.pop(context);
       await Navigator.of(context).push(
@@ -38,6 +45,11 @@ class NetworkPage extends StatelessWidget {
     } on Object catch (e) {
       if (!context.mounted) return;
       Navigator.pop(context);
+      if (saved != null) {
+        // A senha salva pode ter mudado no servidor: esquece e pede de novo na próxima tentativa.
+        await ServerPasswords.forget(server);
+        if (!context.mounted) return;
+      }
       showSnack(context, 'Falha ao conectar: $e');
     }
   }
@@ -134,9 +146,21 @@ class NetworkPage extends StatelessWidget {
                         subtitle: Text('${s.kind.label} • ${s.host}${s.user.isEmpty ? '' : ' • ${s.user}'}'),
                         onTap: () => _connect(context, s),
                         trailing: PopupMenuButton<String>(
-                          onSelected: (v) => v == 'edit' ? editServer(context, existing: s) : app.removeServer(s),
+                          onSelected: (v) async {
+                            switch (v) {
+                              case 'edit':
+                                editServer(context, existing: s);
+                              case 'forget':
+                                await ServerPasswords.forget(s);
+                                if (context.mounted) showSnack(context, 'Senha esquecida');
+                              default:
+                                await ServerPasswords.forget(s);
+                                app.removeServer(s);
+                            }
+                          },
                           itemBuilder: (_) => const [
                             PopupMenuItem(value: 'edit', child: Text('Editar')),
+                            PopupMenuItem(value: 'forget', child: Text('Esquecer senha')),
                             PopupMenuItem(value: 'delete', child: Text('Remover')),
                           ],
                         ),
@@ -146,7 +170,8 @@ class NetworkPage extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             Text(
-              'SMB é experimental (biblioteca em versão inicial). Senhas nunca são salvas: são pedidas a cada conexão.',
+              'SMB é experimental (biblioteca em versão inicial). A senha fica no cofre criptografado do sistema '
+              'depois da primeira conexão; use "Esquecer senha" para apagá-la.',
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ],
