@@ -2,6 +2,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -129,3 +130,47 @@ Future<String> defaultHome() async {
   }
   return Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path;
 }
+
+// ---- Player de vídeo (só Android; no resto vira no-op) ----
+
+Future<T?> _call<T>(String method, [Map<String, Object?>? args]) async {
+  if (!Platform.isAndroid) return null;
+  try {
+    return await _channel.invokeMethod<T>(method, args);
+  } on PlatformException {
+    return null; // recurso de conforto: falhar não pode derrubar o player
+  }
+}
+
+/// Brilho atual da tela (0..1).
+Future<double> screenBrightness() async => await _call<double>('brightness') ?? .5;
+
+/// Brilho só desta janela (0..1); -1 devolve ao brilho do sistema.
+Future<void> setScreenBrightness(double v) => _call('setBrightness', {'value': v});
+
+/// Volume de mídia: (atual, máximo).
+Future<(int, int)> mediaVolume() async {
+  final r = await _call<List<Object?>>('volume');
+  return r == null ? (0, 15) : (r[0] as int, r[1] as int);
+}
+
+Future<void> setMediaVolume(int v) => _call('setVolume', {'value': v});
+
+Future<void> keepScreenOn(bool on) => _call('keepScreenOn', {'on': on});
+
+/// Janela flutuante (picture-in-picture) com a proporção do vídeo.
+Future<bool> enterPip(int w, int h) async => await _call<bool>('pip', {'w': w, 'h': h}) ?? false;
+
+/// Liga/desliga a entrada automática em janela flutuante ao apertar Home.
+Future<void> setAutoPip(bool on, {int w = 16, int h = 9}) => _call('autoPip', {'on': on, 'w': w, 'h': h});
+
+/// true ao entrar na janela flutuante, false ao sair. Inicializado no primeiro uso (registra o canal).
+final ValueNotifier<bool> pipMode = () {
+  final n = ValueNotifier(false);
+  if (Platform.isAndroid) {
+    const MethodChannel('nexa/pip').setMethodCallHandler((call) async {
+      if (call.method == 'pipChanged') n.value = call.arguments == true;
+    });
+  }
+  return n;
+}();

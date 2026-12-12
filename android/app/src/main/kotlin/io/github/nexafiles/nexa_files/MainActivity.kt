@@ -1,17 +1,54 @@
 package io.github.nexafiles.nexa_files
 
 import android.content.Context
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
+import android.media.AudioManager
 import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.StatFs
 import android.os.storage.StorageManager
+import android.provider.Settings
+import android.util.Rational
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var incoming: IncomingBridge? = null
+    private var pipChannel: MethodChannel? = null
+    // Proporção do vídeo tocando; não nulo = entra em janela flutuante ao apertar Home.
+    private var autoPip: Rational? = null
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        autoPip?.let { enterPip(it) }
+    }
+
+    override fun onPictureInPictureModeChanged(inPip: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(inPip, newConfig)
+        pipChannel?.invokeMethod("pipChanged", inPip)
+    }
+
+    private fun enterPip(ratio: Rational): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        // O Android só aceita proporções entre 1:2,39 e 2,39:1.
+        val r = ratio.toFloat().coerceIn(1 / 2.39f, 2.39f)
+        val safe = Rational((r * 1000).toInt(), 1000)
+        return enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(safe).build())
+    }
+
+    private fun ratioOf(call: io.flutter.plugin.common.MethodCall): Rational =
+        Rational(call.argument<Int>("w")?.coerceAtLeast(1) ?: 16, call.argument<Int>("h")?.coerceAtLeast(1) ?: 9)
+
+    /** Brilho da janela (0..1); -1 = segue o brilho do sistema. */
+    private fun brightness(): Double {
+        val own = window.attributes.screenBrightness
+        if (own >= 0) return own.toDouble()
+        return Settings.System.getInt(contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) / 255.0
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -23,6 +60,7 @@ class MainActivity : FlutterActivity() {
         incoming = IncomingBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/intent"))
             .also { it.handle(intent) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
+        pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/pip")
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/platform").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
@@ -37,6 +75,34 @@ class MainActivity : FlutterActivity() {
                         // Mantém a galeria e outros apps em dia após copiar/mover/excluir.
                         val paths = call.argument<List<String>>("paths").orEmpty().toTypedArray()
                         MediaScannerConnection.scanFile(this, paths, null, null)
+                        result.success(null)
+                    }
+                    "brightness" -> result.success(brightness())
+                    "setBrightness" -> {
+                        val v = call.argument<Double>("value") ?: -1.0
+                        window.attributes = window.attributes.apply { screenBrightness = v.toFloat() }
+                        result.success(null)
+                    }
+                    "volume" -> {
+                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        result.success(listOf(am.getStreamVolume(AudioManager.STREAM_MUSIC), am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)))
+                    }
+                    "setVolume" -> {
+                        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        am.setStreamVolume(AudioManager.STREAM_MUSIC, call.argument<Int>("value") ?: 0, 0)
+                        result.success(null)
+                    }
+                    "keepScreenOn" -> {
+                        if (call.argument<Boolean>("on") == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        }
+                        result.success(null)
+                    }
+                    "pip" -> result.success(enterPip(ratioOf(call)))
+                    "autoPip" -> {
+                        autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
                         result.success(null)
                     }
                     else -> result.notImplemented()

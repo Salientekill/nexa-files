@@ -16,6 +16,7 @@ import '../../core/transfer.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
 import '../viewers/text_editor.dart';
+import '../viewers/video_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
@@ -31,7 +32,9 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
     page = TextEditor(path: e.path);
   } else if (ext == 'zip') {
     page = ZipViewer(path: e.path);
-  } else if ((e.kind == FileKind.video || e.kind == FileKind.audio) && MediaPlayer.supported) {
+  } else if (e.kind == FileKind.video && MediaPlayer.supported) {
+    page = VideoPage(path: e.path);
+  } else if (e.kind == FileKind.audio && MediaPlayer.supported) {
     page = MediaPlayer(path: e.path);
   }
   if (page != null) {

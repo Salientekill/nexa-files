@@ -46,7 +46,10 @@
 **Visualizadores**
 - Galeria com zoom e deslize entre as fotos da pasta
 - Editor de texto (até 2 MB) com aviso de alterações não salvas
-- Player de vídeo e áudio (Android; no Windows abre no player do sistema). Músicas tocam como playlist da pasta, com anterior/próxima e em segundo plano
+- **Player de vídeo estilo MX Player** (Android): arrastar para avançar/voltar, brilho (lado esquerdo) e volume (lado direito), toque duplo ±10 s, pinça para zoom, velocidade 0,5×–3×, travar controles, modos Ajustar/Preencher/Esticar, legendas .srt/.vtt automáticas, continua de onde parou, próximo vídeo da pasta, giro automático e **janela flutuante** (também ao apertar Home)
+- **Stream por link**: MP4, HLS (.m3u8/IPTV), DASH e rádios online (Ferramentas › Stream)
+- Player de música com playlist da pasta, anterior/próxima e reprodução em segundo plano
+- Tema **preto puro (OLED)** para economizar bateria
 - **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
 - ZIP: ver o conteúdo, extrair e compactar
 

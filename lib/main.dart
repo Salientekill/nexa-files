@@ -34,7 +34,7 @@ class NexaApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,
             theme: buildTheme(light),
-            darkTheme: buildTheme(dark),
+            darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
             home: const PermissionGate(child: IncomingHandler(child: Shell())),
           );
         },

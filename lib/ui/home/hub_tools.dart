@@ -17,6 +17,7 @@ import '../tools/downloader_page.dart';
 import '../trash_page.dart';
 import '../vault/vault_page.dart';
 import '../viewers/text_editor.dart';
+import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 
 class HubTool {
@@ -90,6 +91,8 @@ List<HubTool> hubTools() => [
     (c) => _push(c, TreemapPage(root: primaryRoot())),
     featured: false,
   ),
+  if (Platform.isAndroid)
+    HubTool(Icons.live_tv_rounded, 'Stream', const Color(0xFFE0533D), openStreamFlow, featured: false),
   if (Platform.isAndroid)
     HubTool(Icons.apps_rounded, 'Apps', const Color(0xFF00A86B), (c) => _push(c, const AppsPage()), featured: false),
   HubTool(

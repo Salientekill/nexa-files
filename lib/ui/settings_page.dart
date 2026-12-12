@@ -53,6 +53,15 @@ class SettingsPage extends StatelessWidget {
                           onSelectionChanged: (v) => app.updateSettings(s.copyWith(themeMode: v.first)),
                         ),
                       ),
+                      if (s.themeMode != ThemeMode.light)
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(Icons.contrast_rounded),
+                          title: const Text('Preto puro (OLED)'),
+                          subtitle: const Text('Fundo totalmente preto no tema escuro: economiza bateria'),
+                          value: s.oled,
+                          onChanged: (v) => app.updateSettings(s.copyWith(oled: v)),
+                        ),
                     ],
                   ),
                 ),

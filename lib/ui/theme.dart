@@ -2,6 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 const seedColor = Color(0xFF3D5AFE);
 
+/// Preto puro: em telas OLED/AMOLED pixel preto fica apagado e não gasta bateria.
+ColorScheme oledScheme(ColorScheme dark) => dark.copyWith(
+  surface: Colors.black,
+  surfaceContainerLowest: Colors.black,
+  surfaceContainerLow: const Color(0xFF080808),
+  surfaceContainer: const Color(0xFF0E0E0E),
+  surfaceContainerHigh: const Color(0xFF161616),
+  surfaceContainerHighest: const Color(0xFF202020),
+);
+
 ThemeData buildTheme(ColorScheme scheme) {
   final radius = BorderRadius.circular(20);
   return ThemeData(

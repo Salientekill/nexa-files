@@ -10,6 +10,7 @@ import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/format.dart';
 import 'package:nexa_files/core/job_builders.dart';
 import 'package:nexa_files/core/jobs.dart';
+import 'package:nexa_files/core/resume_store.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/transfer.dart';
@@ -295,5 +296,15 @@ void main() {
     }
     final list = await siblingsOfKind('${tmp.path}/b.mp3');
     expect(list.map(baseName), ['a.flac', 'b.mp3', 'c.ogg']);
+  });
+
+  test('retomar vídeo: guarda só no meio e esquece perto do início/fim', () {
+    const total = Duration(minutes: 10);
+    var m = updateResume({}, 'a.mp4', const Duration(minutes: 3), total);
+    expect(m['a.mp4'], const Duration(minutes: 3).inMilliseconds);
+    m = updateResume(m, 'a.mp4', const Duration(minutes: 9, seconds: 50), total); // terminou
+    expect(m.containsKey('a.mp4'), isFalse);
+    m = updateResume(m, 'b.mp4', const Duration(seconds: 4), total); // mal começou
+    expect(m, isEmpty);
   });
 }
