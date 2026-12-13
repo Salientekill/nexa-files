@@ -5,6 +5,7 @@ import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'google_auth.dart';
 import 'remote_fs.dart';
+import 'sftp_webdav.dart' show rangeHeader, rangeStart;
 
 // Google Drive (API REST v3) no mesmo formato dos outros servidores: caminhos "/Pasta/arquivo".
 // O Drive identifica tudo por id e aceita nomes repetidos, então cada listagem guarda caminho -> id;
@@ -49,6 +50,7 @@ class DriveFs implements RemoteFs {
     String method,
     String path, {
     Map<String, String> query = const {},
+    Map<String, String> headers = const {},
     Object? json,
     String host = _api,
   }) async {
@@ -58,6 +60,7 @@ class DriveFs implements RemoteFs {
       final token = await _token(stale: stale);
       final req = await _client.openUrl(method, uri);
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      headers.forEach(req.headers.set);
       if (json != null) {
         req.headers.contentType = ContentType.json;
         req.write(jsonEncode(json));
@@ -146,16 +149,24 @@ class DriveFs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
     final f = await _resolve(entry.path);
     final export = googleExports[f.mime];
     if (export == null && f.mime.startsWith('application/vnd.google-apps.')) {
       throw FileSystemException(currentL10n.networkDriveCannotDownload, entry.path);
     }
-    final res = export == null
-        ? await _send('GET', '/drive/v3/files/${f.id}', query: {'alt': 'media'})
-        : await _send('GET', '/drive/v3/files/${f.id}/export', query: {'mimeType': export.$2});
-    await saveStream(localDir, entry.name, counted(res, onBytes));
+    await saveRemote(
+      entry,
+      localDir,
+      resume: resume,
+      onBytes: onBytes,
+      open: (offset) async => export == null
+          ? rangeStart(
+              await _send('GET', '/drive/v3/files/${f.id}', query: {'alt': 'media'}, headers: rangeHeader(offset)),
+              offset,
+            )
+          : (await _send('GET', '/drive/v3/files/${f.id}/export', query: {'mimeType': export.$2}), 0),
+    );
   }
 
   @override

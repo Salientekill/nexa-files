@@ -80,10 +80,16 @@ class SftpFs implements RemoteFs {
   ];
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
     final file = await _sftp.open(entry.path);
     try {
-      await saveStream(localDir, entry.name, counted(file.read(), onBytes));
+      await saveRemote(
+        entry,
+        localDir,
+        resume: resume,
+        onBytes: onBytes,
+        open: (offset) async => (file.read(offset: offset), offset),
+      );
     } finally {
       await file.close();
     }
@@ -127,6 +133,12 @@ class SftpFs implements RemoteFs {
     _ssh.close();
   }
 }
+
+Map<String, String> rangeHeader(int offset) => offset == 0 ? const {} : {HttpHeaders.rangeHeader: 'bytes=$offset-'};
+
+/// Só o 206 continua de [offset]; quem responde 200 ignorou o pedido e manda o arquivo inteiro.
+(HttpClientResponse, int) rangeStart(HttpClientResponse res, int offset) =>
+    (res, res.statusCode == HttpStatus.partialContent ? offset : 0);
 
 /// WebDAV mínimo (Nextcloud, ownCloud, NAS): PROPFIND/GET/PUT/MKCOL/DELETE sobre HTTP(S).
 /// [baseUrl] é a raiz, ex.: https://nuvem.exemplo.com/remote.php/dav/files/usuario/
@@ -204,8 +216,14 @@ class WebDavFs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
-    await saveStream(localDir, entry.name, counted(await _send('GET', entry.path), onBytes));
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
+    await saveRemote(
+      entry,
+      localDir,
+      resume: resume,
+      onBytes: onBytes,
+      open: (offset) async => rangeStart(await _send('GET', entry.path, headers: rangeHeader(offset)), offset),
+    );
   }
 
   @override

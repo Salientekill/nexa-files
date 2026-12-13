@@ -28,6 +28,8 @@ class TransferTask extends ChangeNotifier {
   TransferState state = TransferState.measuring;
   int totalBytes = 0;
   int doneBytes = 0;
+  @protected
+  int skippedBytes = 0; // já estavam prontos (retomada, pulados): contam no progresso, não na velocidade
   int doneFiles = 0;
   String current = '';
   final List<String> errors = [];
@@ -51,7 +53,8 @@ class TransferTask extends ChangeNotifier {
   List<String> get touched => [for (final s in sources) joinPath(targetDir, baseName(s)), if (move) ...sources];
 
   /// Média em bytes/s; null no primeiro segundo (ainda não diz nada).
-  int? get speed => _clock.elapsedMilliseconds < 1000 ? null : doneBytes * 1000 ~/ _clock.elapsedMilliseconds;
+  int? get speed =>
+      _clock.elapsedMilliseconds < 1000 ? null : (doneBytes - skippedBytes) * 1000 ~/ _clock.elapsedMilliseconds;
 
   /// "12 MB de 40 MB • 5 MB/s • 6 s".
   String get progressText {

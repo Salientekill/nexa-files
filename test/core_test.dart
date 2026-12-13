@@ -959,7 +959,7 @@ class _DirFs implements RemoteFs {
       ),
   ];
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) =>
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) =>
       File(_abs(entry.path)).copy(joinPath(localDir, entry.name));
   @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) =>

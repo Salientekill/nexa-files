@@ -334,6 +334,9 @@ Future<List<String>> siblingsOfKind(String path) async {
   return list.contains(path) ? list : [path]; // ex.: arquivo oculto aberto direto
 }
 
+/// Pasta oculta, ao lado do destino, com os downloads de servidores ainda incompletos.
+const partialDownloadsDir = '.nexa-baixando';
+
 /// Grava [data] num nome livre em [dir] e devolve o caminho. Em falha, apaga o arquivo parcial.
 Future<String> saveStream(String dir, String name, Stream<List<int>> data) async {
   final target = await uniquePath(dir, name);

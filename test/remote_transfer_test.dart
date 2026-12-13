@@ -22,7 +22,7 @@ void main() {
     ..createSync(recursive: true)
     ..writeAsBytesSync(bytes);
 
-  Future<void> scenario(Future<RemoteFs> Function() connect, String base) async {
+  Future<void> scenario(Future<RemoteFs> Function() connect, String base, {bool resumes = true}) async {
     final big = Uint8List.fromList(List.generate(3 << 20, (i) => i * 7 & 0xFF));
     write('local/Fotos/viagem/grande.bin', big);
     write('local/Fotos/nota.txt', 'olá'.codeUnits);
@@ -96,6 +96,16 @@ void main() {
     await stopDown.run();
     expect(stopDown.state, TransferState.cancelled);
     expect(Directory(p('cancel')).listSync(), isEmpty);
+
+    // Metade já no disco: o resultado tem de ser o arquivo inteiro, sem bytes repetidos nem faltando.
+    final viagem = (await fs.list(remote.path)).firstWhere((e) => e.isDir);
+    final half = big.length ~/ 2;
+    write('metade/grande.bin', Uint8List.sublistView(big, 0, half));
+    final steps = <int>[];
+    await fs.download((await fs.list(viagem.path)).single, p('metade'), onBytes: steps.add, resume: true);
+    expect(File(p('metade/grande.bin')).readAsBytesSync(), big);
+    if (resumes) expect(steps.reduce((a, b) => a + b), big.length);
+    if (resumes) expect(steps.first, greaterThanOrEqualTo(half));
     await fs.close();
   }
 
@@ -114,7 +124,11 @@ void main() {
     });
     tearDown(() => server.stop());
 
-    test('pasta inteira, conflitos e cancelamento', () => scenario(connect, '/'), timeout: const Timeout.factor(4));
+    test(
+      'pasta inteira, conflitos e cancelamento',
+      () => scenario(connect, '/', resumes: false),
+      timeout: const Timeout.factor(4),
+    );
 
     test('excluir numa pasta que sumiu não apaga o arquivo de mesmo nome de outra', () async {
       write('srv/a/foto.jpg', [1]);
@@ -143,6 +157,60 @@ void main() {
       await again.run();
       expect((again.state, again.doneFiles), (TransferState.done, 1));
       expect(File(p('d/some.txt')).lengthSync(), 2);
+    });
+  });
+
+  group('retomar download', () {
+    final data = Uint8List.fromList(List.generate(1 << 20, (i) => i * 31 & 0xFF));
+    final date = DateTime(2026, 12, 1);
+    RemoteEntry entry({DateTime? modified}) =>
+        RemoteEntry(path: '/v.bin', isDir: false, size: data.length, modified: modified);
+
+    /// Interrompe na metade (conexão morta de vez) e baixa de novo. Devolve os pontos de início pedidos.
+    Future<List<int>> cutAndRetry(_CutFs fs, RemoteEntry e) async {
+      Directory(p('d')).createSync();
+      final first = RemoteTransferTask.download(connect: fs.connect, entries: [e], targetDir: p('d'));
+      await first.run();
+      expect(first.state, TransferState.failed);
+      fs.repair();
+      final again = first.retry();
+      await again.run();
+      expect(again.errors, isEmpty);
+      expect((again.state, again.doneBytes), (TransferState.done, data.length));
+      expect(File(p('d/v.bin')).readAsBytesSync(), fs.data);
+      expect(Directory(p('d')).listSync().map((e) => baseName(e.path)), ['v.bin']); // sem sobras
+      return fs.offsets;
+    }
+
+    test('continua de onde parou', () async {
+      expect(await cutAndRetry(_CutFs(data, date), entry(modified: date)), [0, data.length ~/ 2]);
+    });
+    test('servidor que ignora o pedido: recomeça inteiro', () async {
+      await cutAndRetry(_CutFs(data, date, honorsRange: false), entry(modified: date));
+    });
+    test('sem data não emenda', () async {
+      expect(await cutAndRetry(_CutFs(data, null), entry()), [0, 0]);
+    });
+    test('arquivo trocado no servidor não é emendado', () async {
+      final fs = _CutFs(data, date);
+      fs.onRepair = () {
+        fs.data = Uint8List.fromList(data.reversed.toList());
+        fs.modified = DateTime(2026, 12, 2);
+      };
+      expect(await cutAndRetry(fs, entry(modified: date)), [0, 0]);
+    });
+    test('cancelar apaga o parcial', () async {
+      Directory(p('d')).createSync();
+      final fs = _CutFs(data, date);
+      final t = RemoteTransferTask.download(
+        connect: fs.connect,
+        entries: [entry(modified: date)],
+        targetDir: p('d'),
+      );
+      fs.onHalf = t.cancel;
+      await t.run();
+      expect(t.state, TransferState.cancelled);
+      expect(Directory(p('d')).listSync(), isEmpty);
     });
   });
 
@@ -221,6 +289,7 @@ void main() {
           checkHostKey: (_) => true,
         ),
         '/',
+        resumes: false,
       );
     },
     skip: ftps == null ? 'defina NEXA_FTPS_PORT' : false,
@@ -259,6 +328,53 @@ class _MemFs implements RemoteFs {
     files['/$newName'] = files.remove(entry.path);
   }
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Servidor com um arquivo só, cuja conexão morre na metade até [repair].
+class _CutFs implements RemoteFs {
+  _CutFs(this.data, this.modified, {this.honorsRange = true});
+  Uint8List data;
+  DateTime? modified;
+  final bool honorsRange;
+  final offsets = <int>[];
+  void Function()? onRepair, onHalf;
+  var _broken = true, _dead = false;
+
+  Future<RemoteFs> connect() async => _dead ? throw const SocketException('caiu') : this;
+  void repair() {
+    _broken = _dead = false;
+    onRepair?.call();
+  }
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async => _dead
+      ? throw const SocketException('caiu')
+      : [RemoteEntry(path: '/v.bin', isDir: false, size: data.length, modified: modified)];
+
+  @override
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) => saveRemote(
+    entry,
+    localDir,
+    resume: resume,
+    onBytes: onBytes,
+    open: (offset) async {
+      offsets.add(offset);
+      return (_bytes(honorsRange ? offset : 0), honorsRange ? offset : 0);
+    },
+  );
+
+  Stream<List<int>> _bytes(int from) async* {
+    yield Uint8List.sublistView(data, from, _broken ? data.length ~/ 2 : data.length);
+    if (!_broken) return;
+    onHalf?.call();
+    _dead = true;
+    throw const SocketException('caiu');
+  }
+
+  @override
+  Future<void> close() async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

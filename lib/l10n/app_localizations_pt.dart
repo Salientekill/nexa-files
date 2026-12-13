@@ -6289,4 +6289,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get coreVolumeHome => 'Pasta pessoal';
+
+  @override
+  String get networkDownloadIncomplete => 'O download terminou incompleto';
 }

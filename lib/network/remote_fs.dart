@@ -39,6 +39,34 @@ Stream<List<int>> counted(Stream<List<int>> data, OnBytes? onBytes) => onBytes =
         return chunk;
       });
 
+/// Corpo do [RemoteFs.download]. [open] recebe de onde continuar e devolve os dados e de onde eles começam de
+/// fato (0 = este servidor só manda do início).
+Future<void> saveRemote(
+  RemoteEntry entry,
+  String localDir, {
+  required bool resume,
+  required OnBytes? onBytes,
+  required Future<(Stream<List<int>>, int)> Function(int offset) open,
+}) async {
+  if (!resume) {
+    await saveStream(localDir, entry.name, counted((await open(0)).$1, onBytes));
+    return;
+  }
+  final file = File(joinPath(localDir, entry.name));
+  final have = await file.exists() ? await file.length() : 0;
+  if (have > 0 && have == entry.size) return onBytes?.call(have);
+  final (data, start) = await open(have < entry.size ? have : 0);
+  if (start > 0) onBytes?.call(start);
+  final out = file.openWrite(mode: start > 0 ? FileMode.append : FileMode.write);
+  try {
+    await out.addStream(counted(data, onBytes));
+    await out.close();
+  } on Object {
+    await out.close().catchError((_) {}); // guarda o que chegou
+    rethrow;
+  }
+}
+
 /// Nome vindo do servidor que pode virar arquivo local: não escapa da pasta ("..", barras, "C:").
 bool isSafeRemoteName(String n) =>
     n.isNotEmpty && n != '.' && n != '..' && !n.contains('/') && !n.contains(r'\') && !n.contains(':');
@@ -81,7 +109,9 @@ Future<void> uploadViaPart(RemoteFs fs, String dir, String name, Future<void> Fu
 /// Operações comuns a FTP e SMB. Caminhos remotos sempre com "/".
 abstract class RemoteFs {
   Future<List<RemoteEntry>> list(String path);
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes});
+
+  /// [resume]: usa exatamente `localDir/nome`, continua o que já houver ali e, se falhar, guarda o parcial.
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false});
 
   /// Envia (substituindo o de mesmo nome). [name]: nome no servidor; padrão, o do arquivo local.
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes});
@@ -164,9 +194,10 @@ class _Ftp implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
     await _cd(remoteParent(entry.path));
-    final target = await uniquePath(localDir, entry.name);
+    // shortcut: a biblioteca não tem REST, então o FTP recomeça do zero; trocar quando ela tiver.
+    final target = resume ? joinPath(localDir, entry.name) : await uniquePath(localDir, entry.name);
     try {
       final ok = await _transfer(onBytes, (p) => _ftp.downloadFile(entry.name, File(target), onProgress: p));
       if (!ok) throw FileSystemException('Falha ao baixar', entry.path);
@@ -275,8 +306,15 @@ class _Smb implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
-    await saveStream(localDir, entry.name, counted(await _smb.openRead(await _smb.file(entry.path)), onBytes));
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
+    await saveRemote(
+      entry,
+      localDir,
+      resume: resume,
+      onBytes: onBytes,
+      // shortcut: recomeça do zero; continuar do meio quando puder ser testado contra um SMB de verdade.
+      open: (_) async => (await _smb.openRead(await _smb.file(entry.path)), 0),
+    );
   }
 
   @override

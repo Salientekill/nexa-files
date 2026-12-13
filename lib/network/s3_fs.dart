@@ -7,6 +7,7 @@ import 'package:xml/xml.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'remote_fs.dart';
+import 'sftp_webdav.dart' show rangeHeader, rangeStart;
 
 // Armazenamento compatível com S3 (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO…).
 // Assinatura AWS Signature V4 feita aqui (o pacote "minio" exige uma versão antiga do xml).
@@ -115,18 +116,19 @@ class S3Fs implements RemoteFs {
     Stream<List<int>>? body,
     int? length,
     Map<String, String> amzHeaders = const {}, // x-amz-* extras (assinados), ex.: x-amz-copy-source
+    Map<String, String> headers = const {}, // fora da assinatura, ex.: range
   }) async {
     final path =
         '/${[if (bucket.isNotEmpty) bucket, if (key.isNotEmpty) key].map((s) => awsEncode(s, keepSlash: true)).join('/')}';
     final date = amzDate(DateTime.now());
     final payload = body == null ? emptySha256 : unsignedPayload;
     final host = _base.hasPort ? '${_base.host}:${_base.port}' : _base.host;
-    final headers = {'host': host, 'x-amz-date': date, 'x-amz-content-sha256': payload, ...amzHeaders};
+    final signed = {'host': host, 'x-amz-date': date, 'x-amz-content-sha256': payload, ...amzHeaders};
     final auth = sigV4Authorization(
       method: method,
       path: path.isEmpty ? '/' : path,
       query: query,
-      headers: headers,
+      headers: signed,
       payloadHash: payload,
       accessKey: accessKey,
       secretKey: secretKey,
@@ -141,6 +143,7 @@ class S3Fs implements RemoteFs {
       ..set('x-amz-content-sha256', payload)
       ..set('authorization', auth);
     amzHeaders.forEach(req.headers.set);
+    headers.forEach(req.headers.set);
     if (body != null) {
       req.contentLength = length ?? -1;
       await req.addStream(body);
@@ -200,9 +203,15 @@ class S3Fs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
     final (bucket, key) = _split(entry.path);
-    await saveStream(localDir, entry.name, counted(await _send('GET', bucket, key), onBytes));
+    await saveRemote(
+      entry,
+      localDir,
+      resume: resume,
+      onBytes: onBytes,
+      open: (offset) async => rangeStart(await _send('GET', bucket, key, headers: rangeHeader(offset)), offset),
+    );
   }
 
   @override

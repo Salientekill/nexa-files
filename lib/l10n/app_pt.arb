@@ -3927,5 +3927,6 @@
   "netUploadThis": "Enviar esta",
   "netUploadCopiedItems": "Enviar os itens copiados",
   "coreJobKilled": "A tarefa foi interrompida pelo sistema",
-  "coreVolumeHome": "Pasta pessoal"
+  "coreVolumeHome": "Pasta pessoal",
+  "networkDownloadIncomplete": "O download terminou incompleto"
 }

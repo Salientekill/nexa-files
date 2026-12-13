@@ -6264,4 +6264,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coreVolumeHome => 'Home folder';
+
+  @override
+  String get networkDownloadIncomplete => 'The download ended incomplete';
 }

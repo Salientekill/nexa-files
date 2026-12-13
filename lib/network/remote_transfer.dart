@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import '../core/fs.dart';
 import '../core/platform_bridge.dart';
@@ -50,6 +53,7 @@ class RemoteTransferTask extends TransferTask {
   final List<_Item>? _pending; // nova tentativa: só estes
   final _failed = <_Item>[];
   final _remoteLists = <String, Map<String, RemoteEntry>>{};
+  final _partials = <_Item, (String, bool)>{}; // pasta do parcial e se dá para retomar
   final _cancelled = Completer<void>();
   RemoteFs? _fs;
   Future<void> _op = Future.value(); // transferência em curso, já sem erros
@@ -108,7 +112,7 @@ class RemoteTransferTask extends TransferTask {
   @override
   Future<void> run() async {
     var acquired = false;
-    final staging = joinPath(targetDir, '.nexa-baixando-${DateTime.now().microsecondsSinceEpoch}');
+    final staging = joinPath(targetDir, partialDownloadsDir);
     final saved = <String>[];
     try {
       await _acquire();
@@ -117,7 +121,6 @@ class RemoteTransferTask extends TransferTask {
       _fs = await _orCancel(connect());
       final List<_Item> items = _pending ?? await _orCancel(isUpload ? _planUpload() : _planDownload());
       totalBytes = items.fold(0, (sum, i) => sum + i.size);
-      if (!isUpload) await Directory(staging).create(recursive: true);
       startRunning();
       for (final (n, item) in items.indexed) {
         if (cancelRequested) break;
@@ -152,10 +155,42 @@ class RemoteTransferTask extends TransferTask {
       // Cancelou: dá tempo de o envio apagar o parcial no servidor (e de o download soltar o arquivo).
       await _op.timeout(const Duration(seconds: 5)).catchError((_) {});
       unawaited(_fs?.close().catchError((_) {}));
-      if (!isUpload) await deletePermanently(staging).catchError((_) {});
+      if (!isUpload) await _cleanPartials(staging);
     }
     if (saved.isNotEmpty) await scanMedia(saved);
     tick(force: true);
+  }
+
+  /// Pasta do parcial de [item]. Sem a data do arquivo não há como saber se ele ainda é o mesmo: não retoma.
+  (String, bool) _partialFor(_Item item, String staging) => _partials[item] ??= () {
+    final r = item.remote!;
+    final key = '${md5.convert(utf8.encode('${r.path}|${r.size}|${r.modified?.millisecondsSinceEpoch}'))}';
+    final resumable = r.modified != null && r.size > 0 && _active.add(joinPath(staging, key));
+    return (
+      joinPath(staging, resumable ? key : 'x${DateTime.now().microsecondsSinceEpoch}-${_partials.length}'),
+      resumable,
+    );
+  }();
+
+  static final _active = <String>{}; // parciais em uso: o mesmo arquivo baixado duas vezes não divide um
+
+  /// Guarda só o que uma nova tentativa pode continuar, e por uma semana.
+  Future<void> _cleanPartials(String staging) async {
+    for (final (dir, resumable) in _partials.values) {
+      if (!resumable || cancelRequested) await deletePermanently(dir).catchError((_) {});
+      if (resumable) _active.remove(dir);
+    }
+    try {
+      await for (final d in Directory(staging).list(followLinks: false)) {
+        if (_active.contains(d.path) || d is! Directory) continue;
+        final files = await d.list().toList();
+        final newest = files.isEmpty ? (await d.stat()).modified : (await files.first.stat()).modified;
+        if (DateTime.now().difference(newest).inDays >= 7) await deletePermanently(d.path);
+      }
+      await Directory(staging).delete(); // só sai se estiver vazia
+    } on FileSystemException {
+      // não existe, ou ainda guarda parciais
+    }
   }
 
   static String _message(Object e) => e is FileSystemException ? e.message : '$e';
@@ -231,19 +266,35 @@ class RemoteTransferTask extends TransferTask {
     return items;
   }
 
-  /// Baixa numa pasta oculta ao lado e só então põe no lugar: interrompido, nada incompleto aparece.
+  /// Baixa numa pasta oculta ao lado e só então põe no lugar: interrompido, nada incompleto aparece, e baixar de
+  /// novo continua de onde parou.
   Future<String?> _download(_Item item, String staging) async {
     final remote = item.remote!;
     var target = joinPath(item.dir, remote.name);
     final exists = await FileSystemEntity.type(target, followLinks: false) != FileSystemEntityType.notFound;
     if (exists && policy == ConflictPolicy.skip) {
       doneBytes += item.size;
+      skippedBytes += item.size;
       return null;
     }
-    final tmp = await Directory(staging).createTemp('f');
-    await _fs!.download(remote, tmp.path, onBytes: _onBytes);
+    final (tmp, resumable) = _partialFor(item, staging);
+    await Directory(tmp).create(recursive: true);
+    final got = File(joinPath(tmp, remote.name));
+    if (resumable && await got.exists()) {
+      // A lista pode ser antiga: se o arquivo mudou no servidor, emendar daria um arquivo corrompido.
+      final now = (await _fs!.list(remoteParent(remote.path))).where((e) => e.path == remote.path).firstOrNull;
+      if (now?.size == remote.size && now?.modified == remote.modified) {
+        skippedBytes += await got.length();
+      } else {
+        await got.delete();
+      }
+    }
+    await _fs!.download(remote, tmp, onBytes: _onBytes, resume: true);
     if (cancelRequested) throw const _Cancelled(); // biblioteca que terminou apesar do cancelar
-    final got = File(joinPath(tmp.path, remote.name));
+    if (resumable && await got.length() != remote.size) {
+      await got.delete();
+      throw FileSystemException(currentL10n.networkDownloadIncomplete, remote.path);
+    }
     if (remote.modified != null) {
       try {
         await got.setLastModified(remote.modified!);
@@ -258,6 +309,7 @@ class RemoteTransferTask extends TransferTask {
           : target = await uniquePath(item.dir, remote.name);
     }
     await got.rename(target);
+    await Directory(tmp).delete().catchError((_) => Directory(tmp));
     return target;
   }
 

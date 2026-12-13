@@ -106,8 +106,8 @@ class IsolateFs implements RemoteFs {
   @override
   Future<List<RemoteEntry>> list(String path) => _call('list', [path]);
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) =>
-      _call('download', [entry, localDir], onBytes);
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) =>
+      _call('download', [entry, localDir, resume], onBytes);
   @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) =>
       _call('upload', [localFile, remoteDir, name], onBytes);
@@ -175,7 +175,9 @@ Future<void> _serve(_Start start) async {
     try {
       final Object? value = switch (op) {
         'list' => await fs.list(args[0]! as String),
-        'download' => await _void(fs.download(args[0]! as RemoteEntry, args[1]! as String, onBytes: onBytes)),
+        'download' => await _void(
+          fs.download(args[0]! as RemoteEntry, args[1]! as String, onBytes: onBytes, resume: args[2]! as bool),
+        ),
         'upload' => await _void(
           fs.upload(args[0]! as String, args[1]! as String, name: args[2] as String?, onBytes: onBytes),
         ),

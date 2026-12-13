@@ -376,8 +376,12 @@ List<JunkGroup> findJunk(
     final path = item.path;
     // .nomedia impede a galeria de indexar a pasta; apagá-lo faz miniaturas/cache aparecerem nela.
     if (isInDevFolder(path) || baseName(path) == '.nomedia') continue;
-    if (path.split(RegExp(r'[\\/]')).contains('.thumbnails')) {
+    final folders = path.split(RegExp(r'[\\/]'));
+    if (folders.contains('.thumbnails')) {
       thumbs.add(item);
+    } else if (folders.contains(partialDownloadsDir)) {
+      // Um de hoje ainda pode ser retomado.
+      if (item.modified case final m? when DateTime.now().difference(m).inDays >= 1) loose.add(item);
     } else if (_inSystemFolder(path.substring(root.length))) {
       // só abaixo da pasta escolhida
       continue;

@@ -1534,5 +1534,6 @@
   "netUploadThis": "Upload this one",
   "netUploadCopiedItems": "Upload copied items",
   "coreJobKilled": "The task was stopped by the system",
-  "coreVolumeHome": "Home folder"
+  "coreVolumeHome": "Home folder",
+  "networkDownloadIncomplete": "The download ended incomplete"
 }

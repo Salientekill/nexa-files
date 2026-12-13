@@ -9309,6 +9309,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Pasta pessoal'**
   String get coreVolumeHome;
+
+  /// No description provided for @networkDownloadIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'O download terminou incompleto'**
+  String get networkDownloadIncomplete;
 }
 
 class _AppLocalizationsDelegate
