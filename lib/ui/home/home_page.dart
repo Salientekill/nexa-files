@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
+import '../../core/insights_service.dart';
 import '../../core/format.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/fs.dart';
@@ -245,8 +246,9 @@ class _StorageCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      v == null ? '—' : '${formatBytes(v.used)} / ${formatBytes(v.total)}',
+                      v == null ? '—' : context.l10n.homeFree(formatBytes(v.free)),
                       maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
                     ),
                   ],
@@ -267,6 +269,21 @@ class _AnalyzeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final index = StorageIndexService.instance, insights = InsightsService.instance;
+    final visible = TickerMode.valuesOf(context).enabled;
+    return ListenableBuilder(
+      listenable: Listenable.merge([index, insights]),
+      builder: (context, _) {
+        final root = primaryRoot();
+        final idx = index.indexFor(root);
+        // Só a tela à vista pede o cálculo: a Análise usa o mesmo serviço, às vezes em outro volume.
+        if (idx != null && visible) insights.update(root, idx);
+        return _card(context, visible && idx != null && insights.ready ? insights.freeable : 0);
+      },
+    );
+  }
+
+  Widget _card(BuildContext context, int freeable) {
     final low = (volume?.usedFraction ?? 0) >= .85;
     final scheme = Theme.of(context).colorScheme;
     return Card(
@@ -291,7 +308,11 @@ class _AnalyzeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      low ? context.l10n.homeLowSpaceHint : context.l10n.homeAnalyzeSpaceHint,
+                      freeable > 0
+                          ? context.l10n.homeCanFree(formatBytes(freeable))
+                          : low
+                          ? context.l10n.homeLowSpaceHint
+                          : context.l10n.homeAnalyzeSpaceHint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
@@ -318,8 +339,14 @@ class RecentTimeline extends StatefulWidget {
   }
 
   // Estático: a consulta vai para o isolate do índice e a closure não pode levar o BuildContext junto.
-  static Future<List<AnalysisItem>> _recent(String root) =>
-      StorageIndexService.instance.query(root, (i) => i.recent(root, 3).page(0, 500));
+  static Future<List<AnalysisItem>> _recent(String root) => StorageIndexService.instance.query(
+    root,
+    // O índice pode ser de antes: o que já foi apagado ou movido não aparece.
+    (i) => [
+      for (final f in i.recent(root, 3).page(0, 500))
+        if (File(f.path).existsSync()) f,
+    ],
+  );
 
   @override
   State<RecentTimeline> createState() => _RecentTimelineState();
@@ -327,6 +354,40 @@ class RecentTimeline extends StatefulWidget {
 
 class _RecentTimelineState extends State<RecentTimeline> {
   bool get _visible => !AppState.instance.homeHidden.contains('recent');
+  bool? _onScreen;
+  Object? _seen; // análise que gerou a lista atual
+
+  @override
+  void initState() {
+    super.initState();
+    StorageIndexService.instance.addListener(_indexChanged);
+  }
+
+  @override
+  void dispose() {
+    StorageIndexService.instance.removeListener(_indexChanged);
+    super.dispose();
+  }
+
+  void _indexChanged() {
+    final now = StorageIndexService.instance.indexFor(primaryRoot());
+    if (now == null || identical(now, _seen)) return;
+    _seen = now;
+    _reload();
+  }
+
+  void _reload() => setState(() => RecentTimeline._cache = RecentTimeline._recent(primaryRoot()));
+
+  /// Voltou para o Início: confere de novo, porque um arquivo da lista pode ter sido apagado em outra tela.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final now = TickerMode.valuesOf(context).enabled;
+    if (now && _onScreen == false && StorageIndexService.instance.indexFor(primaryRoot()) != null) {
+      RecentTimeline._cache = RecentTimeline._recent(primaryRoot());
+    }
+    _onScreen = now;
+  }
 
   String _ago(DateTime d) {
     final m = DateTime.now().difference(d).inMinutes;
@@ -348,26 +409,11 @@ class _RecentTimelineState extends State<RecentTimeline> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.homeRecent,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton(
-                  tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
-                  icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                  onPressed: () => setState(() => AppState.instance.toggleHomeSection('recent')),
-                ),
-                IconButton(
-                  tooltip: context.l10n.homeSeeAll,
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
-                ),
-              ],
+            _SectionTitle(
+              context.l10n.homeRecent,
+              open: _visible,
+              onToggle: () => setState(() => AppState.instance.toggleHomeSection('recent')),
+              onSeeAll: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
             ),
             if (_visible)
               FutureBuilder<List<AnalysisItem>>(
@@ -447,14 +493,35 @@ class _RecentTimelineState extends State<RecentTimeline> {
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 72,
+            // Foto se reconhece pela miniatura; o resto, pelo nome.
+            height: images ? 72 : 76 + MediaQuery.textScalerOf(context).scale(16),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: entries.length.clamp(0, 8),
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (context, i) => GestureDetector(
-                onTap: () => openEntry(context, entries[i], siblings: entries),
-                child: FileIcon(path: entries[i].path, isDir: false, size: 72),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => Semantics(
+                button: true,
+                label: images ? entries[i].name : null,
+                child: GestureDetector(
+                  onTap: () => openEntry(context, entries[i], siblings: entries),
+                  child: SizedBox(
+                    width: 72,
+                    child: Column(
+                      children: [
+                        FileIcon(path: entries[i].path, isDir: false, size: 72),
+                        if (!images) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            entries[i].name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 11.5, height: 1.2),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -462,6 +529,47 @@ class _RecentTimelineState extends State<RecentTimeline> {
       ),
     );
   }
+}
+
+/// Título de uma seção do Início; tocar nele recolhe ou mostra.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {required this.open, required this.onToggle, this.onSeeAll});
+  final String title;
+  final bool open;
+  final VoidCallback onToggle;
+  final VoidCallback? onSeeAll;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onToggle,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      if (onSeeAll != null && open) TextButton(onPressed: onSeeAll, child: Text(context.l10n.homeSeeAll)),
+    ],
+  );
 }
 
 class _Favorites extends StatefulWidget {
@@ -484,20 +592,10 @@ class _FavoritesState extends State<_Favorites> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l10n.homeBookmarks,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                IconButton(
-                  tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
-                  icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                  onPressed: () => setState(() => AppState.instance.toggleHomeSection('bookmarks')),
-                ),
-              ],
+            _SectionTitle(
+              context.l10n.homeBookmarks,
+              open: _visible,
+              onToggle: () => setState(() => AppState.instance.toggleHomeSection('bookmarks')),
             ),
             if (_visible && app.bookmarks.isEmpty)
               Padding(
@@ -513,6 +611,12 @@ class _FavoritesState extends State<_Favorites> {
                   title: Text(app.displayName(b)),
                   subtitle: Text(app.friendlyPath(b), maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => openBookmark(context, b),
+                  trailing: IconButton(
+                    tooltip: context.l10n.browserRemoveBookmark,
+                    icon: const Icon(Icons.star_rounded),
+                    color: scheme.primary,
+                    onPressed: () => app.toggleBookmark(b),
+                  ),
                 ),
           ],
         ),

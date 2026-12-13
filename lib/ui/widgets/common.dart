@@ -163,6 +163,16 @@ class EmptyState extends StatelessWidget {
   }
 }
 
+/// Cores que as pessoas já ligam a cada tipo de documento.
+const _extColors = {
+  'pdf': Color(0xFFD93A3A),
+  'doc': _word, 'docx': _word, 'odt': _word, 'rtf': _word, //
+  'xls': _sheet, 'xlsx': _sheet, 'ods': _sheet, 'csv': _sheet,
+  'ppt': _slides, 'pptx': _slides, 'odp': _slides,
+  'epub': Color(0xFF7E57C2),
+};
+const _word = Color(0xFF2F6FDE), _sheet = Color(0xFF1E8E4E), _slides = Color(0xFFC74E17);
+
 /// Ícone do arquivo: miniatura real para imagens, ícone colorido por categoria para o resto.
 class FileIcon extends StatelessWidget {
   const FileIcon({super.key, required this.path, required this.isDir, this.size = 44});
@@ -176,7 +186,7 @@ class FileIcon extends StatelessWidget {
     final b = Theme.of(context).brightness;
     final kind = FileKind.of(path);
     final pdf = extensionOf(path) == 'pdf';
-    final color = pdf ? const Color(0xFFD93A3A) : kind.color(b);
+    final color = _extColors[extensionOf(path)] ?? kind.color(b);
     final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     final thumbs = AppState.instance.settings.thumbnails;
@@ -239,8 +249,29 @@ class FileIcon extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: color, borderRadius: radius),
-    child: Icon(icon, color: Colors.white, size: size * .58),
+    child: _label == null
+        ? Icon(icon, color: Colors.white, size: size * .58)
+        : ExcludeSemantics(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, color: Colors.white, size: size * .42),
+                Text(
+                  _label!,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(color: Colors.white, fontSize: size * .22, fontWeight: FontWeight.w800, height: 1.1),
+                ),
+              ],
+            ),
+          ),
   );
+
+  /// "XLSX" no ícone, quando o desenho sozinho não diz o tipo. null: ícone pequeno ou extensão longa.
+  String? get _label {
+    final ext = extensionOf(path);
+    if (size < 40 || !RegExp(r'^[a-z0-9]{1,4}$').hasMatch(ext)) return null;
+    return const {FileKind.video, FileKind.audio, FileKind.apk}.contains(FileKind.of(path)) ? null : ext.toUpperCase();
+  }
 }
 
 String entrySubtitle(FsEntry e) =>

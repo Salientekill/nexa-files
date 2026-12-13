@@ -7,6 +7,8 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../../core/storage_index.dart';
+import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
@@ -692,18 +694,35 @@ Future<int?> _countItems(FsEntry e) {
   return f;
 }
 
+/// "12 itens • 1,3 GB • hoje". O tamanho vem da análise já feita: abrir a pasta não varre nada.
 class FolderCountText extends StatelessWidget {
   const FolderCountText(this.entry, this.style, {super.key});
   final FsEntry entry;
   final TextStyle style;
 
+  // Estático: a closure vai para o isolate do índice. Uma consulta por pasta aberta, não por linha.
+  static Map<String, int> Function(StorageIndex) _sizesIn(String dir) =>
+      (i) => {for (final d in i.nodeAt(dir)?.dirs ?? const <IndexDir>[]) joinPath(dir, d.name): d.size};
+
   @override
   Widget build(BuildContext context) => FutureBuilder<int?>(
     future: AppState.instance.settings.folderCounts ? _countItems(entry) : Future.value(),
-    builder: (_, snap) {
-      final n = snap.data;
-      final date = formatRelativeDate(entry.modified);
-      return Text(n == null ? date : '${context.l10n.nItems(n)} • $date', style: style);
-    },
+    builder: (_, snap) => ListenableBuilder(
+      listenable: StorageIndexService.instance,
+      builder: (context, _) {
+        final dir = parentOf(entry.path);
+        final size = StorageIndexService.instance.watch('sizes:$dir', dir, _sizesIn(dir))?[entry.path] ?? 0;
+        return Text(
+          [
+            if (snap.data case final n?) context.l10n.nItems(n),
+            if (size > 0) formatBytes(size),
+            formatRelativeDate(entry.modified),
+          ].join(' • '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        );
+      },
+    ),
   );
 }

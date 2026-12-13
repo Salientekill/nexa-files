@@ -92,46 +92,53 @@ class _AnalysisPageState extends State<AnalysisPage> {
         final overview = idx != null ? insights.insights : null;
         return Scaffold(
           appBar: AppBar(title: Text(context.l10n.analysisTitle)),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-            children: [
-              StorageHero(
-                volumes: app.volumes,
-                root: root,
-                volume: vol,
-                index: idx,
-                summary: summary,
-                freeable: insights.freeable,
-                ready: insights.ready,
-                onSelect: (p) => setState(() => _root = p),
-                onPickFolder: _pickFolder,
-                onReview: _review,
-                onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
-              ),
-              if (recs.isNotEmpty) ...[
-                SectionHeader(
-                  context.l10n.analysisFreeableHeader,
-                  key: _recsKey,
-                  trailing: insights.computing
-                      ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                      : null,
+          body: RefreshIndicator(
+            onRefresh: () =>
+                index.refresh(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao atualizar: $e')),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              children: [
+                StorageHero(
+                  volumes: app.volumes,
+                  root: root,
+                  volume: vol,
+                  index: idx,
+                  summary: summary,
+                  freeable: insights.freeable,
+                  ready: insights.ready,
+                  onSelect: (p) => setState(() => _root = p),
+                  onPickFolder: _pickFolder,
+                  onReview: _review,
+                  onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
                 ),
-                RecommendationList(root: root, recommendations: recs),
+                if (recs.isNotEmpty) ...[
+                  SectionHeader(
+                    context.l10n.analysisFreeableHeader,
+                    key: _recsKey,
+                    trailing: insights.computing
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : null,
+                  ),
+                  RecommendationList(root: root, recommendations: recs),
+                ],
+                if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
+                if (overview != null && overview.recent.count > 0) ...[
+                  const SizedBox(height: 10),
+                  RecentCard(root: root, recent: overview.recent),
+                ],
+                if (overview != null && overview.appFolders.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  AppFoldersCard(root: root, apps: overview.appFolders),
+                ],
+                if (Platform.isAndroid) ...[
+                  SectionHeader(context.l10n.analysisAppStorageHeader),
+                  const AppStorageCard(),
+                ],
+                if (vol != null) ...[SectionHeader(context.l10n.analysisHistoryHeader), HistoryCard(root: root)],
+                SectionHeader(context.l10n.analysisToolsHeader),
+                _tools(root),
               ],
-              if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
-              if (overview != null && overview.recent.count > 0) ...[
-                const SizedBox(height: 10),
-                RecentCard(root: root, recent: overview.recent),
-              ],
-              if (overview != null && overview.appFolders.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                AppFoldersCard(root: root, apps: overview.appFolders),
-              ],
-              if (Platform.isAndroid) ...[SectionHeader(context.l10n.analysisAppStorageHeader), const AppStorageCard()],
-              if (vol != null) ...[SectionHeader(context.l10n.analysisHistoryHeader), HistoryCard(root: root)],
-              SectionHeader(context.l10n.analysisToolsHeader),
-              _tools(root),
-            ],
+            ),
           ),
         );
       },

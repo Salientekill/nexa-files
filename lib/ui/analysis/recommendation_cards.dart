@@ -9,6 +9,7 @@ import '../../core/insights.dart';
 import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
+import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
 import 'items_page.dart';
@@ -89,28 +90,43 @@ _Spec _spec(Recommendation r, AppLocalizations l) => switch (r.kind) {
   ),
 };
 
-/// Cards de "o que dá para liberar", maiores primeiro. Cada um abre uma lista para revisar: nada é
-/// apagado sem a pessoa escolher.
+/// "O que dá para liberar" em uma lista só, maiores primeiro, com a barra comparando uma com a outra. Tocar abre a
+/// lista para revisar (nada é apagado sem a pessoa escolher); a seta mostra os maiores ali mesmo.
 class RecommendationList extends StatelessWidget {
   const RecommendationList({super.key, required this.root, required this.recommendations});
   final String root;
   final List<Recommendation> recommendations;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (final (i, r) in recommendations.indexed) ...[
-        if (i > 0) const SizedBox(height: 10),
-        _RecCard(root: root, rec: r),
-      ],
-    ],
-  );
+  Widget build(BuildContext context) {
+    final most = recommendations.fold(1, (m, r) => r.size > m ? r.size : m);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          children: [
+            for (final r in recommendations) _RecRow(key: ValueKey(r.kind), root: root, rec: r, share: r.size / most),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _RecCard extends StatelessWidget {
-  const _RecCard({required this.root, required this.rec});
+class _RecRow extends StatefulWidget {
+  const _RecRow({super.key, required this.root, required this.rec, required this.share});
   final String root;
   final Recommendation rec;
+  final double share; // do maior da lista
+
+  @override
+  State<_RecRow> createState() => _RecRowState();
+}
+
+class _RecRowState extends State<_RecRow> {
+  bool _open = false;
+  String get root => widget.root;
+  Recommendation get rec => widget.rec;
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -145,15 +161,83 @@ class _RecCard extends StatelessWidget {
                   ? itemPreview(context, root, i, _detail(i), onTap: () => _push(context, _review(s)))
                   : itemPreview(context, root, i, _detail(i)),
           ];
-    return PreviewCard(
-      icon: s.icon,
-      color: s.color,
-      title: s.title,
-      amount: rec.estimate != null ? l.analysisUpTo(formatBytes(rec.size)) : formatBytes(rec.size),
-      why: '$what • ${s.why}',
-      rows: rows,
-      action: s.action,
-      onOpen: () => _push(context, _review(s)),
+    final scheme = Theme.of(context).colorScheme;
+    void review() => _push(context, _review(s));
+    final size = formatBytes(rec.size);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: review,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+            child: Row(
+              children: [
+                IconBadge(s.icon, s.color),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            rec.estimate != null ? l.analysisUpTo(size) : size,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ExcludeSemantics(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: widget.share,
+                            minHeight: 5,
+                            color: s.color,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(what, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: _open ? l.homeHide : l.homeShow,
+                  icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                  onPressed: () => setState(() => _open = !_open),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_open)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.why, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+                ...rows,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: review, child: Text(s.action)),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
