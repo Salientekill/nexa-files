@@ -33,7 +33,7 @@ void main() {
     // Trava: nunca gravar na pasta real de dados do app.
     expect((await getApplicationSupportDirectory()).path, tmp.path);
     await app.load();
-    app.updateSettings(app.settings.copyWith(appLock: true));
+    app.updateSettings(app.settings.copyWith(appLock: true, lockServers: true));
     app.trustHost('casa:22', 'ssh-rsa SHA256:abc');
     await Future<void>.delayed(const Duration(milliseconds: 500));
     app
@@ -46,11 +46,12 @@ void main() {
     app.importJson(
       jsonEncode({
         'nexaSettings': 1,
-        'settings': {'appLock': false},
+        'settings': {'appLock': false, 'lockServers': false},
         'knownHosts': {'casa:22': 'falsa'},
       }),
     );
     expect(app.settings.appLock, isTrue);
+    expect(app.settings.lockServers, isTrue);
     expect(app.knownHosts['casa:22'], 'ssh-rsa SHA256:abc');
     app.updateSettings(const Settings());
     await Future<void>.delayed(const Duration(milliseconds: 300));

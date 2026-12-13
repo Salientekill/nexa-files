@@ -57,9 +57,23 @@ Future<void> uploadViaPart(RemoteFs fs, String dir, String name, Future<void> Fu
   try {
     await fs.rename(part, name);
   } on Object {
-    // Já existe um com esse nome: sai o antigo (o novo já está inteiro no servidor) e tenta de novo.
-    await fs.delete(RemoteEntry(path: remoteJoin(dir, name), isDir: false));
-    await fs.rename(part, name);
+    // Muitos servidores não renomeiam por cima. O antigo só sai de vez depois que o novo ficou no lugar.
+    final old = (await fs.list(dir)).where((e) => e.name == name).firstOrNull;
+    if (old == null || old.isDir) {
+      await fs.delete(part).catchError((_) {});
+      if (old == null) rethrow;
+      throw FileSystemException('Já existe uma pasta com esse nome no servidor', old.path);
+    }
+    final aside = RemoteEntry(path: remoteJoin(dir, '$name.antigo$partSuffix'), isDir: false);
+    await fs.delete(aside).catchError((_) {}); // sobra de uma troca interrompida
+    await fs.rename(old, aside.name);
+    try {
+      await fs.rename(part, name);
+    } on Object {
+      await fs.rename(aside, name);
+      rethrow;
+    }
+    await fs.delete(aside).catchError((_) {});
   }
 }
 
@@ -268,11 +282,21 @@ class _Smb implements RemoteFs {
 
   @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
-    // Sai o antigo antes: não há garantia de que regravar trunca, e sobraria o fim dele.
-    // shortcut: direto no nome final, com o parcial apagado em erro; usar [uploadViaPart] quando o
-    // renomear do SMB for testado contra um servidor de verdade.
-    final target = RemoteEntry(path: remoteJoin(remoteDir, name ?? baseName(localFile)), isDir: false);
-    await delete(target).catchError((_) {});
+    final finalName = name ?? baseName(localFile);
+    // No SMB "Foto.jpg" e "foto.jpg" são o mesmo arquivo.
+    final exists = (await list(remoteDir)).any((e) => e.name.toLowerCase() == finalName.toLowerCase());
+    // shortcut: arquivo novo vai direto no nome final (o parcial é apagado em erro); usar sempre o
+    // [uploadViaPart] quando o renomear do SMB for testado contra um servidor de verdade.
+    if (!exists) return _write(localFile, remoteJoin(remoteDir, finalName), onBytes);
+    await uploadViaPart(this, remoteDir, finalName, (part) async {
+      // Regravar pode não truncar: sobraria o fim de um envio interrompido.
+      await delete(RemoteEntry(path: remoteJoin(remoteDir, part), isDir: false)).catchError((_) {});
+      await _write(localFile, remoteJoin(remoteDir, part), onBytes);
+    });
+  }
+
+  Future<void> _write(String localFile, String path, OnBytes? onBytes) async {
+    final target = RemoteEntry(path: path, isDir: false);
     final sink = await _smb.openWrite(await _smb.createFile(target.path));
     try {
       await sink.addStream(counted(File(localFile).openRead(), onBytes));

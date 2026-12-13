@@ -7,7 +7,10 @@ import '../core/app_state.dart';
 class ServerPasswords {
   static const _storage = FlutterSecureStorage();
 
-  static String _key(RemoteServer s) => 'srv:${s.kind.name}://${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
+  // A criptografia faz parte da chave: um servidor importado sem TLS não reaproveita (e envia em texto puro)
+  // a senha salva para a conexão segura.
+  static String _key(RemoteServer s) =>
+      'srv:${s.kind.name}${s.ftpSecurity == 'ftp' ? '' : '+${s.ftpSecurity}'}://${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
 
   static Future<String?> read(RemoteServer s) async {
     try {

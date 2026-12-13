@@ -593,9 +593,9 @@ class AppState extends ChangeNotifier {
     if (j is! Map<String, dynamic> || j['nexaSettings'] != 1) {
       throw const FormatException('Não é um backup de configurações do Nexa Files');
     }
-    // O bloqueio do app não vem do arquivo: um backup adulterado não pode desligá-lo.
+    // Os bloqueios não vêm do arquivo: um backup adulterado não pode desligá-los.
     settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
-        .copyWith(appLock: settings.appLock);
+        .copyWith(appLock: settings.appLock, lockServers: settings.lockServers);
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
     hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
     servers = [

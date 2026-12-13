@@ -117,7 +117,9 @@ class TransferTask extends ChangeNotifier {
   /// "Substituir". Pasta sobre pasta junta o conteúdo, como no Windows: o que só existe no destino fica.
   /// Arquivo: grava ao lado e só troca quando deu certo; se falhar, o destino antigo continua intacto.
   Future<bool> _replace(String source, String dest) async {
-    if (FileSystemEntity.isDirectorySync(source) && FileSystemEntity.isDirectorySync(dest)) {
+    // Sem seguir links: juntar "dentro" de um link gravaria (ou moveria) arquivos de outro lugar.
+    bool isRealDir(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.directory;
+    if (isRealDir(source) && isRealDir(dest)) {
       var ok = true;
       for (final e in await Directory(source).list(followLinks: false).toList()) {
         if (_cancel) return false;

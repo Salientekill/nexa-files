@@ -145,6 +145,26 @@ void main() {
     });
   });
 
+  group('troca no servidor que não renomeia por cima', () {
+    Future<void> put(_MemFs fs) => uploadViaPart(fs, '/', 'a', (part) async => fs.files['/$part'] = 'novo');
+
+    test('substitui e não deixa sobras', () async {
+      final fs = _MemFs({'/a': 'antigo'});
+      await put(fs);
+      expect(fs.files, {'/a': 'novo'});
+    });
+    test('se a troca falha, o antigo volta', () async {
+      final fs = _MemFs({'/a': 'antigo'}, failPart: true);
+      await expectLater(put(fs), throwsA(anything));
+      expect(fs.files['/a'], 'antigo');
+    });
+    test('pasta de mesmo nome não é apagada', () async {
+      final fs = _MemFs({'/a': null});
+      await expectLater(put(fs), throwsA(isA<FileSystemException>()));
+      expect(fs.files, {'/a': null});
+    });
+  });
+
   test('nome do servidor não escapa da pasta local', () {
     for (final n in ['..', '.', '', 'a/b', r'a\b', 'C:x']) {
       expect(isSafeRemoteName(n), isFalse, reason: n);
@@ -195,4 +215,32 @@ void main() {
     () => scenario(() async => WebDavFs(dav!, 'teste', 'segredo123'), '/'),
     skip: dav == null ? 'defina NEXA_WEBDAV_URL' : false,
   );
+}
+
+/// Servidor em memória; valor null = pasta.
+class _MemFs implements RemoteFs {
+  _MemFs(this.files, {this.failPart = false});
+  final Map<String, String?> files;
+  final bool failPart;
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async => [
+    for (final f in files.entries) RemoteEntry(path: f.key, isDir: f.value == null),
+  ];
+  @override
+  Future<void> delete(RemoteEntry entry) async {
+    if (!files.containsKey(entry.path)) throw const FileSystemException('não existe');
+    files.remove(entry.path);
+  }
+
+  @override
+  Future<void> rename(RemoteEntry entry, String newName) async {
+    if (files.containsKey('/$newName') || (failPart && entry.name == 'a$partSuffix')) {
+      throw const FileSystemException('recusado');
+    }
+    files['/$newName'] = files.remove(entry.path);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
