@@ -48,7 +48,7 @@ SyncPlan planSync(Map<String, int> local, Map<String, int> remote, SyncMode mode
   return SyncPlan(up..sort(), down..sort(), conflicts..sort());
 }
 
-bool _skip(String name) => name == vaultFolderName || name == '.NexaTrash';
+bool _skip(String name) => name == vaultFolderName || name == '.NexaTrash' || name.endsWith(partSuffix);
 
 Future<Map<String, int>> listLocalTree(String root) async {
   final out = <String, int>{};
@@ -74,7 +74,7 @@ Future<(Map<String, int>, Set<String>)> listRemoteTree(RemoteFs fs, String root)
   Future<void> walk(String dir, String rel) async {
     for (final e in await fs.list(dir)) {
       // Nome vindo do servidor não pode escapar da pasta local ("..", barras, "C:").
-      if (_skip(e.name) || !_safeName(e.name)) continue;
+      if (_skip(e.name) || !isSafeRemoteName(e.name)) continue;
       final r = rel.isEmpty ? e.name : '$rel/${e.name}';
       if (e.isDir) {
         dirs.add(r);
@@ -88,9 +88,6 @@ Future<(Map<String, int>, Set<String>)> listRemoteTree(RemoteFs fs, String root)
   await walk(root, '');
   return (files, dirs);
 }
-
-bool _safeName(String n) =>
-    n.isNotEmpty && n != '.' && n != '..' && !n.contains('/') && !n.contains(r'\') && !n.contains(':');
 
 String _relParent(String rel) => rel.contains('/') ? rel.substring(0, rel.lastIndexOf('/')) : '';
 

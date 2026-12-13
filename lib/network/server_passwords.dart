@@ -7,7 +7,27 @@ import '../core/app_state.dart';
 class ServerPasswords {
   static const _storage = FlutterSecureStorage();
 
-  static String _key(RemoteServer s) => 'srv:${s.kind.name}://${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
+  static String _address(RemoteServer s) => '${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
+
+  // No FTP a criptografia faz parte da chave: um servidor importado sem TLS não reaproveita (e envia em texto
+  // puro) a senha salva para a conexão segura.
+  static String _key(RemoteServer s) =>
+      'srv:${s.kind.name}${s.kind == RemoteKind.ftp ? '+${s.ftpSecurity}' : ''}://${_address(s)}';
+
+  /// Até a 1.7 a chave do FTP não dizia a criptografia: passa a senha para a do servidor já salvo e apaga a antiga.
+  static Future<void> migrate(List<RemoteServer> servers) async {
+    for (final s in servers.where((s) => s.kind == RemoteKind.ftp)) {
+      final old = 'srv:ftp://${_address(s)}';
+      try {
+        final password = await _storage.read(key: old);
+        if (password == null) continue;
+        await _storage.write(key: _key(s), value: password);
+        await _storage.delete(key: old);
+      } on Object {
+        // cofre indisponível: a senha será pedida ao conectar
+      }
+    }
+  }
 
   static Future<String?> read(RemoteServer s) async {
     try {

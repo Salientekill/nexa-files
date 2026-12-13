@@ -42,7 +42,7 @@ class HomeDrawer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(28, 24, 16, 8),
           child: Row(
             children: [
-              Image.asset('assets/icon/icon.png', width: 40, height: 40),
+              Image.asset('assets/icon/logo.png', width: 40, height: 40),
               const SizedBox(width: 12),
               Text(l10n.appTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             ],

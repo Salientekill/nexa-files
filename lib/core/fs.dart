@@ -240,9 +240,10 @@ Future<String> renameEntry(String path, String newName) async {
   if (err != null) throw FileSystemException(err, newName);
   final target = joinPath(parentOf(path), newName.trim());
   if (target == path) return path;
-  // No Android "Foto.jpg" e "foto.jpg" são arquivos diferentes: só no Windows é o mesmo.
-  final caseOnly = Platform.isWindows && target.toLowerCase() == path.toLowerCase();
-  if (!caseOnly && await FileSystemEntity.type(target) != FileSystemEntityType.notFound) {
+  // Windows e o armazenamento do Android não diferenciam maiúsculas: "Foto.jpg" -> "foto.jpg" acha o próprio
+  // arquivo no destino. Só conta como repetido se for mesmo outro item.
+  if (await FileSystemEntity.type(target) != FileSystemEntityType.notFound &&
+      !(target.toLowerCase() == path.toLowerCase() && await FileSystemEntity.identical(path, target))) {
     throw FileSystemException(currentL10n.coreNameExists, target);
   }
   final type = await FileSystemEntity.type(path, followLinks: false);
@@ -258,20 +259,30 @@ Future<(int bytes, int files)> measure(String path) async {
   if (type != FileSystemEntityType.directory) {
     return type == FileSystemEntityType.file ? (await File(path).length(), 1) : (0, 0);
   }
+  // Num isolate: pasta com 100 mil arquivos geraria centenas de milhares de mensagens na interface.
+  return Isolate.run(() => _measureSync(path));
+}
+
+(int, int) _measureSync(String root) {
   var bytes = 0, files = 0;
-  try {
-    await for (final e in Directory(path).list(recursive: true, followLinks: false)) {
-      if (e is File) {
-        try {
-          bytes += await e.length();
-          files++;
-        } on FileSystemException {
-          // Arquivo sem acesso: fica fora da soma.
+  final stack = [root];
+  while (stack.isNotEmpty) {
+    try {
+      for (final e in Directory(stack.removeLast()).listSync(followLinks: false)) {
+        if (e is Directory) {
+          stack.add(e.path);
+        } else if (e is File) {
+          try {
+            bytes += e.lengthSync();
+            files++;
+          } on FileSystemException {
+            // Arquivo sem acesso: fica fora da soma.
+          }
         }
       }
+    } on FileSystemException {
+      // Subpasta protegida: segue com o resto.
     }
-  } on FileSystemException {
-    // Subpasta protegida: devolve o que deu para somar.
   }
   return (bytes, files);
 }

@@ -54,16 +54,23 @@ class Job<T> {
       } else if (msg is _Failed) {
         finish();
         if (!completer.isCompleted) completer.completeError(msg.error, StackTrace.fromString(msg.stack));
+      } else {
+        // onError ([erro, pilha]) ou onExit (null): o isolate morreu sem entregar resultado.
+        finish();
+        if (!completer.isCompleted) {
+          completer.completeError(msg is List ? '${msg.first}' : currentL10n.coreJobKilled);
+        }
       }
     });
 
     // Entrada de nível superior: uma closure local levaria junto a ReceivePort (não enviável).
-    Isolate.spawn(_entry<T>, (port.sendPort, work, appLocale)).then(
+    Isolate.spawn(_entry<T>, (port.sendPort, work, appLocale), onError: port.sendPort, onExit: port.sendPort).then(
       (iso) {
         isolate = iso;
         if (cancelled) iso.kill(priority: Isolate.immediate);
       },
       onError: (Object e) {
+        port.close();
         if (!completer.isCompleted) completer.completeError(e);
       },
     );

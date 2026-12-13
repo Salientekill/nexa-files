@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'format.dart';
 import 'fs.dart';
 import 'platform_bridge.dart';
 import '../l10n/l10n.dart';
@@ -31,15 +32,50 @@ class TransferTask extends ChangeNotifier {
   String current = '';
   final List<String> errors = [];
   bool _cancel = false;
+  final _clock = Stopwatch(); // desde que os bytes começaram a andar
+  final _sizes = <String, int>{}; // origem -> bytes, medidos uma vez só
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   String get title => move ? currentL10n.coreMoving : currentL10n.coreCopying;
   double get progress => totalBytes > 0 ? (doneBytes / totalBytes).clamp(0, 1) : 0;
   bool get finished => state.index >= TransferState.done.index;
 
+  @protected
+  bool get cancelRequested => _cancel;
+
+  @mustCallSuper
   void cancel() => _cancel = true;
 
-  void _tick({bool force = false}) {
+  /// Caminhos locais que mudaram, para atualizar o índice: destinos (inclusive os sobrescritos, que não
+  /// mudam o mtime da pasta) e, ao mover, as origens.
+  List<String> get touched => [for (final s in sources) joinPath(targetDir, baseName(s)), if (move) ...sources];
+
+  /// Média em bytes/s; null no primeiro segundo (ainda não diz nada).
+  int? get speed => _clock.elapsedMilliseconds < 1000 ? null : doneBytes * 1000 ~/ _clock.elapsedMilliseconds;
+
+  /// "12 MB de 40 MB • 5 MB/s • 6 s".
+  String get progressText {
+    final v = finished ? null : speed;
+    return [
+      currentL10n.coreBytesOf(formatBytes(doneBytes), formatBytes(totalBytes)),
+      if (v != null && v > 0) ...[
+        '${formatBytes(v)}/s',
+        if (totalBytes > doneBytes) formatRemaining(Duration(seconds: (totalBytes - doneBytes) ~/ v)),
+      ],
+    ].join(' • ');
+  }
+
+  @protected
+  void startRunning() {
+    state = TransferState.running;
+    _clock
+      ..reset()
+      ..start();
+    tick(force: true);
+  }
+
+  @protected
+  void tick({bool force = false}) {
     final now = DateTime.now();
     if (force || now.difference(_lastNotify).inMilliseconds > 120) {
       _lastNotify = now;
@@ -55,10 +91,9 @@ class TransferTask extends ChangeNotifier {
         }
       }
       for (final s in sources) {
-        totalBytes += (await measure(s)).$1;
+        totalBytes += _sizes[s] = (await measure(s)).$1;
       }
-      state = TransferState.running;
-      _tick(force: true);
+      startRunning();
       final touched = <String>[];
       for (final s in sources) {
         if (_cancel) break;
@@ -68,20 +103,7 @@ class TransferTask extends ChangeNotifier {
         touched
           ..add(s)
           ..add(dest);
-        if (!replace) {
-          await _transfer(s, dest);
-          continue;
-        }
-        // Substituir: grava ao lado e só troca quando deu certo. Se falhar, o destino antigo continua intacto.
-        final staging = await uniquePath(targetDir, '.${baseName(dest)}.nexa-tmp');
-        if (await _transfer(s, staging)) {
-          await deletePermanently(dest);
-          FileSystemEntity.isDirectorySync(staging)
-              ? await Directory(staging).rename(dest)
-              : await File(staging).rename(dest);
-        } else {
-          await deletePermanently(staging);
-        }
+        replace ? await _replace(s, dest) : await _transfer(s, dest);
       }
       state = _cancel ? TransferState.cancelled : TransferState.done;
       await scanMedia(touched);
@@ -89,7 +111,37 @@ class TransferTask extends ChangeNotifier {
       errors.add(e is FileSystemException ? '${e.message}: ${e.path ?? ''}' : '$e');
       state = TransferState.failed;
     }
-    _tick(force: true);
+    _clock.stop();
+    tick(force: true);
+  }
+
+  /// "Substituir". Pasta sobre pasta junta o conteúdo, como no Windows: o que só existe no destino fica.
+  /// Arquivo: grava ao lado e só troca quando deu certo; se falhar, o destino antigo continua intacto.
+  Future<bool> _replace(String source, String dest) async {
+    // Sem seguir links: juntar "dentro" de um link gravaria (ou moveria) arquivos de outro lugar.
+    bool isRealDir(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.directory;
+    if (isRealDir(source) && isRealDir(dest)) {
+      var ok = true;
+      for (final e in await Directory(source).list(followLinks: false).toList()) {
+        if (_cancel) return false;
+        final to = joinPath(dest, baseName(e.path));
+        final exists = await FileSystemEntity.type(to, followLinks: false) != FileSystemEntityType.notFound;
+        ok = (exists ? await _replace(e.path, to) : await _transfer(e.path, to)) && ok;
+      }
+      // Sem recursive: só sai se tudo foi mesmo movido.
+      if (move && ok) await Directory(source).delete().catchError((_) => Directory(source));
+      return ok;
+    }
+    final staging = await uniquePath(parentOf(dest), '.${baseName(dest)}.nexa-tmp');
+    if (!await _transfer(source, staging)) {
+      await deletePermanently(staging);
+      return false;
+    }
+    await deletePermanently(dest);
+    FileSystemEntity.isDirectorySync(staging)
+        ? await Directory(staging).rename(dest)
+        : await File(staging).rename(dest);
+    return true;
   }
 
   /// (destino, substituir?) ou null para pular.
@@ -104,7 +156,7 @@ class TransferTask extends ChangeNotifier {
     }
     switch (policy) {
       case ConflictPolicy.skip:
-        doneBytes += (await measure(source)).$1;
+        doneBytes += _sizes[source] ?? 0;
         return null;
       case ConflictPolicy.keepBoth:
         return (await uniquePath(targetDir, name), false);
@@ -122,9 +174,9 @@ class TransferTask extends ChangeNotifier {
         // Mesmo volume: renomear é instantâneo e não gasta espaço.
         final type = await FileSystemEntity.type(source, followLinks: false);
         type == FileSystemEntityType.directory ? await Directory(source).rename(dest) : await File(source).rename(dest);
-        doneBytes += (await measure(dest)).$1;
+        doneBytes += _sizes[source] ?? (await measure(dest)).$1;
         doneFiles++;
-        _tick();
+        tick();
         return true;
       } on FileSystemException {
         // Volumes diferentes (ex.: interno -> cartão SD): cai para copiar e apagar.
@@ -151,32 +203,48 @@ class TransferTask extends ChangeNotifier {
       await Directory(dest).delete().catchError((_) => Directory(dest));
       return false;
     }
-    if (type != FileSystemEntityType.file) return true;
+    if (type != FileSystemEntityType.file) {
+      // Link: não copiado. false para o "mover" não apagar a origem achando que foi tudo.
+      errors.add(currentL10n.coreLinkNotCopied(source));
+      return false;
+    }
     current = baseName(source);
-    final out = File(dest).openWrite();
+    RandomAccessFile? input, out;
     try {
-      await for (final chunk in File(source).openRead()) {
-        if (_cancel) break;
-        out.add(chunk);
-        doneBytes += chunk.length;
-        _tick();
+      input = await File(source).open();
+      out = await File(dest).open(mode: FileMode.write);
+      // Lê e grava um bloco por vez: ler mais rápido do que grava (interno -> cartão SD) juntava
+      // gigabytes na RAM.
+      final buffer = Uint8List(1 << 20);
+      while (!_cancel) {
+        final n = await input.readInto(buffer);
+        if (n == 0) break;
+        await out.writeFrom(buffer, 0, n);
+        doneBytes += n;
+        tick();
       }
       await out.flush();
       await out.close();
+      out = null;
       if (_cancel) {
         await File(dest).delete(); // não deixa arquivo pela metade
         return false;
       }
-      final modified = await File(source).lastModified();
-      await File(dest).setLastModified(modified);
+      try {
+        await File(dest).setLastModified(await File(source).lastModified());
+      } on FileSystemException {
+        // Alguns cartões/pendrives não deixam mudar a data: a cópia está completa mesmo assim.
+      }
       doneFiles++;
       return true;
     } on Object catch (e) {
-      await out.close().catchError((_) {});
+      await out?.close().catchError((_) {});
       // Não deixa uma cópia pela metade que pareça um arquivo válido.
       await File(dest).delete().catchError((_) => File(dest));
       errors.add(e is FileSystemException ? '${e.message}: ${e.path ?? source}' : '$e');
       return false;
+    } finally {
+      await input?.close().catchError((_) {});
     }
   }
 }

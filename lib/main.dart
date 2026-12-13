@@ -15,6 +15,7 @@ import 'core/resume_store.dart';
 import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
 import 'l10n/l10n.dart';
+import 'network/server_passwords.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   final support = (await getApplicationSupportDirectory()).path;
   PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
+  await ServerPasswords.migrate(AppState.instance.servers);
   // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
   StorageIndexService.instance
     ..storeDir = (await getApplicationSupportDirectory()).path

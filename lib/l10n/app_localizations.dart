@@ -62,8 +62,7 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('pt'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -861,12 +855,7 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(
-    String fromSize,
-    String fromDay,
-    String toSize,
-    String toDay,
-  );
+  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -9207,10 +9196,105 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Erro ao processar o pedido.'**
   String get networkWebError;
+
+  /// No description provided for @networkBackupDifferent.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} diferente no servidor, mantido} other{{count} diferentes no servidor, mantidos}}'**
+  String networkBackupDifferent(int count);
+
+  /// No description provided for @networkFolderSameName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma pasta com esse nome no servidor'**
+  String get networkFolderSameName;
+
+  /// No description provided for @uiTaskUploaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviado'**
+  String get uiTaskUploaded;
+
+  /// No description provided for @uiTaskDownloaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixado'**
+  String get uiTaskDownloaded;
+
+  /// No description provided for @coreLinkNotCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atalho (link) não copiado: {path}'**
+  String coreLinkNotCopied(String path);
+
+  /// No description provided for @networkUploading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviando'**
+  String get networkUploading;
+
+  /// No description provided for @networkDownloading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixando'**
+  String get networkDownloading;
+
+  /// No description provided for @networkConnectionLost.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conexão perdida: {cause}'**
+  String networkConnectionLost(String cause);
+
+  /// No description provided for @networkNameUnsupported.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome não suportado: {name}'**
+  String networkNameUnsupported(String name);
+
+  /// No description provided for @netDownloadTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar para'**
+  String get netDownloadTo;
+
+  /// No description provided for @netDownloadHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar aqui'**
+  String get netDownloadHere;
+
+  /// No description provided for @netUploadFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar arquivos'**
+  String get netUploadFiles;
+
+  /// No description provided for @netUploadFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar uma pasta'**
+  String get netUploadFolder;
+
+  /// No description provided for @netUploadThis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar esta'**
+  String get netUploadThis;
+
+  /// No description provided for @netUploadCopiedItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar os itens copiados'**
+  String get netUploadCopiedItems;
+
+  /// No description provided for @coreJobKilled.
+  ///
+  /// In pt, this message translates to:
+  /// **'A tarefa foi interrompida pelo sistema'**
+  String get coreJobKilled;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -9219,8 +9303,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

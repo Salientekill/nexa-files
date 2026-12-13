@@ -68,7 +68,7 @@ class Shell extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.asset('assets/icon/icon.png', width: 40, height: 40),
+                      child: Image.asset('assets/icon/logo.png', width: 40, height: 40),
                     ),
                   ),
                   destinations: [

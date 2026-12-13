@@ -1517,5 +1517,21 @@
   "networkServerResponded": "Server responded {code}",
   "networkWebFolder": "Folder",
   "networkWebUpload": "Upload to this folder",
-  "networkWebError": "Could not process the request."
+  "networkWebError": "Could not process the request.",
+  "networkBackupDifferent": "{count} different on the server, kept",
+  "networkFolderSameName": "A folder with this name already exists on the server",
+  "uiTaskUploaded": "Uploaded",
+  "uiTaskDownloaded": "Downloaded",
+  "coreLinkNotCopied": "Link not copied: {path}",
+  "networkUploading": "Uploading",
+  "networkDownloading": "Downloading",
+  "networkConnectionLost": "Connection lost: {cause}",
+  "networkNameUnsupported": "Unsupported name: {name}",
+  "netDownloadTo": "Download to",
+  "netDownloadHere": "Download here",
+  "netUploadFiles": "Upload files",
+  "netUploadFolder": "Upload a folder",
+  "netUploadThis": "Upload this one",
+  "netUploadCopiedItems": "Upload copied items",
+  "coreJobKilled": "The task was stopped by the system"
 }

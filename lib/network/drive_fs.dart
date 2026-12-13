@@ -146,7 +146,7 @@ class DriveFs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
     final f = await _resolve(entry.path);
     final export = googleExports[f.mime];
     if (export == null && f.mime.startsWith('application/vnd.google-apps.')) {
@@ -155,34 +155,41 @@ class DriveFs implements RemoteFs {
     final res = export == null
         ? await _send('GET', '/drive/v3/files/${f.id}', query: {'alt': 'media'})
         : await _send('GET', '/drive/v3/files/${f.id}/export', query: {'mimeType': export.$2});
-    await saveStream(localDir, entry.name, res);
+    await saveStream(localDir, entry.name, counted(res, onBytes));
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async {
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
     final parent = await _resolve(remoteDir);
+    final target = remoteJoin(remoteDir, name ?? baseName(localFile));
+    if (!_ids.keys.any((p) => p != '/' && remoteParent(p) == remoteDir)) await list(remoteDir);
+    // O Drive aceita nomes repetidos: o de mesmo nome recebe uma versão nova em vez de virar duplicata.
+    final old = _ids[target];
+    final replace = old != null && !old.mime.startsWith('application/vnd.google-apps.') ? '/${old.id}' : '';
     final file = File(localFile);
     final length = await file.length();
     // Envio "resumable": a sessão é aberta com o token e os bytes vão por streaming, sem carregar na RAM.
     final start = await _send(
-      'POST',
-      '/upload/drive/v3/files',
+      replace.isEmpty ? 'POST' : 'PATCH',
+      '/upload/drive/v3/files$replace',
       query: {'uploadType': 'resumable', 'fields': 'id,mimeType'},
-      json: {
-        'name': baseName(localFile),
-        'parents': [parent.id],
-      },
+      json: replace.isNotEmpty
+          ? const <String, Object>{}
+          : {
+              'name': baseName(target),
+              'parents': [parent.id],
+            },
     );
     await start.drain<void>();
     final session = start.headers.value(HttpHeaders.locationHeader);
     if (session == null) throw FileSystemException(currentL10n.networkDriveUploadNotStarted, localFile);
     final req = await _client.putUrl(Uri.parse(session));
     req.contentLength = length;
-    await req.addStream(file.openRead());
+    await req.addStream(counted(file.openRead(), onBytes));
     final res = await req.close();
     if (res.statusCode >= 300) throw await _error(res, localFile);
     final j = await _json(res);
-    _ids[remoteJoin(remoteDir, baseName(localFile))] = (id: j['id'] as String, mime: j['mimeType'] as String? ?? '');
+    _ids[target] = (id: j['id'] as String, mime: j['mimeType'] as String? ?? '');
   }
 
   @override

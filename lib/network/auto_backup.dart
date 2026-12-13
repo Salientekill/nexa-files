@@ -120,11 +120,13 @@ Future<String> backupInto(
   final local = await listLocalTree(rule.localDir);
   final (remote, dirs) = await listRemoteTree(fs, rule.remoteDir);
   final plan = planSync(local, remote, SyncMode.upload);
-  if (plan.isEmpty) return currentL10n.networkBackupNothingNew;
+  // Nunca sobrescreve: um arquivo editado depois do primeiro envio fica com a versão antiga no servidor.
+  final changed = plan.conflicts.isEmpty ? '' : ' (${currentL10n.networkBackupDifferent(plan.conflicts.length)})';
+  if (plan.isEmpty) return '${currentL10n.networkBackupNothingNew}$changed';
   final failed = await runSync(fs, rule.localDir, rule.remoteDir, plan, dirs, onProgress ?? (_, _, _) {});
   final sent = plan.upload.length - failed.length;
   final msg = currentL10n.networkBackupSent(sent);
-  return failed.isEmpty ? msg : currentL10n.networkBackupWithFailures(msg, failed.length);
+  return '${failed.isEmpty ? msg : currentL10n.networkBackupWithFailures(msg, failed.length)}$changed';
 }
 
 /// Cria a pasta de destino (e as acima dela) se ainda não existir.
@@ -150,6 +152,7 @@ Future<void> runBackupTask({required String storePath, required String settingsP
   if (rule == null) return;
   String result;
   try {
+    await ServerPasswords.migrate([rule.server]);
     final password = await ServerPasswords.read(rule.server);
     if (password == null) {
       result = currentL10n.networkBackupFailedNoPassword;

@@ -29,6 +29,13 @@ String formatCount(int n) {
 
 String formatPercent(double fraction) => '${_decimal((fraction * 100).toStringAsFixed(1))}%';
 
+/// "45 s", "3 min", "2 h 05 min" (tempo restante).
+String formatRemaining(Duration d) {
+  if (d.inMinutes < 1) return '${d.inSeconds.clamp(1, 59)} s';
+  if (d.inHours < 1) return '${d.inMinutes} min';
+  return '${d.inHours} h ${_two(d.inMinutes % 60)} min';
+}
+
 String _two(int v) => v.toString().padLeft(2, '0');
 
 String _day(DateTime d) =>

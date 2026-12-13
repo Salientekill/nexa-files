@@ -200,17 +200,23 @@ class S3Fs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
     final (bucket, key) = _split(entry.path);
-    await saveStream(localDir, entry.name, await _send('GET', bucket, key));
+    await saveStream(localDir, entry.name, counted(await _send('GET', bucket, key), onBytes));
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async {
-    final (bucket, key) = _split(remoteJoin(remoteDir, baseName(localFile)));
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
+    final (bucket, key) = _split(remoteJoin(remoteDir, name ?? baseName(localFile)));
     if (bucket.isEmpty || key.isEmpty) throw FileSystemException(currentL10n.networkS3OpenBucket);
     final f = File(localFile);
-    await (await _send('PUT', bucket, key, body: f.openRead(), length: await f.length())).drain<void>();
+    await (await _send(
+      'PUT',
+      bucket,
+      key,
+      body: counted(f.openRead(), onBytes),
+      length: await f.length(),
+    )).drain<void>();
   }
 
   @override

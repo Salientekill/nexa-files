@@ -17,6 +17,7 @@ class BrowserTab {
   bool loading = false;
   String? error;
   final Set<String> selected = {};
+  int _loadId = 0; // navegação rápida: a listagem de uma pasta antiga não pode aparecer na nova
   String filter = '';
 
   String get title => AppState.instance.displayName(path);
@@ -77,18 +78,21 @@ class BrowserController extends ChangeNotifier {
 
   Future<void> refresh() async {
     final t = tab;
+    final id = ++t._loadId;
     final s = AppState.instance.settings;
     t.loading = true;
     notifyListeners();
     try {
       final all = await listDirectory(t.path, showHidden: s.showHidden);
+      if (id != t._loadId) return;
       // "Ocultar da lista" segue a mesma chave de "Mostrar arquivos ocultos".
       final list = s.showHidden ? all : withoutHiddenPaths(all, AppState.instance.hiddenPaths);
       t.entries = pinnedFirst(sortEntries(list, s.sortBy, descending: s.sortDesc), AppState.instance.pinnedPaths);
       t.error = null;
       AppState.instance.addRecentDir(t.path);
-      t.selected.removeWhere((p) => !t.entries.any((e) => e.path == p));
+      if (t.selected.isNotEmpty) t.selected.retainAll({for (final e in t.entries) e.path});
     } on FileSystemException catch (e) {
+      if (id != t._loadId) return;
       t.entries = const [];
       t.error = e.osError?.errorCode == 13 || e.osError?.errorCode == 5
           ? currentL10n.browserNoPermission
@@ -168,7 +172,7 @@ class BrowserController extends ChangeNotifier {
   void closeTab(int i) {
     if (tabs.length <= 1) return;
     tabs.removeAt(i);
-    if (index >= tabs.length) index = tabs.length - 1;
+    if (i < index || index >= tabs.length) index--; // a janela aberta continua a mesma
     notifyListeners();
   }
 

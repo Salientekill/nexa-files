@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:ftpconnect/ftpconnect.dart';
@@ -28,11 +29,62 @@ String remoteParent(String path) {
   return i <= 0 ? '/' : path.substring(0, i);
 }
 
+/// Recebe os bytes de cada pedaço transferido. Lançar daqui interrompe a transferência (é como se cancela).
+typedef OnBytes = void Function(int bytes);
+
+Stream<List<int>> counted(Stream<List<int>> data, OnBytes? onBytes) => onBytes == null
+    ? data
+    : data.map((chunk) {
+        onBytes(chunk.length);
+        return chunk;
+      });
+
+/// Nome vindo do servidor que pode virar arquivo local: não escapa da pasta ("..", barras, "C:").
+bool isSafeRemoteName(String n) =>
+    n.isNotEmpty && n != '.' && n != '..' && !n.contains('/') && !n.contains(r'\') && !n.contains(':');
+
+const partSuffix = '.nexa-part';
+
+/// Envia com nome temporário e só então troca pelo final. Conexão que cai no meio deixa um ".nexa-part", nunca
+/// um arquivo cortado com o nome certo (o backup o daria como já enviado).
+Future<void> uploadViaPart(RemoteFs fs, String dir, String name, Future<void> Function(String partName) put) async {
+  final part = RemoteEntry(path: remoteJoin(dir, '$name$partSuffix'), isDir: false);
+  try {
+    await put(part.name);
+  } on Object {
+    await fs.delete(part).catchError((_) {});
+    rethrow;
+  }
+  try {
+    await fs.rename(part, name);
+  } on Object {
+    // Muitos servidores não renomeiam por cima. O antigo só sai de vez depois que o novo ficou no lugar.
+    final old = (await fs.list(dir)).where((e) => e.name == name).firstOrNull;
+    if (old == null || old.isDir) {
+      await fs.delete(part).catchError((_) {});
+      if (old == null) rethrow;
+      throw FileSystemException(currentL10n.networkFolderSameName, old.path);
+    }
+    final aside = RemoteEntry(path: remoteJoin(dir, '$name.antigo$partSuffix'), isDir: false);
+    await fs.delete(aside).catchError((_) {}); // sobra de uma troca interrompida
+    await fs.rename(old, aside.name);
+    try {
+      await fs.rename(part, name);
+    } on Object {
+      await fs.rename(aside, name);
+      rethrow;
+    }
+    await fs.delete(aside).catchError((_) {});
+  }
+}
+
 /// Operações comuns a FTP e SMB. Caminhos remotos sempre com "/".
 abstract class RemoteFs {
   Future<List<RemoteEntry>> list(String path);
-  Future<void> download(RemoteEntry entry, String localDir);
-  Future<void> upload(String localFile, String remoteDir);
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes});
+
+  /// Envia (substituindo o de mesmo nome). [name]: nome no servidor; padrão, o do arquivo local.
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes});
   Future<void> mkdir(String path);
   Future<void> delete(RemoteEntry entry);
 
@@ -74,7 +126,8 @@ abstract class RemoteFs {
           pass: password,
           timeout: 20,
           securityType: SecurityType.values.byName(server.ftpSecurity),
-        )..transferMode = server.ftpActive ? TransferMode.active : TransferMode.passive;
+          transferMode: server.ftpActive ? TransferMode.active : TransferMode.passive,
+        );
         if (!await ftp.connect()) throw SocketException(currentL10n.networkFtpLoginFailed);
         return _Ftp(ftp);
       case RemoteKind.smb:
@@ -92,10 +145,11 @@ abstract class RemoteFs {
 class _Ftp implements RemoteFs {
   _Ftp(this._ftp);
   final FTPConnect _ftp;
+  String? _cwd;
 
   @override
   Future<List<RemoteEntry>> list(String path) async {
-    if (!await _ftp.changeDirectory(path)) throw FileSystemException(currentL10n.networkFolderInaccessible, path);
+    await _cd(path);
     final entries = await _ftp.listDirectoryContent();
     return [
       for (final e in entries)
@@ -110,39 +164,88 @@ class _Ftp implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
-    await _ftp.changeDirectory(remoteParent(entry.path));
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+    await _cd(remoteParent(entry.path));
     final target = await uniquePath(localDir, entry.name);
-    if (!await _ftp.downloadFile(entry.name, File(target))) {
+    try {
+      final ok = await _transfer(onBytes, (p) => _ftp.downloadFile(entry.name, File(target), onProgress: p));
+      if (!ok) throw FileSystemException('Falha ao baixar', entry.path);
+    } on Object {
       await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
-      throw FileSystemException(currentL10n.networkDownloadFailed, entry.path);
+      rethrow;
+    }
+  }
+
+  /// Entra em [path] ou lança: com a pasta errada, excluir "foto.jpg" apagaria a de outra pasta.
+  Future<void> _cd(String path) async {
+    if (_cwd == path) return; // cada comando custa ~300 ms na biblioteca
+    _cwd = null;
+    if (!await _ftp.changeDirectory(path)) throw FileSystemException(currentL10n.networkFolderInaccessible, path);
+    _cwd = path;
+  }
+
+  /// A biblioteca ignora erros lançados no progresso e não tem cancelar: guarda o socket de dados e o
+  /// derruba quando [onBytes] lança.
+  Future<bool> _transfer(OnBytes? onBytes, Future<bool> Function(void Function(double, int, int)? p) run) async {
+    if (onBytes == null) return run(null);
+    Socket? data;
+    Object? stop;
+    var seen = 0;
+    void progress(double _, int total, int _) {
+      if (stop != null) return;
+      try {
+        onBytes(total - seen);
+        seen = total;
+      } on Object catch (e) {
+        stop = e;
+        data?.destroy();
+      }
+    }
+
+    try {
+      final ok = await IOOverrides.runZoned(
+        () => run(progress),
+        socketConnect: (host, port, {sourceAddress, sourcePort = 0, timeout}) async {
+          final socket = await Zone.root.run(
+            () => Socket.connect(host, port, sourceAddress: sourceAddress, sourcePort: sourcePort, timeout: timeout),
+          );
+          return data = socket;
+        },
+      );
+      if (stop != null) throw stop!;
+      return ok;
+    } on Object {
+      if (stop != null) throw stop!;
+      rethrow;
     }
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async {
-    await _ftp.changeDirectory(remoteDir);
-    if (!await _ftp.uploadFile(File(localFile), sRemoteName: baseName(localFile))) {
-      throw FileSystemException(currentL10n.networkUploadFailed, localFile);
-    }
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
+    await uploadViaPart(this, remoteDir, name ?? baseName(localFile), (part) async {
+      await _cd(remoteDir);
+      if (!await _transfer(onBytes, (p) => _ftp.uploadFile(File(localFile), sRemoteName: part, onProgress: p))) {
+        throw FileSystemException(currentL10n.networkUploadFailed, localFile);
+      }
+    });
   }
 
   @override
   Future<void> mkdir(String path) async {
-    await _ftp.changeDirectory(remoteParent(path));
+    await _cd(remoteParent(path));
     if (!await _ftp.makeDirectory(baseName(path))) throw FileSystemException(currentL10n.networkMkdirFailed, path);
   }
 
   @override
   Future<void> delete(RemoteEntry entry) async {
-    await _ftp.changeDirectory(remoteParent(entry.path));
+    await _cd(remoteParent(entry.path));
     final ok = entry.isDir ? await _ftp.deleteDirectory(entry.name) : await _ftp.deleteFile(entry.name);
     if (!ok) throw FileSystemException(currentL10n.networkDeleteFailed, entry.path);
   }
 
   @override
   Future<void> rename(RemoteEntry entry, String newName) async {
-    await _ftp.changeDirectory(remoteParent(entry.path));
+    await _cd(remoteParent(entry.path));
     if (!await _ftp.rename(entry.name, newName)) throw FileSystemException(currentL10n.networkRenameFailed, entry.path);
   }
 
@@ -172,19 +275,36 @@ class _Smb implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
-    await saveStream(localDir, entry.name, await _smb.openRead(await _smb.file(entry.path)));
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+    await saveStream(localDir, entry.name, counted(await _smb.openRead(await _smb.file(entry.path)), onBytes));
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async {
-    final remote = await _smb.createFile(remoteJoin(remoteDir, baseName(localFile)));
-    final sink = await _smb.openWrite(remote);
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
+    final finalName = name ?? baseName(localFile);
+    // No SMB "Foto.jpg" e "foto.jpg" são o mesmo arquivo.
+    final exists = (await list(remoteDir)).any((e) => e.name.toLowerCase() == finalName.toLowerCase());
+    // shortcut: arquivo novo vai direto no nome final (o parcial é apagado em erro); usar sempre o
+    // [uploadViaPart] quando o renomear do SMB for testado contra um servidor de verdade.
+    if (!exists) return _write(localFile, remoteJoin(remoteDir, finalName), onBytes);
+    await uploadViaPart(this, remoteDir, finalName, (part) async {
+      // Regravar pode não truncar: sobraria o fim de um envio interrompido.
+      await delete(RemoteEntry(path: remoteJoin(remoteDir, part), isDir: false)).catchError((_) {});
+      await _write(localFile, remoteJoin(remoteDir, part), onBytes);
+    });
+  }
+
+  Future<void> _write(String localFile, String path, OnBytes? onBytes) async {
+    final target = RemoteEntry(path: path, isDir: false);
+    final sink = await _smb.openWrite(await _smb.createFile(target.path));
     try {
-      await sink.addStream(File(localFile).openRead());
+      await sink.addStream(counted(File(localFile).openRead(), onBytes));
       await sink.flush();
-    } finally {
       await sink.close();
+    } on Object {
+      await sink.close().catchError((_) {});
+      await delete(target).catchError((_) {});
+      rethrow;
     }
   }
 

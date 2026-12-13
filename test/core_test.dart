@@ -69,7 +69,17 @@ void main() {
     ..writeAsStringSync(content);
 
   setUp(() => tmp = Directory.systemTemp.createTempSync('nexa_test_'));
-  tearDown(() => tmp.deleteSync(recursive: true));
+  tearDown(() async {
+    // No Windows, um isolate recém-cancelado ainda segura o arquivo por um instante.
+    for (var left = 20; ; left--) {
+      try {
+        return tmp.deleteSync(recursive: true);
+      } on FileSystemException {
+        if (left == 0) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    }
+  });
 
   group('format', () {
     test('bytes e números no padrão brasileiro', () {
@@ -162,6 +172,27 @@ void main() {
       expect(t.state, TransferState.done);
       expect(File(p('dst/a.txt')).readAsStringSync(), 'novo');
       expect(Directory(p('dst')).listSync().map((e) => baseName(e.path)), ['a.txt']);
+    });
+
+    test('substituir pasta por pasta junta o conteúdo: o que só existe no destino fica', () async {
+      for (final move in [false, true]) {
+        write('o$move/F/a.txt', 'novo');
+        write('o$move/F/sub/c.txt', 'c');
+        write('d$move/F/a.txt', 'antigo');
+        write('d$move/F/sub/so-no-destino.txt', 'fica');
+        final t = TransferTask(
+          sources: [p('o$move/F')],
+          targetDir: p('d$move'),
+          move: move,
+          policy: ConflictPolicy.overwrite,
+        );
+        await t.run();
+        expect(t.state, TransferState.done);
+        expect(File(p('d$move/F/a.txt')).readAsStringSync(), 'novo');
+        expect(File(p('d$move/F/sub/c.txt')).existsSync(), isTrue);
+        expect(File(p('d$move/F/sub/so-no-destino.txt')).readAsStringSync(), 'fica');
+        expect(Directory(p('o$move/F')).existsSync(), !move);
+      }
     });
 
     test('substituir nunca apaga um destino que contém a origem', () async {
@@ -928,10 +959,10 @@ class _DirFs implements RemoteFs {
       ),
   ];
   @override
-  Future<void> download(RemoteEntry entry, String localDir) =>
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) =>
       File(_abs(entry.path)).copy(joinPath(localDir, entry.name));
   @override
-  Future<void> upload(String localFile, String remoteDir) =>
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) =>
       File(localFile).copy(joinPath(_abs(remoteDir), baseName(localFile)));
   @override
   Future<void> mkdir(String path) => Directory(_abs(path)).create();

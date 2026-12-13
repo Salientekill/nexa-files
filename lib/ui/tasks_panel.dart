@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
-import '../core/format.dart';
 import '../core/transfer.dart';
 import '../l10n/l10n.dart';
+import '../network/remote_transfer.dart';
 
 /// Cartões flutuantes com o progresso de cópias/movimentações em andamento.
 class TasksPanel extends StatelessWidget {
@@ -40,17 +40,28 @@ class _TaskCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (icon, title) = switch (task.state) {
       TransferState.measuring => (Icons.hourglass_top_rounded, context.l10n.uiTaskPreparing),
-      TransferState.running => (task.move ? Icons.drive_file_move_rounded : Icons.copy_rounded, task.title),
+      TransferState.running => (
+        switch (task) {
+          RemoteTransferTask(isUpload: true) => Icons.upload_rounded,
+          RemoteTransferTask() => Icons.download_rounded,
+          _ => task.move ? Icons.drive_file_move_rounded : Icons.copy_rounded,
+        },
+        task.title,
+      ),
       TransferState.done => (
         Icons.check_circle_rounded,
-        task.move ? context.l10n.uiTaskMoved : context.l10n.uiTaskCopied,
+        switch (task) {
+          RemoteTransferTask(isUpload: true) => context.l10n.uiTaskUploaded,
+          RemoteTransferTask() => context.l10n.uiTaskDownloaded,
+          _ => task.move ? context.l10n.uiTaskMoved : context.l10n.uiTaskCopied,
+        },
       ),
       TransferState.failed => (Icons.error_rounded, context.l10n.uiTaskFailed),
       TransferState.cancelled => (Icons.cancel_rounded, context.l10n.uiTaskCancelled),
     };
     final subtitle = task.errors.isNotEmpty
         ? task.errors.first
-        : '${context.l10n.uiProgress(formatBytes(task.doneBytes), formatBytes(task.totalBytes))}'
+        : '${task.progressText}'
               '${task.current.isNotEmpty && !task.finished ? ' • ${task.current}' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -84,6 +95,14 @@ class _TaskCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (task case final RemoteTransferTask t when t.canRetry)
+                    TextButton(
+                      onPressed: () {
+                        AppState.instance.dismissTask(t);
+                        AppState.instance.startTask(t.retry());
+                      },
+                      child: Text(context.l10n.retry, style: TextStyle(color: scheme.inversePrimary)),
+                    ),
                   TextButton(
                     onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
                     child: Text(

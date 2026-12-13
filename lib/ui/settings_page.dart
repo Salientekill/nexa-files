@@ -128,7 +128,7 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: ClipRRect(
                         borderRadius: BorderRadius.circular(11),
-                        child: Image.asset('assets/icon/icon.png', width: 36, height: 36),
+                        child: Image.asset('assets/icon/logo.png', width: 36, height: 36),
                       ),
                       title: FutureBuilder<PackageInfo>(
                         future: PackageInfo.fromPlatform(),

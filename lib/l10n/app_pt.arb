@@ -3882,5 +3882,49 @@
   },
   "networkWebFolder": "Pasta",
   "networkWebUpload": "Enviar para esta pasta",
-  "networkWebError": "Erro ao processar o pedido."
+  "networkWebError": "Erro ao processar o pedido.",
+  "networkBackupDifferent": "{count, plural, =1{{count} diferente no servidor, mantido} other{{count} diferentes no servidor, mantidos}}",
+  "@networkBackupDifferent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "networkFolderSameName": "Já existe uma pasta com esse nome no servidor",
+  "uiTaskUploaded": "Enviado",
+  "uiTaskDownloaded": "Baixado",
+  "coreLinkNotCopied": "Atalho (link) não copiado: {path}",
+  "@coreLinkNotCopied": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "networkUploading": "Enviando",
+  "networkDownloading": "Baixando",
+  "networkConnectionLost": "Conexão perdida: {cause}",
+  "@networkConnectionLost": {
+    "placeholders": {
+      "cause": {
+        "type": "String"
+      }
+    }
+  },
+  "networkNameUnsupported": "Nome não suportado: {name}",
+  "@networkNameUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netDownloadTo": "Baixar para",
+  "netDownloadHere": "Baixar aqui",
+  "netUploadFiles": "Enviar arquivos",
+  "netUploadFolder": "Enviar uma pasta",
+  "netUploadThis": "Enviar esta",
+  "netUploadCopiedItems": "Enviar os itens copiados",
+  "coreJobKilled": "A tarefa foi interrompida pelo sistema"
 }

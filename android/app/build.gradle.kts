@@ -49,6 +49,14 @@ android {
         }
     }
 
+    // --target-platform só vale para o código do app; sem isto as libs dos plugins (vídeo, PDF) de todos os
+    // processadores entram junto no APK.
+    (findProperty("target-platform") as String?)?.split(",")?.let { wanted ->
+        mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+            .filterKeys { it !in wanted }
+            .values.forEach { packaging.jniLibs.excludes += "lib/$it/**" }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")

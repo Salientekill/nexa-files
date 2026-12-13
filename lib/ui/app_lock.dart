@@ -104,7 +104,7 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Image.asset('assets/icon/icon.png', width: 88, height: 88),
+                    Image.asset('assets/icon/logo.png', width: 88, height: 88),
                     const SizedBox(height: 20),
                     Text(context.l10n.uiLocked, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 24),

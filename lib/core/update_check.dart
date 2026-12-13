@@ -51,6 +51,7 @@ bool isNewerVersion(String latest, String current) {
 String apkAssetName([Abi? abi]) => switch (abi ?? Abi.current()) {
   Abi.androidArm64 => 'NexaFiles-arm64.apk',
   Abi.androidArm => 'NexaFiles-arm32.apk',
+  Abi.androidX64 => 'NexaFiles-x86_64.apk',
   _ => 'NexaFiles-universal.apk',
 };
 

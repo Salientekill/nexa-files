@@ -16,7 +16,7 @@ void main() {
   test('escolhe o APK do processador', () {
     expect(apkAssetName(Abi.androidArm64), 'NexaFiles-arm64.apk');
     expect(apkAssetName(Abi.androidArm), 'NexaFiles-arm32.apk');
-    expect(apkAssetName(Abi.androidX64), 'NexaFiles-universal.apk');
+    expect(apkAssetName(Abi.androidX64), 'NexaFiles-x86_64.apk');
   });
 
   test('lê a soma do SHA256SUMS', () {

@@ -98,7 +98,8 @@ Baixe na aba **[Releases](../../releases)**:
 |---|---|
 | `NexaFiles-arm64.apk` | Celulares Android dos últimos ~8 anos (recomendado) |
 | `NexaFiles-arm32.apk` | Celulares Android antigos |
-| `NexaFiles-universal.apk` | Se não souber qual escolher |
+| `NexaFiles-universal.apk` | Se não souber qual escolher (celulares e tablets ARM) |
+| `NexaFiles-x86_64.apk` | Chromebooks e emuladores com processador Intel/AMD |
 | `NexaFiles-Windows-x64.zip` | Windows 10/11 — extraia e rode `nexa_files.exe` |
 
 No Android, permita "instalar apps desconhecidos" para o navegador/gerenciador que abriu o APK.

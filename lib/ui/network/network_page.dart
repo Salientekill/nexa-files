@@ -66,7 +66,7 @@ class NetworkPage extends StatelessWidget {
       Navigator.pop(context);
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => RemoteBrowserPage(server: server, fs: fs),
+          builder: (_) => RemoteBrowserPage(server: server, fs: fs, password: password),
         ),
       );
     } on Object catch (e) {

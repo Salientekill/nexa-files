@@ -186,10 +186,7 @@ void notifyTransfer(TransferTask task) {
   final notice = TaskNotice(task.title, onCancel: task.cancel);
   void tick() {
     if (!task.finished) {
-      return notice.progress(
-        currentL10n.coreBytesOf(formatBytes(task.doneBytes), formatBytes(task.totalBytes)),
-        fraction: task.state == TransferState.measuring ? null : task.progress,
-      );
+      return notice.progress(task.progressText, fraction: task.state == TransferState.measuring ? null : task.progress);
     }
     task.removeListener(tick);
     final ok = task.state == TransferState.cancelled ? null : task.state == TransferState.done && task.errors.isEmpty;
@@ -202,9 +199,7 @@ void notifyTransfer(TransferTask task) {
 /// Espelha um download do Downloader na barra de notificações (com Cancelar).
 void notifyDownload(DownloadTask task) {
   final notice = TaskNotice(
-    currentL10n.coreDownloadingName(
-      task.fileName ?? task.url.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => task.url.host),
-    ),
+    currentL10n.coreDownloadingName(task.fileName ?? DownloadTask.nameFrom(task.url, null)),
     onCancel: task.cancel,
   );
   void tick() {

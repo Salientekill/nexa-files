@@ -206,6 +206,37 @@ Future<void> pasteFlow(BuildContext context, String targetDir) async {
   if (await transferFlow(context, clip.paths, targetDir, move: clip.cut)) AppState.instance.clearClipboard();
 }
 
+/// O que fazer com [conflicts] nomes repetidos no destino; null = cancelou.
+Future<ConflictPolicy?> askConflictPolicy(BuildContext context, int conflicts) => showModalBottomSheet<ConflictPolicy>(
+  context: context,
+  builder: (ctx) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          title: Text(context.l10n.browserConflicts(conflicts), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        ListTile(
+          leading: const Icon(Icons.library_add_rounded),
+          title: Text(context.l10n.browserKeepBoth),
+          subtitle: Text(context.l10n.browserKeepBothHint),
+          onTap: () => Navigator.pop(ctx, ConflictPolicy.keepBoth),
+        ),
+        ListTile(
+          leading: const Icon(Icons.swap_horiz_rounded),
+          title: Text(context.l10n.replace),
+          onTap: () => Navigator.pop(ctx, ConflictPolicy.overwrite),
+        ),
+        ListTile(
+          leading: const Icon(Icons.skip_next_rounded),
+          title: Text(context.l10n.browserSkipDuplicates),
+          onTap: () => Navigator.pop(ctx, ConflictPolicy.skip),
+        ),
+      ],
+    ),
+  ),
+);
+
 /// Copia/move [paths] para [targetDir], perguntando o que fazer com nomes repetidos. false = cancelou.
 /// [onFinished]: chamado quando a transferência termina (concluída, falha ou cancelada).
 Future<bool> transferFlow(
@@ -221,38 +252,7 @@ Future<bool> transferFlow(
   final conflicts = existing.where((e) => names.contains(e.name)).length;
   var policy = ConflictPolicy.keepBoth;
   if (conflicts > 0 && context.mounted) {
-    final chosen = await showModalBottomSheet<ConflictPolicy>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(
-                context.l10n.browserConflicts(conflicts),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-            ListTile(
-              leading: const Icon(Icons.library_add_rounded),
-              title: Text(context.l10n.browserKeepBoth),
-              subtitle: Text(context.l10n.browserKeepBothHint),
-              onTap: () => Navigator.pop(ctx, ConflictPolicy.keepBoth),
-            ),
-            ListTile(
-              leading: const Icon(Icons.swap_horiz_rounded),
-              title: Text(context.l10n.replace),
-              onTap: () => Navigator.pop(ctx, ConflictPolicy.overwrite),
-            ),
-            ListTile(
-              leading: const Icon(Icons.skip_next_rounded),
-              title: Text(context.l10n.browserSkipDuplicates),
-              onTap: () => Navigator.pop(ctx, ConflictPolicy.skip),
-            ),
-          ],
-        ),
-      ),
-    );
+    final chosen = await askConflictPolicy(context, conflicts);
     if (chosen == null) return false;
     policy = chosen;
   }
@@ -416,6 +416,8 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
       if (context.mounted) showSnack(context, context.l10n.browserExtractedTo(AppState.instance.friendlyPath(dest)));
       return;
     }
+    // Cancelar mata o isolate no meio: a pasta nova (nome único, só desta extração) sai junto.
+    await deletePermanently(dest).catchError((_) {});
     if (failure == null || !isPasswordError(failure!) || !context.mounted) {
       if (failure != null && context.mounted) showSnack(context, context.l10n.browserCannotExtract('$failure'));
       return;
