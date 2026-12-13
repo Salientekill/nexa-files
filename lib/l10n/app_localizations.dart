@@ -3448,6 +3448,18 @@ abstract class AppLocalizations {
   /// **'Procurar na rede'**
   String get netScanTitle;
 
+  /// No description provided for @netUnreachable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível conectar. Veja se o aparelho está ligado e na mesma rede.'**
+  String get netUnreachable;
+
+  /// No description provided for @netSendTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para'**
+  String get netSendTo;
+
   /// No description provided for @netSearching.
   ///
   /// In pt, this message translates to:
@@ -3658,12 +3670,6 @@ abstract class AppLocalizations {
   /// **'O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.'**
   String get netNearbyHint;
 
-  /// No description provided for @netNoFilesChosen.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhum arquivo escolhido'**
-  String get netNoFilesChosen;
-
   /// No description provided for @netNoFilesChosenHint.
   ///
   /// In pt, this message translates to:
@@ -3675,18 +3681,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'e mais {count}…'**
   String netAndMore(int count);
-
-  /// No description provided for @netFindDevices.
-  ///
-  /// In pt, this message translates to:
-  /// **'Procurar aparelhos'**
-  String get netFindDevices;
-
-  /// No description provided for @netNoDevices.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.'**
-  String get netNoDevices;
 
   /// No description provided for @netReceivingFiles.
   ///
@@ -3979,7 +3973,7 @@ abstract class AppLocalizations {
   /// No description provided for @netCheckFingerprint.
   ///
   /// In pt, this message translates to:
-  /// **'Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}'**
+  /// **'Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}\n\nSó perguntamos na primeira vez. Se ela mudar, a conexão é bloqueada.'**
   String netCheckFingerprint(String fingerprint);
 
   /// No description provided for @netTrustConnect.

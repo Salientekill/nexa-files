@@ -406,6 +406,9 @@ class RemoteServer {
     this.keyAuth = false,
   });
 
+  /// Chave da identidade SSH em [AppState.knownHosts].
+  String get hostPort => '$host:${port ?? kind.defaultPort}';
+
   final RemoteKind kind;
   final String host;
   final int? port;
@@ -500,7 +503,7 @@ class AppState extends ChangeNotifier {
       if (await _file!.exists()) {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
-        knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
+        knownHosts = readKnownHostsMap(j['knownHosts']);
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
         hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
         List<String> strings(String k) => List<String>.from(j[k] as List? ?? const []);
@@ -674,6 +677,13 @@ class AppState extends ChangeNotifier {
 
   void removeServer(RemoteServer server) {
     servers = [...servers.where((s) => s != server)];
+    // Sem isto, um servidor reinstalado (identidade nova) ficaria bloqueado mesmo removido e adicionado de novo.
+    if (!servers.any((s) => s.hostPort == server.hostPort)) {
+      knownHosts = {
+        for (final e in knownHosts.entries)
+          if (e.key != server.hostPort) e.key: e.value,
+      };
+    }
     notifyListeners();
     _save();
   }
@@ -765,5 +775,23 @@ class AppState extends ChangeNotifier {
     tasks.remove(task);
     task.removeListener(notifyListeners);
     notifyListeners();
+  }
+}
+
+/// Identidades SSH aceitas. Até a 1.8 eram gravadas com o "SHA256:…" codificado em base64 outra vez: desfaz, para
+/// ninguém precisar confirmar de novo nem ver a identidade como trocada.
+Map<String, String> readKnownHostsMap(Object? json) => {
+  if (json is Map)
+    for (final MapEntry(:key, :value) in json.entries)
+      if (key is String && value is String) key: _plainFingerprint(value),
+};
+
+String _plainFingerprint(String saved) {
+  final i = saved.indexOf(' SHA256:U0hBMjU2O'); // "SHA256:" em base64
+  if (i < 0) return saved;
+  try {
+    return '${saved.substring(0, i)} ${utf8.decode(base64.decode(base64.normalize(saved.substring(i + 8))))}';
+  } on FormatException {
+    return saved;
   }
 }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/app_state.dart';
+import 'package:nexa_files/network/sftp_webdav.dart';
 import 'package:nexa_files/core/batch_rename.dart';
 import 'package:nexa_files/core/downloader.dart';
 import 'package:nexa_files/core/fs.dart';
@@ -27,6 +28,18 @@ void main() {
     );
   });
   tearDown(() => tmp.deleteSync(recursive: true));
+
+  test('identidade SSH no formato do ssh-keygen; as gravadas com base64 duplo continuam valendo', () {
+    final digest = utf8.encode('SHA256:JqmQkaiVLE');
+    final shown = formatFingerprint('ssh-ed25519', digest);
+    expect(shown, 'ssh-ed25519 SHA256:JqmQkaiVLE');
+    final old = 'ssh-ed25519 SHA256:${base64.encode(digest).replaceAll('=', '')}';
+    expect(readKnownHostsMap({'casa:22': old, 'b:22': shown, 'c:22': 'x SHA256:U0hBMjU2O!'}), {
+      'casa:22': shown,
+      'b:22': shown,
+      'c:22': 'x SHA256:U0hBMjU2O!',
+    });
+  });
 
   test('bloqueio do app e servidores SSH confiáveis sobrevivem a reabrir; importar não mexe neles', () async {
     final app = AppState.instance;
@@ -53,6 +66,14 @@ void main() {
     expect(app.settings.appLock, isTrue);
     expect(app.settings.lockServers, isTrue);
     expect(app.knownHosts['casa:22'], 'ssh-rsa SHA256:abc');
+
+    const root = RemoteServer(kind: RemoteKind.sftp, host: 'casa', user: 'root');
+    const ana = RemoteServer(kind: RemoteKind.sftp, host: 'casa', user: 'ana');
+    app.servers = const [root, ana];
+    app.removeServer(root);
+    expect(app.knownHosts, isNotEmpty, reason: 'outro cadastro usa o mesmo servidor');
+    app.removeServer(ana);
+    expect(app.knownHosts, isEmpty, reason: 'servidor reinstalado: remover e adicionar volta a perguntar');
     app.updateSettings(const Settings());
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });

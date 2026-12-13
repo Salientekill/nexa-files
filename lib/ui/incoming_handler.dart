@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/fs.dart';
 import 'analysis/cleaner_page.dart';
-import 'browser/browser_controller.dart';
 import 'browser/entry_actions.dart';
 import 'home/hub_tools.dart' show primaryRoot;
 import 'incoming_flows.dart';
@@ -73,8 +72,7 @@ class _IncomingHandlerState extends State<IncomingHandler> {
       case 'clean':
         page = CleanerPage(root: primaryRoot());
       case 'downloads':
-        Nav.instance.value = Nav.files;
-        BrowserController.instance.open(downloadDir());
+        Nav.instance.openFolder(downloadDir());
       case 'send':
         page = const NearbyPage();
       default:
@@ -94,8 +92,7 @@ class _IncomingHandlerState extends State<IncomingHandler> {
     if (entry == null || !mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
     if (entry.isDir) {
-      Nav.instance.value = Nav.files;
-      BrowserController.instance.open(path);
+      Nav.instance.openFolder(path);
     } else if (view) {
       await openReceived(context, path, fromCache: false);
     } else {

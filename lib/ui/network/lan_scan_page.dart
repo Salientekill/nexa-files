@@ -11,7 +11,7 @@ import '../../network/nearby_share.dart';
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
 import 'device_link_gate.dart';
-import 'network_page.dart';
+import 'server_dialog.dart';
 
 /// Procura na rede Wi-Fi: aparelhos com o Nexa (um toque pede acesso) e PCs, NAS e servidores para cadastrar.
 class LanScanPage extends StatefulWidget {

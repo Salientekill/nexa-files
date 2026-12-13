@@ -9,6 +9,7 @@ import '../../core/fs.dart';
 import '../../core/jobs.dart';
 import '../../core/notifications.dart';
 import '../../l10n/l10n.dart';
+import '../../network/net_util.dart' show networkErrorText;
 import '../../network/auto_backup.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
@@ -95,8 +96,8 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       result = l10n.netCancelled;
       notice.finish(ok: null);
     } on Object catch (e) {
-      result = l10n.netFailedWith('$e');
-      notice.finish(ok: false, text: '$e');
+      result = l10n.netFailedWith(networkErrorText(e));
+      notice.finish(ok: false, text: networkErrorText(e));
     }
     final updated = r.withResult(DateTime.now(), result);
     await (await backupStore()).update(updated);

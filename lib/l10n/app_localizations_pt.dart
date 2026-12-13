@@ -2460,6 +2460,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netScanTitle => 'Procurar na rede';
 
   @override
+  String get netUnreachable =>
+      'Não foi possível conectar. Veja se o aparelho está ligado e na mesma rede.';
+
+  @override
+  String get netSendTo => 'Enviar para';
+
+  @override
   String get netSearching => 'Procurando…';
 
   @override
@@ -2619,9 +2626,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.';
 
   @override
-  String get netNoFilesChosen => 'Nenhum arquivo escolhido';
-
-  @override
   String get netNoFilesChosenHint =>
       'Toque nos tipos acima ou selecione itens em Arquivos e use Mais → Enviar para aparelho.';
 
@@ -2633,13 +2637,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
     return 'e mais $countString…';
   }
-
-  @override
-  String get netFindDevices => 'Procurar aparelhos';
-
-  @override
-  String get netNoDevices =>
-      'Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.';
 
   @override
   String get netReceivingFiles => 'Recebendo arquivos';
@@ -2821,7 +2818,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netCheckFingerprint(String fingerprint) {
-    return 'Confira se a impressão digital abaixo é a do seu servidor:\n\n$fingerprint';
+    return 'Confira se a impressão digital abaixo é a do seu servidor:\n\n$fingerprint\n\nSó perguntamos na primeira vez. Se ela mudar, a conexão é bloqueada.';
   }
 
   @override

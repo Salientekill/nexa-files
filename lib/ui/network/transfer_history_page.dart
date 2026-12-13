@@ -6,7 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../l10n/l10n.dart';
 import '../../network/transfer_history.dart';
-import '../browser/browser_controller.dart';
+import '../home/hub_tools.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 
@@ -38,8 +38,7 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
   void _openFolder(TransferRecord r) {
     if (!Directory(r.folder).existsSync()) return showSnack(context, context.l10n.netFolderGone);
     Navigator.of(context).popUntil((route) => route.isFirst);
-    Nav.instance.value = Nav.files;
-    BrowserController.instance.open(r.folder);
+    Nav.instance.openFolder(r.folder);
   }
 
   @override
@@ -56,7 +55,10 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
               itemBuilder: (context, i) {
                 final r = records[i];
                 return ListTile(
-                  leading: Icon(r.sent ? Icons.upload_rounded : Icons.download_rounded),
+                  leading: IconBadge(
+                    r.sent ? Icons.upload_rounded : Icons.download_rounded,
+                    r.sent ? toolColor('send') : receiveColor,
+                  ),
                   title: Text(
                     r.sent ? context.l10n.netSentTo(r.peer) : context.l10n.netReceivedFrom(r.peer),
                     maxLines: 1,

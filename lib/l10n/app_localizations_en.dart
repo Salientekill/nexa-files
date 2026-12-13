@@ -2452,6 +2452,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get netScanTitle => 'Scan network';
 
   @override
+  String get netUnreachable =>
+      'Couldn’t connect. Check that the device is on and on the same network.';
+
+  @override
+  String get netSendTo => 'Send to';
+
+  @override
   String get netSearching => 'Searching…';
 
   @override
@@ -2611,9 +2618,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'On the other device, open Nexa and go to Send to device → Receive, on the same Wi-Fi network.';
 
   @override
-  String get netNoFilesChosen => 'No files selected';
-
-  @override
   String get netNoFilesChosenHint =>
       'Tap a type above, or select items in Files and use More → Send to device.';
 
@@ -2625,13 +2629,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return 'and $countString more…';
   }
-
-  @override
-  String get netFindDevices => 'Find devices';
-
-  @override
-  String get netNoDevices =>
-      'No devices found. Check that the other one is on Receive and on the same network.';
 
   @override
   String get netReceivingFiles => 'Receiving files';
@@ -2813,7 +2810,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String netCheckFingerprint(String fingerprint) {
-    return 'Check that the fingerprint below is your server’s:\n\n$fingerprint';
+    return 'Check that the fingerprint below is your server’s:\n\n$fingerprint\n\nWe only ask the first time. If it ever changes, the connection is blocked.';
   }
 
   @override

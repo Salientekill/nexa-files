@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../../network/ftp_server.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
+import 'share_panel.dart';
 import '../widgets/folder_picker_page.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
@@ -125,65 +126,26 @@ class _FtpServerPageState extends State<FtpServerPage> {
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.netFtpTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
-              child: Column(
-                children: [
-                  Icon(url == null ? Icons.dns_rounded : Icons.cloud_done_rounded, size: 64, color: scheme.primary),
-                  const SizedBox(height: 12),
-                  if (url == null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        context.l10n.netFtpIntro(AppState.instance.displayName(_root)),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    )
-                  else ...[
+          SharePanel(
+            icon: Icons.dns_rounded,
+            color: const Color(0xFF546E7A),
+            intro: context.l10n.netFtpIntro(AppState.instance.displayName(_root)),
+            details: url == null
+                ? null
+                : [
                     _field(context.l10n.netAddress, url),
                     _field(context.l10n.netUser, FtpServer.user),
                     _field(context.l10n.netPassword, _server.password),
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: TextStyle(color: scheme.error),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _starting ? null : _toggle,
-                        style: url != null ? FilledButton.styleFrom(backgroundColor: scheme.error) : null,
-                        icon: Icon(url != null ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                        label: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Text(url != null ? context.l10n.netStopServer : context.l10n.netStartServer),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            startLabel: context.l10n.netStartServer,
+            stopLabel: context.l10n.netStopServer,
+            onToggle: _starting ? null : _toggle,
+            error: _error,
           ),
-          const SizedBox(height: 16),
-          ListTile(
-            leading: const Icon(Icons.folder_rounded),
-            title: Text(context.l10n.netSharedFolder),
-            subtitle: Text(AppState.instance.displayName(_root)),
-            trailing: TextButton(onPressed: url == null ? _pickRoot : null, child: Text(context.l10n.netChange)),
-            tileColor: scheme.surfaceContainerLow,
-          ),
+          const SizedBox(height: 10),
+          SharedFolderTile(path: _root, onChange: url == null && !_starting ? _pickRoot : null),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.warning_amber_rounded),

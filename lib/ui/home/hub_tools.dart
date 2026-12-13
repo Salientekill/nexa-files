@@ -489,3 +489,5 @@ class _AllToolsPageState extends State<AllToolsPage> {
 
 /// Cor fixa de um recurso (mesma da tela inicial), para listas e cards de outras telas.
 Color toolColor(String id) => hubTools().firstWhere((t) => t.id == id).color;
+
+const receiveColor = Color(0xFF3D8BFF);

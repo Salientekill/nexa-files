@@ -7,7 +7,7 @@ import '../core/app_state.dart';
 class ServerPasswords {
   static const _storage = FlutterSecureStorage();
 
-  static String _address(RemoteServer s) => '${s.user}@${s.host}:${s.port ?? s.kind.defaultPort}';
+  static String _address(RemoteServer s) => '${s.user}@${s.hostPort}';
 
   // No FTP a criptografia faz parte da chave: um servidor importado sem TLS não reaproveita (e envia em texto
   // puro) a senha salva para a conexão segura.

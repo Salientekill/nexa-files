@@ -2,6 +2,7 @@ import '../core/app_state.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'folder_sync.dart';
+import 'net_util.dart' show networkErrorText;
 import 'remote_fs.dart';
 import 'server_passwords.dart';
 
@@ -89,7 +90,7 @@ class BackupStore {
 /// Lê do settings.json as impressões digitais SSH já aceitas (a tarefa de fundo não pode perguntar).
 Future<Map<String, String>> readKnownHosts(String settingsPath) async {
   final j = await readJsonOrNull(settingsPath);
-  return j is Map && j['knownHosts'] is Map ? Map<String, String>.from(j['knownHosts'] as Map) : const {};
+  return readKnownHostsMap(j is Map ? j['knownHosts'] : null);
 }
 
 /// Executa uma regra. Devolve o resumo ("12 enviados", "Nada novo"…); lança em falha de conexão.
@@ -100,9 +101,8 @@ Future<String> runBackup(
   void Function(int done, int total, String current)? onProgress,
 }) async {
   final s = rule.server;
-  final hostKey = '${s.host}:${s.port ?? s.kind.defaultPort}';
   // Em segundo plano não dá para perguntar: só servidores SSH já confirmados antes.
-  final fs = await RemoteFs.connect(s, password, checkHostKey: (fp) => knownHosts[hostKey] == fp);
+  final fs = await RemoteFs.connect(s, password, checkHostKey: (fp) => knownHosts[s.hostPort] == fp);
   try {
     return await backupInto(fs, rule, onProgress: onProgress);
   } finally {
@@ -160,7 +160,7 @@ Future<void> runBackupTask({required String storePath, required String settingsP
       result = await runBackup(rule, password: password, knownHosts: await readKnownHosts(settingsPath));
     }
   } on Object catch (e) {
-    result = currentL10n.networkBackupFailed('$e');
+    result = currentL10n.networkBackupFailed(networkErrorText(e));
   }
   await store.update(rule.withResult(DateTime.now(), result));
 }

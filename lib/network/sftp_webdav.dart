@@ -14,10 +14,10 @@ import 'remote_fs.dart';
 /// Decide se confia na chave do servidor SSH. Recebe "tipo SHA256:base64"; true = conectar.
 typedef HostKeyCheck = FutureOr<bool> Function(String fingerprint);
 
-/// No formato do OpenSSH: MD5 em hex com ":" (16 bytes) ou SHA256 em base64 sem "=".
+/// No formato do OpenSSH: MD5 em hex com ":" (16 bytes) ou "SHA256:…", que o dartssh2 já entrega pronto em texto.
 String formatFingerprint(String type, Uint8List digest) => digest.length == 16
     ? '$type MD5:${digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':')}'
-    : '$type SHA256:${base64.encode(digest).replaceAll('=', '')}';
+    : '$type ${utf8.decode(digest)}';
 
 /// Fora do Windows a criptografia é Dart puro, e o AES-GCM (o padrão sem ChaCha20) é umas 8 vezes mais lento que
 /// o AES-CTR com HMAC.

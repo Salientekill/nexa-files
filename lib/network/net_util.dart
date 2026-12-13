@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+
+import '../l10n/l10n.dart' show currentL10n;
 
 // Utilitários de rede compartilhados pelos servidores (Wi-Fi, FTP, mídia), Remetente e busca na rede.
 
@@ -47,3 +50,10 @@ String? pickLocalIp(List<(String name, String ip)> found) {
 
 /// "192.168.0.15" -> "192.168.0" (prefixo da rede /24).
 String subnet24(String ip) => ip.substring(0, ip.lastIndexOf('.'));
+
+/// O erro de uma conexão em palavras; o texto técnico do sistema não ajuda quem está na tela.
+String networkErrorText(Object e) => switch (e) {
+  TimeoutException() || SocketException(osError: OSError()) => currentL10n.netUnreachable,
+  SocketException(:final message) || HttpException(:final message) || FormatException(:final message) => message,
+  _ => '$e',
+};

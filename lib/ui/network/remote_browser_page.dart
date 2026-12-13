@@ -8,11 +8,13 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
+import '../../network/net_util.dart' show networkErrorText;
 import '../../network/isolate_fs.dart';
 import '../../network/remote_fs.dart';
 import '../../network/remote_transfer.dart';
 import '../../network/sftp_webdav.dart';
 import '../browser/browser_controller.dart';
+import '../browser/browser_widgets.dart' show Breadcrumbs;
 import '../browser/entry_actions.dart' show askConflictPolicy, openExternally;
 import '../tasks_panel.dart';
 import '../widgets/common.dart';
@@ -89,7 +91,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       );
       if (mounted && id == _loadId) setState(() => _entries = list);
     } on Object catch (e) {
-      if (mounted && id == _loadId) setState(() => _error = '$e');
+      if (mounted && id == _loadId) setState(() => _error = networkErrorText(e));
     }
   }
 
@@ -105,7 +107,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       await op();
       if (mounted) showSnack(context, done);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.netErrorWith('$e'));
+      if (mounted) showSnack(context, context.l10n.netErrorWith(networkErrorText(e)));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -118,7 +120,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   /// Conexão nova para uma transferência. Sem perguntas: a identidade SSH já foi confirmada ao entrar.
   Future<RemoteFs> _connect() {
     final s = widget.server;
-    final known = AppState.instance.knownHosts['${s.host}:${s.port ?? s.kind.defaultPort}'];
+    final known = AppState.instance.knownHosts[s.hostPort];
     if (s.kind == RemoteKind.sftp) return IsolateFs.connect(s, widget.password, hostKey: known);
     return RemoteFs.connect(s, widget.password, checkHostKey: (fp) => fp == known);
   }
@@ -319,7 +321,6 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                 _selected.isEmpty ? widget.server.title : context.l10n.nSelected(_selected.length),
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
-              Text(_path, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
             ],
           ),
           actions: [
@@ -366,65 +367,82 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
               : null,
         ),
         bottomNavigationBar: const TasksPanel(),
-        body: _error != null
-            ? EmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: context.l10n.netServerError,
-                message: _error,
-                action: FilledButton.tonal(onPressed: _load, child: Text(context.l10n.retry)),
-              )
-            : entries == null
-            ? const Center(child: CircularProgressIndicator())
-            : entries.isEmpty
-            ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.commonEmptyFolder)
-            : RefreshIndicator(
-                onRefresh: _load,
-                child: ListView.builder(
-                  itemCount: entries.length,
-                  itemBuilder: (_, i) {
-                    final e = entries[i];
-                    final selected = _selected.contains(e.path);
-                    void toggle() => setState(() => selected ? _selected.remove(e.path) : _selected.add(e.path));
-                    return ListTile(
-                      selected: selected,
-                      onLongPress: toggle,
-                      leading: FileIcon(path: e.name, isDir: e.isDir, size: 40),
-                      title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text(
-                        [
-                          if (!e.isDir) formatBytes(e.size),
-                          if (e.modified != null) formatRelativeDate(e.modified!),
-                        ].join(' • '),
-                      ),
-                      onTap: _selected.isNotEmpty
-                          ? toggle
-                          : e.isDir
-                          ? () => _open(e.path)
-                          : () => _download([e]),
-                      trailing: _selected.isNotEmpty
-                          ? Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
-                          : PopupMenuButton<String>(
-                              onSelected: (v) => switch (v) {
-                                'open' => _openRemote(e),
-                                'dl' => _download([e]),
-                                'ren' => _rename(e),
-                                _ => _delete([e]),
-                              },
-                              itemBuilder: (_) => [
-                                if (!e.isDir) PopupMenuItem(value: 'open', child: Text(context.l10n.netOpenInOther)),
-                                PopupMenuItem(value: 'dl', child: Text(context.l10n.netDownload)),
-                                // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
-                                if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
-                                    !(widget.server.kind == RemoteKind.s3 && e.isDir))
-                                  PopupMenuItem(value: 'ren', child: Text(context.l10n.rename)),
-                                PopupMenuItem(value: 'del', child: Text(context.l10n.delete)),
-                              ],
-                            ),
-                    );
-                  },
-                ),
+        body: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Breadcrumbs(
+                path: _path,
+                volumes: [StorageVolume(path: '/', label: widget.server.title, total: 0, free: 0)],
+                // No Windows a trilha vem com "\\"; no servidor o separador é sempre "/".
+                onTap: (p) => _open(p.replaceAll(r'\', '/')),
               ),
+            ),
+            Expanded(child: _list(entries)),
+          ],
+        ),
       ),
     );
+  }
+
+  Widget _list(List<RemoteEntry>? entries) {
+    return _error != null
+        ? EmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: context.l10n.netServerError,
+            message: _error,
+            action: FilledButton.tonal(onPressed: _load, child: Text(context.l10n.retry)),
+          )
+        : entries == null
+        ? const Center(child: CircularProgressIndicator())
+        : entries.isEmpty
+        ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.commonEmptyFolder)
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.builder(
+              itemCount: entries.length,
+              itemBuilder: (_, i) {
+                final e = entries[i];
+                final selected = _selected.contains(e.path);
+                void toggle() => setState(() => selected ? _selected.remove(e.path) : _selected.add(e.path));
+                return ListTile(
+                  selected: selected,
+                  onLongPress: toggle,
+                  leading: FileIcon(path: e.name, isDir: e.isDir, size: 40),
+                  title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    [
+                      if (!e.isDir) formatBytes(e.size),
+                      if (e.modified != null) formatRelativeDate(e.modified!),
+                    ].join(' • '),
+                  ),
+                  onTap: _selected.isNotEmpty
+                      ? toggle
+                      : e.isDir
+                      ? () => _open(e.path)
+                      : () => _download([e]),
+                  trailing: _selected.isNotEmpty
+                      ? Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
+                      : PopupMenuButton<String>(
+                          onSelected: (v) => switch (v) {
+                            'open' => _openRemote(e),
+                            'dl' => _download([e]),
+                            'ren' => _rename(e),
+                            _ => _delete([e]),
+                          },
+                          itemBuilder: (_) => [
+                            if (!e.isDir) PopupMenuItem(value: 'open', child: Text(context.l10n.netOpenInOther)),
+                            PopupMenuItem(value: 'dl', child: Text(context.l10n.netDownload)),
+                            // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
+                            if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
+                                !(widget.server.kind == RemoteKind.s3 && e.isDir))
+                              PopupMenuItem(value: 'ren', child: Text(context.l10n.rename)),
+                            PopupMenuItem(value: 'del', child: Text(context.l10n.delete)),
+                          ],
+                        ),
+                );
+              },
+            ),
+          );
   }
 }

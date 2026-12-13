@@ -9,7 +9,10 @@ import '../../core/app_state.dart' show AppState;
 import '../../core/notifications.dart';
 import '../../l10n/l10n.dart';
 import '../../network/wifi_server.dart';
+import '../home/hub_tools.dart';
 import '../widgets/common.dart';
+import '../widgets/folder_picker_page.dart';
+import 'share_panel.dart';
 
 /// Liga um servidor na rede local: o PC abre o endereço no navegador e baixa/envia arquivos.
 class WifiSharePage extends StatefulWidget {
@@ -24,7 +27,8 @@ class WifiSharePage extends StatefulWidget {
 }
 
 class _WifiSharePageState extends State<WifiSharePage> {
-  late WifiServer _server = WifiServer(widget.root);
+  late String _root = widget.root;
+  late WifiServer _server = WifiServer(_root);
   bool _starting = false;
   String? _error;
 
@@ -87,6 +91,17 @@ class _WifiSharePageState extends State<WifiSharePage> {
     if (mounted) setState(() => _starting = false);
   }
 
+  /// Só com o servidor parado: a pasta é fixada no início.
+  Future<void> _pickRoot() async {
+    final l10n = context.l10n;
+    final dir = await pickFolder(context, title: l10n.netSharedFolder, start: _root, ok: l10n.netUseThisFolder);
+    if (dir == null || !mounted || _server.running) return;
+    setState(() {
+      _root = dir;
+      _server = WifiServer(dir);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -94,28 +109,17 @@ class _WifiSharePageState extends State<WifiSharePage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.shareApp ? context.l10n.netShareNexa : context.l10n.netWifiTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  if (url == null) ...[
-                    Icon(
-                      widget.shareApp ? Icons.install_mobile_rounded : Icons.wifi_tethering_rounded,
-                      size: 72,
-                      color: scheme.primary,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      widget.shareApp
-                          ? context.l10n.netWifiIntroApp
-                          : context.l10n.netWifiIntro(AppState.instance.displayName(widget.root)),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ] else ...[
+          SharePanel(
+            icon: widget.shareApp ? Icons.install_mobile_rounded : Icons.language_rounded,
+            color: toolColor('pc'),
+            intro: widget.shareApp
+                ? context.l10n.netWifiIntroApp
+                : context.l10n.netWifiIntro(AppState.instance.displayName(_root)),
+            details: url == null
+                ? null
+                : [
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
@@ -141,32 +145,16 @@ class _WifiSharePageState extends State<WifiSharePage> {
                       label: Text(context.l10n.netCopyAddress),
                     ),
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: TextStyle(color: scheme.error),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _starting ? null : _toggle,
-                      style: url != null ? FilledButton.styleFrom(backgroundColor: scheme.error) : null,
-                      icon: Icon(url != null ? Icons.stop_rounded : Icons.play_arrow_rounded),
-                      label: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Text(url != null ? context.l10n.netStopSharing : context.l10n.netStartSharing),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            startLabel: context.l10n.netStartSharing,
+            stopLabel: context.l10n.netStopSharing,
+            onToggle: _starting ? null : _toggle,
+            error: _error,
           ),
-          const SizedBox(height: 16),
+          if (!widget.shareApp) ...[
+            const SizedBox(height: 10),
+            SharedFolderTile(path: _root, onChange: url == null && !_starting ? _pickRoot : null),
+          ],
+          const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.shield_rounded),
             title: Text(context.l10n.netPrivate),

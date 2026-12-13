@@ -1574,6 +1574,8 @@
   "netTrustedOnly": "Use só em rede confiável",
   "netFtpWarning": "FTP não é criptografado. Sem senha fixa nas Configurações, a senha muda a cada início. O servidor desliga ao sair desta tela.",
   "netScanTitle": "Procurar na rede",
+  "netUnreachable": "Não foi possível conectar. Veja se o aparelho está ligado e na mesma rede.",
+  "netSendTo": "Enviar para",
   "netSearching": "Procurando…",
   "netTapServiceToAdd": "Toque no serviço para cadastrar",
   "netFolderGone": "A pasta não existe mais",
@@ -1699,7 +1701,6 @@
     }
   },
   "netNearbyHint": "O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.",
-  "netNoFilesChosen": "Nenhum arquivo escolhido",
   "netNoFilesChosenHint": "Toque nos tipos acima ou selecione itens em Arquivos e use Mais → Enviar para aparelho.",
   "netAndMore": "e mais {count}…",
   "@netAndMore": {
@@ -1710,8 +1711,6 @@
       }
     }
   },
-  "netFindDevices": "Procurar aparelhos",
-  "netNoDevices": "Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.",
   "netReceivingFiles": "Recebendo arquivos",
   "netReceivedCount": "Recebidos {count} de {peer}",
   "@netReceivedCount": {
@@ -1837,7 +1836,7 @@
       }
     }
   },
-  "netCheckFingerprint": "Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}",
+  "netCheckFingerprint": "Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}\n\nSó perguntamos na primeira vez. Se ela mudar, a conexão é bloqueada.",
   "@netCheckFingerprint": {
     "placeholders": {
       "fingerprint": {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -11,8 +12,9 @@ import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../l10n/l10n.dart';
 import '../../network/nearby_share.dart';
+import '../../network/net_util.dart' show networkErrorText;
 import '../../network/transfer_history.dart';
-import '../browser/browser_controller.dart';
+import '../home/hub_tools.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
@@ -80,7 +82,8 @@ class _SendTab extends StatefulWidget {
 
 class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
   late final List<String> _paths = [...widget.initial];
-  List<NearbyPeer>? _peers;
+  List<NearbyPeer> _peers = const [], _lastFound = const [];
+  String? _searchError;
   bool _searching = false;
   double? _progress;
   String? _status;
@@ -88,26 +91,58 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
-  Future<void> _add(FileKind kind) async {
-    final picked = await pickFiles(context, kind, multiple: true);
-    if (picked != null) setState(() => _paths.addAll(picked.where((p) => !_paths.contains(p))));
+  Timer? _again;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_paths.isNotEmpty) _search();
   }
 
+  @override
+  void dispose() {
+    _again?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _add(FileKind kind) async {
+    final picked = await pickFiles(context, kind, multiple: true);
+    if (picked == null || !mounted) return;
+    setState(() => _paths.addAll(picked.where((p) => !_paths.contains(p))));
+    _search();
+  }
+
+  /// Com arquivos escolhidos, procura sozinho e repete: o outro aparelho pode abrir "Receber" depois.
   Future<void> _search() async {
-    setState(() {
-      _searching = true;
-      _peers = null;
-    });
+    if (_searching || _paths.isEmpty) return;
+    _again?.cancel();
+    setState(() => _searching = true);
     await setMulticastLock(true);
     try {
-      final peers = await discoverPeers();
-      if (mounted) setState(() => _peers = peers);
+      final found = await discoverPeers();
+      if (!mounted) return;
+      // Uma resposta pode se perder no Wi-Fi: quem apareceu na busca anterior só sai se faltar em duas.
+      final hosts = {for (final p in found) p.host};
+      setState(() {
+        _peers = [...found, ..._lastFound.where((p) => hosts.add(p.host))];
+        _searchError = null;
+      });
+      _lastFound = found;
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.netCastSearchFailed('$e'));
+      if (mounted) setState(() => _searchError = context.l10n.netCastSearchFailed(networkErrorText(e)));
     } finally {
       await setMulticastLock(false);
-      if (mounted) setState(() => _searching = false);
+      if (mounted) {
+        setState(() => _searching = false);
+        _again = Timer(const Duration(seconds: 5), _tick);
+      }
     }
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final looking = _progress == null && (ModalRoute.of(context)?.isCurrent ?? true);
+    looking ? _search() : _again = Timer(const Duration(seconds: 5), _tick);
   }
 
   Future<void> _send(NearbyPeer peer) async {
@@ -153,8 +188,8 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
       notice.finish(ok: null);
       if (mounted) setState(() => _status = l10n.netSendCancelled);
     } on Object catch (e) {
-      notice.finish(ok: false, text: e is NearbyRejected ? e.message : '$e');
-      if (mounted) setState(() => _status = e is NearbyRejected ? e.message : l10n.netSendFailed('$e'));
+      notice.finish(ok: false, text: e is NearbyRejected ? e.message : networkErrorText(e));
+      if (mounted) setState(() => _status = e is NearbyRejected ? e.message : l10n.netSendFailed(networkErrorText(e)));
     } finally {
       if (mounted) setState(() => _progress = null);
     }
@@ -164,36 +199,40 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     final scheme = Theme.of(context).colorScheme;
-    final peers = _peers;
+    final l10n = context.l10n;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Text(context.l10n.netNearbyHint, style: TextStyle(color: scheme.onSurfaceVariant)),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.apk])
-              ActionChip(avatar: Icon(k.icon, size: 18), label: Text(k.label), onPressed: () => _add(k)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if (_paths.isEmpty)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.info_outline_rounded),
-              title: Text(context.l10n.netNoFilesChosen),
-              subtitle: Text(context.l10n.netNoFilesChosenHint),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.apk])
+                  Expanded(
+                    child: ToolTile(
+                      HubTool(k.name, k.icon, k.label, k.accent, ToolCategory.network, (_) => _add(k)),
+                      labelLines: 2,
+                    ),
+                  ),
+              ],
             ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (_paths.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(l10n.netNoFilesChosenHint, style: TextStyle(color: scheme.onSurfaceVariant)),
           )
-        else
+        else ...[
           Card(
             child: Column(
               children: [
                 ListTile(
-                  title: Text(context.l10n.nItems(_paths.length)),
-                  trailing: TextButton(onPressed: () => setState(_paths.clear), child: Text(context.l10n.clear)),
+                  title: Text(l10n.nItems(_paths.length), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  trailing: TextButton(onPressed: () => setState(_paths.clear), child: Text(l10n.clear)),
                 ),
                 for (final p in _paths.take(6))
                   ListTile(
@@ -201,35 +240,46 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
                     leading: FileIcon(path: p, isDir: false, size: 32),
                     title: Text(baseName(p), maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
+                      tooltip: l10n.remove,
                       icon: const Icon(Icons.close_rounded, size: 18),
                       onPressed: () => setState(() => _paths.remove(p)),
                     ),
                   ),
-                if (_paths.length > 6) ListTile(dense: true, title: Text(context.l10n.netAndMore(_paths.length - 6))),
+                if (_paths.length > 6) ListTile(dense: true, title: Text(l10n.netAndMore(_paths.length - 6))),
               ],
             ),
           ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _searching || _paths.isEmpty || _progress != null ? null : _search,
-          icon: _searching
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.radar_rounded),
-          label: Text(_searching ? context.l10n.netSearching : context.l10n.netFindDevices),
-        ),
-        if (peers != null && peers.isEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(context.l10n.netNoDevices)),
-        for (final p in peers ?? const <NearbyPeer>[])
+          SectionHeader(
+            l10n.netSendTo,
+            trailing: _searching
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : null,
+          ),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.smartphone_rounded),
-              title: Text(p.name),
-              subtitle: Text(p.host),
-              trailing: const Icon(Icons.send_rounded),
-              enabled: _progress == null,
-              onTap: () => _send(p),
+            child: Column(
+              children: [
+                for (final p in _peers)
+                  ListTile(
+                    leading: IconBadge(
+                      p.desktop ? Icons.computer_rounded : Icons.smartphone_rounded,
+                      toolColor(p.desktop ? 'pc' : 'send'),
+                    ),
+                    title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(p.host),
+                    trailing: const Icon(Icons.send_rounded),
+                    enabled: _progress == null,
+                    onTap: () => _send(p),
+                  ),
+                if (_peers.isEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.radar_rounded),
+                    title: Text(l10n.netSearching),
+                    subtitle: Text(_searchError ?? l10n.netNearbyHint),
+                  ),
+              ],
             ),
           ),
+        ],
         if (_status != null) ...[
           const SizedBox(height: 16),
           if (_progress != null) LinearProgressIndicator(value: _progress),
@@ -353,7 +403,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        Icon(Icons.wifi_tethering_rounded, size: 72, color: scheme.primary),
+        const Center(child: IconBadge(Icons.download_rounded, receiveColor, size: 72)),
         const SizedBox(height: 12),
         Text(
           _receiver == null ? context.l10n.netPreparing : context.l10n.netVisibleAs(_name ?? ''),
@@ -377,8 +427,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
           FilledButton.tonalIcon(
             onPressed: () {
               Navigator.of(context).popUntil((r) => r.isFirst);
-              Nav.instance.value = Nav.files;
-              BrowserController.instance.open(nearbySaveDir());
+              Nav.instance.openFolder(nearbySaveDir());
             },
             icon: const Icon(Icons.folder_open_rounded),
             label: Text(context.l10n.openFolder),
