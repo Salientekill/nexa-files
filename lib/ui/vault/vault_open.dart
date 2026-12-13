@@ -48,20 +48,24 @@ class VaultOpen {
     final absorb = _absorb;
     _absorb = _edited = null;
     final run = _last.then((_) async {
+      Object? saveError;
+      await saves.then<void>(
+        (_) {},
+        onError: (Object e) {
+          saveError = e;
+        },
+      );
+      // Mesmo que o último texto não tenha sido gravado, o que já estava salvo é guardado.
       try {
-        await saves;
-      } finally {
-        // Mesmo que o último texto não tenha sido gravado, o que já estava salvo é guardado.
-        try {
-          await absorb?.call();
-        } on Object {
-          _absorb ??= absorb;
-          rethrow;
-        }
+        await absorb?.call();
+      } on Object {
+        _absorb ??= absorb;
+        rethrow;
       }
       _dir ??= joinPath((await appTempDir()).path, 'vault_open');
       final d = Directory(_dir!);
       if (await d.exists()) await d.delete(recursive: true);
+      if (saveError case final e?) throw e;
     });
     _last = run.catchError((_) {});
     return run;

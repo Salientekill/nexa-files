@@ -53,6 +53,11 @@ class VaultBiometric {
     }
   }
 
+  /// Entrou com a senha: a chave guardada do jeito antigo não faz mais falta.
+  static Future<void> forgetOld() async {
+    if (Platform.isAndroid) await _flags.delete(key: _oldName);
+  }
+
   /// Pede a digital e guarda a chave. false se a pessoa cancelou ou o aparelho recusou.
   static Future<bool> enable(String vaultDir, Uint8List key) async {
     try {

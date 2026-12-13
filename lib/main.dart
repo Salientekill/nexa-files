@@ -23,6 +23,7 @@ import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
 import 'ui/update_prompt.dart';
+import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
 
 Future<void> main() async {
@@ -34,6 +35,8 @@ Future<void> main() async {
   final support = (await getApplicationSupportDirectory()).path;
   PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
+  // Sobrou cópia aberta do cofre (o sistema encerrou o app)? Some já ao abrir.
+  VaultOpen.finish().ignore();
   await ServerPasswords.migrate(AppState.instance.servers);
   // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
   StorageIndexService.instance

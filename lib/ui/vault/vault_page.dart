@@ -49,11 +49,13 @@ class VaultSession {
 }
 
 /// Guarda as edições pendentes e apaga as cópias; avisa se alguma não pôde ser guardada.
-Future<void> _finishOpened(BuildContext? context) async {
+Future<bool> _finishOpened(BuildContext? context) async {
   try {
     await VaultOpen.finish();
+    return true;
   } on Object catch (e) {
     if (context != null && context.mounted) showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+    return false;
   }
 }
 
@@ -120,6 +122,7 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   );
   if (!ok) return null;
   final key = await job.result;
+  await VaultBiometric.forgetOld().catchError((Object e) => debugPrint('Chave antiga da digital não apagada: $e'));
   await _finishOpened(null); // edições pendentes entram antes de a lista aparecer
   VaultSession._unlocked(key);
   if (context.mounted && await VaultBiometric.available() && !await VaultBiometric.enabled() && context.mounted) {
@@ -221,7 +224,10 @@ class _VaultPageState extends State<VaultPage> {
     }
     if (!mounted) return;
     final ok = await runJobDialog(context, context.l10n.vaultOpeningFile, decryptJob(key, item.path, out));
-    if (VaultSession.key == null) return _finishOpened(null); // trancou enquanto decifrava
+    if (VaultSession.key == null) {
+      await _finishOpened(null); // trancou enquanto decifrava
+      return;
+    }
     if (!ok || !mounted) return;
     VaultOpen.opened(key, VaultSession.dir, item.path, out);
     _viewing = true;
@@ -234,7 +240,7 @@ class _VaultPageState extends State<VaultPage> {
 
   /// Apaga a cópia aberta antes de mexer no item. false: ele mudou (a edição entrou no lugar) e a lista foi refeita.
   Future<bool> _closeCopies(VaultItem item) async {
-    await _finishOpened(context);
+    if (!await _finishOpened(context)) return false;
     if (File(item.path).existsSync()) return true;
     await _reload();
     return false;
