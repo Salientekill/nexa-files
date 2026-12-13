@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +62,69 @@ void main() {
     expect((await ftp.sendCustomCommand('MKD /')).code, 550);
     expect((await ftp.sendCustomCommand('RETR /')).code, 550);
     await ftp.disconnect();
+  });
+
+  // Entra e abre uma conexão de dados para [command], sem cliente FTP: dá para parar no meio.
+  Future<(Socket ctrl, Socket data)> startTransfer(FtpServer server, String command) async {
+    final ctrl = await Socket.connect('127.0.0.1', server.port!);
+    final lines = StreamIterator(ctrl.map(String.fromCharCodes).transform(const LineSplitter()));
+    Future<String> say(String? text) async {
+      if (text != null) ctrl.write('$text\r\n');
+      await lines.moveNext();
+      return lines.current;
+    }
+
+    await say(null);
+    await say('USER ${FtpServer.user}');
+    await say('PASS ${server.password}');
+    final port = int.parse(RegExp(r'\|\|\|(\d+)\|').firstMatch(await say('EPSV'))!.group(1)!);
+    ctrl.write('$command\r\n');
+    final data = await Socket.connect('127.0.0.1', port);
+    expect(await lines.moveNext(), isTrue);
+    expect(lines.current, startsWith('150'));
+    return (ctrl, data);
+  }
+
+  test('parar o servidor corta o download e o envio em andamento', () async {
+    final dir = await Directory.systemTemp.createTemp('nexa_ftp_stop');
+    addTearDown(() => dir.delete(recursive: true));
+    const size = 64 * 1024 * 1024;
+    await File('${dir.path}/grande.bin').writeAsBytes(Uint8List(size));
+    await File('${dir.path}/antigo.txt').writeAsString('original');
+
+    var server = FtpServer(dir.path);
+    await server.start(host: '127.0.0.1');
+    final (c1, down) = await startTransfer(server, 'RETR grande.bin');
+    var got = 0;
+    final ended = Completer<void>();
+    late final StreamSubscription<Uint8List> sub;
+    sub = down.listen(
+      (b) {
+        got += b.length;
+        sub.pause(Future<void>.delayed(const Duration(milliseconds: 50))); // rede lenta
+      },
+      onError: (_) => ended.isCompleted ? null : ended.complete(),
+      onDone: () => ended.isCompleted ? null : ended.complete(),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await server.stop();
+    await ended.future.timeout(const Duration(seconds: 10));
+    expect(got, lessThan(size));
+    c1.destroy();
+
+    server = FtpServer(dir.path);
+    await server.start(host: '127.0.0.1');
+    final (c2, up) = await startTransfer(server, 'STOR antigo.txt');
+    up.done.ignore();
+    up.add(utf8.encode('pela metade'));
+    await up.flush();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await server.stop();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(await File('${dir.path}/antigo.txt').readAsString(), 'original');
+    expect(dir.listSync().where((e) => e.path.endsWith('.nexa-tmp')), isEmpty);
+    up.destroy();
+    c2.destroy();
   });
 
   test('senha errada é recusada', () async {

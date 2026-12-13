@@ -240,26 +240,41 @@ Future<String> deviceName() async {
 /// permissão de administrador; false = negada ou falhou. Quem fechou o aviso do Windows fica com uma regra de
 /// bloqueio, e o aviso não volta a aparecer.
 Future<bool> allowInWindowsFirewall() async {
-  final exe = Platform.resolvedExecutable;
+  // O caminho do programa entra como dado em base64, nunca como texto do script (que roda como administrador).
   final script =
-      "\$exe = '${exe.replaceAll("'", "''")}'; "
+      "\$exe = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('${_utf16Base64(Platform.resolvedExecutable)}')); "
       r'Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Remove-NetFirewallRule; '
       r"New-NetFirewallRule -DisplayName 'Nexa Files' -Direction Inbound -Program $exe -Action Allow "
       r'-Profile Private -ErrorAction Stop | Out-Null';
-  // UTF-16 em base64: o caminho do programa não passa por aspas do shell.
-  final encoded = base64Encode([
-    for (final u in script.codeUnits) ...[u & 255, u >> 8],
-  ]);
+  // Caminho completo, vindo do próprio Windows: um "powershell.exe" plantado em outra pasta não é chamado.
+  final system = _systemDirectory();
+  final shell = '$system\\WindowsPowerShell\\v1.0\\powershell.exe';
   try {
-    final r = await Process.run('powershell', [
+    final r = await Process.run(shell, [
       '-NoProfile',
       '-Command',
-      "\$p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru "
-          "-ArgumentList '-NoProfile -EncodedCommand $encoded'; exit \$p.ExitCode",
-    ]);
+      "\$p = Start-Process -FilePath (Join-Path \$PSHOME 'powershell.exe') -Verb RunAs -WindowStyle Hidden -Wait "
+          "-PassThru -ArgumentList '-NoProfile -EncodedCommand ${_utf16Base64(script)}'; exit \$p.ExitCode",
+    ], workingDirectory: system);
     return r.exitCode == 0;
   } on ProcessException {
     return false;
+  }
+}
+
+String _utf16Base64(String text) => base64Encode([
+  for (final u in text.codeUnits) ...[u & 255, u >> 8],
+]);
+
+String _systemDirectory() {
+  final get = DynamicLibrary.open(
+    'kernel32.dll',
+  ).lookupFunction<Uint32 Function(Pointer<Utf16>, Uint32), int Function(Pointer<Utf16>, int)>('GetSystemDirectoryW');
+  final buffer = calloc<Uint16>(260).cast<Utf16>();
+  try {
+    return buffer.toDartString(length: get(buffer, 260));
+  } finally {
+    calloc.free(buffer);
   }
 }
 

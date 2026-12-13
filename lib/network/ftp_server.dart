@@ -77,11 +77,16 @@ class _Session {
   String? renameFrom;
   int failures = 0;
   ServerSocket? pasv;
+  Socket? _data; // transferência em andamento
+  bool _closed = false;
 
   void reply(int code, String text) => ctrl.write('$code $text\r\n');
 
+  /// Corta tudo na hora, inclusive a transferência em andamento.
   void close() {
+    _closed = true;
     pasv?.close();
+    _data?.destroy();
     ctrl.destroy();
   }
 
@@ -112,6 +117,7 @@ class _Session {
 
   /// Retorna false para encerrar a conexão.
   Future<bool> _command(String line) async {
+    if (_closed) return false;
     final sp = line.indexOf(' ');
     final cmd = (sp < 0 ? line : line.substring(0, sp)).toUpperCase();
     final arg = sp < 0 ? '' : line.substring(sp + 1);
@@ -277,8 +283,7 @@ class _Session {
 
   /// Aceita a conexão de dados do PASV/EPSV, executa [body] e fecha.
   Future<void> _transfer(Future<void> Function(Socket data) body) async {
-    final listener = pasv;
-    pasv = null;
+    final listener = pasv; // fica em [pasv] até o fim, para o [close] alcançar
     if (listener == null) return reply(425, 'Use PASV antes');
     Socket? data;
     try {
@@ -290,6 +295,8 @@ class _Session {
             return false;
           })
           .timeout(const Duration(seconds: 20));
+      if (_closed) throw const SocketException.closed();
+      _data = data;
       reply(150, 'Abrindo conexão de dados');
       await body(data);
       await data.flush();
@@ -299,6 +306,8 @@ class _Session {
       data?.destroy();
       reply(426, 'Transferência interrompida');
     } finally {
+      _data = null;
+      pasv = null;
       await listener.close();
     }
   }
@@ -314,6 +323,7 @@ class _Session {
       } finally {
         await out.close().catchError((_) {});
       }
+      if (_closed) throw const SocketException.closed(); // acesso encerrado: o que chegou está pela metade
       await File(tmp).rename(path); // falha, p.ex., se o destino é uma pasta
     });
     final left = File(tmp);
