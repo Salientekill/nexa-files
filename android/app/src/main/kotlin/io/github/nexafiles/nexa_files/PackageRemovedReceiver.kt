@@ -76,7 +76,8 @@ class PackageRemovedReceiver : BroadcastReceiver() {
             val list = prefs.getStringSet(KEY, emptySet())?.toList() ?: emptyList()
             prefs.edit().remove(KEY).apply()
             NotificationManagerCompat.from(context).cancel(NOTIFY_ID)
-            return list
+            // Reinstalado nesse meio-tempo: a pasta voltou a ter dono.
+            return list.filter { runCatching { context.packageManager.getApplicationInfo(it, 0) }.isFailure }
         }
     }
 }
