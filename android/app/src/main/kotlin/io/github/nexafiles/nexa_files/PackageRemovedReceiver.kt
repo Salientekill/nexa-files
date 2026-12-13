@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Environment
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -20,11 +21,17 @@ class PackageRemovedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_PACKAGE_FULLY_REMOVED) return
         val pkg = intent.data?.schemeSpecificPart ?: return
-        if (!PACKAGE.matches(pkg) || leftovers(pkg).isEmpty()) return
+        if (!PACKAGE.matches(pkg) || !wanted(context) || leftovers(pkg).isEmpty()) return
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putStringSet(KEY, (prefs.getStringSet(KEY, emptySet()) ?: emptySet()) + pkg).apply()
         notify(context, pkg)
     }
+
+    /** A opção fica no settings.json do Dart; sem arquivo ou ilegível, vale o padrão (ligada). */
+    private fun wanted(context: Context): Boolean = runCatching {
+        JSONObject(File(context.filesDir, "settings.json").readText())
+            .optJSONObject("settings")?.optBoolean("offerCleanAppFolders", true)
+    }.getOrNull() ?: true
 
     @Suppress("MissingPermission") // areNotificationsEnabled() cobre o POST_NOTIFICATIONS negado
     private fun notify(context: Context, pkg: String) {

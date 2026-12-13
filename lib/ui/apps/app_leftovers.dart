@@ -44,6 +44,7 @@ Future<void> offerRemovedAppCleanup(BuildContext context) async {
   _asking = true;
   try {
     final removed = (await takeRemovedApps()).where((p) => !uninstalledHere.contains(p)).toList();
+    if (!AppState.instance.settings.offerCleanAppFolders) return; // a lista já foi esvaziada acima
     final dirs = [for (final p in removed) ...appLeftoverDirs(primaryStorage(), p)];
     if (dirs.isEmpty || !context.mounted) return;
     await cleanLeftoverDirs(context, removed.length == 1 ? removed.first : context.l10n.appsRemovedApps, dirs);
