@@ -13,7 +13,7 @@ class Sheet {
   final bool truncated; // passou de [maxSheetRows] ou [_maxCols]
 }
 
-const maxSheetRows = 10000, _maxCols = 200;
+const maxSheetRows = 10000, _maxCols = 200, _maxCells = 3000000;
 
 /// Planilhas com os valores como a pessoa os vê no Excel: datas, porcentagens e o último resultado das fórmulas.
 /// [dayFirst]: dia/mês e vírgula decimal.
@@ -41,13 +41,23 @@ List<Sheet> readXlsx(Uint8List bytes, {required bool dayFirst}) {
     return _number(n, formats.elementAtOrNull(style) ?? _Kind.number, since1904, dayFirst);
   }
 
+  // Poucos bytes podem pedir milhões de células vazias: o limite vale para a pasta de trabalho inteira.
+  var cells = 0;
+  bool room(int more) => (cells += more) <= _maxCells;
+  final seen = <String?>{};
   return [
     for (final s in book.all('sheet'))
-      if (zip.text(rels[s.rel('id')] ?? '') case final xml?) _sheet(s.getAttribute('name') ?? '', xml, show),
+      if (seen.add(rels[s.rel('id')]))
+        if (zip.text(rels[s.rel('id')] ?? '') case final xml?) _sheet(s.getAttribute('name') ?? '', xml, show, room),
   ];
 }
 
-Sheet _sheet(String name, String xml, String Function(String raw, String type, int style) show) {
+Sheet _sheet(
+  String name,
+  String xml,
+  String Function(String raw, String type, int style) show,
+  bool Function(int) room,
+) {
   final rows = <List<String>>[];
   var row = -1, col = -1, style = 0, type = 'n', inValue = false, cut = false;
   var value = StringBuffer();
@@ -76,17 +86,23 @@ Sheet _sheet(String name, String xml, String Function(String raw, String type, i
     } else if (e is XmlEndElementEvent) {
       if (e.localName == 'v' || e.localName == 't') inValue = false;
       if (e.localName != 'c' || value.isEmpty || row < 0) continue;
-      if (col >= _maxCols) {
+      if (col < 0 || col >= _maxCols) {
         cut = true;
         continue;
       }
       while (rows.length <= row) {
         rows.add([]);
       }
-      while (rows[row].length < col) {
-        rows[row].add('');
+      final line = rows[row], shown = show(value.toString(), type, style);
+      if (col < line.length) {
+        line[col] = shown; // célula repetida ou fora de ordem
+        continue;
       }
-      rows[row].add(show(value.toString(), type, style));
+      if (!room(col + 1 - line.length)) return Sheet(name, rows, truncated: true);
+      while (line.length < col) {
+        line.add('');
+      }
+      line.add(shown);
     }
   }
   return Sheet(name, rows, truncated: cut);

@@ -32,11 +32,12 @@ List<Chapter> readEpub(Uint8List bytes) {
   String full(String href) => ZipDoc.resolve(opf, _decode(href.split('#').first));
   final items = {for (final i in book.all('item')) i.getAttribute('id') ?? '': i};
   final titles = _titles(zip, items.values, full);
-  final out = <Chapter>[];
+  final out = <Chapter>[], seen = <String>{};
   for (final ref in book.all('itemref')) {
     final href = items[ref.getAttribute('idref')]?.getAttribute('href');
     if (href == null) continue;
-    final path = full(href), source = zip.text(path);
+    final path = full(href);
+    final source = seen.add(path) ? zip.text(path) : null;
     if (source == null) continue;
     final blocks = _Html(zip, path).read(source);
     if (blocks.isEmpty) continue;

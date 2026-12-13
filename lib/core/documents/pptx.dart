@@ -38,8 +38,7 @@ Deck readPptx(Uint8List bytes) {
   if (cx <= 0 || cy <= 0) throw const FormatException('slide sem tamanho');
   final rels = zip.rels(main);
   final slides = [
-    for (final s in deck.all('sldId'))
-      if (rels[s.rel('id')] case final part?) _Slide(zip, part, cx, cy).read(),
+    for (final part in {for (final s in deck.all('sldId')) ?rels[s.rel('id')]}) _Slide(zip, part, cx, cy).read(),
   ];
   return Deck(slides, cx / cy, cx / 12700);
 }

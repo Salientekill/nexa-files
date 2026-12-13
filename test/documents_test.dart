@@ -9,6 +9,7 @@ import 'package:nexa_files/core/documents/epub.dart';
 import 'package:nexa_files/core/documents/photo_preview.dart';
 import 'package:nexa_files/core/documents/pptx.dart';
 import 'package:nexa_files/core/documents/xlsx.dart';
+import 'package:nexa_files/core/documents/zip_doc.dart';
 
 Uint8List _zip(Map<String, String> files) {
   final zip = Archive();
@@ -45,6 +46,27 @@ void main() {
       ['12,5%', '15/03/2023', '15/03/2023', 'a&b'],
     ]);
     expect([columnName(0), columnName(25), columnName(26), columnName(701)], ['A', 'Z', 'AA', 'ZZ']);
+  });
+
+  test('arquivo feito para estourar a memória para no limite', () {
+    final bomb = _zip({'a.xml': '0' * (4 << 20)}); // 4 MB viram uns 4 KB
+    expect(bomb.length, lessThan(20000));
+    expect(() => ZipDoc(bomb, maxTotal: 1 << 20).bytes('a.xml'), throwsFormatException);
+    expect(ZipDoc(bomb).bytes('a.xml'), hasLength(4 << 20));
+
+    final sheet = readXlsx(
+      _zip({
+        'xl/workbook.xml': '<workbook xmlns:r="r"><sheets><sheet name="x" r:id="a"/></sheets></workbook>',
+        'xl/_rels/workbook.xml.rels': _rels({'a': 's.xml'}),
+        'xl/s.xml':
+            '<w><row r="1"><c r="B1"><v>1</v></c>${'<c r="A1"><v>2</v></c>' * 500}<c r="ZZZ1"><v>3</v></c></row></w>',
+      }),
+      dayFirst: true,
+    ).single;
+    expect(sheet.rows, [
+      ['2', '1'],
+    ]);
+    expect(sheet.truncated, isTrue);
   });
 
   test('pptx: a caixa sem posição usa a do layout', () {

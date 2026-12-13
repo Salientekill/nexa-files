@@ -18,12 +18,13 @@ List<DocxParagraph> readDoc(Uint8List bytes) {
   if (flags & 0x0100 != 0) throw const FormatException('documento com senha');
   final table = ole.stream(flags & 0x0200 != 0 ? '1Table' : '0Table');
   if (table == null) throw _notDoc;
-  final text = _pieces(word, table, fib.getUint32(0x1A2, Endian.little), fib.getUint32(0x1A6, Endian.little));
   final body = fib.getUint32(0x4C, Endian.little); // depois do corpo vêm notas, cabeçalhos e comentários
-  return _paragraphs(text.substring(0, min(body, text.length)));
+  final clx = (fib.getUint32(0x1A2, Endian.little), fib.getUint32(0x1A6, Endian.little));
+  return _paragraphs(_pieces(word, table, clx, body));
 }
 
-String _pieces(Uint8List word, Uint8List table, int at, int size) {
+String _pieces(Uint8List word, Uint8List table, (int, int) clx, int body) {
+  final (at, size) = clx;
   if (size == 0 || at + size > table.length) throw _notDoc;
   final d = ByteData.sublistView(table, at, at + size);
   var p = 0;
@@ -35,13 +36,17 @@ String _pieces(Uint8List word, Uint8List table, int at, int size) {
   p += 5;
   if (lcb < 4 || p + lcb > size) throw _notDoc;
   final out = StringBuffer();
-  for (var i = 0; i < n; i++) {
+  // Pedaços podem apontar todos para o mesmo lugar: o texto nunca passa do que cabe no arquivo.
+  var left = min(body, word.length);
+  for (var i = 0; i < n && left > 0; i++) {
     final chars = d.getUint32(p + 4 * (i + 1), Endian.little) - d.getUint32(p + 4 * i, Endian.little);
     final fc = d.getUint32(p + 4 * (n + 1) + 8 * i + 2, Endian.little);
     final narrow = fc & 0x40000000 != 0;
     final start = narrow ? (fc & 0x3FFFFFFF) ~/ 2 : fc & 0x3FFFFFFF;
     if (chars < 0 || start + chars * (narrow ? 1 : 2) > word.length) throw _notDoc;
-    for (var c = 0; c < chars; c++) {
+    final take = min(chars, left);
+    left -= take;
+    for (var c = 0; c < take; c++) {
       out.writeCharCode(narrow ? _cp1252(word[start + c]) : word[start + 2 * c] | word[start + 2 * c + 1] << 8);
     }
   }

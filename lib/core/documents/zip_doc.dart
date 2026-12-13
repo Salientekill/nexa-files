@@ -1,21 +1,51 @@
 import 'dart:convert';
+import 'dart:io' as io;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 
 /// Documento que é um ZIP com XML dentro (xlsx, pptx, epub).
+///
+/// Nada é descompactado ao abrir, e o limite vale para o que sai de verdade: o tamanho declarado no ZIP pode mentir.
 class ZipDoc {
-  ZipDoc(Uint8List bytes) : _zip = ZipDecoder().decodeBytes(bytes);
-  final Archive _zip;
+  ZipDoc(Uint8List bytes, {this.maxTotal = 300 << 20}) {
+    final dir = ZipDirectory()..read(InputMemoryStream(bytes));
+    for (final h in dir.fileHeaders) {
+      if (h.file case final file?) _files[h.filename] = file;
+    }
+  }
 
-  static const _maxEntry = 100 << 20; // uma parte maior que isso é bomba, não documento
+  final int maxTotal; // soma de tudo o que foi descompactado deste documento
+  final _files = <String, ZipFile>{};
+  final _read = <String, Uint8List>{}; // uma parte usada mil vezes é aberta e contada uma só
+  var _total = 0;
 
   Uint8List? bytes(String name) {
-    final f = _zip.findFile(name);
-    if (f == null) return null;
-    if (f.size > _maxEntry) throw const FormatException('parte grande demais');
-    return f.readBytes();
+    final f = _files[name];
+    return f == null ? null : _read[name] ??= _inflate(f);
+  }
+
+  Uint8List _inflate(ZipFile f) {
+    final out = BytesBuilder(copy: false);
+    void add(List<int> chunk) {
+      _total += chunk.length;
+      if (_total > maxTotal) throw const FormatException('documento grande demais');
+      out.add(chunk);
+    }
+
+    final packed = f.getStream(decompress: false).toUint8List();
+    switch (f.compressionMethod) {
+      case CompressionType.none:
+        add(packed);
+      case CompressionType.deflate:
+        io.ZLibDecoder(raw: true).startChunkedConversion(_Chunks(add))
+          ..add(packed)
+          ..close();
+      default:
+        throw const FormatException('compactação não usada em documentos');
+    }
+    return out.takeBytes();
   }
 
   String? text(String name) {
@@ -62,4 +92,15 @@ extension XmlLocal on XmlElement {
 
   /// Atributo de relação ("r:id", "r:embed"), com qualquer prefixo.
   String? rel(String name) => attributes.where((a) => a.name.prefix != null && a.localName == name).firstOrNull?.value;
+}
+
+class _Chunks implements Sink<List<int>> {
+  _Chunks(this._add);
+  final void Function(List<int>) _add;
+
+  @override
+  void add(List<int> data) => _add(data);
+
+  @override
+  void close() {}
 }
