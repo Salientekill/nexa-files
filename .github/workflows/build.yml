@@ -122,7 +122,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libasound2-dev libpulse-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libasound2-dev libpulse-dev libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: Compilar
         env:
           GDRIVE_DESKTOP_SECRET: ${{ secrets.GDRIVE_DESKTOP_SECRET }}
