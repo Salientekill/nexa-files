@@ -129,13 +129,7 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
                       ),
                     ),
                     for (final (i, p) in shown.indexed)
-                      _place(
-                        center,
-                        min(box.maxWidth * .34, 190),
-                        i,
-                        shown.length,
-                        _PeerDot(p, showHost: sharesName(_peers, p)),
-                      ),
+                      _place(center, min(box.maxWidth * .34, 190), i, shown.length, _PeerDot(p)),
                   ],
                 );
               },
@@ -202,9 +196,8 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
 }
 
 class _PeerDot extends StatelessWidget {
-  const _PeerDot(this.peer, {required this.showHost});
+  const _PeerDot(this.peer);
   final NearbyPeer peer;
-  final bool showHost;
 
   static const width = 116.0, height = 112.0;
 
@@ -231,11 +224,16 @@ class _PeerDot extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              showHost ? '${peer.name}\n${peer.host}' : peer.name,
-              maxLines: 2,
+              peer.name,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(height: 1.2, fontSize: 12.5, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              peer.host,
+              maxLines: 1,
+              style: TextStyle(height: 1.2, fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),

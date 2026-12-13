@@ -471,6 +471,7 @@ class AppState extends ChangeNotifier {
   List<String> bookmarks = const [];
   List<String> openTabs = const []; // janelas do navegador, reabertas ao iniciar
   List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
+  List<String> tabRoots = const []; // o local que abriu cada janela de [openTabs]
   int activeTab = 0;
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
@@ -507,6 +508,7 @@ class AppState extends ChangeNotifier {
         recentFiles = strings('recentFiles');
         defaultTabs = strings('defaultTabs');
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
+        tabRoots = strings('tabRoots');
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
         servers = [
@@ -548,6 +550,7 @@ class AppState extends ChangeNotifier {
       'recentFiles': recentFiles,
       'defaultTabs': defaultTabs,
       'openTabs': openTabs,
+      'tabRoots': tabRoots,
       'activeTab': activeTab,
       'homeTools': ?homeTools,
       'servers': [for (final s in servers) s.toJson()],
@@ -596,8 +599,9 @@ class AppState extends ChangeNotifier {
     return '${v.label}${rest.startsWith('/') || rest.isEmpty ? rest : '/$rest'}';
   }
 
-  void saveTabs(List<String> paths, int active) {
-    if (listEquals(paths, openTabs) && active == activeTab) return;
+  void saveTabs(List<String> paths, List<String> roots, int active) {
+    if (listEquals(paths, openTabs) && listEquals(roots, tabRoots) && active == activeTab) return;
+    tabRoots = List.unmodifiable(roots);
     openTabs = List.unmodifiable(paths);
     activeTab = active;
     _save();

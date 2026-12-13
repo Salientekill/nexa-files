@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart' show ChangeNotifier, IconData, Icons;
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
@@ -8,9 +8,12 @@ import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
 
 class BrowserTab {
-  BrowserTab(this.path);
+  /// [root]: o local que abriu a aba (um armazenamento, uma pasta do menu); dá o nome a ela e não muda ao entrar
+  /// nas pastas.
+  BrowserTab(this.path, {String? root}) : root = root ?? _placeOf(path);
 
   String path;
+  String root;
   final List<String> history = [];
   final List<String> forward = []; // "Avançar": pastas de onde se voltou
   List<FsEntry> entries = const [];
@@ -19,6 +22,15 @@ class BrowserTab {
   final Set<String> selected = {};
   int _loadId = 0; // navegação rápida: a listagem de uma pasta antiga não pode aparecer na nova
   String filter = '';
+
+  static String _placeOf(String path) => AppState.instance.volumeOf(path)?.path ?? path;
+
+  IconData get icon {
+    final v = AppState.instance.volumeOf(root);
+    if (v == null || v.path != root) return Icons.folder_rounded;
+    if (v.removable) return Icons.sd_card_rounded;
+    return Platform.isAndroid ? Icons.smartphone_rounded : Icons.storage_rounded;
+  }
 
   String get title => AppState.instance.displayName(path);
 
@@ -36,30 +48,75 @@ class BrowserController extends ChangeNotifier {
   }
   static final instance = BrowserController._();
 
+  /// Abas abertas; pode estar vazia (só o Início).
   final List<BrowserTab> tabs = [];
+  BrowserTab? _idle; // o que [tab] devolve sem abas; vira aba de verdade quando Arquivos é aberto
+  bool _restored = false;
   int index = 0;
   final Set<TransferTask> _seenFinished = {};
   Settings? _lastSettings;
 
   BrowserTab get tab {
-    if (tabs.isEmpty) _restoreTabs();
-    return tabs[index];
+    _restoreTabs();
+    return tabs.isEmpty ? _idle ??= BrowserTab(AppState.instance.startDir) : tabs[index];
   }
 
-  /// Reabre as janelas da última vez (as que ainda existem); senão, a pasta inicial.
-  void _restoreTabs() {
-    final app = AppState.instance;
-    for (final p in app.defaultTabs.isNotEmpty ? app.defaultTabs : app.openTabs) {
-      if (Directory(p).existsSync()) tabs.add(BrowserTab(p));
+  /// Arquivos foi aberto sem nenhuma aba: a pasta inicial ganha a sua.
+  void ensureTab() {
+    final t = tab;
+    if (tabs.isNotEmpty) return;
+    tabs.add(t);
+    _idle = null;
+    index = 0;
+    notifyListeners();
+  }
+
+  /// Nome na faixa de abas: o do local; com duas do mesmo local, a pasta em que cada uma está.
+  String labelOf(BrowserTab t) =>
+      tabs.any((o) => o != t && o.root == t.root) ? t.title : AppState.instance.displayName(t.root);
+
+  /// Toque em um local (armazenamento, pasta do menu): volta para a aba dele, na pasta em que estava, ou abre uma.
+  Future<void> openPlace(String place) async {
+    _restoreTabs();
+    final i = tabs.indexWhere((t) => t.root == place);
+    if (i >= 0) return switchTab(i);
+    _idle = null;
+    tabs.add(BrowserTab(place, root: place));
+    index = tabs.length - 1;
+    await refresh();
+  }
+
+  /// Mostra [path] vindo de outra tela: em uma aba cujo local o contenha (de preferência a atual) ou em uma nova.
+  Future<void> reveal(String path) async {
+    _restoreTabs();
+    if (tabs.isEmpty || !isWithin(tab.root, path)) {
+      final i = tabs.indexWhere((t) => isWithin(t.root, path));
+      if (i < 0) return open(path, newTab: true);
+      index = i;
     }
-    if (tabs.isEmpty) tabs.add(BrowserTab(app.startDir));
+    await open(path);
+  }
+
+  /// Reabre as janelas da última vez (as que ainda existem).
+  void _restoreTabs() {
+    if (_restored) return;
+    _restored = true;
+    final app = AppState.instance;
+    final fixed = app.defaultTabs.isNotEmpty;
+    for (final (i, p) in (fixed ? app.defaultTabs : app.openTabs).indexed) {
+      final root = fixed ? null : app.tabRoots.elementAtOrNull(i);
+      if (Directory(p).existsSync()) tabs.add(BrowserTab(p, root: root != null && isWithin(root, p) ? root : null));
+    }
+    if (tabs.isEmpty) return;
     index = app.activeTab.clamp(0, tabs.length - 1);
     tabs[index].loading = true;
   }
 
   @override
   void notifyListeners() {
-    if (tabs.isNotEmpty) AppState.instance.saveTabs([for (final t in tabs) t.path], index);
+    if (_restored) {
+      AppState.instance.saveTabs([for (final t in tabs) t.path], [for (final t in tabs) t.root], index);
+    }
     super.notifyListeners();
   }
 
@@ -104,6 +161,8 @@ class BrowserController extends ChangeNotifier {
 
   Future<void> open(String path, {bool newTab = false}) async {
     if (newTab) {
+      _restoreTabs();
+      _idle = null;
       tabs.add(BrowserTab(path));
       index = tabs.length - 1;
     } else if (tab.path != path) {
@@ -113,6 +172,8 @@ class BrowserController extends ChangeNotifier {
         ..path = path
         ..filter = ''
         ..selected.clear();
+      // Subiu além do local que abriu a aba: ela passa a ser do armazenamento.
+      if (!isWithin(tab.root, path)) tab.root = BrowserTab._placeOf(path);
     }
     await refresh();
   }
@@ -154,6 +215,7 @@ class BrowserController extends ChangeNotifier {
   }
 
   void switchTab(int i) {
+    if (tabs.isEmpty) return;
     index = i.clamp(0, tabs.length - 1);
     notifyListeners();
     ensureLoaded();
@@ -161,6 +223,7 @@ class BrowserController extends ChangeNotifier {
 
   /// Fecha todas as janelas menos a atual.
   void closeOthers() {
+    if (tabs.isEmpty) return;
     final keep = tab;
     tabs
       ..clear()
@@ -170,10 +233,10 @@ class BrowserController extends ChangeNotifier {
   }
 
   void closeTab(int i) {
-    if (tabs.length <= 1) return;
     tabs.removeAt(i);
-    if (i < index || index >= tabs.length) index--; // a janela aberta continua a mesma
+    if (index > 0 && (i < index || index >= tabs.length)) index--; // a janela aberta continua a mesma
     notifyListeners();
+    if (tabs.isNotEmpty) ensureLoaded();
   }
 
   void setFilter(String q) {

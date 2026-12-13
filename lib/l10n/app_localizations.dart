@@ -6256,12 +6256,6 @@ abstract class AppLocalizations {
   /// **'Menu'**
   String get homeMenu;
 
-  /// No description provided for @homeTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Página inicial'**
-  String get homeTitle;
-
   /// No description provided for @homeSearchAll.
   ///
   /// In pt, this message translates to:

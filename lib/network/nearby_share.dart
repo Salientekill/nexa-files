@@ -49,9 +49,12 @@ bool isSafeRelativeName(String name) {
   return name.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
 }
 
-/// Nome vindo da rede, para mostrar na tela: sem controle e curto.
+/// Nome vindo da rede, para mostrar na tela: curto, sem controle nem caracteres invisíveis. Qualquer aparelho pode
+/// copiar um nome: quem mostra o nome mostra sempre o endereço junto.
 String cleanPeerName(String? raw) {
-  final name = (raw ?? currentL10n.networkNearbyDefaultSender).replaceAll(RegExp(r'[\x00-\x1f]'), '');
+  final name = (raw ?? currentL10n.networkNearbyDefaultSender)
+      .replaceAll(RegExp(r'[\p{C}\p{Z}]+', unicode: true), ' ')
+      .trim();
   return name.length > 60 ? name.substring(0, 60) : name;
 }
 
@@ -255,10 +258,6 @@ Future<List<NearbyPeer>> discoverPeers({
   }
   return [...found.where((p) => !mine.contains(p.host))];
 }
-
-/// Outro aparelho da lista usa o mesmo nome: a tela mostra também o endereço. Nunca juntar os dois: nome e porta
-/// vêm da rede sem prova, e um aparelho copiando os do PC faria o verdadeiro sumir.
-bool sharesName(List<NearbyPeer> all, NearbyPeer peer) => all.any((p) => p != peer && p.name == peer.name);
 
 /// O broadcast geral e o de cada rede /24; e, como muitos roteadores não repassam broadcast entre aparelhos do
 /// Wi-Fi, também cada endereço da rede um a um.

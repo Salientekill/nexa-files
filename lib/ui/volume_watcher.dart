@@ -53,7 +53,7 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(context.l10n.uiVolumeConnected(v.label)),
-          action: SnackBarAction(label: context.l10n.open, onPressed: () => Nav.instance.openFolder(v.path)),
+          action: SnackBarAction(label: context.l10n.open, onPressed: () => Nav.instance.openPlace(v.path)),
         ),
       );
     }

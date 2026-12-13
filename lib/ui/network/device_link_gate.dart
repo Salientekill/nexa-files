@@ -219,7 +219,7 @@ Future<void> connectToPeer(BuildContext context, NearbyPeer peer) async {
           children: [
             const CircularProgressIndicator(),
             const SizedBox(width: 20),
-            Expanded(child: Text(ctx.l10n.linkWaiting(peer.name))),
+            Expanded(child: Text('${ctx.l10n.linkWaiting(peer.name)} (${peer.host})')),
           ],
         ),
         actions: [

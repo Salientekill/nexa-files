@@ -4318,9 +4318,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeMenu => 'Menu';
 
   @override
-  String get homeTitle => 'Página inicial';
-
-  @override
   String get homeSearchAll => 'Buscar em todo o armazenamento';
 
   @override

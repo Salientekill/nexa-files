@@ -7,6 +7,7 @@ import 'browser/browser_page.dart';
 import 'home/home_drawer.dart';
 import 'home/home_page.dart';
 import 'network/network_page.dart';
+import 'tab_strip.dart';
 import 'tasks_panel.dart';
 import 'volume_watcher.dart';
 import 'widgets/swipe_switcher.dart';
@@ -18,36 +19,39 @@ class Nav extends ValueNotifier<int> {
 
   static const home = 0, files = 1, analysis = 2, network = 3;
 
-  void openFolder(String path, {bool newTab = false}) {
-    BrowserController.instance.open(path, newTab: newTab);
+  @override
+  set value(int v) {
+    if (v == files) BrowserController.instance.ensureTab();
+    super.value = v;
+  }
+
+  /// Mostra uma pasta vinda de outra tela (resultado de busca, favorito, download).
+  void openFolder(String path) {
+    BrowserController.instance.reveal(path);
     value = files;
   }
 
-  /// Vai para a tela vizinha na ordem Início, cada janela de Arquivos, Análise, Rede (como no ES) e devolve como
-  /// voltar; null = não há vizinha desse lado.
+  /// Abre um local (armazenamento, pasta do menu) na aba dele.
+  void openPlace(String path) {
+    BrowserController.instance.openPlace(path);
+    value = files;
+  }
+
+  /// Arrastar passa entre as abas da faixa: Início e cada local aberto. Devolve como voltar; null = não há vizinha
+  /// desse lado (Análise e Rede ficam só na barra de baixo).
   VoidCallback? step(int direction) {
     final browser = BrowserController.instance;
     final from = value, fromTab = browser.index;
-    void undo() {
-      if (browser.index != fromTab && fromTab < browser.tabs.length) browser.switchTab(fromTab);
+    if (from != home && from != files) return null;
+    browser.tab; // reabre as abas da última vez, se ainda não abriu
+    final next = (from == home ? -1 : fromTab) + direction;
+    if (next < -1 || next >= browser.tabs.length) return null;
+    if (next >= 0) browser.switchTab(next);
+    value = next < 0 ? home : files;
+    return () {
+      if (fromTab < browser.tabs.length) browser.switchTab(fromTab);
       value = from;
-    }
-
-    if (value == files) {
-      final i = browser.index + direction;
-      if (i >= 0 && i < browser.tabs.length) {
-        browser.switchTab(i);
-        return undo;
-      }
-    }
-    final next = value + direction;
-    if (next < home || next > network) return null;
-    if (next == files) {
-      browser.tab; // reabre as janelas da última vez, se ainda não abriu
-      browser.switchTab(direction > 0 ? 0 : browser.tabs.length - 1);
-    }
-    value = next;
-    return undo;
+    };
   }
 }
 
@@ -55,6 +59,7 @@ class Shell extends StatelessWidget {
   const Shell({super.key});
 
   static final scaffoldKey = GlobalKey<ScaffoldState>();
+  static const _pagesKey = ValueKey('pages');
 
   static List<(IconData, IconData, String)> _destinations(AppLocalizations l) => [
     (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, l.uiTabHome),
@@ -73,9 +78,23 @@ class Shell extends StatelessWidget {
           index: index,
           children: const [HomePage(), BrowserPage(), AnalysisPage(), NetworkPage()],
         );
+        final tabbed = index == Nav.home || index == Nav.files;
         final body = Stack(
           children: [
-            SwipeSwitcher(onSwipe: Nav.instance.step, child: pages),
+            Column(
+              children: [
+                if (tabbed) const SafeArea(bottom: false, child: TabStrip()),
+                Expanded(
+                  // A faixa já desviou da barra de status. A chave guarda o estado das telas quando ela some.
+                  key: _pagesKey,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: tabbed,
+                    child: SwipeSwitcher(onSwipe: Nav.instance.step, child: pages),
+                  ),
+                ),
+              ],
+            ),
             const Positioned(left: 0, right: 0, bottom: 0, child: TasksPanel()),
             const VolumeWatcher(),
           ],

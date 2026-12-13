@@ -69,13 +69,13 @@ class HomeDrawer extends StatelessWidget {
                   size: 32,
                 ),
                 title: Text(v.label),
-                onTap: () => go(() => Nav.instance.openFolder(v.path)),
+                onTap: () => go(() => Nav.instance.openPlace(v.path)),
               ),
             for (final (path, icon, color) in folders)
               ListTile(
                 leading: IconBadge(icon, color, size: 32),
                 title: Text(app.displayName(path)),
-                onTap: () => go(() => Nav.instance.openFolder(path)),
+                onTap: () => go(() => Nav.instance.openPlace(path)),
               ),
           ],
         ),

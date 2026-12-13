@@ -44,18 +44,7 @@ class HomePage extends StatelessWidget {
               onPressed: () => Shell.scaffoldKey.currentState?.openDrawer(),
             ),
             titleSpacing: 0,
-            title: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(color: scheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(24)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.home_rounded, size: 20, color: scheme.onSurface),
-                  const SizedBox(width: 8),
-                  Text(l10n.homeTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ),
+            title: const Text('Nexa Files'),
             actions: [
               IconButton(
                 tooltip: l10n.homeSearchAll,
@@ -101,10 +90,7 @@ class HomePage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: _StorageCard(
-                          volume: app.volumes.firstOrNull,
-                          onTap: () => Nav.instance.openFolder(root),
-                        ),
+                        child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openPlace(root)),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -118,7 +104,7 @@ class HomePage extends StatelessWidget {
                 ),
                 for (final v in app.volumes.skip(1)) ...[
                   const SizedBox(height: 10),
-                  _StorageCard(volume: v, onTap: () => Nav.instance.openFolder(v.path)),
+                  _StorageCard(volume: v, onTap: () => Nav.instance.openPlace(v.path)),
                 ],
                 const SizedBox(height: 12),
                 Card(

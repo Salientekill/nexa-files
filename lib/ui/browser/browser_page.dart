@@ -93,7 +93,6 @@ class _BrowserPageState extends State<BrowserPage> {
             appBar: selecting ? _selectionBar(t) : _mainBar(t),
             body: Column(
               children: [
-                if (_ctrl.tabs.length > 1) TabStrip(controller: _ctrl),
                 Row(
                   children: [
                     Expanded(

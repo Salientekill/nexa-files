@@ -4300,9 +4300,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeMenu => 'Menu';
 
   @override
-  String get homeTitle => 'Home';
-
-  @override
   String get homeSearchAll => 'Search all storage';
 
   @override

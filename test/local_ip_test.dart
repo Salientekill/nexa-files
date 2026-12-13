@@ -3,10 +3,9 @@ import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/net_util.dart';
 
 void main() {
-  test('nomes repetidos são sinalizados, para a tela mostrar o endereço', () {
-    const pc = NearbyPeer('PC', '192.168.0.4', 5000), copy = NearbyPeer('PC', '192.168.0.9', 5000);
-    const phone = NearbyPeer('Celular', '192.168.0.7', 5000);
-    expect([pc, copy, phone].map((p) => sharesName([pc, copy, phone], p)), [true, true, false]);
+  test('nome vindo da rede perde caracteres invisíveis', () {
+    expect(cleanPeerName(' PC\u200b\u202e\u00a0 da\n sala '), 'PC da sala');
+    expect(cleanPeerName('x' * 99), hasLength(60));
   });
 
   test('com WSL e VPN no PC, mostra o endereço do Wi-Fi', () {

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../shell.dart';
 import 'browser_controller.dart';
 
 /// "Janelas" (como no ES): todas as abas do navegador em grade, com prévia do conteúdo.
@@ -46,6 +47,7 @@ class WindowsPage extends StatelessWidget {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () {
             ctrl.open(AppState.instance.startDir, newTab: true);
+            Nav.instance.value = Nav.files;
             Navigator.pop(context);
           },
           icon: const Icon(Icons.add_rounded),
@@ -85,6 +87,7 @@ class _Window extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         onTap: () {
           ctrl.switchTab(index);
+          Nav.instance.value = Nav.files;
           Navigator.pop(context);
         },
         child: Padding(
@@ -96,19 +99,18 @@ class _Window extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      tab.title,
+                      ctrl.labelOf(tab),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
-                  if (ctrl.tabs.length > 1)
-                    IconButton(
-                      tooltip: context.l10n.browserCloseWindow,
-                      visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: () => ctrl.closeTab(index),
-                    ),
+                  IconButton(
+                    tooltip: context.l10n.browserCloseWindow,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () => ctrl.closeTab(index),
+                  ),
                 ],
               ),
               Text(

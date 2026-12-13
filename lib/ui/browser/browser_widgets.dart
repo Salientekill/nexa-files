@@ -18,58 +18,10 @@ import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import '../network/nearby_page.dart';
 import 'entry_more_actions.dart';
-import 'windows_page.dart';
 import 'browser_controller.dart';
 import 'clipboard_sheet.dart';
 import 'details_sheet.dart';
 import 'entry_actions.dart';
-
-class TabStrip extends StatelessWidget {
-  const TabStrip({super.key, required this.controller});
-  final BrowserController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          Expanded(child: _chips(scheme)),
-          IconButton(
-            tooltip: context.l10n.browserWindows,
-            icon: const Icon(Icons.grid_view_rounded, size: 20),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WindowsPage())),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chips(ColorScheme scheme) {
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        itemCount: controller.tabs.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final active = i == controller.index;
-          return InputChip(
-            label: Text(controller.tabs[i].title, maxLines: 1),
-            selected: active,
-            showCheckmark: false,
-            selectedColor: scheme.secondaryContainer,
-            onPressed: () => controller.switchTab(i),
-            onDeleted: () => controller.closeTab(i),
-            deleteIcon: const Icon(Icons.close_rounded, size: 16),
-          );
-        },
-      ),
-    );
-  }
-}
 
 /// Trilha clicável: "Interno › DCIM › Camera". A raiz do volume aparece com o nome amigável.
 class Breadcrumbs extends StatelessWidget {
