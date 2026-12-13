@@ -45,7 +45,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   final Set<String> _selected = {};
   final Set<String> _removed = {}; // excluídos aqui, até o índice se atualizar
   String? _error;
-  static bool _blocks = false; // vale enquanto o app estiver aberto
+  bool _blocks = false;
   final _scroll = ScrollController();
   Alignment _origin = Alignment.center; // onde se tocou: a pasta nova cresce dali
   bool _deeper = true;
@@ -101,7 +101,12 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
 
   void _tap(AnalysisItem it) {
     if (_selected.isNotEmpty) return _toggle(it.path);
-    it.isDir ? _enter(it.path) : openEntry(context, _entry(it));
+    if (!it.isDir) {
+      openEntry(context, _entry(it));
+      return;
+    }
+    _blocks = false; // dentro da pasta, sempre a lista: é nela que aparecem miniaturas e ícones
+    _enter(it.path);
   }
 
   /// Marca tudo entre o primeiro e o último selecionados (como o "Selecionar intervalo" do ES).

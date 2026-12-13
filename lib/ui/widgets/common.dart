@@ -174,7 +174,9 @@ class FileIcon extends StatelessWidget {
     if (isDir) return FolderIcon(path: path, size: size);
     final b = Theme.of(context).brightness;
     final kind = FileKind.of(path);
-    final color = isDir ? (b == Brightness.dark ? folderColorDark : folderColorLight) : kind.color(b);
+    final pdf = extensionOf(path) == 'pdf';
+    final color = pdf ? const Color(0xFFD93A3A) : kind.color(b);
+    final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     final thumbs = AppState.instance.settings.thumbnails;
     if (thumbs && !isDir && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
@@ -188,11 +190,11 @@ class FileIcon extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: px, // decodifica no tamanho da miniatura: rolagem leve mesmo com fotos de 50 MP
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) => _tile(color, kind.icon, radius),
+          errorBuilder: (_, _, _) => _tile(color, icon, radius),
         ),
       );
     }
-    final tile = _tile(color, isDir ? Icons.folder_rounded : kind.icon, radius);
+    final tile = _tile(color, icon, radius);
     if (isDir || !thumbs || !hasMediaThumb(path)) return tile;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return FutureBuilder<Uint8List?>(
@@ -235,8 +237,8 @@ class FileIcon extends StatelessWidget {
   Widget _tile(Color color, IconData icon, BorderRadius radius) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(color: color.withValues(alpha: .16), borderRadius: radius),
-    child: Icon(icon, color: color, size: size * .55),
+    decoration: BoxDecoration(color: color, borderRadius: radius),
+    child: Icon(icon, color: Colors.white, size: size * .58),
   );
 }
 
