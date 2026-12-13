@@ -120,7 +120,7 @@ class _LanScanPageState extends State<LanScanPage> {
                       toolColor(p.desktop ? 'pc' : 'send'),
                     ),
                     title: Text(p.name),
-                    subtitle: Text(l10n.linkTapToConnect),
+                    subtitle: Text(sharesName(_peers, p) ? p.host : l10n.linkTapToConnect),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => connectToPeer(context, p),
                   ),

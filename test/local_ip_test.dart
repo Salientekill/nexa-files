@@ -3,10 +3,10 @@ import 'package:nexa_files/network/nearby_share.dart';
 import 'package:nexa_files/network/net_util.dart';
 
 void main() {
-  test('o mesmo aparelho em dois endereços aparece uma vez; dois de mesmo nome, duas', () {
-    const wifi = NearbyPeer('PC', '192.168.0.4', 5000), cable = NearbyPeer('PC', '192.168.0.9', 5000);
-    const other = NearbyPeer('PC', '192.168.0.7', 6000);
-    expect(uniquePeers([wifi, cable, other]), [wifi, other]);
+  test('nomes repetidos são sinalizados, para a tela mostrar o endereço', () {
+    const pc = NearbyPeer('PC', '192.168.0.4', 5000), copy = NearbyPeer('PC', '192.168.0.9', 5000);
+    const phone = NearbyPeer('Celular', '192.168.0.7', 5000);
+    expect([pc, copy, phone].map((p) => sharesName([pc, copy, phone], p)), [true, true, false]);
   });
 
   test('com WSL e VPN no PC, mostra o endereço do Wi-Fi', () {

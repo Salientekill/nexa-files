@@ -253,17 +253,12 @@ Future<List<NearbyPeer>> discoverPeers({
   } finally {
     sock.close();
   }
-  return uniquePeers(found.where((p) => !mine.contains(p.host)));
+  return [...found.where((p) => !mine.contains(p.host))];
 }
 
-/// Um aparelho no Wi-Fi e no cabo responde pelos dois endereços: fica o primeiro que respondeu.
-List<NearbyPeer> uniquePeers(Iterable<NearbyPeer> found) {
-  final seen = <(String, int)>{}; // a porta é sorteada a cada abertura: nome e porta iguais = mesmo app
-  return [
-    for (final p in found)
-      if (seen.add((p.name, p.port))) p,
-  ];
-}
+/// Outro aparelho da lista usa o mesmo nome: a tela mostra também o endereço. Nunca juntar os dois: nome e porta
+/// vêm da rede sem prova, e um aparelho copiando os do PC faria o verdadeiro sumir.
+bool sharesName(List<NearbyPeer> all, NearbyPeer peer) => all.any((p) => p != peer && p.name == peer.name);
 
 /// O broadcast geral e o de cada rede /24; e, como muitos roteadores não repassam broadcast entre aparelhos do
 /// Wi-Fi, também cada endereço da rede um a um.

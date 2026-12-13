@@ -88,7 +88,9 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     _searching = true;
     try {
       final found = await discoverPeers(port: linkDiscoveryPort, probe: linkProbe);
-      found.sort((a, b) => a.name.compareTo(b.name)); // cada um fica sempre no mesmo lugar
+      found.sort(
+        (a, b) => '${a.name} ${a.host}'.compareTo('${b.name} ${b.host}'),
+      ); // cada um fica sempre no mesmo lugar
       if (mounted) setState(() => _peers = found);
     } on Object catch (e) {
       debugPrint('Busca de aparelhos: $e'); // sem rede: a própria tela já diz que não há ninguém
@@ -127,7 +129,13 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
                       ),
                     ),
                     for (final (i, p) in shown.indexed)
-                      _place(center, min(box.maxWidth * .34, 190), i, shown.length, _PeerDot(p)),
+                      _place(
+                        center,
+                        min(box.maxWidth * .34, 190),
+                        i,
+                        shown.length,
+                        _PeerDot(p, showHost: sharesName(_peers, p)),
+                      ),
                   ],
                 );
               },
@@ -194,8 +202,9 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
 }
 
 class _PeerDot extends StatelessWidget {
-  const _PeerDot(this.peer);
+  const _PeerDot(this.peer, {required this.showHost});
   final NearbyPeer peer;
+  final bool showHost;
 
   static const width = 116.0, height = 112.0;
 
@@ -222,7 +231,7 @@ class _PeerDot extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              peer.name,
+              showHost ? '${peer.name}\n${peer.host}' : peer.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
