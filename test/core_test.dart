@@ -763,6 +763,7 @@ void main() {
       name: 'Teste',
       saveDir: joinPath(dst.path, 'Nexa Recebidos'),
       accept: (o) async {
+        expect(o.host, '127.0.0.1');
         seen = o;
         return allow;
       },

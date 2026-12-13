@@ -110,12 +110,14 @@ class HomePage extends StatelessWidget {
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(8),
-                    child: GridView.count(
-                      crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 8 : 5,
+                    child: GridView(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+                        mainAxisExtent: 92,
+                      ),
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
                       physics: const NeverScrollableScrollPhysics(),
-                      childAspectRatio: .78,
                       children: [
                         for (final t in tools) ToolTile(t),
                         ToolTile(
@@ -324,7 +326,7 @@ class RecentTimeline extends StatefulWidget {
 }
 
 class _RecentTimelineState extends State<RecentTimeline> {
-  static bool _visible = true;
+  bool get _visible => !AppState.instance.homeHidden.contains('recent');
 
   String _ago(DateTime d) {
     final m = DateTime.now().difference(d).inMinutes;
@@ -357,7 +359,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
                 IconButton(
                   tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
                   icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                  onPressed: () => setState(() => _visible = !_visible),
+                  onPressed: () => setState(() => AppState.instance.toggleHomeSection('recent')),
                 ),
                 IconButton(
                   tooltip: context.l10n.homeSeeAll,
@@ -402,6 +404,21 @@ class _RecentTimelineState extends State<RecentTimeline> {
         ? context.l10n.homeRecentImagesIn(items.length, folder)
         : context.l10n.homeRecentFilesIn(items.length, folder);
     final entries = [for (final i in items) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!)];
+    // Um arquivo só: uma linha basta.
+    if (items.length == 1) {
+      return ListTile(
+        contentPadding: const EdgeInsets.only(right: 12),
+        leading: FileIcon(path: entries.first.path, isDir: false, size: 48),
+        title: Text(entries.first.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text('${_ago(items.first.modified!)} • $folder', maxLines: 1, overflow: TextOverflow.ellipsis),
+        onTap: () => openEntry(context, entries.first, siblings: entries),
+        trailing: IconButton(
+          tooltip: context.l10n.openFolder,
+          icon: const Icon(Icons.folder_open_rounded),
+          onPressed: () => Nav.instance.openFolder(dir),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 12),
       child: Column(
@@ -455,7 +472,7 @@ class _Favorites extends StatefulWidget {
 }
 
 class _FavoritesState extends State<_Favorites> {
-  static bool _visible = true;
+  bool get _visible => !AppState.instance.homeHidden.contains('bookmarks');
 
   @override
   Widget build(BuildContext context) {
@@ -478,7 +495,7 @@ class _FavoritesState extends State<_Favorites> {
                 IconButton(
                   tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
                   icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
-                  onPressed: () => setState(() => _visible = !_visible),
+                  onPressed: () => setState(() => AppState.instance.toggleHomeSection('bookmarks')),
                 ),
               ],
             ),

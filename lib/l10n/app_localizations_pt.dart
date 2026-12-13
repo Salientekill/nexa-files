@@ -311,9 +311,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisToolsHeader => 'Ferramentas';
 
   @override
-  String get analysisByKindHeader => 'Por tipo de arquivo';
-
-  @override
   String get analysisToolCleaner => 'Limpeza';
 
   @override

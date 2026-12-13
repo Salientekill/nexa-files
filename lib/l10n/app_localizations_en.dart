@@ -311,9 +311,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisToolsHeader => 'Tools';
 
   @override
-  String get analysisByKindHeader => 'By file type';
-
-  @override
   String get analysisToolCleaner => 'Cleanup';
 
   @override

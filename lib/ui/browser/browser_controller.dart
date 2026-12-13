@@ -6,6 +6,7 @@ import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/common.dart' show volumeIcon;
 
 class BrowserTab {
   /// [root]: o local que abriu a aba (um armazenamento, uma pasta do menu); dá o nome a ela e não muda ao entrar
@@ -28,8 +29,7 @@ class BrowserTab {
   IconData get icon {
     final v = AppState.instance.volumeOf(root);
     if (v == null || v.path != root) return Icons.folder_rounded;
-    if (v.removable) return Icons.sd_card_rounded;
-    return Platform.isAndroid ? Icons.smartphone_rounded : Icons.storage_rounded;
+    return volumeIcon(v);
   }
 
   String get title => AppState.instance.displayName(path);
@@ -177,6 +177,9 @@ class BrowserController extends ChangeNotifier {
     }
     await refresh();
   }
+
+  /// No topo de um armazenamento: daqui se volta para o Início. Subir mais, só pelo título.
+  bool get atTop => AppState.instance.volumeOf(tab.path)?.path == tab.path;
 
   bool get canGoUp => parentOf(tab.path) != tab.path;
 

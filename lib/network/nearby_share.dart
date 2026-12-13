@@ -34,8 +34,10 @@ class NearbyFile {
 }
 
 class NearbyOffer {
-  const NearbyOffer(this.sender, this.files);
+  const NearbyOffer(this.sender, this.host, this.files);
   final String sender;
+  final String host; // de onde a conexão veio de fato; o nome é só o que o outro lado diz
+  String get from => '$sender ($host)';
   final List<NearbyFile> files;
   int get totalSize => files.fold(0, (s, f) => s + f.size);
 }
@@ -159,7 +161,8 @@ class NearbyReceiver {
     if (files.isEmpty || files.length > _maxFiles || files.any((f) => !isSafeRelativeName(f.name) || f.size < 0)) {
       throw const FormatException('oferta inválida');
     }
-    final offer = NearbyOffer(cleanPeerName(j['sender'] as String?), files);
+    final host = req.connectionInfo?.remoteAddress.address ?? '?';
+    final offer = NearbyOffer(cleanPeerName(j['sender'] as String?), host, files);
     _asking = true;
     final ok = await accept(offer).whenComplete(() => _asking = false);
     if (!ok) {

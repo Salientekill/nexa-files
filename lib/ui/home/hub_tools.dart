@@ -366,10 +366,11 @@ List<HubTool> homeTools() {
 }
 
 class ToolTile extends StatelessWidget {
-  const ToolTile(this.tool, {super.key, this.badge, this.onTap});
+  const ToolTile(this.tool, {super.key, this.badge, this.onTap, this.labelLines = 1});
   final HubTool tool;
   final Widget? badge; // "+"/"−" no modo de edição
   final VoidCallback? onTap;
+  final int labelLines;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -390,7 +391,7 @@ class ToolTile extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             tool.label,
-            maxLines: 1,
+            maxLines: labelLines,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),

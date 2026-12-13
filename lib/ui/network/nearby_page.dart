@@ -297,13 +297,13 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
           }
         }
         ..onDone = (offer, saved) {
-          final text = currentL10n.netReceivedCount(saved.length, offer.sender);
+          final text = currentL10n.netReceivedCount(saved.length, offer.from);
           _notice?.finish(ok: true, text: text);
           _notice = null;
           TransferHistory.add(
             TransferRecord(
               sent: false,
-              peer: offer.sender,
+              peer: offer.from,
               count: saved.length,
               bytes: offer.totalSize,
               at: DateTime.now(),
@@ -335,13 +335,13 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     final ok = await confirm(
       context,
       context.l10n.netReceiveTitle(offer.sender),
-      '${context.l10n.nFiles(offer.files.length)}, ${formatBytes(offer.totalSize)}.\n'
+      '${offer.host}\n${context.l10n.nFiles(offer.files.length)}, ${formatBytes(offer.totalSize)}.\n'
       '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
       '${offer.files.length > 5 ? '\n…' : ''}',
       ok: context.l10n.netAccept,
       cancel: context.l10n.netDecline,
     );
-    if (ok && mounted) setState(() => _status = context.l10n.netReceivingFrom(offer.sender));
+    if (ok && mounted) setState(() => _status = context.l10n.netReceivingFrom(offer.from));
     return ok;
   }
 

@@ -64,7 +64,7 @@ class HomeDrawer extends StatelessWidget {
             for (final v in app.volumes)
               ListTile(
                 leading: IconBadge(
-                  v.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded,
+                  volumeIcon(v),
                   v.removable ? const Color(0xFFEF6C00) : const Color(0xFF3D8BFD),
                   size: 32,
                 ),

@@ -473,6 +473,7 @@ class AppState extends ChangeNotifier {
   List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
   List<String> tabRoots = const []; // o local que abriu cada janela de [openTabs]
   int activeTab = 0;
+  List<String> homeHidden = const []; // cartões recolhidos no Início ('recent', 'bookmarks')
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
@@ -511,6 +512,7 @@ class AppState extends ChangeNotifier {
         tabRoots = strings('tabRoots');
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
+        homeHidden = strings('homeHidden');
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
         ];
@@ -553,6 +555,7 @@ class AppState extends ChangeNotifier {
       'tabRoots': tabRoots,
       'activeTab': activeTab,
       'homeTools': ?homeTools,
+      'homeHidden': homeHidden,
       'servers': [for (final s in servers) s.toJson()],
       'knownHosts': knownHosts,
     };
@@ -634,6 +637,12 @@ class AppState extends ChangeNotifier {
     // Identidades de servidores SSH não são importadas: um backup adulterado poderia "pré-confiar" num
     // servidor falso. A primeira conexão volta a perguntar.
     homeTools = (j['homeTools'] as List?)?.cast<String>();
+    notifyListeners();
+    _save();
+  }
+
+  void toggleHomeSection(String id) {
+    homeHidden = List.unmodifiable(homeHidden.contains(id) ? homeHidden.where((s) => s != id) : [...homeHidden, id]);
     notifyListeners();
     _save();
   }

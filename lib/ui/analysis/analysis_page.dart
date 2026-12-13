@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
-import '../../core/file_kinds.dart';
-import '../../core/format.dart';
 import '../../core/insights_service.dart';
 import '../../core/overview.dart';
 import '../../core/storage_index.dart';
@@ -110,11 +108,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 onReview: _review,
                 onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
               ),
-              if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
-              if (overview != null && overview.recent.count > 0) ...[
-                const SizedBox(height: 10),
-                RecentCard(root: root, recent: overview.recent),
-              ],
               if (recs.isNotEmpty) ...[
                 SectionHeader(
                   context.l10n.analysisFreeableHeader,
@@ -125,6 +118,11 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 ),
                 RecommendationList(root: root, recommendations: recs),
               ],
+              if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
+              if (overview != null && overview.recent.count > 0) ...[
+                const SizedBox(height: 10),
+                RecentCard(root: root, recent: overview.recent),
+              ],
               if (overview != null && overview.appFolders.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 AppFoldersCard(root: root, apps: overview.appFolders),
@@ -133,8 +131,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
               if (vol != null) ...[SectionHeader(context.l10n.analysisHistoryHeader), HistoryCard(root: root)],
               SectionHeader(context.l10n.analysisToolsHeader),
               _tools(root),
-              SectionHeader(context.l10n.analysisByKindHeader),
-              _KindList(kinds: summary?.kinds ?? const {}, onOpen: (k) => _push(ItemsPage.kind(root, k))),
             ],
           ),
         );
@@ -147,7 +143,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
       (i) => folderPage(i, root, whole: whole, limit: 3);
 
   Widget _tools(String root) {
-    final scheme = Theme.of(context).colorScheme;
     final l = context.l10n;
     final tools = [
       (
@@ -202,65 +197,24 @@ class _AnalysisPageState extends State<AnalysisPage> {
       ),
     ];
     return Card(
-      child: Column(
-        children: [
-          for (final (icon, color, title, subtitle, page) in tools)
-            ListTile(
-              leading: IconBadge(icon, color),
-              title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _push(page()),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Cada tipo com o tamanho e uma barra fina proporcional ao maior.
-class _KindList extends StatelessWidget {
-  const _KindList({required this.kinds, required this.onOpen});
-  final Map<FileKind, int> kinds;
-  final void Function(FileKind) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final b = Theme.of(context).brightness;
-    final shown = FileKind.values.where((k) => k != FileKind.other).toList();
-    final biggest = shown.fold(0, (m, k) => (kinds[k] ?? 0) > m ? kinds[k]! : m);
-    return Card(
-      child: Column(
-        children: [
-          for (final k in shown)
-            ListTile(
-              leading: IconBadge(k.icon, k.accent, size: 36),
-              title: Text(k.label),
-              subtitle: biggest > 0
-                  ? Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: (kinds[k] ?? 0) / biggest,
-                          minHeight: 4,
-                          color: k.color(b),
-                          backgroundColor: scheme.surfaceContainerHighest,
-                        ),
-                      ),
-                    )
-                  : null,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (kinds[k] != null) Text(formatBytes(kinds[k]!), style: TextStyle(color: scheme.onSurfaceVariant)),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: GridView(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 130, mainAxisExtent: 108),
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final (icon, color, title, hint, page) in tools)
+              Tooltip(
+                message: hint,
+                child: ToolTile(
+                  HubTool(title, icon, title, color, ToolCategory.clean, (_) => _push(page())),
+                  labelLines: 2,
+                ),
               ),
-              onTap: () => onOpen(k),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

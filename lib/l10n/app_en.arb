@@ -52,7 +52,6 @@
   "analysisAppStorageHeader": "Storage by app",
   "analysisHistoryHeader": "History",
   "analysisToolsHeader": "Tools",
-  "analysisByKindHeader": "By file type",
   "analysisToolCleaner": "Cleanup",
   "analysisToolCleanerHint": "Junk and temporary files",
   "analysisToolDuplicates": "Duplicates",

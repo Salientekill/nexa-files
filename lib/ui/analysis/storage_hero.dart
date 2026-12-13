@@ -9,6 +9,7 @@ import '../../core/insights.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/common.dart';
 import 'index_status.dart';
 
 /// Primeira tela da Análise: uso real do volume, rosca por categoria, quanto dá para liberar e a
@@ -147,7 +148,7 @@ class StorageHero extends StatelessWidget {
       children: [
         for (final vol in volumes) ...[
           ChoiceChip(
-            avatar: Icon(vol.removable ? Icons.sd_card_rounded : Icons.smartphone_rounded, size: 18),
+            avatar: Icon(volumeIcon(vol), size: 18),
             label: Text(vol.label),
             selected: vol.path == root,
             showCheckmark: false,
@@ -238,7 +239,7 @@ class _UsageDonut extends StatelessWidget {
           child: ExcludeSemantics(
             child: LayoutBuilder(
               builder: (context, c) {
-                final w = c.maxWidth / 2;
+                final w = c.maxWidth / (c.maxWidth / 150).floor().clamp(2, 5);
                 return Wrap(
                   children: [
                     for (final (k, color, label, bytes) in rows)

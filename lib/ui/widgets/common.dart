@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform_bridge.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/resume_store.dart';
@@ -324,3 +325,9 @@ Future<String?> promptText(
     ),
   );
 }
+
+IconData volumeIcon(StorageVolume v) => v.removable
+    ? Icons.sd_card_rounded
+    : Platform.isAndroid
+    ? Icons.smartphone_rounded
+    : Icons.storage_rounded;

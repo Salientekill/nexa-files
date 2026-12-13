@@ -31,7 +31,9 @@ void main() {
     expect(nav.step(1), isNull, reason: 'só o Início: não há para onde arrastar');
 
     nav.openPlace(internal);
+    expect(ctrl.atTop, isTrue);
     await ctrl.open(download);
+    expect(ctrl.atTop, isFalse);
     expect(ctrl.tabs, hasLength(1));
     expect(ctrl.labelOf(ctrl.tab), 'Interno');
 

@@ -407,12 +407,6 @@ abstract class AppLocalizations {
   /// **'Ferramentas'**
   String get analysisToolsHeader;
 
-  /// No description provided for @analysisByKindHeader.
-  ///
-  /// In pt, this message translates to:
-  /// **'Por tipo de arquivo'**
-  String get analysisByKindHeader;
-
   /// No description provided for @analysisToolCleaner.
   ///
   /// In pt, this message translates to:

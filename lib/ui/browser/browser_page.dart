@@ -60,7 +60,7 @@ class _BrowserPageState extends State<BrowserPage> {
   Future<void> _onBack() async {
     if (_searching) return _closeSearch();
     if (await _ctrl.back()) return;
-    if (_ctrl.canGoUp) {
+    if (_ctrl.canGoUp && !_ctrl.atTop) {
       await _goUp();
     } else {
       Nav.instance.value = Nav.home;
@@ -96,7 +96,16 @@ class _BrowserPageState extends State<BrowserPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                      // No topo o caminho só repetiria o título.
+                      child: _ctrl.atTop
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                              child: Text(
+                                t.loading && t.entries.isEmpty ? '' : context.l10n.nItems(t.visible.length),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              ),
+                            )
+                          : Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
                     ),
                     if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
                   ],
@@ -403,8 +412,8 @@ class _BrowserPageState extends State<BrowserPage> {
       );
     }
     final items = t.visible;
-    // ".." no topo (como no ZArchiver): sobe uma pasta, inclusive acima da raiz do armazenamento.
-    final up = _ctrl.canGoUp && t.filter.isEmpty && t.selected.isEmpty;
+    // ".." na primeira linha (como no ZArchiver): sobe uma pasta.
+    final up = _ctrl.canGoUp && !_ctrl.atTop && t.filter.isEmpty && t.selected.isEmpty;
     if (items.isEmpty && !up) {
       return EmptyState(
         icon: t.filter.isEmpty ? Icons.folder_open_rounded : Icons.search_off_rounded,

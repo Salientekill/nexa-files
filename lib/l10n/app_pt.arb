@@ -147,7 +147,6 @@
   "analysisAppStorageHeader": "Espaço por app",
   "analysisHistoryHeader": "Histórico",
   "analysisToolsHeader": "Ferramentas",
-  "analysisByKindHeader": "Por tipo de arquivo",
   "analysisToolCleaner": "Limpeza",
   "analysisToolCleanerHint": "Lixo e temporários",
   "analysisToolDuplicates": "Duplicados",
