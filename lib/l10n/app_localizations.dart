@@ -9699,6 +9699,66 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Backup'**
   String get netBackupShort;
+
+  /// No description provided for @docCannotOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para mostrar este arquivo aqui'**
+  String get docCannotOpen;
+
+  /// No description provided for @docCannotOpenHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ele pode estar danificado, protegido por senha ou em um formato mais antigo.'**
+  String get docCannotOpenHint;
+
+  /// No description provided for @docEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para mostrar'**
+  String get docEmpty;
+
+  /// No description provided for @docSmaller.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diminuir a letra'**
+  String get docSmaller;
+
+  /// No description provided for @docLarger.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aumentar a letra'**
+  String get docLarger;
+
+  /// No description provided for @docPrevious.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anterior'**
+  String get docPrevious;
+
+  /// No description provided for @docNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo'**
+  String get docNext;
+
+  /// No description provided for @docSlidesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prévia com textos e imagens, sem as cores, os gráficos e as animações.'**
+  String get docSlidesHint;
+
+  /// No description provided for @docPart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte {number}'**
+  String docPart(int number);
+
+  /// No description provided for @docSheetCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Planilha grande: só aparecem as primeiras {rows} linhas e 200 colunas.'**
+  String docSheetCut(int rows);
 }
 
 class _AppLocalizationsDelegate

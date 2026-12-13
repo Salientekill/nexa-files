@@ -1613,5 +1613,17 @@
   "linkHidden": "Hidden from other devices",
   "netAddShort": "Add",
   "netInBrowser": "In browser",
-  "netBackupShort": "Backup"
+  "netBackupShort": "Backup",
+  "docCannotOpen": "This file can’t be shown here",
+  "docCannotOpenHint": "It may be damaged, password-protected, or in an older format.",
+  "docEmpty": "Nothing to show",
+  "docSmaller": "Smaller text",
+  "docLarger": "Larger text",
+  "docPrevious": "Previous",
+  "docNext": "Next",
+  "docSlidesHint": "Preview with text and pictures, without colors, charts or animations.",
+  "docPart": "Part {number}",
+  "@docPart": {"placeholders": {"number": {"type": "int"}}},
+  "docSheetCut": "Large sheet: only the first {rows} rows and 200 columns are shown.",
+  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}}
 }

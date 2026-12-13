@@ -4006,5 +4006,17 @@
   "linkHidden": "Invisível para outros aparelhos",
   "netAddShort": "Adicionar",
   "netInBrowser": "No navegador",
-  "netBackupShort": "Backup"
+  "netBackupShort": "Backup",
+  "docCannotOpen": "Não deu para mostrar este arquivo aqui",
+  "docCannotOpenHint": "Ele pode estar danificado, protegido por senha ou em um formato mais antigo.",
+  "docEmpty": "Nada para mostrar",
+  "docSmaller": "Diminuir a letra",
+  "docLarger": "Aumentar a letra",
+  "docPrevious": "Anterior",
+  "docNext": "Próximo",
+  "docSlidesHint": "Prévia com textos e imagens, sem as cores, os gráficos e as animações.",
+  "docPart": "Parte {number}",
+  "@docPart": {"placeholders": {"number": {"type": "int"}}},
+  "docSheetCut": "Planilha grande: só aparecem as primeiras {rows} linhas e 200 colunas.",
+  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}}
 }

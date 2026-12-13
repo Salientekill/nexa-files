@@ -6509,4 +6509,45 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get netBackupShort => 'Backup';
+
+  @override
+  String get docCannotOpen => 'Não deu para mostrar este arquivo aqui';
+
+  @override
+  String get docCannotOpenHint =>
+      'Ele pode estar danificado, protegido por senha ou em um formato mais antigo.';
+
+  @override
+  String get docEmpty => 'Nada para mostrar';
+
+  @override
+  String get docSmaller => 'Diminuir a letra';
+
+  @override
+  String get docLarger => 'Aumentar a letra';
+
+  @override
+  String get docPrevious => 'Anterior';
+
+  @override
+  String get docNext => 'Próximo';
+
+  @override
+  String get docSlidesHint =>
+      'Prévia com textos e imagens, sem as cores, os gráficos e as animações.';
+
+  @override
+  String docPart(int number) {
+    return 'Parte $number';
+  }
+
+  @override
+  String docSheetCut(int rows) {
+    final intl.NumberFormat rowsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String rowsString = rowsNumberFormat.format(rows);
+
+    return 'Planilha grande: só aparecem as primeiras $rowsString linhas e 200 colunas.';
+  }
 }

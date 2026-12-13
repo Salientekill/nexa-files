@@ -25,6 +25,7 @@ import '../viewers/music_actions.dart';
 import '../viewers/pdf_viewer_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
+import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
 import '../network/cast_page.dart';
@@ -38,8 +39,13 @@ import 'entry_more_actions.dart';
 Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
   final ext = e.ext;
   Widget? page;
-  if (e.kind == FileKind.image && ext != 'psd' && ext != 'raw') {
-    final images = siblings.where((s) => !s.isDir && s.kind == FileKind.image).map((s) => s.path).toList();
+  if (viewableDocuments.contains(ext)) {
+    page = DocumentViewerPage(path: e.path);
+  } else if (e.kind == FileKind.image) {
+    final images = siblings
+        .where((s) => !s.isDir && s.kind == FileKind.image && !previewPhotos.contains(s.ext))
+        .map((s) => s.path)
+        .toList();
     page = ImageViewer(paths: images.isEmpty ? [e.path] : images, initial: e.path);
   } else if (FileKind.textExts.contains(ext) || (ext.isEmpty && e.size < 512 * 1024)) {
     page = TextEditor(path: e.path);
