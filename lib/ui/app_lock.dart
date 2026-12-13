@@ -11,7 +11,7 @@ final _auth = LocalAuthentication();
 
 /// Digital, rosto ou PIN/padrão do aparelho (o que estiver configurado).
 Future<bool> authenticateDevice(String reason) async {
-  if (!Platform.isAndroid && !Platform.isWindows) return true;
+  if (!Platform.isAndroid && !Platform.isWindows) return false; // sem suporte no Linux: o bloqueio não liga
   try {
     if (!await _auth.isDeviceSupported()) return false;
     return await _auth.authenticate(localizedReason: reason);

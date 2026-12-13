@@ -3926,5 +3926,6 @@
   "netUploadFolder": "Enviar uma pasta",
   "netUploadThis": "Enviar esta",
   "netUploadCopiedItems": "Enviar os itens copiados",
-  "coreJobKilled": "A tarefa foi interrompida pelo sistema"
+  "coreJobKilled": "A tarefa foi interrompida pelo sistema",
+  "coreVolumeHome": "Pasta pessoal"
 }

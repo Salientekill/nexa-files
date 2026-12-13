@@ -6014,4 +6014,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get coreJobKilled => 'A tarefa foi interrompida pelo sistema';
+
+  @override
+  String get coreVolumeHome => 'Pasta pessoal';
 }

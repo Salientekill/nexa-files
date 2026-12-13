@@ -48,7 +48,30 @@ Future<void> scanMedia(Iterable<String> paths) async {
 Future<List<StorageVolume>> listVolumes() async {
   if (Platform.isAndroid) return _androidVolumes();
   if (Platform.isWindows) return _windowsVolumes();
+  if (Platform.isLinux) {
+    final df = await Process.run('df', ['-B1', '--output=size,avail,target'], environment: {'LC_ALL': 'C'});
+    return parseLinuxVolumes('${df.stdout}', await defaultHome());
+  }
   return [StorageVolume(path: '/', label: currentL10n.coreVolumeSystem, total: 0, free: 0)];
+}
+
+/// Pasta do usuário (com o espaço do disco onde ela está) e discos montados. A raiz "/" fica de fora: analisar
+/// /proc e /sys não faz sentido.
+List<StorageVolume> parseLinuxVolumes(String df, String home) {
+  final mounts = [
+    for (final line in df.split('\n').skip(1))
+      if (RegExp(r'^\s*(\d+)\s+(\d+)\s+(/.*)$').firstMatch(line) case final m?)
+        (path: m[3]!, total: int.parse(m[1]!), free: int.parse(m[2]!)),
+  ];
+  final disk = mounts
+      .where((m) => m.path == '/' || home == m.path || home.startsWith('${m.path}/'))
+      .fold<({String path, int total, int free})?>(null, (a, b) => a == null || b.path.length > a.path.length ? b : a);
+  return [
+    StorageVolume(path: home, label: currentL10n.coreVolumeHome, total: disk?.total ?? 0, free: disk?.free ?? 0),
+    for (final m in mounts)
+      if (RegExp(r'^/(media|mnt|run/media)/').hasMatch(m.path) && m.total > 0)
+        StorageVolume(path: m.path, label: m.path.split('/').last, total: m.total, free: m.free, removable: true),
+  ];
 }
 
 Future<List<StorageVolume>> _androidVolumes() async {

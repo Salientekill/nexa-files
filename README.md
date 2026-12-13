@@ -100,6 +100,7 @@ Baixe na aba **[Releases](../../releases)**:
 | `NexaFiles-arm32.apk` | Celulares Android antigos |
 | `NexaFiles-universal.apk` | Se não souber qual escolher (celulares e tablets ARM) |
 | `NexaFiles-x86_64.apk` | Chromebooks e emuladores com processador Intel/AMD |
+| `NexaFiles-Linux-x64.tar.gz` | Linux 64 bits (experimental) — extraia e rode `./nexa_files`; precisa de GTK 3 e libsecret |
 | `NexaFiles-Windows-x64.zip` | Windows 10/11 — extraia e rode `nexa_files.exe` |
 
 No Android, permita "instalar apps desconhecidos" para o navegador/gerenciador que abriu o APK.

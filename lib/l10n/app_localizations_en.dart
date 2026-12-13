@@ -6012,4 +6012,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coreJobKilled => 'The task was stopped by the system';
+
+  @override
+  String get coreVolumeHome => 'Home folder';
 }

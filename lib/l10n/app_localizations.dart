@@ -9292,6 +9292,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A tarefa foi interrompida pelo sistema'**
   String get coreJobKilled;
+
+  /// No description provided for @coreVolumeHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta pessoal'**
+  String get coreVolumeHome;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

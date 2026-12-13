@@ -82,12 +82,14 @@ Future<ApkInfo?> apkInfo(String path) => _apkCache[path] ??= () async {
 /// Abre o instalador do Android para o .apk em [path] (só Android).
 Future<void> installApk(String path) => _channel.invokeMethod('install', {'path': path});
 
-/// Abre um link no navegador (Android: intent; Windows: shell).
+/// Abre um link no navegador (Android: intent; Windows: shell; Linux: xdg-open).
 Future<void> openUrl(String url) async {
   if (Platform.isAndroid) {
     await _channel.invokeMethod('openUrl', {'url': url});
   } else if (Platform.isWindows) {
     await Process.run('rundll32', ['url.dll,FileProtocolHandler', url]);
+  } else if (Platform.isLinux) {
+    await Process.run('xdg-open', [url]);
   }
 }
 

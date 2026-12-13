@@ -112,10 +112,34 @@ jobs:
           name: windows
           path: dist/*.zip
 
+  linux:
+    needs: test
+    runs-on: ubuntu-22.04 # glibc mais antiga = roda em mais distribuições
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libasound2-dev libpulse-dev
+      - name: Compilar
+        env:
+          GDRIVE_DESKTOP_SECRET: ${{ secrets.GDRIVE_DESKTOP_SECRET }}
+        run: flutter build linux --release --split-debug-info=build/symbols --dart-define=GDRIVE_DESKTOP_SECRET="$GDRIVE_DESKTOP_SECRET"
+      - name: Compactar
+        run: |
+          mkdir dist
+          tar -czf dist/NexaFiles-Linux-x64.tar.gz -C build/linux/x64/release --transform 's,^bundle,NexaFiles,' bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*.tar.gz
+
   release:
-    # Publica mesmo se só o Windows falhar: o APK é o principal.
+    # Publica mesmo se só o Windows ou o Linux falhar: o APK é o principal.
     if: always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success'
-    needs: [android, windows]
+    needs: [android, windows, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,7 +147,7 @@ jobs:
       # Só os instaláveis: os símbolos (android-symbols) nunca entram na release.
       - uses: actions/download-artifact@v4
         with:
-          pattern: '{android,windows}'
+          pattern: '{android,windows,linux}'
           path: dist
           merge-multiple: true
       - name: Somas SHA-256
@@ -133,5 +157,6 @@ jobs:
           files: |
             dist/*.apk
             dist/*.zip
+            dist/*.tar.gz
             dist/SHA256SUMS.txt
           generate_release_notes: true

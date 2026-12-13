@@ -31,7 +31,7 @@ class HomeDrawer extends StatelessWidget {
     final folders = [
       for (final (dir, icon, color) in [
         ('Download', Icons.download_rounded, const Color(0xFF5B6BE8)),
-        (Platform.isWindows ? 'Pictures' : 'DCIM', Icons.photo_camera_rounded, const Color(0xFFEB6834)),
+        (Platform.isAndroid ? 'DCIM' : 'Pictures', Icons.photo_camera_rounded, const Color(0xFFEB6834)),
         ('Documents', Icons.article_rounded, const Color(0xFF2A78D6)),
       ])
         if (Directory(joinPath(primaryRoot(), dir)).existsSync()) (joinPath(primaryRoot(), dir), icon, color),

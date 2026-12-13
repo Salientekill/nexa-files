@@ -26,7 +26,7 @@ class MediaPlayer extends StatefulWidget {
   /// Fila inicial (ex.: uma playlist). Sem ela, o áudio usa as músicas da mesma pasta.
   final List<String>? queue;
 
-  static bool get supported => Platform.isAndroid || Platform.isWindows; // Windows via fvp
+  static bool get supported => Platform.isAndroid || Platform.isWindows || Platform.isLinux; // PC via fvp
 
   @override
   State<MediaPlayer> createState() => _MediaPlayerState();
