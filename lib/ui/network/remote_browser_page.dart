@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
+import '../../network/isolate_fs.dart';
 import '../../network/remote_fs.dart';
 import '../../network/remote_transfer.dart';
 import '../../network/sftp_webdav.dart';
@@ -118,6 +119,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   Future<RemoteFs> _connect() {
     final s = widget.server;
     final known = AppState.instance.knownHosts['${s.host}:${s.port ?? s.kind.defaultPort}'];
+    if (s.kind == RemoteKind.sftp) return IsolateFs.connect(s, widget.password, hostKey: known);
     return RemoteFs.connect(s, widget.password, checkHostKey: (fp) => fp == known);
   }
 

@@ -8,6 +8,7 @@ import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/network/ftp_server.dart';
+import 'package:nexa_files/network/isolate_fs.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/remote_transfer.dart';
 import 'package:nexa_files/network/sftp_webdav.dart';
@@ -184,6 +185,23 @@ void main() {
       ),
       '/',
     );
+  }, skip: sftp == null ? 'defina NEXA_SFTP_HOST/NEXA_SFTP_PORT' : false);
+
+  test('SFTP em outro isolate (como o app usa)', () async {
+    final server = RemoteServer(
+      kind: RemoteKind.sftp,
+      host: sftp!,
+      port: int.parse(Platform.environment['NEXA_SFTP_PORT']!),
+      user: 'teste',
+    );
+    String? key;
+    final fs = await RemoteFs.connect(server, 'segredo', checkHostKey: (fp) => (key = fp).isNotEmpty);
+    for (final e in await fs.list('/')) {
+      await fs.delete(e); // sobras do teste anterior
+    }
+    await fs.close();
+    await expectLater(IsolateFs.connect(server, 'segredo', hostKey: 'outra'), throwsA(isA<RemoteFailure>()));
+    await scenario(() => IsolateFs.connect(server, 'segredo', hostKey: key), '/');
   }, skip: sftp == null ? 'defina NEXA_SFTP_HOST/NEXA_SFTP_PORT' : false);
 
   final ftps = Platform.environment['NEXA_FTPS_PORT'];

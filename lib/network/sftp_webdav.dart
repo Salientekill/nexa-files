@@ -19,6 +19,17 @@ String formatFingerprint(String type, Uint8List digest) => digest.length == 16
     ? '$type MD5:${digest.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':')}'
     : '$type SHA256:${base64.encode(digest).replaceAll('=', '')}';
 
+/// Fora do Windows a criptografia é Dart puro, e o AES-GCM (o padrão sem ChaCha20) é umas 8 vezes mais lento que
+/// o AES-CTR com HMAC.
+const _ciphers = [
+  SSHCipherType.chacha20poly1305,
+  SSHCipherType.aes128ctr,
+  SSHCipherType.aes192ctr,
+  SSHCipherType.aes256ctr,
+  SSHCipherType.aes128gcm,
+  SSHCipherType.aes256gcm,
+];
+
 class SftpFs implements RemoteFs {
   SftpFs._(this._ssh, this._sftp);
   final SSHClient _ssh;
@@ -41,6 +52,7 @@ class SftpFs implements RemoteFs {
       socket,
       username: user,
       identities: keys,
+      algorithms: SSHAlgorithms(cipher: Platform.isWindows ? null : _ciphers),
       onPasswordRequest: keys == null ? () => password : null,
       onVerifyHostKey: (type, fingerprint) => checkHostKey(formatFingerprint(type, fingerprint)),
     );
