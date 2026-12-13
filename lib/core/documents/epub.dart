@@ -82,6 +82,7 @@ Map<String, String> _titles(ZipDoc zip, Iterable<XmlElement> items, String Funct
 }
 
 XmlDocument? _parse(String source) {
+  if (source.length > ZipDoc.maxTree) throw const FormatException('capítulo grande demais');
   try {
     return XmlDocument.parse(source, entityMapping: const XmlDefaultEntityMapping.html5());
   } on XmlException {

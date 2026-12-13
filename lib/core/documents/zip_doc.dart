@@ -53,8 +53,12 @@ class ZipDoc {
     return b == null ? null : utf8.decode(b, allowMalformed: true);
   }
 
+  /// A árvore ocupa muitas vezes o tamanho do texto: por isso um limite bem menor que o do documento.
+  static const maxTree = 32 << 20;
+
   XmlDocument? xml(String name) {
     final t = text(name);
+    if (t != null && t.length > maxTree) throw const FormatException('parte grande demais');
     return t == null ? null : XmlDocument.parse(t);
   }
 

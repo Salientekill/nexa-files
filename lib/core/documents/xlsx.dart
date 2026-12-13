@@ -90,6 +90,7 @@ Sheet _sheet(
         cut = true;
         continue;
       }
+      if (row >= rows.length && !room(row + 1 - rows.length)) return Sheet(name, rows, truncated: true);
       while (rows.length <= row) {
         rows.add([]);
       }

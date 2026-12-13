@@ -53,6 +53,8 @@ void main() {
     expect(bomb.length, lessThan(20000));
     expect(() => ZipDoc(bomb, maxTotal: 1 << 20).bytes('a.xml'), throwsFormatException);
     expect(ZipDoc(bomb).bytes('a.xml'), hasLength(4 << 20));
+    final tree = _zip({'a.xml': '<a>${'0' * ZipDoc.maxTree}</a>'});
+    expect(() => ZipDoc(tree).xml('a.xml'), throwsFormatException);
 
     final sheet = readXlsx(
       _zip({

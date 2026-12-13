@@ -131,7 +131,7 @@ class _Ole {
       difat.addAll(part.take(part.length - 1));
       s = part.last;
     }
-    for (final s in difat) {
+    for (final s in difat.toSet()) {
       if (s < _end) _fat.addAll(_u32(_at(s)));
     }
     _mini = _u32(_chain(_d.getUint32(60, Endian.little)));
@@ -165,7 +165,7 @@ class _Ole {
     final (start, size) = f;
     if (size >= 4096) return _cut(_chain(start), size);
     final out = BytesBuilder();
-    for (var s = start, n = 0; s < _end && n <= _mini.length; n++) {
+    for (var s = start, n = 0; s < _end && 64 * n < size; n++) {
       if (64 * s + 64 > _root.length) break;
       out.add(Uint8List.sublistView(_root, 64 * s, 64 * s + 64));
       s = s < _mini.length ? _mini[s] : _end;
@@ -186,6 +186,7 @@ class _Ole {
     final out = BytesBuilder();
     for (var s = start, n = 0; s < _end && n <= _fat.length; n++) {
       out.add(_at(s));
+      if (out.length > _b.length) throw _notDoc; // setores repetidos: nenhuma parte é maior que o arquivo
       s = s < _fat.length ? _fat[s] : _end;
     }
     return out.takeBytes();
