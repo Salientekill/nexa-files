@@ -119,11 +119,13 @@ Future<String> backupInto(
   final local = await listLocalTree(rule.localDir);
   final (remote, dirs) = await listRemoteTree(fs, rule.remoteDir);
   final plan = planSync(local, remote, SyncMode.upload);
-  if (plan.isEmpty) return 'Nada novo para enviar';
+  // Nunca sobrescreve: um arquivo editado depois do primeiro envio fica com a versão antiga no servidor.
+  final changed = plan.conflicts.isEmpty ? '' : ' (${plan.conflicts.length} diferentes no servidor, mantidos)';
+  if (plan.isEmpty) return 'Nada novo para enviar$changed';
   final failed = await runSync(fs, rule.localDir, rule.remoteDir, plan, dirs, onProgress ?? (_, _, _) {});
   final sent = plan.upload.length - failed.length;
   final msg = sent == 1 ? '1 arquivo enviado' : '$sent arquivos enviados';
-  return failed.isEmpty ? msg : '$msg, ${failed.length} com falha';
+  return '$msg${failed.isEmpty ? '' : ', ${failed.length} com falha'}$changed';
 }
 
 /// Cria a pasta de destino (e as acima dela) se ainda não existir.

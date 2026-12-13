@@ -38,13 +38,13 @@ class DownloadTask extends ChangeNotifier {
     String decode(String s) {
       try {
         return Uri.decodeComponent(s);
-      } on ArgumentError {
-        return s; // "%" solto no nome: usa como veio
+      } on Object {
+        return s; // "%" solto ou codificação antiga (%E7 em Latin-1): usa como veio
       }
     }
 
-    // pathSegments já vem decodificado; só o filename do cabeçalho pode vir em %XX.
-    var name = m != null ? decode(m.group(1)!) : url.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => '');
+    final last = url.path.split('/').lastWhere((s) => s.isNotEmpty, orElse: () => '');
+    final name = decode(m != null ? m.group(1)! : last);
     return safeName(name);
   }
 

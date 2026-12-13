@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
-import '../core/format.dart';
 import '../core/transfer.dart';
+import '../network/remote_transfer.dart';
 
 /// Cartões flutuantes com o progresso de cópias/movimentações em andamento.
 class TasksPanel extends StatelessWidget {
@@ -39,14 +39,28 @@ class _TaskCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final (icon, title) = switch (task.state) {
       TransferState.measuring => (Icons.hourglass_top_rounded, 'Preparando…'),
-      TransferState.running => (task.move ? Icons.drive_file_move_rounded : Icons.copy_rounded, task.title),
-      TransferState.done => (Icons.check_circle_rounded, task.move ? 'Movido' : 'Copiado'),
+      TransferState.running => (
+        switch (task) {
+          RemoteTransferTask(isUpload: true) => Icons.upload_rounded,
+          RemoteTransferTask() => Icons.download_rounded,
+          _ => task.move ? Icons.drive_file_move_rounded : Icons.copy_rounded,
+        },
+        task.title,
+      ),
+      TransferState.done => (
+        Icons.check_circle_rounded,
+        switch (task) {
+          RemoteTransferTask(isUpload: true) => 'Enviado',
+          RemoteTransferTask() => 'Baixado',
+          _ => task.move ? 'Movido' : 'Copiado',
+        },
+      ),
       TransferState.failed => (Icons.error_rounded, 'Falhou'),
       TransferState.cancelled => (Icons.cancel_rounded, 'Cancelado'),
     };
     final subtitle = task.errors.isNotEmpty
         ? task.errors.first
-        : '${formatBytes(task.doneBytes)} de ${formatBytes(task.totalBytes)}'
+        : '${task.progressText}'
               '${task.current.isNotEmpty && !task.finished ? ' • ${task.current}' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -80,6 +94,14 @@ class _TaskCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (task case final RemoteTransferTask t when t.canRetry)
+                    TextButton(
+                      onPressed: () {
+                        AppState.instance.dismissTask(t);
+                        AppState.instance.startTask(t.retry());
+                      },
+                      child: Text('Tentar de novo', style: TextStyle(color: scheme.inversePrimary)),
+                    ),
                   TextButton(
                     onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
                     child: Text(task.finished ? 'OK' : 'Cancelar', style: TextStyle(color: scheme.inversePrimary)),

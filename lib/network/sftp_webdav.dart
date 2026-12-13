@@ -67,33 +67,42 @@ class SftpFs implements RemoteFs {
   ];
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
     final file = await _sftp.open(entry.path);
     try {
-      await saveStream(localDir, entry.name, file.read());
+      await saveStream(localDir, entry.name, counted(file.read(), onBytes));
     } finally {
       await file.close();
     }
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async {
-    final file = await _sftp.open(
-      remoteJoin(remoteDir, baseName(localFile)),
-      mode: SftpFileOpenMode.create | SftpFileOpenMode.write | SftpFileOpenMode.truncate,
-    );
-    try {
-      await file.write(File(localFile).openRead().map(Uint8List.fromList)).done;
-    } finally {
-      await file.close();
-    }
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
+    await uploadViaPart(this, remoteDir, name ?? baseName(localFile), (part) async {
+      final file = await _sftp.open(
+        remoteJoin(remoteDir, part),
+        mode: SftpFileOpenMode.create | SftpFileOpenMode.write | SftpFileOpenMode.truncate,
+      );
+      try {
+        await file.write(counted(File(localFile).openRead(), onBytes).map(Uint8List.fromList)).done;
+      } finally {
+        await file.close();
+      }
+    });
   }
 
   @override
   Future<void> mkdir(String path) => _sftp.mkdir(path);
 
   @override
-  Future<void> delete(RemoteEntry entry) => entry.isDir ? _sftp.rmdir(entry.path) : _sftp.remove(entry.path);
+  Future<void> delete(RemoteEntry entry) async {
+    if (!entry.isDir) return _sftp.remove(entry.path);
+    // O rmdir só apaga pasta vazia. Links aparecem como arquivo: sai o link, não o que ele aponta.
+    for (final e in await list(entry.path)) {
+      await delete(e);
+    }
+    await _sftp.rmdir(entry.path);
+  }
 
   @override
   Future<void> rename(RemoteEntry entry, String newName) =>
@@ -131,6 +140,7 @@ class WebDavFs implements RemoteFs {
   String _relative(String href) {
     final full = Uri.decodeComponent(Uri.parse(href).path);
     final base = Uri.decodeComponent(_base.path);
+    if ('$full/' == base) return '/'; // a própria raiz, sem a barra final
     final rel = full.startsWith(base) ? full.substring(base.length) : full;
     final trimmed = rel.endsWith('/') ? rel.substring(0, rel.length - 1) : rel;
     return '/$trimmed';
@@ -141,6 +151,7 @@ class WebDavFs implements RemoteFs {
     String path, {
     Map<String, String> headers = const {},
     Object? body,
+    OnBytes? onBytes,
   }) async {
     final req = await _http.openUrl(method, _url(path));
     req.headers.set(HttpHeaders.authorizationHeader, _auth);
@@ -153,7 +164,7 @@ class WebDavFs implements RemoteFs {
       req.add(bytes);
     } else if (body is File) {
       req.contentLength = await body.length();
-      await req.addStream(body.openRead());
+      await req.addStream(counted(body.openRead(), onBytes));
     } else {
       req.contentLength = 0;
     }
@@ -178,13 +189,18 @@ class WebDavFs implements RemoteFs {
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir) async {
-    await saveStream(localDir, entry.name, await _send('GET', entry.path));
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) async {
+    await saveStream(localDir, entry.name, counted(await _send('GET', entry.path), onBytes));
   }
 
   @override
-  Future<void> upload(String localFile, String remoteDir) async =>
-      (await _send('PUT', remoteJoin(remoteDir, baseName(localFile)), body: File(localFile))).drain<void>();
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) => uploadViaPart(
+    this,
+    remoteDir,
+    name ?? baseName(localFile),
+    (part) async =>
+        (await _send('PUT', remoteJoin(remoteDir, part), body: File(localFile), onBytes: onBytes)).drain<void>(),
+  );
 
   @override
   Future<void> mkdir(String path) async => (await _send('MKCOL', '$path/')).drain<void>();

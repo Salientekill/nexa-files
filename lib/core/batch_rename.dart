@@ -121,6 +121,7 @@ Future<int> applyRename(String dir, List<String> oldNames, List<String> newNames
     if (exists && !selected.contains(to.toLowerCase())) throw FileSystemException('Já existe "$to" na pasta');
   }
   final temps = <(String, String)>[];
+  var done = 0;
   try {
     for (var i = 0; i < changes.length; i++) {
       final tmp = '.nexa-ren-$i-${DateTime.now().microsecondsSinceEpoch}';
@@ -129,9 +130,14 @@ Future<int> applyRename(String dir, List<String> oldNames, List<String> newNames
     }
     for (final (tmp, to) in temps) {
       await _move(joinPath(dir, tmp), joinPath(dir, to));
+      done++;
     }
   } on FileSystemException {
-    // Falhou no meio: devolve o que ainda está com nome temporário ao nome original.
+    // Falhou no meio: desfaz tudo. Primeiro os já renomeados voltam ao temporário; numa troca (A→B, B→A) o
+    // novo "B" ocuparia o lugar do B original e seria sobrescrito.
+    for (var i = 0; i < done; i++) {
+      await _move(joinPath(dir, temps[i].$2), joinPath(dir, temps[i].$1)).catchError((_) {});
+    }
     for (var i = 0; i < temps.length; i++) {
       final tmp = joinPath(dir, temps[i].$1);
       if (await FileSystemEntity.type(tmp) != FileSystemEntityType.notFound) {

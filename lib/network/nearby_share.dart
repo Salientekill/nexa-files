@@ -172,14 +172,17 @@ class NearbyReceiver {
     final sink = tmp.openWrite();
     var got = 0;
     try {
-      await for (final chunk in req) {
-        got += chunk.length;
-        if (got > declared) throw const FormatException('arquivo maior que o anunciado');
-        sink.add(chunk);
-        s.received += chunk.length;
-        s.lastActivity = DateTime.now();
-        onProgress?.call(s.received, s.offer.totalSize, name);
-      }
+      // addStream espera a gravação: rede rápida + cartão lento não junta o arquivo inteiro na RAM.
+      await sink.addStream(
+        req.map((chunk) {
+          got += chunk.length;
+          if (got > declared) throw const FormatException('arquivo maior que o anunciado');
+          s.received += chunk.length;
+          s.lastActivity = DateTime.now();
+          onProgress?.call(s.received, s.offer.totalSize, name);
+          return chunk;
+        }),
+      );
       await sink.close();
       if (got != declared) throw const FormatException('arquivo incompleto');
       await tmp.rename(out);

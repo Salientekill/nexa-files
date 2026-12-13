@@ -155,6 +155,27 @@ void main() {
       expect(Directory(p('dst')).listSync().map((e) => baseName(e.path)), ['a.txt']);
     });
 
+    test('substituir pasta por pasta junta o conteúdo: o que só existe no destino fica', () async {
+      for (final move in [false, true]) {
+        write('o$move/F/a.txt', 'novo');
+        write('o$move/F/sub/c.txt', 'c');
+        write('d$move/F/a.txt', 'antigo');
+        write('d$move/F/sub/so-no-destino.txt', 'fica');
+        final t = TransferTask(
+          sources: [p('o$move/F')],
+          targetDir: p('d$move'),
+          move: move,
+          policy: ConflictPolicy.overwrite,
+        );
+        await t.run();
+        expect(t.state, TransferState.done);
+        expect(File(p('d$move/F/a.txt')).readAsStringSync(), 'novo');
+        expect(File(p('d$move/F/sub/c.txt')).existsSync(), isTrue);
+        expect(File(p('d$move/F/sub/so-no-destino.txt')).readAsStringSync(), 'fica');
+        expect(Directory(p('o$move/F')).existsSync(), !move);
+      }
+    });
+
     test('substituir nunca apaga um destino que contém a origem', () async {
       write('X/Y/Y/dado.txt', 'importante');
       final t = TransferTask(sources: [p('X/Y/Y')], targetDir: p('X'), move: false, policy: ConflictPolicy.overwrite);
@@ -919,10 +940,10 @@ class _DirFs implements RemoteFs {
       ),
   ];
   @override
-  Future<void> download(RemoteEntry entry, String localDir) =>
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes}) =>
       File(_abs(entry.path)).copy(joinPath(localDir, entry.name));
   @override
-  Future<void> upload(String localFile, String remoteDir) =>
+  Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) =>
       File(localFile).copy(joinPath(_abs(remoteDir), baseName(localFile)));
   @override
   Future<void> mkdir(String path) => Directory(_abs(path)).create();

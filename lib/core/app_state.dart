@@ -475,9 +475,8 @@ class AppState extends ChangeNotifier {
     try {
       if (await _file!.exists()) {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
-        // O bloqueio do app não vem do arquivo: um backup adulterado não pode desligá-lo.
-        settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
-            .copyWith(appLock: settings.appLock);
+        settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
+        knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
         bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
         hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
         List<String> strings(String k) => List<String>.from(j[k] as List? ?? const []);
@@ -488,8 +487,6 @@ class AppState extends ChangeNotifier {
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
-        // Identidades de servidores SSH não são importadas: um backup adulterado poderia "pré-confiar" num
-        // servidor falso. A primeira conexão volta a perguntar.
         servers = [
           for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
         ];
@@ -587,7 +584,6 @@ class AppState extends ChangeNotifier {
     'bookmarks': bookmarks,
     'hiddenPaths': hiddenPaths,
     'servers': [for (final s in servers) s.toJson()],
-    'knownHosts': knownHosts,
     'homeTools': ?homeTools,
   });
 
@@ -597,13 +593,16 @@ class AppState extends ChangeNotifier {
     if (j is! Map<String, dynamic> || j['nexaSettings'] != 1) {
       throw const FormatException('Não é um backup de configurações do Nexa Files');
     }
-    settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
+    // O bloqueio do app não vem do arquivo: um backup adulterado não pode desligá-lo.
+    settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
+        .copyWith(appLock: settings.appLock);
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
     hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
     servers = [
       for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
     ];
-    knownHosts = Map<String, String>.from(j['knownHosts'] as Map? ?? const {});
+    // Identidades de servidores SSH não são importadas: um backup adulterado poderia "pré-confiar" num
+    // servidor falso. A primeira conexão volta a perguntar.
     homeTools = (j['homeTools'] as List?)?.cast<String>();
     notifyListeners();
     _save();
@@ -703,23 +702,24 @@ class AppState extends ChangeNotifier {
     ConflictPolicy policy = ConflictPolicy.keepBoth,
   }) {
     final task = TransferTask(sources: sources, targetDir: targetDir, move: move, policy: policy);
+    startTask(task);
+    return task;
+  }
+
+  /// Roda [task] em segundo plano, com cartão de progresso e notificação.
+  void startTask(TransferTask task) {
     tasks.add(task);
     task.addListener(notifyListeners);
     notifyTransfer(task);
     notifyListeners();
     task.run().then((_) {
-      // Destinos (inclusive os sobrescritos, que não mudam o mtime da pasta) e, ao mover, as origens.
-      StorageIndexService.instance.markDirty([
-        for (final s in sources) joinPath(targetDir, baseName(s)),
-        if (move) ...sources,
-      ]);
+      StorageIndexService.instance.markDirty(task.touched);
       if (task.state == TransferState.done && task.errors.isEmpty) {
         Future.delayed(const Duration(seconds: 4), () {
           if (tasks.contains(task)) dismissTask(task);
         });
       }
     });
-    return task;
   }
 
   void dismissTask(TransferTask task) {
