@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../core/platform_bridge.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -213,7 +213,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   /// Baixa para uma pasta temporária (nome original, sem " (1)") e abre no app do sistema.
   Future<void> _openRemote(RemoteEntry e) async {
     final l10n = context.l10n;
-    final tmp = await Directory(joinPath((await getTemporaryDirectory()).path, 'remote_open')).create(recursive: true);
+    final tmp = await Directory(joinPath((await appTempDir()).path, 'remote_open')).create(recursive: true);
     final dir = (await tmp.createTemp('f')).path;
     final local = joinPath(dir, e.name);
     var ok = false;

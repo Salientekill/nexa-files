@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'platform_bridge.dart';
 import 'app_state.dart';
 import 'auto_clean.dart';
 import 'fs.dart';
@@ -64,7 +65,7 @@ Future<void> applyAutoClean(int days) async {
   final state = AppState.instance;
   final log = await autoCleanLog();
   final roots = [for (final v in state.volumes) v.path];
-  final cache = (await getTemporaryDirectory()).path;
+  final cache = (await appTempDir()).path;
   if (Platform.isAndroid) {
     if (days <= 0) return Workmanager().cancelByUniqueName(_uniqueName);
     await Workmanager().registerPeriodicTask(
@@ -101,7 +102,7 @@ Future<void> applyAutoClean(int days) async {
 /// "Limpar cache agora": miniaturas e cache do app, fora da tela. Retorna os bytes liberados.
 Future<int> clearCacheNow() async {
   final roots = [for (final v in AppState.instance.volumes) v.path];
-  final cache = (await getTemporaryDirectory()).path;
+  final cache = (await appTempDir()).path;
   final (freed, _) = await Job.start((_) => cleanJunk(roots, [cache])).result;
   return freed;
 }

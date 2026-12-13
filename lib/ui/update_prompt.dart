@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/platform_bridge.dart';
 import '../core/app_state.dart';
 import '../core/apps.dart';
 import '../core/format.dart';
@@ -22,7 +23,7 @@ Future<UpdatePrefs> _prefs() async =>
 Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async {
   final prefs = await _prefs();
   // Instalador baixado há mais de um dia já foi usado (ou abandonado): não fica ocupando o cache.
-  final updates = Directory(joinPath((await getTemporaryDirectory()).path, 'updates'));
+  final updates = Directory(joinPath((await appTempDir()).path, 'updates'));
   if (await updates.exists()) {
     final age = DateTime.now().difference((await updates.stat()).modified);
     if (age > const Duration(days: 1)) await updates.delete(recursive: true).catchError((_) => updates);
@@ -41,7 +42,7 @@ Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async 
   if (!context.mounted) return;
   if (release == null) {
     // Em dia: o APK de uma atualização já instalada não serve mais.
-    final old = Directory(joinPath((await getTemporaryDirectory()).path, 'updates'));
+    final old = Directory(joinPath((await appTempDir()).path, 'updates'));
     if (await old.exists()) await old.delete(recursive: true).catchError((_) => old);
     if (!context.mounted) return;
     if (manual) showSnack(context, context.l10n.uiUpdateNone);
@@ -119,7 +120,7 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
     ),
   );
   try {
-    final dir = joinPath((await getTemporaryDirectory()).path, 'updates');
+    final dir = joinPath((await appTempDir()).path, 'updates');
     final apk = await downloadVerified(
       release,
       asset,

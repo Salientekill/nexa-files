@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
@@ -42,7 +41,7 @@ class VaultSession {
 }
 
 /// Pasta temporária dos arquivos abertos do cofre; limpa ao abrir e ao sair do cofre.
-Future<Directory> _openedDir() async => Directory(joinPath((await getTemporaryDirectory()).path, 'vault_open'));
+Future<Directory> _openedDir() async => Directory(joinPath((await appTempDir()).path, 'vault_open'));
 
 Future<void> _clearOpened() async {
   final d = await _openedDir();

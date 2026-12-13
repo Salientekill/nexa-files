@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../core/platform_bridge.dart';
 import '../core/app_state.dart';
 import '../core/archive_ops.dart' show isArchivePath;
 import '../core/file_kinds.dart';
@@ -188,7 +188,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
       }
     case _ShareAction.saveText:
       await saveToFolderFlow(context, () async {
-        final dir = Directory(joinPath((await getTemporaryDirectory()).path, 'incoming-text'));
+        final dir = Directory(joinPath((await appTempDir()).path, 'incoming-text'));
         await dir.create(recursive: true);
         final file = File(joinPath(dir.path, textFileName(body, subject: subject)));
         await file.writeAsString(text!);

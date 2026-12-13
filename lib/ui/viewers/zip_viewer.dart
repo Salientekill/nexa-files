@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
+import '../../core/platform_bridge.dart';
 import '../../core/app_state.dart';
 import '../../core/archive_ops.dart';
 import '../../core/format.dart';
@@ -80,7 +80,7 @@ class _ZipViewerState extends State<ZipViewer> {
 
   /// Abre um item extraindo só ele para o cache (pasta por compactado, reaproveitada).
   Future<void> _open(ZipEntryInfo e) async {
-    final tmp = await getTemporaryDirectory();
+    final tmp = await appTempDir();
     final key = sha1.convert(widget.path.codeUnits).toString().substring(0, 12);
     final dest = joinPath(joinPath(tmp.path, 'archive_preview'), key);
     final file = e.name.split('/').where((p) => p.isNotEmpty).fold(dest, joinPath);

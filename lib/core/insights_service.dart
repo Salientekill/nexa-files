@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'platform_bridge.dart';
 import 'analysis.dart';
 import 'app_state.dart';
 import 'apps.dart';
@@ -17,7 +17,7 @@ import 'storage_index_service.dart';
 /// pastas de apps).
 Future<(List<String>, Map<String, String>)> junkInputs() async {
   final temps = <String>[
-    (await getTemporaryDirectory()).path, // cache do próprio app
+    (await appTempDir()).path, // cache do próprio app
     if (Platform.isWindows && Platform.environment['TEMP'] != null) Platform.environment['TEMP']!,
   ];
   final apps = Platform.isAndroid
