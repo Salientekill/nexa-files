@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import 'file_memo.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
@@ -219,12 +220,18 @@ List<List<String>> _groups(Iterable<(Object, String)> keyed) {
   ];
 }
 
-Iterable<(Object, String)> _hashed(Iterable<String> paths, Map<String, int> sizeOf, int? limit, Report report) sync* {
+Iterable<(Object, String)> _hashed(
+  Iterable<String> paths,
+  Map<String, int> sizeOf,
+  int? limit,
+  Report report,
+  FileMemo memo,
+) sync* {
   var n = 0;
   for (final p in paths) {
     String h;
     try {
-      h = fileHash(p, limit: limit);
+      h = memo.of(p, () => fileHash(p, limit: limit), kind: '${limit ?? 'full'}');
     } on FileSystemException {
       continue;
     }
@@ -236,7 +243,9 @@ Iterable<(Object, String)> _hashed(Iterable<String> paths, Map<String, int> size
 /// Grupos de arquivos com conteúdo idêntico (SHA-256), maiores primeiro, entre os [candidates]
 /// (ex.: os grupos de mesmo tamanho do índice). Em cada grupo a cópia mais antiga vem primeiro: é a
 /// que a limpeza mantém.
-List<AnalysisItem> findDuplicates(Iterable<AnalysisItem> candidates, Report report) {
+/// [memoDir]: onde guardar os hashes, para a próxima vez só ler o que mudou.
+List<AnalysisItem> findDuplicates(Iterable<AnalysisItem> candidates, Report report, {String? memoDir}) {
+  final memo = FileMemo.open(memoDir, 'duplicates');
   final sizeOf = <String, int>{}, mtime = <String, DateTime>{};
   for (final c in candidates) {
     if (c.size > 0 && !c.isDir) {
@@ -245,10 +254,11 @@ List<AnalysisItem> findDuplicates(Iterable<AnalysisItem> candidates, Report repo
     }
   }
   final sameSize = _groups(sizeOf.entries.map((e) => (e.value, e.key)));
-  final partial = _groups(_hashed(sameSize.expand((g) => g), sizeOf, partialHashBytes, report));
+  final partial = _groups(_hashed(sameSize.expand((g) => g), sizeOf, partialHashBytes, report, memo));
   final small = partial.where((g) => sizeOf[g.first]! <= partialHashBytes);
   final big = partial.where((g) => sizeOf[g.first]! > partialHashBytes).expand((g) => g);
-  final full = _groups(_hashed(big, sizeOf, null, report));
+  final full = _groups(_hashed(big, sizeOf, null, report, memo));
+  memo.save();
   final groups = [...small, ...full]..sort((a, b) => sizeOf[b.first]!.compareTo(sizeOf[a.first]!));
   final out = <AnalysisItem>[];
   for (final (i, g) in groups.indexed) {

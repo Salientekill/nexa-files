@@ -2458,16 +2458,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get netSearching => 'Searching…';
 
   @override
-  String get netNothingFound => 'Nothing found';
-
-  @override
-  String get netScanTesting => 'Checking the devices on your Wi-Fi network.';
-
-  @override
-  String get netScanNothingHint =>
-      'Check that the PC has shared folders or an SFTP/FTP server running.';
-
-  @override
   String get netTapServiceToAdd => 'Tap a service to add it';
 
   @override
@@ -6371,4 +6361,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String timelineOpenFailed(String name) {
     return 'Couldn\'t open: $name';
   }
+
+  @override
+  String get linkTitle => 'Connect to a device';
+
+  @override
+  String get linkSubtitle =>
+      'Open files on your PC or another phone running Nexa.';
+
+  @override
+  String get linkDevices => 'Devices with Nexa';
+
+  @override
+  String get linkOtherServers => 'Other servers on the network';
+
+  @override
+  String get linkTapToConnect => 'Tap to connect';
+
+  @override
+  String get linkNone => 'No devices with Nexa nearby';
+
+  @override
+  String get linkNoneHint =>
+      'Open Nexa on the other device, on the same Wi-Fi network, and search again.';
+
+  @override
+  String get linkSearchAgain => 'Search again';
+
+  @override
+  String linkWaiting(String name) {
+    return 'Now tap Allow on $name';
+  }
+
+  @override
+  String linkDenied(String name) {
+    return '$name did not allow access';
+  }
+
+  @override
+  String linkBusy(String name) {
+    return '$name is already answering another request';
+  }
+
+  @override
+  String get linkAskTitle => 'Allow access?';
+
+  @override
+  String linkAskBody(String name, String host) {
+    return '$name ($host) wants to open the files on this device.';
+  }
+
+  @override
+  String get linkCanWrite => 'Can change and delete';
+
+  @override
+  String get linkCanWriteHint => 'When off, can only view and copy.';
+
+  @override
+  String get linkFolder => 'Shared folder';
+
+  @override
+  String get linkAllow => 'Allow';
+
+  @override
+  String get linkDeny => 'Deny';
+
+  @override
+  String linkSharingWith(String name) {
+    return '$name has access to your files';
+  }
+
+  @override
+  String get linkVisible => 'Visible to other devices';
+
+  @override
+  String get linkVisibleHint =>
+      'While Nexa is open. Nobody opens anything without your permission.';
+
+  @override
+  String get linkFirewall => 'Phone can\'t find this PC?';
+
+  @override
+  String get linkFirewallHint =>
+      'Allows Nexa through Windows Firewall on private networks.';
+
+  @override
+  String get linkFirewallDone => 'Nexa allowed through the firewall';
+
+  @override
+  String get linkFirewallFailed => 'The firewall was not changed';
+
+  @override
+  String get networkNotSftp =>
+      'The server did not answer as SFTP. Check the type (FTP or SFTP) and the port';
+
+  @override
+  String linkAskBack(String name) {
+    return 'Also see the files on $name';
+  }
+
+  @override
+  String get linkAskBackHint =>
+      'The other device will be asked for permission.';
+
+  @override
+  String get linkSeeTheirs => 'See their files too';
 }

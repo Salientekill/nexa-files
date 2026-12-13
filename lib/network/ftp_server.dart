@@ -10,13 +10,15 @@ import 'net_util.dart';
 /// Só modo passivo.
 /// FTP não é criptografado: a tela avisa para usar apenas em rede confiável.
 class FtpServer {
-  FtpServer(this.root, {String? password})
+  FtpServer(this.root, {String? password, this.readOnly = false, this.onlyFrom})
     : password = password == null || password.isEmpty ? randomToken(8, readable: true) : password;
 
   static const user = 'nexa';
   static const maxSessions = 8;
   final String root;
   final String password;
+  final bool readOnly;
+  final String? onlyFrom; // só este IP entra; null = qualquer um com a senha
   ServerSocket? _server;
   final _sessions = <_Session>{};
   String? address;
@@ -40,6 +42,7 @@ class FtpServer {
     }
     address = host ?? await localIp();
     _server!.listen((s) {
+      if (onlyFrom != null && s.remoteAddress.address != onlyFrom) return s.destroy();
       if (_sessions.length >= maxSessions) {
         s
           ..write('421 Muitas conexões\r\n')
@@ -175,6 +178,8 @@ class _Session {
     final from = renameFrom; // RNFR só vale para o comando seguinte
     renameFrom = null;
     // A raiz compartilhada em si não é arquivo: não pode ser baixada, sobrescrita nem recriada.
+    const writes = {'STOR', 'MKD', 'XMKD', 'RMD', 'XRMD', 'DELE', 'RNFR', 'RNTO'};
+    if (server.readOnly && writes.contains(cmd)) return reply(550, 'Somente leitura');
     const onFile = {'RETR', 'STOR', 'SIZE', 'MDTM', 'MKD', 'XMKD', 'DELE', 'RNTO'};
     if (onFile.contains(cmd) && _virtual(arg) == '/') return reply(550, 'Não permitido');
     switch (cmd) {

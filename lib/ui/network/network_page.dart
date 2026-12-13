@@ -16,6 +16,7 @@ import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'auto_backup_page.dart';
+import 'device_link_gate.dart';
 import 'ftp_server_page.dart';
 import 'lan_scan_page.dart';
 import 'nearby_page.dart';
@@ -102,7 +103,22 @@ class NetworkPage extends StatelessWidget {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
-            _WifiHero(onTap: () => _push(context, WifiSharePage(root: folder))),
+            const _GuestBanner(),
+            _Hero(
+              icon: Icons.phonelink_rounded,
+              color: toolColor('send'),
+              title: context.l10n.linkTitle,
+              subtitle: context.l10n.linkSubtitle,
+              onTap: () => _push(context, const LanScanPage()),
+            ),
+            const SizedBox(height: 12),
+            _Hero(
+              icon: Icons.wifi_rounded,
+              color: toolColor('pc'),
+              title: context.l10n.netWifiTitle,
+              subtitle: context.l10n.netWifiSubtitle,
+              onTap: () => _push(context, WifiSharePage(root: folder)),
+            ),
             SectionHeader(context.l10n.netSectionTransfer),
             Card(
               child: Column(
@@ -220,8 +236,48 @@ class NetworkPage extends StatelessWidget {
   }
 }
 
-class _WifiHero extends StatelessWidget {
-  const _WifiHero({required this.onTap});
+/// Enquanto outro aparelho estiver com acesso: quem é e "Parar".
+class _GuestBanner extends StatelessWidget {
+  const _GuestBanner();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: linkGuest,
+    builder: (context, guest, _) => guest == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Card(
+              child: ListTile(
+                leading: const Icon(Icons.lock_open_rounded),
+                title: Text(context.l10n.linkSharingWith(guest.name)),
+                subtitle: guest.peer == null
+                    ? Text(guest.host)
+                    : Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: () => connectToPeer(context, guest.peer!),
+                          child: Text(context.l10n.linkSeeTheirs),
+                        ),
+                      ),
+                trailing: FilledButton.tonal(onPressed: stopLinkSharing, child: Text(context.l10n.netStop)),
+              ),
+            ),
+          ),
+  );
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color color;
+  final String title, subtitle;
   final VoidCallback onTap;
 
   @override
@@ -235,18 +291,18 @@ class _WifiHero extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           child: Row(
             children: [
-              IconBadge(Icons.wifi_rounded, toolColor('pc'), size: 56),
+              IconBadge(icon, color, size: 56),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      context.l10n.netWifiTitle,
+                      title,
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: fg),
                     ),
                     const SizedBox(height: 4),
-                    Text(context.l10n.netWifiSubtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
+                    Text(subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
                   ],
                 ),
               ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:image/image.dart' as img;
 
+import 'file_memo.dart';
 import 'analysis.dart';
 import 'file_kinds.dart';
 import 'jobs.dart';
@@ -79,22 +80,29 @@ List<AnalysisItem> findSimilarImages(
   Report report, {
   int maxImages = similarMaxImages,
   Duration budget = similarBudget,
+  String? memoDir,
 }) {
+  final memo = FileMemo.open(memoDir, 'similar');
   final watch = Stopwatch()..start();
   final hashed = <AnalysisItem>[], hashes = <int>[];
   for (final i in images.take(maxImages)) {
     if (watch.elapsed > budget) break;
     if (i.size <= 0 || i.size > _maxFileBytes) continue;
     try {
-      final decoded = _decode(i.path);
-      if (decoded == null) continue;
-      hashes.add(dHash(decoded));
+      // Texto: o hash usa os 64 bits. '' = formato que o decodificador não aceita.
+      final hash = memo.of(i.path, () {
+        final decoded = _decode(i.path);
+        return decoded == null ? '' : '${dHash(decoded)}';
+      });
+      if (hash.isEmpty) continue;
+      hashes.add(int.parse(hash));
       hashed.add(i);
     } on Object {
       continue; // arquivo ilegível ou formato que o decodificador não aceita
     }
     report(hashed.length);
   }
+  memo.save();
   final groups = [
     for (final g in groupSimilar(hashes)) [for (final k in g) hashed[k]],
   ];

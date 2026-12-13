@@ -48,6 +48,24 @@ bool isSafeRelativeName(String name) {
   return name.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
 }
 
+/// Nome vindo da rede, para mostrar na tela: sem controle e curto.
+String cleanPeerName(String? raw) {
+  final name = (raw ?? currentL10n.networkNearbyDefaultSender).replaceAll(RegExp(r'[\x00-\x1f]'), '');
+  return name.length > 60 ? name.substring(0, 60) : name;
+}
+
+/// Responde a quem procurar por [probe] com o nome e a porta HTTP deste aparelho.
+Future<RawDatagramSocket> answerProbes(String probe, String name, int httpPort, {required int udpPort}) async {
+  final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, udpPort, reuseAddress: true);
+  udp.listen((event) {
+    if (event != RawSocketEvent.read) return;
+    final d = udp.receive();
+    if (d == null || utf8.decode(d.data, allowMalformed: true) != probe) return;
+    udp.send(utf8.encode(jsonEncode({'name': name, 'port': httpPort})), d.address, d.port);
+  }, onError: (_) {});
+  return udp;
+}
+
 class _Session {
   _Session(this.token, this.offer) : pending = {for (final f in offer.files) f.name: f.size};
   final String token;
@@ -80,14 +98,7 @@ class NearbyReceiver {
     await Directory(saveDir).create(recursive: true);
     _http = await HttpServer.bind(InternetAddress.anyIPv4, 0);
     _http!.listen(_handle, onError: (_) {});
-    _udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, udpPort, reuseAddress: true);
-    _udp!.listen((event) {
-      if (event != RawSocketEvent.read) return;
-      final d = _udp?.receive();
-      if (d == null || utf8.decode(d.data, allowMalformed: true) != _probe) return;
-      final reply = utf8.encode(jsonEncode({'name': name, 'port': _http?.port}));
-      _udp?.send(reply, d.address, d.port);
-    });
+    _udp = await answerProbes(_probe, name, _http!.port, udpPort: udpPort);
   }
 
   Future<void> stop() async {
@@ -144,11 +155,7 @@ class NearbyReceiver {
     if (files.isEmpty || files.length > _maxFiles || files.any((f) => !isSafeRelativeName(f.name) || f.size < 0)) {
       throw const FormatException('oferta inválida');
     }
-    final sender = (j['sender'] as String? ?? currentL10n.networkNearbyDefaultSender).replaceAll(
-      RegExp(r'[\x00-\x1f]'),
-      '',
-    );
-    final offer = NearbyOffer(sender.length > 60 ? sender.substring(0, 60) : sender, files);
+    final offer = NearbyOffer(cleanPeerName(j['sender'] as String?), files);
     _asking = true;
     final ok = await accept(offer).whenComplete(() => _asking = false);
     if (!ok) {
@@ -214,41 +221,48 @@ Future<List<NearbyPeer>> discoverPeers({
   Duration timeout = const Duration(seconds: 2),
   List<InternetAddress>? targets,
   int port = nearbyDiscoveryPort,
+  String probe = _probe,
 }) async {
   final sock = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0)
     ..broadcastEnabled = true;
   final found = <NearbyPeer>{};
+  // Este aparelho também responde: não aparece na própria lista (nos testes, [targets] é ele mesmo).
+  final mine = targets != null ? const <String>{} : {for (final a in await localIPv4s()) a.address};
   sock.listen((event) {
     if (event != RawSocketEvent.read) return;
     final d = sock.receive();
     if (d == null) return;
     try {
       final j = jsonDecode(utf8.decode(d.data)) as Map<String, dynamic>;
-      found.add(NearbyPeer(j['name'] as String? ?? d.address.address, d.address.address, (j['port'] as num).toInt()));
+      final name = cleanPeerName(j['name'] as String? ?? d.address.address);
+      found.add(NearbyPeer(name, d.address.address, (j['port'] as num).toInt()));
     } on Object {
       // resposta que não é do Nexa
     }
-  });
+  }, onError: (_) {});
   try {
-    final dests = targets ?? await _broadcastAddresses();
-    final probe = utf8.encode(_probe);
+    final dests = targets ?? await _probeAddresses();
+    final data = utf8.encode(probe);
     for (var i = 0; i < 3; i++) {
       for (final a in dests) {
-        sock.send(probe, a, port);
+        if (!mine.contains(a.address)) sock.send(data, a, port);
       }
       await Future<void>.delayed(timeout ~/ 3);
     }
   } finally {
     sock.close();
   }
-  return found.toList();
+  return [...found.where((p) => !mine.contains(p.host))];
 }
 
-/// 255.255.255.255 e o broadcast de cada rede /24 local (alguns roteadores só repassam este).
-Future<List<InternetAddress>> _broadcastAddresses() async {
+/// O broadcast geral e o de cada rede /24; e, como muitos roteadores não repassam broadcast entre aparelhos do
+/// Wi-Fi, também cada endereço da rede um a um.
+Future<List<InternetAddress>> _probeAddresses() async {
   final out = <InternetAddress>[InternetAddress('255.255.255.255')];
   for (final a in await localIPv4s()) {
-    out.add(InternetAddress('${subnet24(a.address)}.255'));
+    final net = subnet24(a.address);
+    out.add(InternetAddress('$net.255'));
+    if (isPrivateIPv4(a.address)) out.addAll([for (var i = 1; i < 255; i++) InternetAddress('$net.$i')]);
   }
   return out;
 }

@@ -58,6 +58,11 @@ Iterable<AnalysisItem> Function(StorageIndex) _insightList(String root, RecKind 
 Iterable<AnalysisItem> Function(StorageIndex) _underList(String path) =>
     (i) => filesUnder(i, path);
 
+List<AnalysisItem> Function(StorageIndex, QueryContext) _redundantList(String root) =>
+    (i, _) => reportFromIndex(i, root).redundant;
+List<AnalysisItem> Function(StorageIndex, QueryContext) _apkList(String root) =>
+    (i, _) => apkFiles(i.nodeAt(root)!, root).page(0, 300);
+
 String _filterKey(SearchFilter f) => '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}';
 
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão. Listas do
@@ -167,14 +172,11 @@ class ItemsPage extends StatefulWidget {
     root,
     currentL10n.analysisRedundantFiles,
     currentL10n.analysisRedundantHint,
-    (_, _, _) => _whole(Job.wrap(_redundant(root))),
+    (_, p, _) => _whole(Job.wrap(_redundant(root, p))),
   );
 
-  // Estático: a closure vai para o isolate do índice.
-  static Future<List<AnalysisItem>> _redundant(String root) async {
-    await StorageIndexService.instance.ensureLoaded(root);
-    return StorageIndexService.instance.query(root, (i) => reportFromIndex(i, root).redundant);
-  }
+  static Future<List<AnalysisItem>> _redundant(String root, OnProgress p) =>
+      StorageIndexService.instance.queryJob(root, _redundantList(root), onProgress: p).result;
 
   /// Arquivos .apk cujo app já está no aparelho.
   factory ItemsPage.installedApks(String root) => ItemsPage._(
@@ -182,13 +184,12 @@ class ItemsPage extends StatefulWidget {
     root,
     currentL10n.analysisRecInstalledApks,
     currentL10n.analysisRecInstalledApksWhy,
-    (_, _, _) => _whole(Job.wrap(_findInstalledApks(root))),
+    (_, p, _) => _whole(Job.wrap(_findInstalledApks(root, p))),
   );
 
-  static Future<List<AnalysisItem>> _findInstalledApks(String root) async {
-    await StorageIndexService.instance.ensureLoaded(root);
-    final apks = await StorageIndexService.instance.query(root, (i) => apkFiles(i.nodeAt(root)!, root).page(0, 300));
-    return InsightsService.installedApks(apks);
+  static Future<List<AnalysisItem>> _findInstalledApks(String root, OnProgress p) async {
+    final apks = await StorageIndexService.instance.queryJob(root, _apkList(root), onProgress: p).result;
+    return InsightsService.installedApks(apks, onProgress: p);
   }
 
   /// Lista completa de um card da Análise, em páginas (fica no isolate do índice).

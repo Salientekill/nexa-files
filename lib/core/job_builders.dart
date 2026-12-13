@@ -42,11 +42,11 @@ Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress
     Job.start((r) => searchContent(folder, query, r), onProgress: p);
 
 /// Hash dos [candidates] (ex.: grupos de mesmo tamanho do índice) num isolate.
-Job<List<AnalysisItem>> duplicatesJob(List<AnalysisItem> candidates, OnProgress p) =>
-    Job.start((r) => findDuplicates(candidates, r), onProgress: p);
+Job<List<AnalysisItem>> duplicatesJob(List<AnalysisItem> candidates, OnProgress p, {String? memoDir}) =>
+    Job.start((r) => findDuplicates(candidates, r, memoDir: memoDir), onProgress: p);
 
-Job<List<AnalysisItem>> similarImagesJob(List<AnalysisItem> images, OnProgress p) =>
-    Job.start((r) => findSimilarImages(images, r), onProgress: p);
+Job<List<AnalysisItem>> similarImagesJob(List<AnalysisItem> images, OnProgress p, {String? memoDir}) =>
+    Job.start((r) => findSimilarImages(images, r, memoDir: memoDir), onProgress: p);
 
 Job<List<AnalysisItem>> searchJob(
   String folder,

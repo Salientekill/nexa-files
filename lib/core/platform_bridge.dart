@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
@@ -233,4 +234,63 @@ Future<void> setMulticastLock(bool on) => _call('multicastLock', {'on': on});
 Future<String> deviceName() async {
   if (Platform.isAndroid) return await _call<String>('deviceName') ?? 'Android';
   return Platform.localHostname;
+}
+
+/// Troca as regras do Nexa no Firewall do Windows por uma que o libera só em redes privadas. O Windows pede a
+/// permissão de administrador; false = negada ou falhou. Quem fechou o aviso do Windows fica com uma regra de
+/// bloqueio, e o aviso não volta a aparecer.
+Future<bool> allowInWindowsFirewall() async {
+  final exe = Platform.resolvedExecutable;
+  final script =
+      "\$exe = '${exe.replaceAll("'", "''")}'; "
+      r'Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Remove-NetFirewallRule; '
+      r"New-NetFirewallRule -DisplayName 'Nexa Files' -Direction Inbound -Program $exe -Action Allow "
+      r'-Profile Private -ErrorAction Stop | Out-Null';
+  // UTF-16 em base64: o caminho do programa não passa por aspas do shell.
+  final encoded = base64Encode([
+    for (final u in script.codeUnits) ...[u & 255, u >> 8],
+  ]);
+  try {
+    final r = await Process.run('powershell', [
+      '-NoProfile',
+      '-Command',
+      "\$p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru "
+          "-ArgumentList '-NoProfile -EncodedCommand $encoded'; exit \$p.ExitCode",
+    ]);
+    return r.exitCode == 0;
+  } on ProcessException {
+    return false;
+  }
+}
+
+/// Traz a janela do Nexa para a frente no Windows; se o sistema não deixar, o ícone pisca na barra de tarefas.
+void bringToFront() {
+  if (!Platform.isWindows) return;
+  final u32 = DynamicLibrary.open('user32.dll');
+  final findWindow = u32
+      .lookupFunction<
+        IntPtr Function(IntPtr, IntPtr, Pointer<Utf16>, Pointer<Utf16>),
+        int Function(int, int, Pointer<Utf16>, Pointer<Utf16>)
+      >('FindWindowExW');
+  final ownerOf = u32.lookupFunction<Uint32 Function(IntPtr, Pointer<Uint32>), int Function(int, Pointer<Uint32>)>(
+    'GetWindowThreadProcessId',
+  );
+  final isMinimized = u32.lookupFunction<Int32 Function(IntPtr), int Function(int)>('IsIconic');
+  final showWindow = u32.lookupFunction<Int32 Function(IntPtr, Int32), int Function(int, int)>('ShowWindow');
+  final setForeground = u32.lookupFunction<Int32 Function(IntPtr), int Function(int)>('SetForegroundWindow');
+  final className = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16(); // win32_window.cpp
+  final owner = calloc<Uint32>();
+  try {
+    var window = 0;
+    while ((window = findWindow(0, window, className, nullptr)) != 0) {
+      ownerOf(window, owner);
+      if (owner.value != pid) continue; // outra janela do Nexa ou outro app em Flutter
+      if (isMinimized(window) != 0) showWindow(window, 9); // SW_RESTORE
+      setForeground(window);
+      return;
+    }
+  } finally {
+    calloc.free(owner);
+    malloc.free(className);
+  }
 }

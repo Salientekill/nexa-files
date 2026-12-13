@@ -92,6 +92,7 @@ class Settings {
     this.ftpPort = 0,
     this.ftpRoot = '',
     this.lockServers = false,
+    this.linkVisible = true,
     this.syncEdited = true,
     this.checkUpdates = true,
     this.packLevel = PackLevel.normal,
@@ -143,6 +144,7 @@ class Settings {
   final bool editorAutoSave; // editor de texto salva sozinho alguns segundos depois de cada mudança
   final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
   final String ftpRoot; // pasta servida pelo FTP; '' = a pasta aberta (ver [configuredDir])
+  final bool linkVisible; // aparece na busca de outros aparelhos com o Nexa
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
@@ -194,6 +196,7 @@ class Settings {
     int? ftpPort,
     String? ftpRoot,
     bool? lockServers,
+    bool? linkVisible,
     bool? syncEdited,
     bool? checkUpdates,
     PackLevel? packLevel,
@@ -243,6 +246,7 @@ class Settings {
     ftpPort: ftpPort ?? this.ftpPort,
     ftpRoot: ftpRoot ?? this.ftpRoot,
     lockServers: lockServers ?? this.lockServers,
+    linkVisible: linkVisible ?? this.linkVisible,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
     packLevel: packLevel ?? this.packLevel,
@@ -294,6 +298,7 @@ class Settings {
     'ftpPort': ftpPort,
     'ftpRoot': ftpRoot,
     'lockServers': lockServers,
+    'linkVisible': linkVisible,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
     'packLevel': packLevel.name,
@@ -349,6 +354,7 @@ class Settings {
       ftpPort: clampFtpPort((j['ftpPort'] as num?)?.toInt() ?? d.ftpPort),
       ftpRoot: j['ftpRoot'] as String? ?? d.ftpRoot,
       lockServers: j['lockServers'] as bool? ?? d.lockServers,
+      linkVisible: j['linkVisible'] as bool? ?? d.linkVisible,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),

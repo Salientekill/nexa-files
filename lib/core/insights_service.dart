@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'file_memo.dart';
 import 'platform_bridge.dart';
 import 'analysis.dart';
 import 'app_state.dart';
@@ -147,13 +149,39 @@ class InsightsService extends ChangeNotifier {
   }
 
   /// .apk cujo app já está instalado (só Android; os 300 maiores, para não pesar no canal nativo).
-  static Future<List<AnalysisItem>> installedApks(List<AnalysisItem> apks) async {
+  static Future<List<AnalysisItem>> installedApks(
+    List<AnalysisItem> apks, {
+    void Function(int done)? onProgress,
+  }) async {
     if (!Platform.isAndroid) return const [];
     final out = <AnalysisItem>[];
-    for (final a in apks.take(300)) {
-      if ((await apkInfo(a.path))?.installed != null) out.add(a);
+    final todo = apks.take(300).toList();
+    final memo = FileMemo.open(StorageIndexService.instance.storeDir, 'apks'); // caminho -> pacote
+    const batch = 4; // igual a AppsBridge.apkReaders
+    for (var i = 0; i < todo.length; i += batch) {
+      final part = todo.sublist(i, min(i + batch, todo.length));
+      // Um APK quebrado ou em um cartão lento não pode prender a lista inteira.
+      final packages = await Future.wait([
+        for (final a in part) _packageOf(a.path, memo).timeout(const Duration(seconds: 10), onTimeout: () => null),
+      ]);
+      // Instalado ou não é sempre perguntado na hora: muda sem o arquivo mudar.
+      final installed = await installedAmong([...packages.nonNulls]);
+      for (final (k, a) in part.indexed) {
+        if (installed.contains(packages[k])) out.add(a);
+      }
+      onProgress?.call(i + part.length);
     }
+    memo.save();
     return out;
+  }
+
+  static Future<String?> _packageOf(String path, FileMemo memo) async {
+    final have = memo.peek<String>(path);
+    if (have != null) return have.$1;
+    final stat = File(path).statSync();
+    final package = (await apkInfo(path))?.package;
+    if (package != null) memo.put(path, package, stat: stat);
+    return package;
   }
 }
 

@@ -294,23 +294,26 @@ Job<ItemsChunk> indexPageJob(
 
 /// Duplicados: candidatos de mesmo tamanho vêm do índice e o hash roda num isolate criado pelo do
 /// índice; só o resultado (grupos de cópias) chega à interface.
-Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) =>
-    StorageIndexService.instance.queryJob(path, _duplicates(path), onProgress: onProgress);
+Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) => StorageIndexService.instance.queryJob(
+  path,
+  _duplicates(path, StorageIndexService.instance.storeDir),
+  onProgress: onProgress,
+);
 
-IndexQuery<List<AnalysisItem>> _duplicates(String path) => (idx, ctx) {
-  final job = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], ctx.report);
+IndexQuery<List<AnalysisItem>> _duplicates(String path, String? memoDir) => (idx, ctx) {
+  final job = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], ctx.report, memoDir: memoDir);
   ctx.onCancel(job.cancel);
   return job.result;
 };
 
 /// Imagens semelhantes: a lista de imagens (mais novas primeiro, sem pastas .nomedia) vem do índice e o
 /// hash perceptual roda num isolate criado pelo do índice.
-Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress) =>
-    StorageIndexService.instance.queryJob(path, _similar(path), onProgress: onProgress);
+Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress) => StorageIndexService.instance
+    .queryJob(path, _similar(path, StorageIndexService.instance.storeDir), onProgress: onProgress);
 
-IndexQuery<List<AnalysisItem>> _similar(String path) => (idx, ctx) {
+IndexQuery<List<AnalysisItem>> _similar(String path, String? memoDir) => (idx, ctx) {
   final images = idx.filesOfKind(path, FileKind.image, skipNomedia: true).take(similarMaxImages).toList();
-  final job = similarImagesJob(images, ctx.report);
+  final job = similarImagesJob(images, ctx.report, memoDir: memoDir);
   ctx.onCancel(job.cancel);
   return job.result;
 };

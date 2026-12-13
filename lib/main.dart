@@ -18,6 +18,7 @@ import 'l10n/l10n.dart';
 import 'network/server_passwords.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
+import 'ui/network/device_link_gate.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
@@ -112,7 +113,9 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
             builder: (context, child) => SystemBarInset(child: AppLock(child: child ?? const SizedBox.shrink())),
             home: const PermissionGate(
-              child: IncomingHandler(child: UpdateOnStart(child: Shell())),
+              child: IncomingHandler(
+                child: DeviceLinkGate(child: UpdateOnStart(child: Shell())),
+              ),
             ),
           );
         },

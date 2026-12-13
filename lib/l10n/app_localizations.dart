@@ -3460,24 +3460,6 @@ abstract class AppLocalizations {
   /// **'Procurando…'**
   String get netSearching;
 
-  /// No description provided for @netNothingFound.
-  ///
-  /// In pt, this message translates to:
-  /// **'Nada encontrado'**
-  String get netNothingFound;
-
-  /// No description provided for @netScanTesting.
-  ///
-  /// In pt, this message translates to:
-  /// **'Testando os aparelhos da sua rede Wi-Fi.'**
-  String get netScanTesting;
-
-  /// No description provided for @netScanNothingHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Confira se o PC tem pastas compartilhadas ou um servidor SFTP/FTP ligado.'**
-  String get netScanNothingHint;
-
   /// No description provided for @netTapServiceToAdd.
   ///
   /// In pt, this message translates to:
@@ -9513,6 +9495,180 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível abrir: {name}'**
   String timelineOpenFailed(String name);
+
+  /// No description provided for @linkTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectar a um aparelho'**
+  String get linkTitle;
+
+  /// No description provided for @linkSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra os arquivos do PC ou de outro celular com o Nexa.'**
+  String get linkSubtitle;
+
+  /// No description provided for @linkDevices.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparelhos com o Nexa'**
+  String get linkDevices;
+
+  /// No description provided for @linkOtherServers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outros servidores da rede'**
+  String get linkOtherServers;
+
+  /// No description provided for @linkTapToConnect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para conectar'**
+  String get linkTapToConnect;
+
+  /// No description provided for @linkNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum aparelho com o Nexa por perto'**
+  String get linkNone;
+
+  /// No description provided for @linkNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra o Nexa no outro aparelho, na mesma rede Wi-Fi, e procure de novo.'**
+  String get linkNoneHint;
+
+  /// No description provided for @linkSearchAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar de novo'**
+  String get linkSearchAgain;
+
+  /// No description provided for @linkWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora toque em Permitir em {name}'**
+  String linkWaiting(String name);
+
+  /// No description provided for @linkDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} não permitiu o acesso'**
+  String linkDenied(String name);
+
+  /// No description provided for @linkBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} já está respondendo a outro pedido'**
+  String linkBusy(String name);
+
+  /// No description provided for @linkAskTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir acesso?'**
+  String get linkAskTitle;
+
+  /// No description provided for @linkAskBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} ({host}) quer abrir os arquivos deste aparelho.'**
+  String linkAskBody(String name, String host);
+
+  /// No description provided for @linkCanWrite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pode alterar e apagar'**
+  String get linkCanWrite;
+
+  /// No description provided for @linkCanWriteHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado, só vê e copia.'**
+  String get linkCanWriteHint;
+
+  /// No description provided for @linkFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta liberada'**
+  String get linkFolder;
+
+  /// No description provided for @linkAllow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir'**
+  String get linkAllow;
+
+  /// No description provided for @linkDeny.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get linkDeny;
+
+  /// No description provided for @linkSharingWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} está com acesso aos seus arquivos'**
+  String linkSharingWith(String name);
+
+  /// No description provided for @linkVisible.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparecer para outros aparelhos'**
+  String get linkVisible;
+
+  /// No description provided for @linkVisibleHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com o Nexa aberto. Ninguém abre nada sem você permitir.'**
+  String get linkVisibleHint;
+
+  /// No description provided for @linkFirewall.
+  ///
+  /// In pt, this message translates to:
+  /// **'O celular não acha este PC?'**
+  String get linkFirewall;
+
+  /// No description provided for @linkFirewallHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libera o Nexa no Firewall do Windows, em redes privadas.'**
+  String get linkFirewallHint;
+
+  /// No description provided for @linkFirewallDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nexa liberado no firewall'**
+  String get linkFirewallDone;
+
+  /// No description provided for @linkFirewallFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'O firewall não foi alterado'**
+  String get linkFirewallFailed;
+
+  /// No description provided for @networkNotSftp.
+  ///
+  /// In pt, this message translates to:
+  /// **'O servidor não respondeu como SFTP. Confira o tipo (FTP ou SFTP) e a porta'**
+  String get networkNotSftp;
+
+  /// No description provided for @linkAskBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver também os arquivos de {name}'**
+  String linkAskBack(String name);
+
+  /// No description provided for @linkAskBackHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'A permissão aparece na tela do outro aparelho.'**
+  String get linkAskBackHint;
+
+  /// No description provided for @linkSeeTheirs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver os arquivos dele também'**
+  String get linkSeeTheirs;
 }
 
 class _AppLocalizationsDelegate

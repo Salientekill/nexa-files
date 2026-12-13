@@ -1,13 +1,19 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../core/platform_bridge.dart';
 import '../../l10n/l10n.dart';
+import '../../network/device_link.dart';
 import '../../network/lan_scan.dart';
+import '../../network/nearby_share.dart';
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
+import 'device_link_gate.dart';
 import 'network_page.dart';
 
-/// Procura PCs, NAS e servidores (SMB, SFTP, FTP) na rede Wi-Fi e cadastra com um toque.
+/// Procura na rede Wi-Fi: aparelhos com o Nexa (um toque pede acesso) e PCs, NAS e servidores para cadastrar.
 class LanScanPage extends StatefulWidget {
   const LanScanPage({super.key});
 
@@ -17,6 +23,7 @@ class LanScanPage extends StatefulWidget {
 
 class _LanScanPageState extends State<LanScanPage> {
   final _found = <String, LanHost>{};
+  List<NearbyPeer> _peers = const [];
   double _progress = 0;
   bool _running = true, _cancel = false;
 
@@ -32,7 +39,24 @@ class _LanScanPageState extends State<LanScanPage> {
     super.dispose();
   }
 
+  void _again() {
+    setState(() {
+      _found.clear();
+      _peers = const [];
+      _progress = 0;
+      _running = true;
+    });
+    _scan();
+  }
+
   Future<void> _scan() async {
+    try {
+      final peers = await discoverPeers(port: linkDiscoveryPort, probe: linkProbe);
+      if (mounted) setState(() => _peers = peers);
+    } on Object catch (e) {
+      if (mounted) showSnack(context, context.l10n.netCastSearchFailed('$e'));
+    }
+    if (_cancel) return;
     final ips = await lanCandidates();
     final hosts = await scanLan(
       ips,
@@ -54,12 +78,20 @@ class _LanScanPageState extends State<LanScanPage> {
     });
   }
 
+  Future<void> _allowFirewall() async {
+    final l10n = context.l10n;
+    final ok = await allowInWindowsFirewall();
+    if (mounted) showSnack(context, ok ? l10n.linkFirewallDone : l10n.linkFirewallFailed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final hosts = _found.values.toList();
+    final l10n = context.l10n;
+    final app = AppState.instance;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.netScanTitle),
+        title: Text(context.l10n.linkTitle),
         bottom: _running
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(4),
@@ -67,35 +99,90 @@ class _LanScanPageState extends State<LanScanPage> {
               )
             : null,
       ),
-      body: hosts.isEmpty
-          ? EmptyState(
-              icon: Icons.radar_rounded,
-              title: _running ? context.l10n.netSearching : context.l10n.netNothingFound,
-              message: _running ? context.l10n.netScanTesting : context.l10n.netScanNothingHint,
-            )
-          : ListView(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        children: [
+          SectionHeader(
+            l10n.linkDevices,
+            trailing: TextButton.icon(
+              onPressed: _running ? null : _again,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(_running ? l10n.netSearching : l10n.linkSearchAgain),
+            ),
+          ),
+          Card(
+            child: Column(
               children: [
-                for (final h in hosts)
+                for (final p in _peers)
                   ListTile(
-                    leading: IconBadge(Icons.computer_rounded, toolColor('scan')),
-                    title: Text(h.name ?? h.ip),
-                    subtitle: Text(h.name == null ? context.l10n.netTapServiceToAdd : h.ip),
-                    trailing: Wrap(
-                      spacing: 6,
-                      children: [
-                        for (final k in h.services)
-                          ActionChip(
-                            label: Text(k.label),
-                            onPressed: () => editServer(
-                              context,
-                              draft: RemoteServer(kind: k, host: h.ip, label: h.name ?? ''),
-                            ),
-                          ),
-                      ],
-                    ),
+                    leading: IconBadge(Icons.devices_rounded, toolColor('send')),
+                    title: Text(p.name),
+                    subtitle: Text(l10n.linkTapToConnect),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => connectToPeer(context, p),
+                  ),
+                if (_peers.isEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.radar_rounded),
+                    title: Text(_running ? l10n.netSearching : l10n.linkNone),
+                    subtitle: Text(l10n.linkNoneHint),
                   ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListenableBuilder(
+                  listenable: app,
+                  builder: (context, _) => SwitchListTile(
+                    title: Text(l10n.linkVisible),
+                    subtitle: Text(l10n.linkVisibleHint),
+                    value: app.settings.linkVisible,
+                    onChanged: (v) => app.updateSettings(app.settings.copyWith(linkVisible: v)),
+                  ),
+                ),
+                if (Platform.isWindows)
+                  ListTile(
+                    title: Text(l10n.linkFirewall),
+                    subtitle: Text(l10n.linkFirewallHint),
+                    trailing: const Icon(Icons.shield_outlined),
+                    onTap: _allowFirewall,
+                  ),
+              ],
+            ),
+          ),
+          if (hosts.isNotEmpty) ...[
+            SectionHeader(l10n.linkOtherServers),
+            Card(
+              child: Column(
+                children: [
+                  for (final h in hosts)
+                    ListTile(
+                      leading: IconBadge(Icons.computer_rounded, toolColor('scan')),
+                      title: Text(h.name ?? h.ip),
+                      subtitle: Text(h.name == null ? context.l10n.netTapServiceToAdd : h.ip),
+                      trailing: Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final k in h.services)
+                            ActionChip(
+                              label: Text(k.label),
+                              onPressed: () => editServer(
+                                context,
+                                draft: RemoteServer(kind: k, host: h.ip, label: h.name ?? ''),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -79,6 +79,13 @@ Future<ApkInfo?> apkInfo(String path) => _apkCache[path] ??= () async {
   }
 }();
 
+/// Quais destes pacotes estão instalados agora (só Android).
+Future<Set<String>> installedAmong(List<String> packages) async {
+  if (packages.isEmpty) return const {};
+  final found = await _channel.invokeListMethod<String>('installedAmong', {'packages': packages});
+  return {...?found};
+}
+
 /// Abre o instalador do Android para o .apk em [path] (só Android).
 Future<void> installApk(String path) => _channel.invokeMethod('install', {'path': path});
 

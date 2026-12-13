@@ -31,6 +31,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingDeque
 import java.util.concurrent.ThreadPoolExecutor
@@ -39,6 +40,9 @@ import java.util.concurrent.TimeUnit
 /** Gerenciador de apps: lista, ícones e ações que só o Android sabe fazer. */
 class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandler {
     private val io = Executors.newSingleThreadExecutor()
+
+    // Ler um .apk grande leva segundos: fora da fila dos ícones e tamanhos, e vários de uma vez.
+    private val apkReaders = Executors.newFixedThreadPool(4)
     // Miniaturas de vídeo/música/APK: pool próprio para não esperar atrás da lista de apps.
     private val thumbs = ThumbQueue()
     private val main = Handler(Looper.getMainLooper())
@@ -59,7 +63,11 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 }
             }
             "pinShortcut" -> result.success(pinShortcut(call))
-            "apkInfo" -> background(result) { apkInfo(requireNotNull(call.argument<String>("path"))) }
+            "installedAmong" -> background(result, apkReaders) {
+                call.argument<List<String>>("packages").orEmpty()
+                    .filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
+            }
+            "apkInfo" -> background(result, apkReaders) { apkInfo(requireNotNull(call.argument<String>("path"))) }
             // Direto no instalador: um VIEW genérico listaria o próprio Nexa ("Abrir com Nexa") no seletor.
             "install" -> start(result, call.argument<String>("path")?.let { path ->
                 @Suppress("DEPRECATION")
@@ -86,8 +94,8 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
         }
     }
 
-    private fun background(result: MethodChannel.Result, work: () -> Any?) {
-        io.execute { reply(result, runCatching(work)) }
+    private fun background(result: MethodChannel.Result, on: ExecutorService = io, work: () -> Any?) {
+        on.execute { reply(result, runCatching(work)) }
     }
 
     private fun reply(result: MethodChannel.Result, outcome: Result<Any?>) {

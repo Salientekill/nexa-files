@@ -48,16 +48,29 @@ class SftpFs implements RemoteFs {
         ? null
         : await Isolate.run(() => SSHKeyPair.fromPem(privateKey, password.isEmpty ? null : password));
     final socket = await SSHSocket.connect(host, port ?? 22, timeout: const Duration(seconds: 20));
+    final answered = Completer<void>(); // o servidor falou SSH de verdade
     final ssh = SSHClient(
       socket,
       username: user,
       identities: keys,
       algorithms: SSHAlgorithms(cipher: Platform.isWindows ? null : _ciphers),
       onPasswordRequest: keys == null ? () => password : null,
-      onVerifyHostKey: (type, fingerprint) => checkHostKey(formatFingerprint(type, fingerprint)),
+      onVerifyHostKey: (type, fingerprint) {
+        if (!answered.isCompleted) answered.complete();
+        return checkHostKey(formatFingerprint(type, fingerprint));
+      },
     );
     try {
-      return SftpFs._(ssh, await ssh.sftp());
+      final sftp = ssh.sftp();
+      // Porta de outro serviço (um FTP, por exemplo) aceita a conexão e nunca responde: sem isto, gira para sempre.
+      await Future.any([answered.future, sftp]).timeout(
+        const Duration(seconds: 15),
+        onTimeout: () {
+          sftp.ignore();
+          throw SocketException(currentL10n.networkNotSftp);
+        },
+      );
+      return SftpFs._(ssh, await sftp);
     } catch (_) {
       ssh.close();
       rethrow;

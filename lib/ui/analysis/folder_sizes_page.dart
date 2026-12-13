@@ -324,6 +324,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       ofParent: parent > 0 ? e.item.size / parent : 0,
       selected: _selected.contains(e.item.path),
       onTap: () => _tap(e.item),
+      onOpen: e.item.isDir ? null : () => openEntry(context, _entry(e.item)),
       onToggle: () => _toggle(e.item.path),
     );
     return ListView.builder(
@@ -475,12 +476,14 @@ class _Row extends StatelessWidget {
     required this.ofParent,
     required this.selected,
     required this.onTap,
+    required this.onOpen,
     required this.onToggle,
   });
   final SizedEntry entry;
   final double ofParent; // fração do total da pasta aberta: quanto a linha se enche
   final bool selected;
   final VoidCallback onTap, onToggle;
+  final VoidCallback? onOpen; // toque no ícone de um arquivo: abre mesmo com itens selecionados
 
   @override
   Widget build(BuildContext context) {
@@ -505,7 +508,10 @@ class _Row extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
               child: Row(
                 children: [
-                  FileIcon(path: it.path, isDir: it.isDir, size: 40),
+                  GestureDetector(
+                    onTap: onOpen,
+                    child: FileIcon(path: it.path, isDir: it.isDir, size: 40),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
