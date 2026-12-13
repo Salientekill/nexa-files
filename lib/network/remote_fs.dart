@@ -200,7 +200,7 @@ class _Ftp implements RemoteFs {
     final target = resume ? joinPath(localDir, entry.name) : await uniquePath(localDir, entry.name);
     try {
       final ok = await _transfer(onBytes, (p) => _ftp.downloadFile(entry.name, File(target), onProgress: p));
-      if (!ok) throw FileSystemException('Falha ao baixar', entry.path);
+      if (!ok) throw FileSystemException(currentL10n.networkDownloadIncomplete, entry.path);
     } on Object {
       await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
       rethrow;

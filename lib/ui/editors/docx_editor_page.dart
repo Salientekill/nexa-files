@@ -95,7 +95,13 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
   bool _lossy = false, _dirty = false, _bannerClosed = false;
   String? _error;
 
-  Future<void> _saveForVault() => _dirty ? _save() : Future.value();
+  Object? _saveError; // da última gravação
+
+  Future<void> _saveForVault() async {
+    if (!_dirty) return;
+    await _save();
+    if (_saveError case final e?) throw e; // o cofre precisa saber, para avisar
+  }
 
   @override
   void initState() {
@@ -136,6 +142,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
     final ctrl = _ctrl;
     if (ctrl == null) return;
     final delta = ctrl.document.toDelta(); // já: ao trancar o cofre, a tela fecha logo depois
+    _saveError = null;
     var target = widget.path;
     if (_lossy) {
       final name = baseName(widget.path).replaceAll(RegExp(r'\.docx$', caseSensitive: false), '');
@@ -150,6 +157,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
       setState(() => _dirty = false);
       showSnack(context, context.l10n.editorSavedTo(AppState.instance.friendlyPath(target)));
     } on FileSystemException catch (e) {
+      _saveError = e;
       if (mounted) showSnack(context, context.l10n.editorSaveFailed(e.message));
     }
   }

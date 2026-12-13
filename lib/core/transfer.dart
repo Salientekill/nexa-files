@@ -135,15 +135,27 @@ class TransferTask extends ChangeNotifier {
       if (move && ok) await Directory(source).delete().catchError((_) => Directory(source));
       return ok;
     }
+    // Arquivo com o nome de uma pasta (ou o contrário): substituir apagaria tudo o que há nela. Ficam os dois.
+    if (isRealDir(source) != isRealDir(dest)) {
+      return _transfer(source, await uniquePath(parentOf(dest), baseName(dest)));
+    }
     final staging = await uniquePath(parentOf(dest), '.${baseName(dest)}.nexa-tmp');
     if (!await _transfer(source, staging)) {
       await deletePermanently(staging);
       return false;
     }
-    await deletePermanently(dest);
-    FileSystemEntity.isDirectorySync(staging)
-        ? await Directory(staging).rename(dest)
-        : await File(staging).rename(dest);
+    try {
+      await deletePermanently(dest);
+      await File(staging).rename(dest);
+    } on FileSystemException {
+      // Destino em uso ou sem permissão: devolve o que foi movido, em vez de deixá-lo num nome escondido.
+      if (move && !await File(source).exists()) {
+        await File(staging).rename(source);
+      } else if (await File(source).exists()) {
+        await deletePermanently(staging);
+      }
+      rethrow;
+    }
     return true;
   }
 

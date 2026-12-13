@@ -195,6 +195,26 @@ void main() {
       }
     });
 
+    test('substituir pasta por arquivo de mesmo nome guarda os dois', () async {
+      Directory(p('D/fotos')).createSync(recursive: true);
+      File(p('D/fotos/unica.jpg')).writeAsStringSync('minha');
+      Directory(p('O')).createSync();
+      File(p('O/fotos')).writeAsStringSync('arquivo');
+      for (final move in [false, true]) {
+        final t = TransferTask(
+          sources: [p('O/fotos')],
+          targetDir: p('D'),
+          move: move,
+          policy: ConflictPolicy.overwrite,
+        );
+        await t.run();
+        expect(t.errors, isEmpty);
+      }
+      expect(File(p('D/fotos/unica.jpg')).readAsStringSync(), 'minha');
+      expect(File(p('D/fotos (1)')).readAsStringSync(), 'arquivo');
+      expect(File(p('O/fotos')).existsSync(), isFalse);
+    });
+
     test('substituir nunca apaga um destino que contém a origem', () async {
       write('X/Y/Y/dado.txt', 'importante');
       final t = TransferTask(sources: [p('X/Y/Y')], targetDir: p('X'), move: false, policy: ConflictPolicy.overwrite);

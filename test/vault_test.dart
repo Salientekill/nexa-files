@@ -55,6 +55,8 @@ void main() {
     expect([for (final i in items) i.name], ['nota 2.txt', 'nota.txt']);
     expect(items.last.origin, src.path);
     expect(File(item).existsSync(), isFalse);
+    expect(Directory(opened).listSync(), isEmpty, reason: 'nada decifrado sobra depois de guardar');
+    absorb(); // item já apagado e nada a guardar: não é erro
     decryptFromVault(key, items.last.path, copy.path);
     expect(copy.readAsStringSync(), 'depois');
   });

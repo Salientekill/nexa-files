@@ -225,6 +225,7 @@ class StorageIndexService extends ChangeNotifier {
 
   final _watched = <String, (IndexInfo, Object?)>{};
   final _wanted = <String>{};
+  static const _maxWatched = 500;
 
   /// Resultado (pequeno) de [query] sobre o índice que cobre [path], na geração atual. Síncrono para
   /// o build: pede ao isolate quando falta (avisa os ouvintes ao chegar) e até lá devolve o da
@@ -237,7 +238,11 @@ class StorageIndexService extends ChangeNotifier {
       this
           .query(path, query)
           .then<void>(
-            (v) => _watched[key] = (info, v),
+            (v) {
+              // Uma entrada por pasta visitada: sem teto, uma sessão longa só cresceria.
+              if (_watched.length >= _maxWatched) _watched.remove(_watched.keys.first);
+              _watched[key] = (info, v);
+            },
             onError: (Object e) {
               debugPrint('Consulta "$key" falhou: $e');
               _watched[key] = (info, have?.$2); // não repete na mesma geração

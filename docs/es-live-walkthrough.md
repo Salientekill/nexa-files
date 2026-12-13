@@ -2,7 +2,7 @@
 
 Levantamento feito em 2026-12-12 no emulador (`emulator-5554`, 1080x2400, Android 14/15 com Google Play), app `com.estrongs.android.pop`, sem login e sem premium. Objetivo: paridade de recursos com o Nexa Files.
 
-- Capturas: `C:\Users\Marcos\AppData\Local\Temp\claude\C--Users-Marcos-Pictures-nada-StorageAnalyzerPRO\1a2c7134-f22f-4313-8eea-afa06f898933\scratchpad\es-live\` (reduzidas para 540x1200). O nome de cada captura aparece no início da seção.
+- Capturas: pasta temporária local (reduzidas para 540x1200). O nome de cada captura aparece no início da seção.
 - Pasta de teste no aparelho: `/sdcard/EsTest` (Pasta1, app.apk, arquivo.zip, foto.jpg, musica.mp3, nota.txt, video.mp4, filme.mp4, filme.srt).
 - Observação: `musica.mp3`, `video.mp4` e `app.apk` são arquivos sintéticos (não tocam / APK inválido). Por isso, a reprodução real foi testada com `filme.mp4` (vídeo válido), e o diálogo de APK válido foi testado com `Download/es.apk`.
 - Legenda: **[BLOQUEADO]** significa que não deu para explorar (exige login, premium, root, aparelho real ou instalar algo).

@@ -303,7 +303,7 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
     context.l10n.browserCompressing,
     packJob(sources, outPath, format, password: password, level: level),
   );
-  if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
+  if (!ok) await deletePermanently(outPath).catchError((_) {}); // cancelado/falhou: não deixa um arquivo corrompido
   StorageIndexService.instance.markDirty([outPath]);
   BrowserController.instance.refresh();
   if (ok && password != null && context.mounted) {

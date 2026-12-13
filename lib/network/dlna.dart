@@ -162,7 +162,7 @@ class DlnaControl {
     final body = await _readCapped(res);
     if (res.statusCode != 200) {
       final code = RegExp(r'<errorDescription>([^<]+)').firstMatch(body)?.group(1) ?? 'erro ${res.statusCode}';
-      throw HttpException('A TV recusou ($action): $code');
+      throw HttpException(currentL10n.networkTvRefused('$action: $code'));
     }
     return body;
   }

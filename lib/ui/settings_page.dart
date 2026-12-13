@@ -144,6 +144,11 @@ class SettingsPage extends StatelessWidget {
                       onChanged: (v) => app.updateSettings(app.settings.copyWith(checkUpdates: v)),
                     ),
                     ListTile(
+                      leading: const IconBadge(Icons.gavel_rounded, Color(0xFF546E7A), size: 36),
+                      title: Text(l.settingsLicenses),
+                      onTap: () => showLicensePage(context: context, applicationName: 'Nexa Files'),
+                    ),
+                    ListTile(
                       leading: const IconBadge(Icons.refresh_rounded, Color(0xFF0277BD), size: 36),
                       title: Text(l.settingsCheckUpdatesNow),
                       onTap: () => checkForUpdates(context, manual: true),

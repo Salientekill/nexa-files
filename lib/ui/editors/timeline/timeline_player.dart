@@ -39,6 +39,7 @@ class TimelinePlayer extends ChangeNotifier {
 
   set timeline(Timeline t) {
     _timeline = t;
+    if (t.clips.isEmpty) pause(); // apagou o último com a prévia tocando
     if (position > t.total) position = t.total;
     _clip = -1;
     _dropUnused();

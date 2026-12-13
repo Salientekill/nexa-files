@@ -232,9 +232,17 @@ class _VaultPageState extends State<VaultPage> {
     await _reload();
   }
 
+  /// Apaga a cópia aberta antes de mexer no item. false: ele mudou (a edição entrou no lugar) e a lista foi refeita.
+  Future<bool> _closeCopies(VaultItem item) async {
+    await _finishOpened(context);
+    if (File(item.path).existsSync()) return true;
+    await _reload();
+    return false;
+  }
+
   Future<void> _restore(VaultItem item) async {
     final key = VaultSession.key;
-    if (key == null) return;
+    if (key == null || !await _closeCopies(item) || !mounted) return;
     final job = restoreJob(key, [item.path], null);
     if (await runJobDialog(context, context.l10n.vaultRestoring, job)) {
       final paths = await job.result;
@@ -252,7 +260,7 @@ class _VaultPageState extends State<VaultPage> {
       ok: context.l10n.vaultDeleteAction,
       destructive: true,
     );
-    if (!ok) return;
+    if (!ok || !mounted || !await _closeCopies(item)) return;
     await File(item.path).delete().catchError((_) => File(item.path));
     await _reload();
   }

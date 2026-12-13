@@ -47,45 +47,50 @@ class _TabStripState extends State<TabStrip> {
       final l10n = context.l10n;
       final onFiles = Nav.instance.value == Nav.files;
       _reveal(onFiles ? _ctrl.tab : Nav.home);
-      return SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-                child: Row(
-                  children: [
-                    _Tab(
-                      key: onFiles ? null : _active,
-                      icon: Icons.home_rounded,
-                      label: l10n.uiTabHome,
-                      active: !onFiles,
-                      onTap: () => Nav.instance.value = Nav.home,
-                    ),
-                    for (final (i, t) in _ctrl.tabs.indexed)
+      // Altura fixa: com letra muito grande o nome da aba sairia cortado.
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.4,
+        child: SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  child: Row(
+                    children: [
                       _Tab(
-                        key: onFiles && i == _ctrl.index ? _active : ObjectKey(t),
-                        icon: t.icon,
-                        label: _ctrl.labelOf(t),
-                        active: onFiles && i == _ctrl.index,
-                        onTap: () {
-                          _ctrl.switchTab(i);
-                          Nav.instance.value = Nav.files;
-                        },
-                        onClose: () => _close(i),
+                        key: onFiles ? null : _active,
+                        icon: Icons.home_rounded,
+                        label: l10n.uiTabHome,
+                        active: !onFiles,
+                        onTap: () => Nav.instance.value = Nav.home,
                       ),
-                  ],
+                      for (final (i, t) in _ctrl.tabs.indexed)
+                        _Tab(
+                          key: onFiles && i == _ctrl.index ? _active : ObjectKey(t),
+                          icon: t.icon,
+                          label: _ctrl.labelOf(t),
+                          active: onFiles && i == _ctrl.index,
+                          onTap: () {
+                            _ctrl.switchTab(i);
+                            Nav.instance.value = Nav.files;
+                          },
+                          onClose: () => _close(i),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: l10n.browserWindows,
-              icon: const Icon(Icons.grid_view_rounded, size: 20),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WindowsPage())),
-            ),
-          ],
+              IconButton(
+                tooltip: l10n.browserWindows,
+                icon: const Icon(Icons.grid_view_rounded, size: 20),
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WindowsPage())),
+              ),
+            ],
+          ),
         ),
       );
     },

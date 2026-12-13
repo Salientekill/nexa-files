@@ -109,7 +109,13 @@ class _Window extends StatelessWidget {
                     tooltip: context.l10n.browserCloseWindow,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.close_rounded, size: 18),
-                    onPressed: () => ctrl.closeTab(index),
+                    onPressed: () {
+                      ctrl.closeTab(index);
+                      if (ctrl.tabs.isNotEmpty) return;
+                      // Fechou a última: volta ao Início, como na barra de abas.
+                      if (Nav.instance.value == Nav.files) Nav.instance.value = Nav.home;
+                      Navigator.pop(context);
+                    },
                   ),
                 ],
               ),

@@ -9831,6 +9831,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A edição não foi guardada no cofre: {error}'**
   String vaultEditNotSaved(String error);
+
+  /// No description provided for @networkTvRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'A TV recusou ({detail})'**
+  String networkTvRefused(String detail);
+
+  /// No description provided for @settingsLicenses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Licenças de terceiros'**
+  String get settingsLicenses;
 }
 
 class _AppLocalizationsDelegate

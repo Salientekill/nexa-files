@@ -39,17 +39,26 @@ class VaultOpen {
   }
 
   /// Salva o que falta, devolve as edições ao cofre e apaga as cópias. Se não der para guardar, lança o erro e as
-  /// cópias ficam (só o app as alcança) até o próximo arquivo aberto.
+  /// edições continuam na pasta do app e a próxima chamada (ao destrancar) tenta de novo antes de apagar.
   static Future<void> finish() {
     // Já, antes de qualquer espera: quem chama fecha os editores logo em seguida.
     final saves = Future.wait([
       for (final save in [...unsaved]) save(),
-    ]);
+    ])..ignore(); // o erro sai no await
     final absorb = _absorb;
     _absorb = _edited = null;
     final run = _last.then((_) async {
-      await saves;
-      await absorb?.call();
+      try {
+        await saves;
+      } finally {
+        // Mesmo que o último texto não tenha sido gravado, o que já estava salvo é guardado.
+        try {
+          await absorb?.call();
+        } on Object {
+          _absorb ??= absorb;
+          rethrow;
+        }
+      }
       _dir ??= joinPath((await appTempDir()).path, 'vault_open');
       final d = Directory(_dir!);
       if (await d.exists()) await d.delete(recursive: true);

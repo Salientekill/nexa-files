@@ -28,22 +28,26 @@ class SyncPlan {
 }
 
 /// [local] e [remote]: caminho relativo ("a/b.jpg") -> tamanho.
+///
+/// "a.jpg" e "A.jpg" contam como conflito: em servidores (e no Windows) que não diferenciam, um gravaria sobre o outro.
 SyncPlan planSync(Map<String, int> local, Map<String, int> remote, SyncMode mode) {
+  final localNames = {for (final p in local.keys) p.toLowerCase()};
+  final remoteNames = {for (final p in remote.keys) p.toLowerCase()};
   final up = mode == SyncMode.download
       ? <String>[]
       : [
           for (final p in local.keys)
-            if (!remote.containsKey(p)) p,
+            if (!remoteNames.contains(p.toLowerCase())) p,
         ];
   final down = mode == SyncMode.upload
       ? <String>[]
       : [
           for (final p in remote.keys)
-            if (!local.containsKey(p)) p,
+            if (!localNames.contains(p.toLowerCase())) p,
         ];
   final conflicts = [
     for (final e in local.entries)
-      if (remote[e.key] != null && remote[e.key] != e.value) e.key,
+      if (remote[e.key] != e.value && remoteNames.contains(e.key.toLowerCase())) e.key,
   ];
   return SyncPlan(up..sort(), down..sort(), conflicts..sort());
 }

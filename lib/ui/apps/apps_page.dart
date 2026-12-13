@@ -8,6 +8,7 @@ import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/job_builders.dart';
+import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
@@ -90,7 +91,10 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       if (plan.parts.isNotEmpty) {
         if (!mounted) return false;
         final title = context.l10n.appsSaving(app.label);
-        if (!await runJobDialog(context, title, zipJob(plan.parts, plan.target))) return false;
+        if (!await runJobDialog(context, title, zipJob(plan.parts, plan.target))) {
+          await deletePermanently(plan.target).catchError((_) {}); // pela metade pareceria um backup bom
+          return false;
+        }
       }
       if (!mounted || quiet) return true;
       if (share) {

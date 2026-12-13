@@ -291,7 +291,9 @@ class RemoteTransferTask extends TransferTask {
     }
     await _fs!.download(remote, tmp, onBytes: _onBytes, resume: true);
     if (cancelRequested) throw const _Cancelled(); // biblioteca que terminou apesar do cancelar
-    if (resumable && await got.length() != remote.size) {
+    final size = await got.length();
+    // Sem data (alguns FTP e SMB) não dá para saber se o arquivo cresceu; menor que o anunciado é sempre corte.
+    if (resumable ? size != remote.size : size < remote.size) {
       await got.delete();
       throw FileSystemException(currentL10n.networkDownloadIncomplete, remote.path);
     }

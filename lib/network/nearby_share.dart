@@ -48,7 +48,10 @@ bool isSafeRelativeName(String name) {
     return false;
   }
   if (RegExp(r'[\x00-\x1f]').hasMatch(name)) return false;
-  return name.split('/').every((s) => s.isNotEmpty && s != '.' && s != '..');
+  return name
+      .split('/')
+      // No Windows, "NUL.txt" some sem erro ao gravar: melhor recusar do que dizer que chegou.
+      .every((s) => s.isNotEmpty && s != '.' && s != '..' && (!Platform.isWindows || validateName(s) == null));
 }
 
 /// Nome vindo da rede, para mostrar na tela: curto, sem controle nem caracteres invisíveis. Qualquer aparelho pode
@@ -323,7 +326,8 @@ Future<void> sendToPeer(
         ],
       }),
     );
-    final offerRes = await offerReq.close();
+    // A pessoa do outro lado ainda vai responder: espera, mas não para sempre.
+    final offerRes = await offerReq.close().timeout(const Duration(minutes: 2));
     final body = await utf8.decoder.bind(offerRes).join();
     if (offerRes.statusCode == HttpStatus.forbidden) throw NearbyRejected(currentL10n.networkNearbyDeclined);
     if (offerRes.statusCode == HttpStatus.conflict) throw NearbyRejected(currentL10n.networkNearbyBusy);
@@ -342,7 +346,7 @@ Future<void> sendToPeer(
           return chunk;
         }),
       );
-      final res = await req.close();
+      final res = await req.close().timeout(const Duration(minutes: 1));
       await res.drain<void>();
       if (res.statusCode != HttpStatus.ok) throw NearbyRejected(currentL10n.networkNearbySendFailed(f.name));
     }

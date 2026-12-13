@@ -14,7 +14,7 @@ class VaultBiometric {
   // Sem segredo: só lembra que a digital está ligada, para não pedir o dedo à toa.
   static const _flags = FlutterSecureStorage();
   static const _flag = 'nexa_vault_biometric', _name = 'nexa_vault_key';
-  // Até a 1.8 a chave ficava fora da proteção da digital; é apagada na primeira vez.
+  // Até a 1.8 a chave ficava fora da proteção da digital; passa para o lugar novo na primeira vez que for usada.
   static const _oldName = 'nexa_vault_master_key';
   static final _auth = LocalAuthentication();
 
@@ -47,8 +47,7 @@ class VaultBiometric {
   static Future<bool> enabled() async {
     if (!Platform.isAndroid) return false;
     try {
-      if (await _flags.containsKey(key: _oldName)) await _flags.delete(key: _oldName);
-      return await _flags.containsKey(key: _flag);
+      return await _flags.containsKey(key: _flag) || await _flags.containsKey(key: _oldName);
     } on Object {
       return false;
     }
@@ -60,6 +59,7 @@ class VaultBiometric {
       await _storage.write(key: _name, value: '${vaultIdentity(vaultDir)}:${base64.encode(key)}');
       _justEnabled = true;
       await _flags.write(key: _flag, value: '1');
+      await _flags.delete(key: _oldName);
       return true;
     } on Object {
       return false;
@@ -69,6 +69,7 @@ class VaultBiometric {
   /// Sem a marca a chave não é mais usada; ela própria é trocada quando a digital for ligada de novo.
   static Future<void> disable() async {
     await _flags.delete(key: _flag);
+    await _flags.delete(key: _oldName);
     try {
       await _storage.delete(key: _name);
     } on Object {
@@ -79,17 +80,22 @@ class VaultBiometric {
   /// Pede a digital e devolve a chave, ou null (cancelou, falhou ou a chave é de outro cofre).
   static Future<Uint8List?> unlock(String vaultDir) async {
     try {
-      if (_justEnabled &&
+      final old = await _flags.containsKey(key: _flag) ? null : await _flags.read(key: _oldName);
+      if ((_justEnabled || old != null) &&
           !await _auth.authenticate(localizedReason: currentL10n.vaultBiometricReason, biometricOnly: true)) {
         return null;
       }
-      final stored = await _storage.read(key: _name);
+      final stored = old ?? await _storage.read(key: _name);
       final sep = stored?.indexOf(':') ?? -1;
       if (stored == null || sep < 0 || stored.substring(0, sep) != vaultIdentity(vaultDir)) {
+        await _flags.delete(key: _oldName);
         await _flags.delete(key: _flag); // cofre recriado ou digitais trocadas: a chave antiga não serve mais
         return null;
       }
-      return base64.decode(stored.substring(sep + 1));
+      final key = base64.decode(stored.substring(sep + 1));
+      // Se a pessoa cancelar aqui, a antiga continua valendo: quem só usa a digital não fica trancado para fora.
+      if (old != null) await enable(vaultDir, key);
+      return key;
     } on Object {
       return null;
     }

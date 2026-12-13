@@ -81,7 +81,9 @@ class _ZipViewerState extends State<ZipViewer> {
   /// Abre um item extraindo só ele para o cache (pasta por compactado, reaproveitada).
   Future<void> _open(ZipEntryInfo e) async {
     final tmp = await appTempDir();
-    final key = sha1.convert(widget.path.codeUnits).toString().substring(0, 12);
+    // Data e tamanho entram na chave: outro compactado no mesmo lugar não mostra o conteúdo do antigo.
+    final st = await File(widget.path).stat();
+    final key = sha1.convert('${widget.path}|${st.size}|${st.modified}'.codeUnits).toString().substring(0, 12);
     final dest = joinPath(joinPath(tmp.path, 'archive_preview'), key);
     final file = e.name.split('/').where((p) => p.isNotEmpty).fold(dest, joinPath);
     if (!File(file).existsSync() && (!mounted || !await _extract({e.name}, dest, context.l10n.viewerOpening))) return;

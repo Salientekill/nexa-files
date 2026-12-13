@@ -1640,5 +1640,8 @@
   "vaultFolderDeleteMessage": "The selection includes the vault folder or files inside it. Without it, not even the password can recover what is stored.",
   "vaultFolderDeleteAction": "Delete anyway",
   "vaultEditNotSaved": "The edit was not saved to the vault: {error}",
-  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}}
+  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}},
+  "networkTvRefused": "The TV refused ({detail})",
+  "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
+  "settingsLicenses": "Third-party licenses"
 }

@@ -6571,4 +6571,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String vaultEditNotSaved(String error) {
     return 'The edit was not saved to the vault: $error';
   }
+
+  @override
+  String networkTvRefused(String detail) {
+    return 'The TV refused ($detail)';
+  }
+
+  @override
+  String get settingsLicenses => 'Third-party licenses';
 }

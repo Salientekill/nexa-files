@@ -6596,4 +6596,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String vaultEditNotSaved(String error) {
     return 'A edição não foi guardada no cofre: $error';
   }
+
+  @override
+  String networkTvRefused(String detail) {
+    return 'A TV recusou ($detail)';
+  }
+
+  @override
+  String get settingsLicenses => 'Licenças de terceiros';
 }

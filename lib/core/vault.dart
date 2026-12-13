@@ -346,19 +346,25 @@ void absorbIntoVault(
   DateTime modified,
   int size,
 ) {
-  final origin = readVaultItem(key, item).origin;
+  // Só lê o item se houver o que guardar: ele pode já ter sido apagado ou restaurado.
+  late final origin = readVaultItem(key, item).origin;
+  File? edited;
   for (final f in Directory(openedDir).listSync(recursive: true, followLinks: false).whereType<File>()) {
     final relative = f.path.substring(openedDir.length + 1);
     if (relative.endsWith('.nexa-tmp')) continue;
-    if (relative != name) {
-      _encryptChecked(key, f.path, vaultDir, origin: joinPath(parentOf(origin), relative.replaceAll(r'\', '/')));
+    if (relative == name) {
+      final now = f.statSync();
+      if (now.size != size || now.modified != modified) edited = f;
       continue;
     }
-    final now = f.statSync();
-    if (now.size == size && now.modified == modified) continue;
-    _encryptChecked(key, f.path, vaultDir, origin: origin);
-    File(item).deleteSync(); // só agora: a versão nova já está guardada e conferida
+    _encryptChecked(key, f.path, vaultDir, origin: joinPath(parentOf(origin), relative.replaceAll(r'\', '/')));
+    f.deleteSync(); // guardado: se algo falhar adiante, tentar de novo não duplica
   }
+  // Por último, porque o item antigo é quem diz de onde os outros vieram.
+  if (edited == null) return;
+  _encryptChecked(key, edited.path, vaultDir, origin: origin);
+  edited.deleteSync();
+  File(item).deleteSync(); // só agora: a versão nova já está guardada e conferida
 }
 
 /// Move arquivos (e o conteúdo de pastas) para o cofre: cifra, confere e só então apaga o original.

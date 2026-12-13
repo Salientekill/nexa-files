@@ -496,6 +496,16 @@ class AppState extends ChangeNotifier {
   late Trash trash;
   File? _file;
 
+  /// Um servidor ilegível não leva os outros junto.
+  static RemoteServer? _readServer(Object? s) {
+    try {
+      return RemoteServer.fromJson((s as Map).cast<String, dynamic>());
+    } on Object catch (e) {
+      debugPrint('Servidor ignorado nas configurações: $e');
+      return null;
+    }
+  }
+
   Future<void> load() async {
     final dir = await getApplicationSupportDirectory();
     _file = File(joinPath(dir.path, 'settings.json'));
@@ -516,12 +526,12 @@ class AppState extends ChangeNotifier {
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
         homeHidden = strings('homeHidden');
-        servers = [
-          for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
-        ];
+        servers = [for (final s in j['servers'] as List? ?? const []) ?_readServer(s)];
       }
     } on Object catch (e) {
       debugPrint('Configurações ilegíveis, usando padrão: $e');
+      // A próxima gravação passaria por cima: guarda uma cópia para dar para recuperar.
+      await _file!.copy('${_file!.path}.bad').then((_) {}, onError: (_) {});
     }
     appLocale = resolveAppLocale(settings.language);
     home = await defaultHome();

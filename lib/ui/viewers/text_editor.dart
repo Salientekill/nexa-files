@@ -56,7 +56,13 @@ class _TextEditorState extends State<TextEditor> {
 
   bool get _readOnly => widget.copyTo != null;
 
-  Future<void> _saveForVault() => _dirty && !_readOnly ? _save(quiet: true) : Future.value();
+  Object? _saveError; // da última gravação
+
+  Future<void> _saveForVault() async {
+    if (!_dirty || _readOnly) return;
+    await _save(quiet: true);
+    if (_saveError case final e?) throw e; // o cofre precisa saber, para avisar
+  }
 
   @override
   void initState() {
@@ -245,9 +251,17 @@ class _TextEditorState extends State<TextEditor> {
   Future<void> _save({bool quiet = false}) async {
     _autoSave?.cancel();
     final text = _ctrl.text;
+    _saveError = null;
     try {
       final bytes = encodeText(_crlf ? text.replaceAll('\n', '\r\n') : text, _enc, bom: _bom);
-      await File(widget.path).writeAsBytes(bytes, flush: true);
+      if (VaultOpen.contains(widget.path)) {
+        // Grava ao lado e troca: um arquivo pela metade substituiria o que está no cofre.
+        final tmp = '${widget.path}.${DateTime.now().microsecondsSinceEpoch}.nexa-tmp';
+        await File(tmp).writeAsBytes(bytes, flush: true);
+        await File(tmp).rename(widget.path);
+      } else {
+        await File(widget.path).writeAsBytes(bytes, flush: true);
+      }
       _bytes = bytes;
       if (!mounted) return;
       setState(() {
@@ -257,8 +271,10 @@ class _TextEditorState extends State<TextEditor> {
       });
       if (!quiet) showSnack(context, context.l10n.viewerSaved);
     } on FormatException catch (e) {
+      _saveError = e;
       if (mounted) showSnack(context, context.l10n.viewerNotSavedEncoding(e.message));
     } on FileSystemException catch (e) {
+      _saveError = e;
       if (mounted) showSnack(context, context.l10n.viewerSaveFailed(e.message));
     }
   }

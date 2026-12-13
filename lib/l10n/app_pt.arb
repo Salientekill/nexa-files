@@ -4033,5 +4033,8 @@
   "vaultFolderDeleteMessage": "A seleção inclui a pasta do cofre ou arquivos dele. Sem ela, nem a senha recupera o que está guardado.",
   "vaultFolderDeleteAction": "Apagar mesmo assim",
   "vaultEditNotSaved": "A edição não foi guardada no cofre: {error}",
-  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}}
+  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}},
+  "networkTvRefused": "A TV recusou ({detail})",
+  "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
+  "settingsLicenses": "Licenças de terceiros"
 }
