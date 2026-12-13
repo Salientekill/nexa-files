@@ -12,6 +12,7 @@ import '../../core/app_state.dart';
 import '../../core/docx.dart';
 import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
+import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
 
@@ -94,14 +95,18 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
   bool _lossy = false, _dirty = false, _bannerClosed = false;
   String? _error;
 
+  Future<void> _saveForVault() => _dirty ? _save() : Future.value();
+
   @override
   void initState() {
     super.initState();
+    if (VaultOpen.contains(widget.path)) VaultOpen.unsaved.add(_saveForVault);
     _load();
   }
 
   @override
   void dispose() {
+    VaultOpen.unsaved.remove(_saveForVault);
     _ctrl?.dispose();
     super.dispose();
   }
@@ -130,6 +135,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
   Future<void> _save() async {
     final ctrl = _ctrl;
     if (ctrl == null) return;
+    final delta = ctrl.document.toDelta(); // já: ao trancar o cofre, a tela fecha logo depois
     var target = widget.path;
     if (_lossy) {
       final name = baseName(widget.path).replaceAll(RegExp(r'\.docx$', caseSensitive: false), '');
@@ -137,7 +143,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
     }
     try {
       final tmp = '$target.nexa-tmp'; // grava ao lado e troca: falha no meio não estraga o original
-      await File(tmp).writeAsBytes(writeDocx(deltaToDocx(ctrl.document.toDelta())), flush: true);
+      await File(tmp).writeAsBytes(writeDocx(deltaToDocx(delta)), flush: true);
       await File(tmp).rename(target);
       BrowserController.instance.refresh();
       if (!mounted) return;

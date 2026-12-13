@@ -17,6 +17,7 @@ import '../editors/code_languages.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
 import '../editors/markdown_style.dart';
+import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 
 const _maxEditableBytes = 5 * 1024 * 1024;
@@ -55,15 +56,19 @@ class _TextEditorState extends State<TextEditor> {
 
   bool get _readOnly => widget.copyTo != null;
 
+  Future<void> _saveForVault() => _dirty && !_readOnly ? _save(quiet: true) : Future.value();
+
   @override
   void initState() {
     super.initState();
+    if (VaultOpen.contains(widget.path)) VaultOpen.unsaved.add(_saveForVault);
     _load();
     _ctrl.addListener(_onChanged);
   }
 
   @override
   void dispose() {
+    VaultOpen.unsaved.remove(_saveForVault);
     _ctrl.removeListener(_onChanged);
     _autoSave?.cancel();
     _find.dispose();
@@ -116,7 +121,9 @@ class _TextEditorState extends State<TextEditor> {
         _bom = bom;
         _decode(enc);
         // Cópias temporárias (item aberto de dentro de um ZIP, no cache do app) não entram nos recentes.
-        if (!_readOnly && !widget.path.startsWith('/data/')) AppState.instance.addRecentFile(widget.path);
+        if (!_readOnly && !widget.path.startsWith('/data/') && !VaultOpen.contains(widget.path)) {
+          AppState.instance.addRecentFile(widget.path);
+        }
         _preview = _isMarkdown && _readOnly;
       }
     } on FileSystemException catch (e) {

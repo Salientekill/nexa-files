@@ -76,4 +76,14 @@ Job<List<String>> hideJob(Uint8List key, List<String> paths, String dir, OnProgr
 Job<List<String>> restoreJob(Uint8List key, List<String> files, String? destDir) =>
     Job.start((r) => restoreFromVault(key, files, destDir, r));
 
+Job<void> absorbVaultJob(
+  Uint8List key,
+  String vaultDir,
+  String item,
+  String openedDir,
+  String name,
+  DateTime modified,
+  int size,
+) => Job.start((_) => absorbIntoVault(key, vaultDir, item, openedDir, name, modified, size));
+
 Job<void> decryptJob(Uint8List key, String file, String out) => Job.start((_) => decryptFromVault(key, file, out));

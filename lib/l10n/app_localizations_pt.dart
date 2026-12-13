@@ -6577,4 +6577,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String homeCanFree(String size) {
     return 'libere $size';
   }
+
+  @override
+  String get vaultDeleteFromList =>
+      'Para apagar do cofre, volte e use o menu ⋮ do arquivo';
+
+  @override
+  String get vaultFolderDeleteTitle => 'Isto apaga arquivos do seu cofre';
+
+  @override
+  String get vaultFolderDeleteMessage =>
+      'A seleção inclui a pasta do cofre ou arquivos dele. Sem ela, nem a senha recupera o que está guardado.';
+
+  @override
+  String get vaultFolderDeleteAction => 'Apagar mesmo assim';
+
+  @override
+  String vaultEditNotSaved(String error) {
+    return 'A edição não foi guardada no cofre: $error';
+  }
 }

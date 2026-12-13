@@ -6552,4 +6552,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String homeCanFree(String size) {
     return 'free up $size';
   }
+
+  @override
+  String get vaultDeleteFromList =>
+      'To delete it from the vault, go back and use the file’s ⋮ menu';
+
+  @override
+  String get vaultFolderDeleteTitle => 'This deletes files from your vault';
+
+  @override
+  String get vaultFolderDeleteMessage =>
+      'The selection includes the vault folder or files inside it. Without it, not even the password can recover what is stored.';
+
+  @override
+  String get vaultFolderDeleteAction => 'Delete anyway';
+
+  @override
+  String vaultEditNotSaved(String error) {
+    return 'The edit was not saved to the vault: $error';
+  }
 }

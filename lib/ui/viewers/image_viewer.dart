@@ -16,6 +16,7 @@ import '../browser/browser_controller.dart';
 import '../browser/details_sheet.dart';
 import '../browser/entry_more_actions.dart';
 import '../editors/image_editor_page.dart';
+import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 
 /// Intervalos do slideshow, em segundos (os mesmos do ES).
@@ -120,6 +121,8 @@ class _ImageViewerState extends State<ImageViewer> {
   /// Sempre para a lixeira (dá para desfazer); some da galeria na hora.
   Future<void> _delete() async {
     final path = _path;
+    // A lixeira guardaria a cópia decifrada, e o arquivo continuaria no cofre.
+    if (VaultOpen.contains(path)) return showSnack(context, context.l10n.vaultDeleteFromList);
     final at = _index;
     final app = AppState.instance;
     final messenger = ScaffoldMessenger.of(context);

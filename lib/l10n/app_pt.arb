@@ -4027,5 +4027,11 @@
   "homeFree": "{size} livres",
   "@homeFree": {"placeholders": {"size": {"type": "String"}}},
   "homeCanFree": "libere {size}",
-  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}}
+  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}},
+  "vaultDeleteFromList": "Para apagar do cofre, volte e use o menu ⋮ do arquivo",
+  "vaultFolderDeleteTitle": "Isto apaga arquivos do seu cofre",
+  "vaultFolderDeleteMessage": "A seleção inclui a pasta do cofre ou arquivos dele. Sem ela, nem a senha recupera o que está guardado.",
+  "vaultFolderDeleteAction": "Apagar mesmo assim",
+  "vaultEditNotSaved": "A edição não foi guardada no cofre: {error}",
+  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}}
 }

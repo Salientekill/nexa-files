@@ -35,6 +35,30 @@ void main() {
     expect(readVaultItem(unlockVault(vaultDir, 'outra frase boa'), enc).name, 'a.txt');
   });
 
+  test('edição volta para o cofre no lugar da antiga; cópia salva ao lado entra junto', () {
+    final src = File(joinPath(tmp.path, 'nota.txt'))..writeAsStringSync('antes');
+    final item = encryptIntoVault(key, src.path, vaultDir);
+    final opened = joinPath(tmp.path, 'aberto');
+    Directory(opened).createSync();
+    final copy = File(joinPath(opened, 'nota.txt'));
+    decryptFromVault(key, item, copy.path);
+    final st = copy.statSync();
+    void absorb() => absorbIntoVault(key, vaultDir, item, opened, 'nota.txt', st.modified, st.size);
+
+    absorb();
+    expect(listVault(key, vaultDir).single.path, item, reason: 'sem edição nada muda');
+
+    copy.writeAsStringSync('depois');
+    File(joinPath(opened, 'nota 2.txt')).writeAsStringSync('nova');
+    absorb();
+    final items = listVault(key, vaultDir);
+    expect([for (final i in items) i.name], ['nota 2.txt', 'nota.txt']);
+    expect(items.last.origin, src.path);
+    expect(File(item).existsSync(), isFalse);
+    decryptFromVault(key, items.last.path, copy.path);
+    expect(copy.readAsStringSync(), 'depois');
+  });
+
   test('senhas óbvias são recusadas', () {
     for (final p in ['12345678', 'abcdefgh', '11111111', 'senha123', 'Password1', '19901512', 'curta']) {
       expect(isWeakVaultPassword(p), isTrue, reason: p);

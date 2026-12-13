@@ -1634,5 +1634,11 @@
   "homeFree": "{size} free",
   "@homeFree": {"placeholders": {"size": {"type": "String"}}},
   "homeCanFree": "free up {size}",
-  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}}
+  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}},
+  "vaultDeleteFromList": "To delete it from the vault, go back and use the file’s ⋮ menu",
+  "vaultFolderDeleteTitle": "This deletes files from your vault",
+  "vaultFolderDeleteMessage": "The selection includes the vault folder or files inside it. Without it, not even the password can recover what is stored.",
+  "vaultFolderDeleteAction": "Delete anyway",
+  "vaultEditNotSaved": "The edit was not saved to the vault: {error}",
+  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}}
 }

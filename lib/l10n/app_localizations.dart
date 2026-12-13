@@ -9801,6 +9801,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'libere {size}'**
   String homeCanFree(String size);
+
+  /// No description provided for @vaultDeleteFromList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para apagar do cofre, volte e use o menu ⋮ do arquivo'**
+  String get vaultDeleteFromList;
+
+  /// No description provided for @vaultFolderDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Isto apaga arquivos do seu cofre'**
+  String get vaultFolderDeleteTitle;
+
+  /// No description provided for @vaultFolderDeleteMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A seleção inclui a pasta do cofre ou arquivos dele. Sem ela, nem a senha recupera o que está guardado.'**
+  String get vaultFolderDeleteMessage;
+
+  /// No description provided for @vaultFolderDeleteAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar mesmo assim'**
+  String get vaultFolderDeleteAction;
+
+  /// No description provided for @vaultEditNotSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'A edição não foi guardada no cofre: {error}'**
+  String vaultEditNotSaved(String error);
 }
 
 class _AppLocalizationsDelegate

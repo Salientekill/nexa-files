@@ -190,13 +190,19 @@ Uint8List? _readBlock(RandomAccessFile f) {
 }
 
 /// Cifra [src] para dentro de [vaultDir]. Não apaga o original (quem chama decide).
-String encryptIntoVault(Uint8List key, String src, String vaultDir) {
+/// [origin]: nome e lugar a lembrar, se não forem os de [src].
+String encryptIntoVault(Uint8List key, String src, String vaultDir, {String? origin}) {
   final st = File(src).statSync();
   final name = '${_random(12).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}.nxv';
   final target = joinPath(vaultDir, name), tmp = '$target.part';
   final prefix = _random(8);
   final meta = utf8.encode(
-    jsonEncode({'name': baseName(src), 'origin': src, 'size': st.size, 'mtime': st.modified.millisecondsSinceEpoch}),
+    jsonEncode({
+      'name': baseName(origin ?? src),
+      'origin': origin ?? src,
+      'size': st.size,
+      'mtime': st.modified.millisecondsSinceEpoch,
+    }),
   );
   final input = File(src).openSync();
   final out = File(tmp).openSync(mode: FileMode.write);
@@ -314,6 +320,47 @@ List<VaultItem> listVault(Uint8List key, String vaultDir) {
   return items..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 }
 
+/// Cifra e confere o conteúdo inteiro (MAC de todos os blocos): depois disso dá para apagar o original.
+void _encryptChecked(Uint8List key, String src, String vaultDir, {String? origin}) {
+  final enc = encryptIntoVault(key, src, vaultDir, origin: origin);
+  var size = 0;
+  try {
+    _readContent(key, enc, (b) => size += b.length);
+  } on VaultException {
+    size = -1;
+  }
+  if (size != File(src).lengthSync()) {
+    File(enc).deleteSync();
+    throw VaultException(currentL10n.coreVaultVerifyFailed(baseName(src)));
+  }
+}
+
+/// Devolve ao cofre o que foi editado em [openedDir], onde [item] foi decifrado como [name] (com [modified] e [size]
+/// naquele momento). Arquivos novos ao lado, como a foto editada salva em cópia, entram também.
+void absorbIntoVault(
+  Uint8List key,
+  String vaultDir,
+  String item,
+  String openedDir,
+  String name,
+  DateTime modified,
+  int size,
+) {
+  final origin = readVaultItem(key, item).origin;
+  for (final f in Directory(openedDir).listSync(recursive: true, followLinks: false).whereType<File>()) {
+    final relative = f.path.substring(openedDir.length + 1);
+    if (relative.endsWith('.nexa-tmp')) continue;
+    if (relative != name) {
+      _encryptChecked(key, f.path, vaultDir, origin: joinPath(parentOf(origin), relative.replaceAll(r'\', '/')));
+      continue;
+    }
+    final now = f.statSync();
+    if (now.size == size && now.modified == modified) continue;
+    _encryptChecked(key, f.path, vaultDir, origin: origin);
+    File(item).deleteSync(); // só agora: a versão nova já está guardada e conferida
+  }
+}
+
 /// Move arquivos (e o conteúdo de pastas) para o cofre: cifra, confere e só então apaga o original.
 /// Retorna os caminhos originais removidos (para atualizar a galeria).
 List<String> hideInVault(Uint8List key, List<String> paths, String vaultDir, Report report) {
@@ -325,18 +372,7 @@ List<String> hideInVault(Uint8List key, List<String> paths, String vaultDir, Rep
         : [p];
     // Pasta que contém o cofre (ex.: a raiz): nunca cifra vault.json/.nxv dentro dele mesmo.
     for (final f in files.where((f) => !isWithin(vaultDir, f))) {
-      final enc = encryptIntoVault(key, f, vaultDir);
-      // Confere o conteúdo inteiro (MAC de todos os blocos) antes de apagar a única cópia.
-      var size = 0;
-      try {
-        _readContent(key, enc, (b) => size += b.length);
-      } on VaultException {
-        size = -1;
-      }
-      if (size != File(f).lengthSync()) {
-        File(enc).deleteSync();
-        throw VaultException(currentL10n.coreVaultVerifyFailed(baseName(f)));
-      }
+      _encryptChecked(key, f, vaultDir);
       File(f).deleteSync();
       removed.add(f);
       report(removed.length);

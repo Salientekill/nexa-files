@@ -15,12 +15,14 @@ import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'vault_biometric.dart';
+import 'vault_open.dart';
 
 /// Chave do cofre só em memória. Tranca ao sair do app (ir para segundo plano).
 class VaultSession {
   static Uint8List? _key;
   static AppLifecycleListener? _listener;
   static final changes = ValueNotifier<int>(0);
+  static Object? saveError; // edição que não coube no cofre ao trancar: avisa quando a pessoa voltar
 
   static Uint8List? get key => _key;
   static String get dir => joinPath(primaryRoot(), vaultFolderName);
@@ -33,19 +35,26 @@ class VaultSession {
 
   static void lock() {
     _key = null;
-    _clearOpened(); // cópias decifradas não sobrevivem ao cofre trancado
+    // Guarda as edições e apaga as cópias decifradas; antes do aviso abaixo, que fecha o que está aberto.
+    VaultOpen.finish().then(
+      (_) {},
+      onError: (Object e) {
+        saveError = e;
+      },
+    );
     _listener?.dispose();
     _listener = null;
     changes.value++;
   }
 }
 
-/// Pasta temporária dos arquivos abertos do cofre; limpa ao abrir e ao sair do cofre.
-Future<Directory> _openedDir() async => Directory(joinPath((await appTempDir()).path, 'vault_open'));
-
-Future<void> _clearOpened() async {
-  final d = await _openedDir();
-  if (await d.exists()) await d.delete(recursive: true).catchError((_) => d);
+/// Guarda as edições pendentes e apaga as cópias; avisa se alguma não pôde ser guardada.
+Future<void> _finishOpened(BuildContext? context) async {
+  try {
+    await VaultOpen.finish();
+  } on Object catch (e) {
+    if (context != null && context.mounted) showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+  }
 }
 
 String? _passwordRule(String p) => p.length < 8
@@ -84,8 +93,8 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   if (!creating && await VaultBiometric.enabled()) {
     final key = await VaultBiometric.unlock(dir);
     if (key != null) {
+      await _finishOpened(null); // edições pendentes entram antes de a lista aparecer
       VaultSession._unlocked(key);
-      await _clearOpened();
       return key;
     }
     if (!context.mounted) return null; // cancelou a digital: segue para a senha
@@ -111,8 +120,8 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   );
   if (!ok) return null;
   final key = await job.result;
+  await _finishOpened(null); // edições pendentes entram antes de a lista aparecer
   VaultSession._unlocked(key);
-  await _clearOpened();
   if (context.mounted && await VaultBiometric.available() && !await VaultBiometric.enabled() && context.mounted) {
     final use = await confirm(
       context,
@@ -179,14 +188,18 @@ class _VaultPageState extends State<VaultPage> {
   void dispose() {
     VaultSession.changes.removeListener(_reload);
     secureScreen(false);
-    _clearOpened(); // não deixa cópias decifradas no cache
+    _finishOpened(null); // não deixa cópias decifradas no cache
     super.dispose();
   }
 
   Future<void> _reload() async {
     final key = VaultSession.key;
+    if (!mounted) return;
+    if (VaultSession.saveError case final e? when key != null) {
+      VaultSession.saveError = null;
+      showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+    }
     if (key == null) {
-      if (!mounted) return;
       // Trancou com um arquivo aberto: ele fecha junto, senão ficaria à vista de quem voltar ao app.
       if (_viewing) Navigator.of(context).popUntil((r) => r == _route);
       setState(() => _items = null);
@@ -199,16 +212,24 @@ class _VaultPageState extends State<VaultPage> {
   Future<void> _open(VaultItem item) async {
     final key = VaultSession.key;
     if (key == null) return;
-    final dir = await _openedDir();
-    await dir.create(recursive: true);
-    final out = joinPath(dir.path, item.name);
+    final String out;
+    try {
+      out = joinPath(await VaultOpen.prepare(), item.name);
+    } on Object catch (e) {
+      if (mounted) showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+      return;
+    }
     if (!mounted) return;
     final ok = await runJobDialog(context, context.l10n.vaultOpeningFile, decryptJob(key, item.path, out));
-    if (VaultSession.key == null) return _clearOpened(); // trancou enquanto decifrava
+    if (VaultSession.key == null) return _finishOpened(null); // trancou enquanto decifrava
     if (!ok || !mounted) return;
+    VaultOpen.opened(key, VaultSession.dir, item.path, out);
     _viewing = true;
     await openEntry(context, FsEntry(path: out, isDir: false, size: item.size, modified: item.modified));
     _viewing = false;
+    if (!VaultOpen.edited) return;
+    if (mounted) await _finishOpened(context);
+    await _reload();
   }
 
   Future<void> _restore(VaultItem item) async {

@@ -10,6 +10,8 @@ import '../../core/file_kinds.dart';
 import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
+import '../../core/vault.dart';
+import '../home/hub_tools.dart';
 import '../../l10n/l10n.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
@@ -180,7 +182,18 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
     ok: toTrash ? context.l10n.browserMove : context.l10n.delete,
     destructive: !toTrash,
   );
-  if (!ok) return false;
+  if (!ok || !context.mounted) return false;
+  final vault = joinPath(primaryRoot(), vaultFolderName);
+  if (vaultExists(vault) && paths.any((p) => isWithin(p, vault) || isWithin(vault, p))) {
+    final sure = await confirm(
+      context,
+      context.l10n.vaultFolderDeleteTitle,
+      context.l10n.vaultFolderDeleteMessage,
+      ok: context.l10n.vaultFolderDeleteAction,
+      destructive: true,
+    );
+    if (!sure) return false;
+  }
   var failed = 0;
   for (final p in paths) {
     try {
