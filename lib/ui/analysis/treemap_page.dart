@@ -203,6 +203,7 @@ class _TreemapPageState extends State<TreemapPage> {
     _fetch(idx);
     final chunk = _shown?.$1 == _path ? _chunk : null;
     final items = chunk?.entries.map((e) => e.item).where((i) => !_removed.contains(i.path)).toList();
+    final kinds = {for (final e in chunk?.entries ?? const <SizedEntry>[]) e.item.path: ?e.mainKind};
     final more = chunk == null
         ? (0, 0)
         : (chunk.total - chunk.entries.length, chunk.bytes - chunk.entries.fold<int>(0, (s, e) => s + e.item.size));
@@ -286,10 +287,10 @@ class _TreemapPageState extends State<TreemapPage> {
                       child: Column(
                         children: [
                           Expanded(
-                            child: Treemap(items: items, onTap: _tapItem, onLongPress: _menu, more: more),
+                            child: Treemap(items: items, kinds: kinds, onTap: _tapItem, onLongPress: _menu, more: more),
                           ),
                           const SizedBox(height: 10),
-                          _Legend(items: items),
+                          _Legend(items: items, kinds: kinds),
                         ],
                       ),
                     ),
@@ -301,18 +302,24 @@ class _TreemapPageState extends State<TreemapPage> {
   }
 }
 
-/// Arquivos na cor do tipo (paleta validada); pastas e o bloco "menores" em tons neutros, para a cor
-/// marcar só o que é conteúdo.
-Color _colorFor(BuildContext context, AnalysisItem? item) {
+/// Arquivos na cor do tipo (paleta validada), pastas na do tipo que mais ocupa dentro delas.
+Color _colorFor(BuildContext context, AnalysisItem? item, Map<String, FileKind> kinds) {
   final theme = Theme.of(context);
   if (item == null) return theme.colorScheme.surfaceContainerHigh;
-  if (item.isDir) return theme.colorScheme.surfaceContainerHighest;
-  return FileKind.of(item.path).color(theme.brightness);
+  return (kinds[item.path] ?? FileKind.of(item.path)).color(theme.brightness);
 }
 
 class Treemap extends StatelessWidget {
-  const Treemap({super.key, required this.items, required this.onTap, this.onLongPress, this.more = (0, 0)});
+  const Treemap({
+    super.key,
+    required this.items,
+    required this.kinds,
+    required this.onTap,
+    this.onLongPress,
+    this.more = (0, 0),
+  });
   final List<AnalysisItem> items;
+  final Map<String, FileKind> kinds; // pasta -> tipo que mais ocupa dentro dela
 
   /// Itens que não vieram em [items] (a pasta tem mais): quantos e quanto somam. Entram no bloco "outros".
   final (int, int) more;
@@ -341,7 +348,7 @@ class Treemap extends StatelessWidget {
                   item: blocks[i].$2,
                   size: blocks[i].$1,
                   rest: sorted.length - shown.length + more.$1,
-                  color: _colorFor(context, blocks[i].$2),
+                  color: _colorFor(context, blocks[i].$2, kinds),
                   onTap: () => onTap(blocks[i].$2),
                   onLongPress: blocks[i].$2 == null || onLongPress == null ? null : () => onLongPress!(blocks[i].$2!),
                 ),
@@ -426,20 +433,17 @@ class _Block extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend({required this.items});
+  const _Legend({required this.items, required this.kinds});
   final List<AnalysisItem> items;
+  final Map<String, FileKind> kinds;
 
   @override
   Widget build(BuildContext context) {
     final b = Theme.of(context).brightness;
     final entries = <String, Color>{};
     for (final i in items.take(_maxBlocks)) {
-      if (i.isDir) {
-        entries[context.l10n.analysisFolders] = Theme.of(context).colorScheme.surfaceContainerHighest;
-      } else {
-        final k = FileKind.of(i.path);
-        entries[k.label] = k.color(b);
-      }
+      final k = kinds[i.path] ?? FileKind.of(i.path);
+      entries[k.label] = k.color(b);
     }
     return Wrap(
       spacing: 14,

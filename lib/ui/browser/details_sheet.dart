@@ -11,7 +11,7 @@ import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../l10n/l10n.dart';
 import '../../network/dlna.dart' show formatHms;
-import '../analysis/treemap_page.dart';
+import '../analysis/folder_sizes_page.dart';
 import '../home/hub_tools.dart';
 import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
@@ -74,7 +74,7 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
             label: Text(ctx.l10n.browserAnalyzeFolder),
             onPressed: () {
               Navigator.pop(ctx);
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TreemapPage(root: e.path)));
+              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FolderSizesPage(root: e.path)));
             },
           ),
         ),

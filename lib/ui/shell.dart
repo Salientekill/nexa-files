@@ -9,6 +9,7 @@ import 'home/home_page.dart';
 import 'network/network_page.dart';
 import 'tasks_panel.dart';
 import 'volume_watcher.dart';
+import 'widgets/swipe_switcher.dart';
 
 /// Aba atual do app. Outras telas usam [openFolder] para pular para o navegador.
 class Nav extends ValueNotifier<int> {
@@ -20,6 +21,26 @@ class Nav extends ValueNotifier<int> {
   void openFolder(String path, {bool newTab = false}) {
     BrowserController.instance.open(path, newTab: newTab);
     value = files;
+  }
+
+  /// Tela vizinha na ordem Início, cada janela de Arquivos, Análise, Rede (como no ES).
+  bool step(int direction) {
+    final browser = BrowserController.instance;
+    if (value == files) {
+      final i = browser.index + direction;
+      if (i >= 0 && i < browser.tabs.length) {
+        browser.switchTab(i);
+        return true;
+      }
+    }
+    final next = value + direction;
+    if (next < home || next > network) return false;
+    if (next == files) {
+      browser.tab; // reabre as janelas da última vez, se ainda não abriu
+      browser.switchTab(direction > 0 ? 0 : browser.tabs.length - 1);
+    }
+    value = next;
+    return true;
   }
 }
 
@@ -47,7 +68,7 @@ class Shell extends StatelessWidget {
         );
         final body = Stack(
           children: [
-            pages,
+            SwipeSwitcher(onSwipe: Nav.instance.step, child: pages),
             const Positioned(left: 0, right: 0, bottom: 0, child: TasksPanel()),
             const VolumeWatcher(),
           ],

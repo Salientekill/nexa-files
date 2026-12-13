@@ -91,7 +91,7 @@ class InsightsService extends ChangeNotifier {
       _doneIdx = idx;
       _trash = await _trashItems(root);
       _rebuild();
-      final apks = await _installedApks(insights.apkFiles);
+      final apks = await installedApks(insights.apkFiles);
       if (identical(idx, _idx)) {
         _apks = apks;
         _rebuild();
@@ -147,7 +147,7 @@ class InsightsService extends ChangeNotifier {
   }
 
   /// .apk cujo app já está instalado (só Android; os 300 maiores, para não pesar no canal nativo).
-  static Future<List<AnalysisItem>> _installedApks(List<AnalysisItem> apks) async {
+  static Future<List<AnalysisItem>> installedApks(List<AnalysisItem> apks) async {
     if (!Platform.isAndroid) return const [];
     final out = <AnalysisItem>[];
     for (final a in apks.take(300)) {

@@ -10,7 +10,6 @@ import '../../core/storage_index_service.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../analysis/items_page.dart';
-import '../analysis/treemap_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/entry_actions.dart';
 import '../settings_page.dart';
@@ -111,7 +110,7 @@ class HomePage extends StatelessWidget {
                       Expanded(
                         child: _AnalyzeCard(
                           volume: app.volumes.firstOrNull,
-                          onTap: () => _push(context, TreemapPage(root: root)),
+                          onTap: () => Nav.instance.value = Nav.analysis,
                         ),
                       ),
                     ],

@@ -26,14 +26,17 @@ import 'treemap_page.dart';
 /// Aba Análise: o centro do app. Uso do volume, o que dá para liberar, histórico e ferramentas,
 /// tudo lido do índice de armazenamento.
 class AnalysisPage extends StatefulWidget {
-  const AnalysisPage({super.key});
+  const AnalysisPage({super.key, this.root});
+
+  /// Aberta como tela própria (o "%" ao lado do caminho) já neste volume; null = a aba.
+  final String? root;
 
   @override
   State<AnalysisPage> createState() => _AnalysisPageState();
 }
 
 class _AnalysisPageState extends State<AnalysisPage> {
-  String? _root;
+  late String? _root = widget.root;
   String? _requested; // raiz cujo índice salvo já foi pedido
   String? _scanned; // raiz cuja varredura já foi pedida (só com a aba visível)
   final _recsKey = GlobalKey();
@@ -82,7 +85,9 @@ class _AnalysisPageState extends State<AnalysisPage> {
         final vol = app.volumes.where((v) => v.path == root).firstOrNull;
         _ensureIndex(root, visible);
         final idx = index.indexFor(root);
-        if (idx != null) insights.update(root, idx); // recalcula só quando o índice muda
+        // Recalcula só quando o índice muda. Só a tela à vista pede: a aba e uma tela aberta por cima podem estar em
+        // volumes diferentes e ficariam disputando o cálculo.
+        if (idx != null && visible) insights.update(root, idx);
         final summary = index.summaryOf(root);
         final whole = vol != null && vol.total > 0 ? vol.total : summary?.size ?? 0;
         final top = index.watch('top3:$root:$whole', root, _top(root, whole));
@@ -180,6 +185,21 @@ class _AnalysisPageState extends State<AnalysisPage> {
         l.analysisToolLarge,
         l.analysisToolLargeHint,
         () => ItemsPage.large(root),
+      ),
+      if (Platform.isAndroid)
+        (
+          Icons.android_rounded,
+          toolColor('apps'),
+          l.analysisRecInstalledApks,
+          l.analysisRecInstalledApksWhy,
+          () => ItemsPage.installedApks(root),
+        ),
+      (
+        Icons.layers_clear_rounded,
+        const Color(0xFF7A8699),
+        l.analysisRedundantFiles,
+        l.analysisRedundantHint,
+        () => ItemsPage.redundant(root),
       ),
       (
         Icons.delete_sweep_rounded,

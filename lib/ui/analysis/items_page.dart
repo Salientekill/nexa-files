@@ -16,6 +16,7 @@ import '../../core/search_filter.dart';
 import '../../core/similar_images.dart' show similarMaxImages;
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
+import '../../core/storage_report.dart' show reportFromIndex;
 import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
@@ -159,6 +160,36 @@ class ItemsPage extends StatefulWidget {
         (_, _, _) => _whole(Job.wrap(Future.value(items))),
         kind: kind,
       );
+
+  /// Temporários, logs, arquivos e pastas vazios.
+  factory ItemsPage.redundant(String root) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    currentL10n.analysisRedundantFiles,
+    currentL10n.analysisRedundantHint,
+    (_, _, _) => _whole(Job.wrap(_redundant(root))),
+  );
+
+  // Estático: a closure vai para o isolate do índice.
+  static Future<List<AnalysisItem>> _redundant(String root) async {
+    await StorageIndexService.instance.ensureLoaded(root);
+    return StorageIndexService.instance.query(root, (i) => reportFromIndex(i, root).redundant);
+  }
+
+  /// Arquivos .apk cujo app já está no aparelho.
+  factory ItemsPage.installedApks(String root) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    currentL10n.analysisRecInstalledApks,
+    currentL10n.analysisRecInstalledApksWhy,
+    (_, _, _) => _whole(Job.wrap(_findInstalledApks(root))),
+  );
+
+  static Future<List<AnalysisItem>> _findInstalledApks(String root) async {
+    await StorageIndexService.instance.ensureLoaded(root);
+    final apks = await StorageIndexService.instance.query(root, (i) => apkFiles(i.nodeAt(root)!, root).page(0, 300));
+    return InsightsService.installedApks(apks);
+  }
 
   /// Lista completa de um card da Análise, em páginas (fica no isolate do índice).
   factory ItemsPage.insight(String root, RecKind rec, String title, String subtitle, {FileKind? kind}) => ItemsPage._(

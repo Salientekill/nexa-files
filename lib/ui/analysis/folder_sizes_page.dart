@@ -374,7 +374,7 @@ class _Row extends StatelessWidget {
     required this.onToggle,
   });
   final SizedEntry entry;
-  final double ofParent; // fração do total da pasta aberta: comprimento da barra
+  final double ofParent; // fração do total da pasta aberta: quanto a linha se enche
   final bool selected;
   final VoidCallback onTap, onToggle;
 
@@ -383,9 +383,7 @@ class _Row extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final it = entry.item;
-    final bar = it.isDir
-        ? scheme.onSurfaceVariant.withValues(alpha: .55)
-        : FileKind.of(it.path).color(theme.brightness);
+    final bar = it.isDir ? scheme.primary : FileKind.of(it.path).color(theme.brightness);
     final muted = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -396,64 +394,73 @@ class _Row extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onToggle,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
-            child: Row(
-              children: [
-                FileIcon(path: it.path, isDir: it.isDir, size: 40),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: _flex.$1,
-                            child: Text(
-                              formatBytes(it.size),
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          // Como no ES: a própria linha se enche conforme o peso do item na pasta aberta.
+          child: CustomPaint(
+            painter: _FillPainter(ofParent.clamp(0, 1).toDouble(), bar.withValues(alpha: .32)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 0, 10),
+              child: Row(
+                children: [
+                  FileIcon(path: it.path, isDir: it.isDir, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: _flex.$1,
+                              child: Text(
+                                formatBytes(it.size),
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            flex: _flex.$2,
-                            child: Text(formatPercent(entry.share), style: muted),
-                          ),
-                          Expanded(
-                            flex: _flex.$3,
-                            child: Text(
-                              it.isDir ? '${formatCount(entry.files)} / ${formatCount(entry.dirs)}' : '1 / 0',
-                              textAlign: TextAlign.end,
-                              style: muted,
+                            Expanded(
+                              flex: _flex.$2,
+                              child: Text(formatPercent(entry.share), style: muted),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      // Barra fina relativa à pasta aberta; o texto dá a fatia do volume.
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: ofParent.clamp(0, 1),
-                          minHeight: 3,
-                          color: bar,
-                          backgroundColor: scheme.surfaceContainerHighest,
+                            Expanded(
+                              flex: _flex.$3,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  it.isDir ? '${formatCount(entry.files)} / ${formatCount(entry.dirs)}' : '1 / 0',
+                                  style: muted,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(
-                  width: _checkWidth,
-                  child: Checkbox(shape: const CircleBorder(), value: selected, onChanged: (_) => onToggle()),
-                ),
-              ],
+                  SizedBox(
+                    width: _checkWidth,
+                    child: Checkbox(shape: const CircleBorder(), value: selected, onChanged: (_) => onToggle()),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _FillPainter extends CustomPainter {
+  const _FillPainter(this.fraction, this.color);
+  final double fraction;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawRect(Offset.zero & Size(size.width * fraction, size.height), Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_FillPainter old) => old.fraction != fraction || old.color != color;
 }

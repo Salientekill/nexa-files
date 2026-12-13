@@ -22,6 +22,7 @@ import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
 import 'ui/update_prompt.dart';
+import 'ui/widgets/system_bar_inset.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -109,7 +110,7 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             theme: buildTheme(light),
             darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
-            builder: (context, child) => AppLock(child: child ?? const SizedBox.shrink()),
+            builder: (context, child) => SystemBarInset(child: AppLock(child: child ?? const SizedBox.shrink())),
             home: const PermissionGate(
               child: IncomingHandler(child: UpdateOnStart(child: Shell())),
             ),

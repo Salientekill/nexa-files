@@ -7,7 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../analysis/cleaner_page.dart';
 import '../analysis/items_page.dart';
-import '../analysis/storage_report_page.dart';
+import '../analysis/analysis_page.dart';
 import '../analysis/treemap_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/windows_page.dart';
@@ -171,7 +171,7 @@ List<HubTool> hubTools() {
       l.homeToolReport,
       const Color(0xFF00897B),
       ToolCategory.clean,
-      (c) => _push(c, StorageReportPage(root: primaryRoot())),
+      (c) => _push(c, AnalysisPage(root: primaryRoot())),
     ),
     HubTool(
       'map',

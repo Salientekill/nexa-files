@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'analysis.dart';
+import 'file_kinds.dart';
 import 'fs.dart';
 import 'index_isolate.dart';
 import 'storage_index.dart';
@@ -14,10 +15,11 @@ const recentCreatedDays = 7;
 /// Um item de "Todos os arquivos": fatia do armazenamento usado e, nas pastas, quantos arquivos e
 /// subpastas há dentro (recursivo).
 class SizedEntry {
-  const SizedEntry(this.item, this.share, {this.files = 0, this.dirs = 0});
+  const SizedEntry(this.item, this.share, {this.files = 0, this.dirs = 0, this.mainKind});
   final AnalysisItem item;
   final double share; // 0..1 de [whole] em [folderSizes]
   final int files, dirs;
+  final FileKind? mainKind; // pasta: o tipo que mais ocupa dentro dela
 }
 
 /// Itens imediatos de [path], maiores primeiro, com a fatia de [whole] (o uso do volume, ou o
@@ -56,6 +58,7 @@ FolderChunk folderPage(StorageIndex idx, String path, {required int whole, int o
         share(d.size),
         files: d.fileCount,
         dirs: d.dirCount,
+        mainKind: FileKind.values.reduce((a, b) => d.kindSizes[b.index] > d.kindSizes[a.index] ? b : a),
       );
     }
     final i = k - nd;

@@ -7,12 +7,13 @@ import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../analysis/items_page.dart';
 import '../browser/entry_actions.dart' show openBookmark;
+import '../settings_page.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'hub_tools.dart';
 import '../../l10n/l10n.dart';
 
-/// Menu lateral (☰): locais, favoritos, biblioteca, rede e ferramentas.
+/// Menu lateral (☰): locais, favoritos, biblioteca, rede e ferramentas, com as configurações fixas embaixo.
 class HomeDrawer extends StatelessWidget {
   const HomeDrawer({super.key});
 
@@ -37,6 +38,14 @@ class HomeDrawer extends StatelessWidget {
         if (Directory(joinPath(primaryRoot(), dir)).existsSync()) (joinPath(primaryRoot(), dir), icon, color),
     ];
     return NavigationDrawer(
+      footer: SafeArea(
+        top: false,
+        child: ListTile(
+          leading: const IconBadge(Icons.settings_rounded, Color(0xFF7A8699), size: 32),
+          title: Text(l10n.settings),
+          onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const SettingsPage()))),
+        ),
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 24, 16, 8),
@@ -125,8 +134,6 @@ class HomeDrawer extends StatelessWidget {
             ),
           ],
         ),
-        // Espaço da barra de navegação do sistema: o último item não fica escondido atrás dela.
-        SizedBox(height: 16 + MediaQuery.paddingOf(context).bottom),
       ],
     );
   }

@@ -12,7 +12,7 @@ import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
-import '../analysis/storage_report_page.dart';
+import '../analysis/analysis_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import '../network/nearby_page.dart';
@@ -699,8 +699,7 @@ class UsageChip extends StatelessWidget {
         ),
         label: Text('${(used * 100).round()}%'),
         visualDensity: VisualDensity.compact,
-        onPressed: () =>
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorageReportPage(root: volume.path))),
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AnalysisPage(root: volume.path))),
       ),
     );
   }
