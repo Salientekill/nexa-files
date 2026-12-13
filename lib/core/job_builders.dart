@@ -63,6 +63,9 @@ Job<List<JunkGroup>> junkJob(String root, List<String> tempDirs, Set<String> ins
 
 Job<Uint8List> createVaultJob(String dir, String password) => Job.start((_) => createVault(dir, password));
 
+Job<void> changeVaultPasswordJob(String dir, String old, String password) =>
+    Job.start((_) => changeVaultPassword(dir, old, password));
+
 Job<Uint8List> unlockVaultJob(String dir, String password) => Job.start((_) => unlockVault(dir, password));
 
 Job<List<VaultItem>> listVaultJob(Uint8List key, String dir) => Job.start((_) => listVault(key, dir));

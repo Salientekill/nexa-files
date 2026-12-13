@@ -6550,4 +6550,31 @@ class AppLocalizationsPt extends AppLocalizations {
 
     return 'Planilha grande: só aparecem as primeiras $rowsString linhas e 200 colunas.';
   }
+
+  @override
+  String get vaultPasswordWeak =>
+      'Fácil de adivinhar. Use uma frase ou misture palavras e números';
+
+  @override
+  String get vaultCurrentPassword => 'Senha atual';
+
+  @override
+  String get vaultChangePassword => 'Trocar senha';
+
+  @override
+  String get vaultPasswordChanged => 'Senha trocada';
+
+  @override
+  String get vaultPasswordChangedFingerprint =>
+      'Senha trocada. Ative a digital de novo para usá-la.';
+
+  @override
+  String homeFree(String size) {
+    return '$size livres';
+  }
+
+  @override
+  String homeCanFree(String size) {
+    return 'libere $size';
+  }
 }

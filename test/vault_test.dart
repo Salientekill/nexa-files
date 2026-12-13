@@ -26,6 +26,24 @@ void main() {
     expect(() => createVault(vaultDir, 'outra'), throwsA(isA<VaultException>()));
   });
 
+  test('trocar a senha mantém os arquivos; a antiga deixa de abrir', () {
+    final src = File(joinPath(tmp.path, 'a.txt'))..writeAsStringSync('oi');
+    final enc = encryptIntoVault(key, src.path, vaultDir);
+    expect(() => changeVaultPassword(vaultDir, 'errada', 'x'), throwsA(isA<VaultException>()));
+    changeVaultPassword(vaultDir, 'segredo 123', 'outra frase boa');
+    expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()));
+    expect(readVaultItem(unlockVault(vaultDir, 'outra frase boa'), enc).name, 'a.txt');
+  });
+
+  test('senhas óbvias são recusadas', () {
+    for (final p in ['12345678', 'abcdefgh', '11111111', 'senha123', 'Password1', '19901512', 'curta']) {
+      expect(isWeakVaultPassword(p), isTrue, reason: p);
+    }
+    for (final p in ['gato azul 42', 'Tr0vao&mar', 'segredo 123']) {
+      expect(isWeakVaultPassword(p), isFalse, reason: p);
+    }
+  });
+
   test('cifra e decifra arquivos vazios, pequenos e com vários blocos', () {
     for (final size in [0, 10, (1 << 20), (1 << 20) * 2 + 12345]) {
       final src = File(joinPath(tmp.path, 'f$size.bin'))..writeAsBytesSync(bytes(size));

@@ -4018,5 +4018,14 @@
   "docPart": "Parte {number}",
   "@docPart": {"placeholders": {"number": {"type": "int"}}},
   "docSheetCut": "Planilha grande: só aparecem as primeiras {rows} linhas e 200 colunas.",
-  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}}
+  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}},
+  "vaultPasswordWeak": "Fácil de adivinhar. Use uma frase ou misture palavras e números",
+  "vaultCurrentPassword": "Senha atual",
+  "vaultChangePassword": "Trocar senha",
+  "vaultPasswordChanged": "Senha trocada",
+  "vaultPasswordChangedFingerprint": "Senha trocada. Ative a digital de novo para usá-la.",
+  "homeFree": "{size} livres",
+  "@homeFree": {"placeholders": {"size": {"type": "String"}}},
+  "homeCanFree": "libere {size}",
+  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}}
 }

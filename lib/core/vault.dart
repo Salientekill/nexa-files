@@ -125,6 +125,24 @@ void _writeKeyFile(String dir, String password, Uint8List master) {
   File(keyTmp).renameSync(joinPath(dir, _keyFile));
 }
 
+/// Troca a senha sem recifrar os arquivos: só a chave mestra muda de embrulho.
+void changeVaultPassword(String dir, String old, String password) =>
+    _writeKeyFile(dir, password, unlockVault(dir, old));
+
+/// Senha que cai nas primeiras tentativas de quem copiar o vault.json e testar à vontade.
+bool isWeakVaultPassword(String p) {
+  if (p.length < 8 || p.split('').toSet().length < 5) return true;
+  if (p.length < 12 && RegExp(r'^\d+$').hasMatch(p)) return true;
+  // Sequências ("12345", "abcde") e palavras óbvias não contam para o tamanho.
+  final low = p.toLowerCase();
+  var run = 0;
+  for (var i = 1; i < low.length; i++) {
+    if ((low.codeUnitAt(i) - low.codeUnitAt(i - 1)).abs() == 1) run++;
+  }
+  final rest = low.replaceAll(RegExp('senha|password|qwerty|asdf|admin|nexa|cofre|vault'), '');
+  return run > low.length ~/ 2 || rest.length < 5;
+}
+
 /// Devolve a chave mestra ou lança [VaultException] com senha errada.
 Uint8List unlockVault(String dir, String password) {
   final Map<String, dynamic> j;

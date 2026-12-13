@@ -443,18 +443,22 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
 Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {void Function(Object)? onError}) async {
   var ok = false;
   final nav = Navigator.of(context);
+  ModalRoute<void>? dialog;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
     // PopScope: o "voltar" do Android não fecha o diálogo (o pop final fecharia a tela errada).
-    builder: (ctx) => PopScope(
-      canPop: false,
-      child: AlertDialog(
-        title: Text(title),
-        content: const LinearProgressIndicator(),
-        actions: [TextButton(onPressed: job.cancel, child: Text(ctx.l10n.cancel))],
-      ),
-    ),
+    builder: (ctx) {
+      dialog = ModalRoute.of(ctx);
+      return PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(title),
+          content: const LinearProgressIndicator(),
+          actions: [TextButton(onPressed: job.cancel, child: Text(ctx.l10n.cancel))],
+        ),
+      );
+    },
   );
   final notice = TaskNotice(title, onCancel: job.cancel)..progress(context.l10n.browserInProgress);
   try {
@@ -472,7 +476,13 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
       showSnack(context, context.l10n.browserErrorWith('$e'));
     }
   } finally {
-    nav.pop();
+    // O cofre, ao trancar, pode já ter fechado este diálogo: outro pop fecharia a tela errada.
+    final route = dialog;
+    if (route == null || route.isCurrent) {
+      nav.pop();
+    } else if (route.isActive) {
+      nav.removeRoute(route);
+    }
   }
   return ok;
 }

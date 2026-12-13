@@ -196,6 +196,9 @@ Future<void> setMediaVolume(int v) => _call('setVolume', {'value': v});
 
 Future<void> keepScreenOn(bool on) => _call('keepScreenOn', {'on': on});
 
+/// Sem prints nem miniatura nos apps recentes (Android).
+Future<void> secureScreen(bool on) => _call('secureScreen', {'on': on});
+
 /// Janela flutuante (picture-in-picture) com a proporção do vídeo.
 Future<bool> enterPip(int w, int h) async => await _call<bool>('pip', {'w': w, 'h': h}) ?? false;
 

@@ -6525,4 +6525,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return 'Large sheet: only the first $rowsString rows and 200 columns are shown.';
   }
+
+  @override
+  String get vaultPasswordWeak =>
+      'Easy to guess. Use a phrase or mix words and numbers';
+
+  @override
+  String get vaultCurrentPassword => 'Current password';
+
+  @override
+  String get vaultChangePassword => 'Change password';
+
+  @override
+  String get vaultPasswordChanged => 'Password changed';
+
+  @override
+  String get vaultPasswordChangedFingerprint =>
+      'Password changed. Turn the fingerprint on again to use it.';
+
+  @override
+  String homeFree(String size) {
+    return '$size free';
+  }
+
+  @override
+  String homeCanFree(String size) {
+    return 'free up $size';
+  }
 }

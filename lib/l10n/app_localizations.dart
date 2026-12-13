@@ -9759,6 +9759,48 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Planilha grande: só aparecem as primeiras {rows} linhas e 200 colunas.'**
   String docSheetCut(int rows);
+
+  /// No description provided for @vaultPasswordWeak.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fácil de adivinhar. Use uma frase ou misture palavras e números'**
+  String get vaultPasswordWeak;
+
+  /// No description provided for @vaultCurrentPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha atual'**
+  String get vaultCurrentPassword;
+
+  /// No description provided for @vaultChangePassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar senha'**
+  String get vaultChangePassword;
+
+  /// No description provided for @vaultPasswordChanged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha trocada'**
+  String get vaultPasswordChanged;
+
+  /// No description provided for @vaultPasswordChangedFingerprint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha trocada. Ative a digital de novo para usá-la.'**
+  String get vaultPasswordChangedFingerprint;
+
+  /// No description provided for @homeFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} livres'**
+  String homeFree(String size);
+
+  /// No description provided for @homeCanFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'libere {size}'**
+  String homeCanFree(String size);
 }
 
 class _AppLocalizationsDelegate

@@ -1625,5 +1625,14 @@
   "docPart": "Part {number}",
   "@docPart": {"placeholders": {"number": {"type": "int"}}},
   "docSheetCut": "Large sheet: only the first {rows} rows and 200 columns are shown.",
-  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}}
+  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}},
+  "vaultPasswordWeak": "Easy to guess. Use a phrase or mix words and numbers",
+  "vaultCurrentPassword": "Current password",
+  "vaultChangePassword": "Change password",
+  "vaultPasswordChanged": "Password changed",
+  "vaultPasswordChangedFingerprint": "Password changed. Turn the fingerprint on again to use it.",
+  "homeFree": "{size} free",
+  "@homeFree": {"placeholders": {"size": {"type": "String"}}},
+  "homeCanFree": "free up {size}",
+  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}}
 }

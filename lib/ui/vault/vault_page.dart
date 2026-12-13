@@ -48,8 +48,33 @@ Future<void> _clearOpened() async {
   if (await d.exists()) await d.delete(recursive: true).catchError((_) => d);
 }
 
-// Quem copiar o vault.json pode testar senhas offline à vontade: senha curta cai em minutos.
-String? _passwordRule(String p) => p.length < 8 ? currentL10n.vaultPasswordTooShort : null;
+String? _passwordRule(String p) => p.length < 8
+    ? currentL10n.vaultPasswordTooShort
+    : isWeakVaultPassword(p)
+    ? currentL10n.vaultPasswordWeak
+    : null;
+
+/// Senha nova, digitada duas vezes. null = cancelou.
+Future<String?> _askNewPassword(BuildContext context, String ok) async {
+  final l10n = context.l10n;
+  final password = await promptText(
+    context,
+    l10n.vaultCreatePasswordTitle,
+    label: l10n.vaultPasswordLabel,
+    ok: l10n.vaultContinue,
+    obscure: true,
+    validate: _passwordRule,
+  );
+  if (password == null || !context.mounted) return null;
+  return promptText(
+    context,
+    l10n.vaultRepeatPassword,
+    label: l10n.vaultPasswordLabel,
+    ok: ok,
+    obscure: true,
+    validate: (p) => p == password ? null : l10n.vaultPasswordsDontMatch,
+  );
+}
 
 /// Garante o cofre criado e destrancado (pedindo a senha). Retorna a chave, ou null se cancelou.
 Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
@@ -67,26 +92,16 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   }
   if (!context.mounted) return null;
   final l10n = context.l10n;
-  final password = await promptText(
-    context,
-    creating ? l10n.vaultCreatePasswordTitle : l10n.vaultPasswordTitle,
-    label: l10n.vaultPasswordLabel,
-    ok: creating ? l10n.vaultContinue : l10n.open,
-    obscure: true,
-    validate: creating ? _passwordRule : null,
-  );
+  final password = creating
+      ? await _askNewPassword(context, l10n.vaultCreateVault)
+      : await promptText(
+          context,
+          l10n.vaultPasswordTitle,
+          label: l10n.vaultPasswordLabel,
+          ok: l10n.open,
+          obscure: true,
+        );
   if (password == null || !context.mounted) return null;
-  if (creating) {
-    final again = await promptText(
-      context,
-      l10n.vaultRepeatPassword,
-      label: l10n.vaultPasswordLabel,
-      ok: l10n.vaultCreateVault,
-      obscure: true,
-      validate: (p) => p == password ? null : l10n.vaultPasswordsDontMatch,
-    );
-    if (again == null || !context.mounted) return null;
-  }
   final job = creating ? createVaultJob(dir, password) : unlockVaultJob(dir, password);
   final ok = await runJobDialog(
     context,
@@ -106,7 +121,7 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
       ok: l10n.vaultUseFingerprint,
       cancel: l10n.vaultNotNow,
     );
-    if (use) await VaultBiometric.enable(dir, key);
+    if (use && await VaultBiometric.enable(dir, key)) VaultSession.changes.value++;
   }
   return key;
 }
@@ -143,10 +158,19 @@ class VaultPage extends StatefulWidget {
 
 class _VaultPageState extends State<VaultPage> {
   List<VaultItem>? _items;
+  ModalRoute<Object?>? _route;
+  bool _viewing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
 
   @override
   void initState() {
     super.initState();
+    secureScreen(true);
     VaultSession.changes.addListener(_reload);
     _reload();
   }
@@ -154,6 +178,7 @@ class _VaultPageState extends State<VaultPage> {
   @override
   void dispose() {
     VaultSession.changes.removeListener(_reload);
+    secureScreen(false);
     _clearOpened(); // não deixa cópias decifradas no cache
     super.dispose();
   }
@@ -161,7 +186,10 @@ class _VaultPageState extends State<VaultPage> {
   Future<void> _reload() async {
     final key = VaultSession.key;
     if (key == null) {
-      if (mounted) setState(() => _items = null);
+      if (!mounted) return;
+      // Trancou com um arquivo aberto: ele fecha junto, senão ficaria à vista de quem voltar ao app.
+      if (_viewing) Navigator.of(context).popUntil((r) => r == _route);
+      setState(() => _items = null);
       return;
     }
     final items = await listVaultJob(key, VaultSession.dir).result;
@@ -176,9 +204,11 @@ class _VaultPageState extends State<VaultPage> {
     final out = joinPath(dir.path, item.name);
     if (!mounted) return;
     final ok = await runJobDialog(context, context.l10n.vaultOpeningFile, decryptJob(key, item.path, out));
-    if (ok && mounted) {
-      await openEntry(context, FsEntry(path: out, isDir: false, size: item.size, modified: item.modified));
-    }
+    if (VaultSession.key == null) return _clearOpened(); // trancou enquanto decifrava
+    if (!ok || !mounted) return;
+    _viewing = true;
+    await openEntry(context, FsEntry(path: out, isDir: false, size: item.size, modified: item.modified));
+    _viewing = false;
   }
 
   Future<void> _restore(VaultItem item) async {
@@ -204,6 +234,32 @@ class _VaultPageState extends State<VaultPage> {
     if (!ok) return;
     await File(item.path).delete().catchError((_) => File(item.path));
     await _reload();
+  }
+
+  Future<void> _changePassword() async {
+    final l10n = context.l10n;
+    final old = await promptText(
+      context,
+      l10n.vaultCurrentPassword,
+      label: l10n.vaultPasswordLabel,
+      ok: l10n.vaultContinue,
+      obscure: true,
+    );
+    if (old == null || !mounted) return;
+    final password = await _askNewPassword(context, l10n.vaultChangePassword);
+    if (password == null || !mounted) return;
+    final job = changeVaultPasswordJob(VaultSession.dir, old, password);
+    final ok = await runJobDialog(
+      context,
+      l10n.vaultChangePassword,
+      job,
+      onError: (e) => mounted ? showSnack(context, '$e') : null,
+    );
+    if (!ok) return;
+    final hadBiometric = await VaultBiometric.enabled();
+    if (hadBiometric) await VaultBiometric.disable();
+    if (mounted) showSnack(context, hadBiometric ? l10n.vaultPasswordChangedFingerprint : l10n.vaultPasswordChanged);
+    VaultSession.changes.value++;
   }
 
   void _menu(VaultItem item) => showModalBottomSheet<void>(
@@ -244,7 +300,14 @@ class _VaultPageState extends State<VaultPage> {
       appBar: AppBar(
         title: Text(context.l10n.vaultTitle),
         actions: [
-          if (!locked) _BiometricToggle(),
+          if (!locked) ...[
+            _BiometricToggle(key: ValueKey(VaultSession.changes.value)),
+            IconButton(
+              tooltip: context.l10n.vaultChangePassword,
+              icon: const Icon(Icons.password_rounded),
+              onPressed: _changePassword,
+            ),
+          ],
           IconButton(
             tooltip: context.l10n.vaultLock,
             icon: const Icon(Icons.lock_rounded),
@@ -301,6 +364,8 @@ class _VaultPageState extends State<VaultPage> {
 
 /// Liga/desliga destrancar com digital (só aparece se o aparelho tiver biometria).
 class _BiometricToggle extends StatefulWidget {
+  const _BiometricToggle({super.key});
+
   @override
   State<_BiometricToggle> createState() => _BiometricToggleState();
 }

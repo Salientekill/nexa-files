@@ -145,6 +145,14 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                         result.success(null)
                     }
+                    "secureScreen" -> {
+                        if (call.argument<Boolean>("on") == true) {
+                            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        } else {
+                            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        }
+                        result.success(null)
+                    }
                     "pip" -> result.success(enterPip(ratioOf(call)))
                     "autoPip" -> {
                         autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
