@@ -9,6 +9,7 @@ import '../../core/jobs.dart';
 import '../../core/notifications.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../../l10n/l10n.dart';
 import '../../network/nearby_share.dart';
 import '../../network/transfer_history.dart';
 import '../browser/browser_controller.dart';
@@ -29,27 +30,27 @@ class NearbyPage extends StatelessWidget {
     initialIndex: paths.isEmpty ? 1 : 0,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('Enviar para aparelho'),
+        title: Text(context.l10n.netNearbyTitle),
         actions: [
           if (Platform.isAndroid)
             IconButton(
-              tooltip: 'Compartilhar o Nexa',
+              tooltip: context.l10n.netShareNexa,
               icon: const Icon(Icons.qr_code_2_rounded),
               onPressed: () =>
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const WifiSharePage(root: '', shareApp: true))),
             ),
           IconButton(
-            tooltip: 'Histórico',
+            tooltip: context.l10n.netHistory,
             icon: const Icon(Icons.history_rounded),
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TransferHistoryPage())),
           ),
         ],
-        bottom: const TabBar(
+        bottom: TabBar(
           tabs: [
-            Tab(icon: Icon(Icons.upload_rounded), text: 'Enviar'),
-            Tab(icon: Icon(Icons.download_rounded), text: 'Receber'),
+            Tab(icon: const Icon(Icons.upload_rounded), text: context.l10n.netSend),
+            Tab(icon: const Icon(Icons.download_rounded), text: context.l10n.netReceive),
           ],
         ),
       ),
@@ -101,7 +102,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
       final peers = await discoverPeers();
       if (mounted) setState(() => _peers = peers);
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Falha ao procurar: $e');
+      if (mounted) showSnack(context, context.l10n.netCastSearchFailed('$e'));
     } finally {
       await setMulticastLock(false);
       if (mounted) setState(() => _searching = false);
@@ -109,12 +110,13 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _send(NearbyPeer peer) async {
+    final l10n = context.l10n;
     setState(() {
       _progress = 0;
-      _status = 'Aguardando ${peer.name} aceitar…';
+      _status = l10n.netWaitingAccept(peer.name);
     });
     var cancelled = false;
-    final notice = TaskNotice('Enviando para ${peer.name}', onCancel: () => cancelled = true);
+    final notice = TaskNotice(l10n.netSendingTo(peer.name), onCancel: () => cancelled = true);
     var bytes = 0;
     try {
       await sendToPeer(
@@ -124,19 +126,17 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
         onProgress: (sent, total, name) {
           if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
           bytes = total;
-          notice.progress(
-            '$name • ${formatBytes(sent)} de ${formatBytes(total)}',
-            fraction: total == 0 ? 1 : sent / total,
-          );
+          final text = l10n.netTransferProgress(name, formatBytes(sent), formatBytes(total));
+          notice.progress(text, fraction: total == 0 ? 1 : sent / total);
           if (mounted) {
             setState(() {
               _progress = total == 0 ? 1 : sent / total;
-              _status = '$name • ${formatBytes(sent)} de ${formatBytes(total)}';
+              _status = text;
             });
           }
         },
       );
-      notice.finish(ok: true, text: plural(_paths.length, 'item', 'itens'));
+      notice.finish(ok: true, text: l10n.nItems(_paths.length));
       await TransferHistory.add(
         TransferRecord(
           sent: true,
@@ -147,13 +147,13 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
           folder: parentOf(_paths.first),
         ),
       );
-      if (mounted) setState(() => _status = 'Enviado para ${peer.name}');
+      if (mounted) setState(() => _status = l10n.netSentTo(peer.name));
     } on JobCancelled {
       notice.finish(ok: null);
-      if (mounted) setState(() => _status = 'Envio cancelado');
+      if (mounted) setState(() => _status = l10n.netSendCancelled);
     } on Object catch (e) {
       notice.finish(ok: false, text: e is NearbyRejected ? e.message : '$e');
-      if (mounted) setState(() => _status = e is NearbyRejected ? e.message : 'Falha no envio: $e');
+      if (mounted) setState(() => _status = e is NearbyRejected ? e.message : l10n.netSendFailed('$e'));
     } finally {
       if (mounted) setState(() => _progress = null);
     }
@@ -167,10 +167,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        Text(
-          'O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.',
-          style: TextStyle(color: scheme.onSurfaceVariant),
-        ),
+        Text(context.l10n.netNearbyHint, style: TextStyle(color: scheme.onSurfaceVariant)),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -182,11 +179,11 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
         ),
         const SizedBox(height: 8),
         if (_paths.isEmpty)
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.info_outline_rounded),
-              title: Text('Nenhum arquivo escolhido'),
-              subtitle: Text('Toque nos tipos acima ou selecione itens em Arquivos e use Mais → Enviar para aparelho.'),
+              leading: const Icon(Icons.info_outline_rounded),
+              title: Text(context.l10n.netNoFilesChosen),
+              subtitle: Text(context.l10n.netNoFilesChosenHint),
             ),
           )
         else
@@ -194,8 +191,8 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
             child: Column(
               children: [
                 ListTile(
-                  title: Text(plural(_paths.length, 'item', 'itens')),
-                  trailing: TextButton(onPressed: () => setState(_paths.clear), child: const Text('Limpar')),
+                  title: Text(context.l10n.nItems(_paths.length)),
+                  trailing: TextButton(onPressed: () => setState(_paths.clear), child: Text(context.l10n.clear)),
                 ),
                 for (final p in _paths.take(6))
                   ListTile(
@@ -207,7 +204,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
                       onPressed: () => setState(() => _paths.remove(p)),
                     ),
                   ),
-                if (_paths.length > 6) ListTile(dense: true, title: Text('e mais ${_paths.length - 6}…')),
+                if (_paths.length > 6) ListTile(dense: true, title: Text(context.l10n.netAndMore(_paths.length - 6))),
               ],
             ),
           ),
@@ -217,13 +214,10 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
           icon: _searching
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.radar_rounded),
-          label: Text(_searching ? 'Procurando…' : 'Procurar aparelhos'),
+          label: Text(_searching ? context.l10n.netSearching : context.l10n.netFindDevices),
         ),
         if (peers != null && peers.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.'),
-          ),
+          Padding(padding: const EdgeInsets.all(16), child: Text(context.l10n.netNoDevices)),
         for (final p in peers ?? const <NearbyPeer>[])
           Card(
             child: ListTile(
@@ -285,23 +279,25 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       await setMulticastLock(true);
       r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
         ..onProgress = (got, total, file) {
-          final n = _notice ??= TaskNotice('Recebendo arquivos', onCancel: () => _cancelReceive = true);
+          final n = _notice ??= TaskNotice(currentL10n.netReceivingFiles, onCancel: () => _cancelReceive = true);
           if (_cancelReceive) {
             _cancelReceive = false;
             _notice = null;
             n.finish(ok: null);
             throw const JobCancelled(); // derruba o arquivo atual; o remetente vê a falha
           }
-          n.progress('$file • ${formatBytes(got)} de ${formatBytes(total)}', fraction: total == 0 ? 1 : got / total);
+          final text = currentL10n.netTransferProgress(file, formatBytes(got), formatBytes(total));
+          n.progress(text, fraction: total == 0 ? 1 : got / total);
           if (mounted) {
             setState(() {
               _progress = total == 0 ? 1 : got / total;
-              _status = '$file • ${formatBytes(got)} de ${formatBytes(total)}';
+              _status = text;
             });
           }
         }
         ..onDone = (offer, saved) {
-          _notice?.finish(ok: true, text: 'Recebidos ${formatCount(saved.length)} de ${offer.sender}');
+          final text = currentL10n.netReceivedCount(saved.length, offer.sender);
+          _notice?.finish(ok: true, text: text);
           _notice = null;
           TransferHistory.add(
             TransferRecord(
@@ -317,7 +313,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
           setState(() {
             _progress = null;
             _saved = saved;
-            _status = 'Recebidos ${formatCount(saved.length)} de ${offer.sender}';
+            _status = text;
           });
           scanMedia(saved);
         };
@@ -329,7 +325,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       });
     } on Object catch (e) {
       await r?.stop(); // o servidor HTTP pode ter subido antes da falha (ex.: porta UDP ocupada)
-      if (mounted) setState(() => _error = 'Não foi possível ficar visível na rede: $e');
+      if (mounted) setState(() => _error = context.l10n.netNotVisible('$e'));
     }
   }
 
@@ -337,14 +333,14 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     if (!mounted) return false;
     final ok = await confirm(
       context,
-      'Receber de ${offer.sender}?',
-      '${plural(offer.files.length, 'arquivo', 'arquivos')}, ${formatBytes(offer.totalSize)}.\n'
-          '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
-          '${offer.files.length > 5 ? '\n…' : ''}',
-      ok: 'Aceitar',
-      cancel: 'Recusar',
+      context.l10n.netReceiveTitle(offer.sender),
+      '${context.l10n.nFiles(offer.files.length)}, ${formatBytes(offer.totalSize)}.\n'
+      '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
+      '${offer.files.length > 5 ? '\n…' : ''}',
+      ok: context.l10n.netAccept,
+      cancel: context.l10n.netDecline,
     );
-    if (ok && mounted) setState(() => _status = 'Recebendo de ${offer.sender}…');
+    if (ok && mounted) setState(() => _status = context.l10n.netReceivingFrom(offer.sender));
     return ok;
   }
 
@@ -359,14 +355,13 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
         Icon(Icons.wifi_tethering_rounded, size: 72, color: scheme.primary),
         const SizedBox(height: 12),
         Text(
-          _receiver == null ? 'Preparando…' : 'Visível como "$_name"',
+          _receiver == null ? context.l10n.netPreparing : context.l10n.netVisibleAs(_name ?? ''),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 8),
         Text(
-          'Mantenha esta tela aberta. Você confirma cada envio antes de receber.\n'
-          'Os arquivos vão para ${AppState.instance.friendlyPath(nearbySaveDir())}.',
+          context.l10n.netReceiveHint(AppState.instance.friendlyPath(nearbySaveDir())),
           textAlign: TextAlign.center,
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
@@ -385,7 +380,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
               BrowserController.instance.open(nearbySaveDir());
             },
             icon: const Icon(Icons.folder_open_rounded),
-            label: const Text('Abrir a pasta'),
+            label: Text(context.l10n.openFolder),
           ),
         ],
       ],

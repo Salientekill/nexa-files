@@ -15,6 +15,7 @@ import '../../core/fs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
+import '../../l10n/l10n.dart';
 import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
 import '../widgets/common.dart';
@@ -123,7 +124,7 @@ class _VideoPageState extends State<VideoPage> {
     _sentMedia = key;
     Notifications.media(
       title: _title,
-      artist: _queue.length > 1 ? 'Vídeo ${_index + 1} de ${_queue.length}' : 'Nexa Files',
+      artist: _queue.length > 1 ? context.l10n.viewerVideoOf(_index + 1, _queue.length) : 'Nexa Files',
       playing: v.isPlaying,
       duration: v.duration,
       position: v.position,
@@ -207,7 +208,7 @@ class _VideoPageState extends State<VideoPage> {
   Future<void> _importSubtitle(VideoPlayerController c) async {
     final picked = await pickFilesInFolders(
       context,
-      title: 'Importar legenda',
+      title: context.l10n.viewerImportSubtitle,
       accept: (p) => const {'srt', 'vtt'}.contains(extensionOf(p)),
       start: parentOf(_current),
     );
@@ -257,9 +258,7 @@ class _VideoPageState extends State<VideoPage> {
         // Sem isso a tela de bloqueio continua mostrando o vídeo anterior.
         if (_sentMedia != null) _stopMedia();
         setState(
-          () => _error = widget.isStream
-              ? 'Não foi possível abrir o stream. Confira o link e a conexão.'
-              : 'Formato não suportado pelo player embutido.',
+          () => _error = widget.isStream ? context.l10n.viewerStreamError : context.l10n.viewerUnsupportedFormat,
         );
       }
       return;
@@ -346,8 +345,8 @@ class _VideoPageState extends State<VideoPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('Continuando de ${formatClock(from)}'),
-          action: SnackBarAction(label: 'Do início', onPressed: () => _ctrl?.seekTo(Duration.zero)),
+          content: Text(context.l10n.viewerResumingFrom(formatClock(from))),
+          action: SnackBarAction(label: context.l10n.viewerFromStart, onPressed: () => _ctrl?.seekTo(Duration.zero)),
         ),
       );
   }
@@ -370,7 +369,7 @@ class _VideoPageState extends State<VideoPage> {
       ResumeStore.save(_current, v.duration, v.duration); // assistido até o fim: esquece a posição
       if (_sleepAtEnd) {
         _sleepAtEnd = false;
-        _show('Timer: fim do vídeo');
+        _show(context.l10n.viewerTimerEndReached);
       } else {
         switch (AppState.instance.settings.videoEnd) {
           case VideoEndAction.next when _index < _queue.length - 1:
@@ -461,7 +460,7 @@ class _VideoPageState extends State<VideoPage> {
     if (_locked) return;
     if (d.pointerCount >= 2) {
       setState(() => _zoom = (_zoomStart * d.scale).clamp(1.0, 4.0));
-      return _show('Zoom ${(_zoom * 100).round()}%');
+      return _show(context.l10n.viewerZoomPercent((_zoom * 100).round()));
     }
     final size = MediaQuery.sizeOf(context);
     final delta = d.localFocalPoint - _dragStart;
@@ -494,11 +493,11 @@ class _VideoPageState extends State<VideoPage> {
       case _Drag.brightness:
         _bright = (_brightStart + vertical).clamp(.01, 1.0);
         setScreenBrightness(_bright);
-        _show('Brilho ${(_bright * 100).round()}%');
+        _show(context.l10n.viewerBrightnessPercent((_bright * 100).round()));
       case _Drag.volume:
         final v = (_volStart + vertical * _volMax).round().clamp(0, _volMax);
         if (v != _vol) setMediaVolume(_vol = v);
-        _show('Volume $_vol/$_volMax');
+        _show(context.l10n.viewerVolumeLevel(_vol, _volMax));
       case _Drag.none:
         break;
     }
@@ -512,7 +511,7 @@ class _VideoPageState extends State<VideoPage> {
   Future<void> _enterPip() async {
     final size = _ctrl?.value.size ?? const Size(16, 9);
     if (!await enterPip(size.width.round(), size.height.round()) && mounted) {
-      _show('Janela flutuante indisponível');
+      _show(context.l10n.viewerPipUnavailable);
     }
   }
 
@@ -584,7 +583,7 @@ class _VideoPageState extends State<VideoPage> {
         padding: const EdgeInsets.all(16),
         child: IconButton.filled(
           style: IconButton.styleFrom(backgroundColor: Colors.white24),
-          tooltip: 'Destravar',
+          tooltip: context.l10n.viewerUnlock,
           icon: const Icon(Icons.lock_rounded, color: Colors.white),
           onPressed: () {
             setState(() => _locked = false);
@@ -621,7 +620,7 @@ class _VideoPageState extends State<VideoPage> {
         _fit = _fit.next;
         _zoom = 1;
       });
-      _show(_fit.label);
+      _show(_fit.label(context.l10n));
       _scheduleHide();
     },
     onSubtitles: _openTracks,
@@ -629,7 +628,7 @@ class _VideoPageState extends State<VideoPage> {
     onPip: _enterPip,
     onLock: () {
       setState(() => _locked = true);
-      _show('Controles travados');
+      _show(context.l10n.viewerControlsLocked);
     },
     onEdit: widget.isStream ? null : _edit,
     onMore: _more,
@@ -683,6 +682,7 @@ class _VideoPageState extends State<VideoPage> {
     final c = _ctrl;
     if (c == null || !c.value.isInitialized) return;
     _hideTimer?.cancel();
+    final l = context.l10n;
     final sleeping = _sleepAtEnd || (_sleepTimer?.isActive ?? false);
     final pick = await showModalBottomSheet<String>(
       context: context,
@@ -696,54 +696,53 @@ class _VideoPageState extends State<VideoPage> {
           onTap: () => Navigator.pop(ctx, id),
         );
         final ab = _a == null
-            ? 'Repetir trecho A-B: marcar A'
+            ? l.viewerAbMarkA
             : _b == null
-            ? 'Repetir trecho A-B: marcar B'
-            : 'Parar repetição A-B';
+            ? l.viewerAbMarkB
+            : l.viewerAbStop;
         return SafeArea(
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                item('subdelay', Icons.subtitles_rounded, 'Sincronizar legenda', formatDelay(_subDelay)),
-                item('substyle', Icons.format_size_rounded, 'Estilo da legenda'),
-                item('audiodelay', Icons.graphic_eq_rounded, 'Sincronizar áudio', formatDelay(_audioDelay)),
+                item('subdelay', Icons.subtitles_rounded, l.viewerSyncSubtitle, formatDelay(_subDelay)),
+                item('substyle', Icons.format_size_rounded, l.viewerSubtitleStyle),
+                item('audiodelay', Icons.graphic_eq_rounded, l.viewerSyncAudio, formatDelay(_audioDelay)),
                 item(
                   'audio',
                   Icons.equalizer_rounded,
-                  'Equalizador e volume',
+                  l.viewerEqAndVolume,
                   '${eqPresets[_eq].name} • ${(_boost * 100).round()}%',
                 ),
-                item('colors', Icons.tune_rounded, 'Cores do vídeo'),
+                item('colors', Icons.tune_rounded, l.viewerVideoColors),
                 item(
                   'sleep',
                   Icons.bedtime_rounded,
-                  'Timer para parar',
-                  _sleepAtEnd ? 'No fim do vídeo' : (sleeping ? 'Ativo' : 'Desligado'),
+                  l.viewerSleepTimer,
+                  _sleepAtEnd ? l.viewerSleepAtEnd : (sleeping ? l.viewerActive : l.viewerOff),
                 ),
-                item('loop', Icons.repeat_one_rounded, _loop ? 'Repetir este vídeo: ligado' : 'Repetir este vídeo'),
+                item('loop', Icons.repeat_one_rounded, _loop ? l.viewerLoopOn : l.viewerLoop),
                 item(
                   'ab',
                   Icons.repeat_rounded,
                   ab,
                   _a == null ? null : '${formatClock(_a!)}${_b == null ? '' : ' → ${formatClock(_b!)}'}',
                 ),
-                if (!widget.isStream)
-                  item('cast', Icons.cast_rounded, 'Transmitir para TV', 'DLNA: Samsung, LG, Sony…'),
-                item('shot', Icons.photo_camera_rounded, 'Capturar quadro', 'Salva em Imagens/Nexa Player'),
-                item('frame', Icons.skip_next_rounded, 'Avançar um quadro'),
+                if (!widget.isStream) item('cast', Icons.cast_rounded, l.viewerCast, 'DLNA: Samsung, LG, Sony…'),
+                item('shot', Icons.photo_camera_rounded, l.viewerSnapshot, l.viewerSnapshotHint),
+                item('frame', Icons.skip_next_rounded, l.viewerFrameStep),
                 item(
                   'bg',
                   Icons.headphones_rounded,
-                  _background ? 'Tocar em segundo plano: ligado' : 'Tocar em segundo plano',
-                  'Continua o som com a tela desligada ou em outro app',
+                  _background ? l.viewerBackgroundOn : l.viewerBackground,
+                  l.viewerBackgroundHint,
                 ),
                 if (Platform.isAndroid)
                   item(
                     'decoder',
                     Icons.memory_rounded,
-                    'Decodificador: ${_software ? 'software (SW)' : 'hardware (HW)'}',
-                    'Troque se o vídeo travar ou a imagem ficar errada',
+                    _software ? l.viewerDecoderSw : l.viewerDecoderHw,
+                    l.viewerDecoderHint,
                   ),
               ],
             ),
@@ -756,8 +755,8 @@ class _VideoPageState extends State<VideoPage> {
       case 'subdelay':
         await showDelayDialog(
           context,
-          title: 'Sincronizar legenda',
-          hint: 'Positivo: a legenda aparece mais tarde. Negativo: mais cedo.',
+          title: l.viewerSyncSubtitle,
+          hint: l.viewerSubDelayHint,
           initial: _subDelay,
           onChange: (d) {
             _subDelay = d;
@@ -769,8 +768,8 @@ class _VideoPageState extends State<VideoPage> {
       case 'audiodelay':
         await showDelayDialog(
           context,
-          title: 'Sincronizar áudio',
-          hint: 'Atrasa o som quando ele chega antes da imagem.',
+          title: l.viewerSyncAudio,
+          hint: l.viewerAudioDelayHint,
           initial: _audioDelay,
           allowNegative: false,
           onChange: (d) {
@@ -806,18 +805,18 @@ class _VideoPageState extends State<VideoPage> {
         if (m > 0) {
           _sleepTimer = Timer(Duration(minutes: m), () {
             _ctrl?.pause();
-            if (mounted) _show('Timer: pausado');
+            if (mounted) _show(l.viewerTimerPaused);
           });
         }
         _show(switch (m) {
-          0 => 'Timer desligado',
-          -1 => 'Para no fim do vídeo',
-          _ => 'Para em $m min',
+          0 => l.viewerTimerOff,
+          -1 => l.viewerStopAtEnd,
+          _ => l.viewerStopInMinutes(m),
         });
       case 'loop':
         _loop = !_loop;
         _applyTuning(c);
-        _show(_loop ? 'Repetindo este vídeo' : 'Repetição desligada');
+        _show(_loop ? l.viewerLooping : l.viewerLoopOff);
       case 'ab':
         _markAB(c);
       case 'cast':
@@ -838,12 +837,12 @@ class _VideoPageState extends State<VideoPage> {
         _background = !_background;
         if (_background) setAutoPip(false);
         await _load(_index, at: c.value.position);
-        _show(_background ? 'Toca em segundo plano' : 'Pausa ao sair do app');
+        _show(_background ? l.viewerBgPlays : l.viewerBgPauses);
       case 'decoder':
         _software = !_software;
         _applyTuning(c);
         await c.seekTo(c.value.position); // reabre o fluxo com o decodificador novo
-        _show(_software ? 'Decodificador: software' : 'Decodificador: hardware');
+        _show(_software ? l.viewerDecoderSoftware : l.viewerDecoderHardware);
     }
     if (mounted) setState(() {});
     _scheduleHide();
@@ -858,21 +857,22 @@ class _VideoPageState extends State<VideoPage> {
       _b = pos;
       _applyTuning(c);
       c.seekTo(_a!);
-      _show('Repetindo ${formatClock(_a!)} → ${formatClock(pos)}');
+      _show(context.l10n.viewerAbRepeating(formatClock(_a!), formatClock(pos)));
     } else {
       _a = _b = null;
       c.setRange(from: 0);
       _applyTuning(c);
-      _show('Repetição A-B desligada');
+      _show(context.l10n.viewerAbOff);
     }
   }
 
   /// Salva o quadro atual em JPEG (Imagens/Nexa Player).
   Future<void> _snapshot(VideoPlayerController c) async {
+    final l = context.l10n;
     final size = c.value.size;
     final w = size.width.round(), h = size.height.round();
     final raw = await c.snapshot(width: w, height: h);
-    if (raw == null || raw.length < w * h * 4) return _show('Não foi possível capturar');
+    if (raw == null || raw.length < w * h * 4) return _show(l.viewerSnapshotFailed);
     final frame = img.Image.fromBytes(
       width: w,
       height: h,
@@ -887,7 +887,7 @@ class _VideoPageState extends State<VideoPage> {
     final out = await uniquePath(dir, '${stem}_${formatClock(c.value.position).replaceAll(':', '-')}.jpg');
     await File(out).writeAsBytes(img.encodeJpg(frame, quality: 92));
     await scanMedia([out]);
-    _show('Quadro salvo');
+    _show(l.viewerFrameSaved);
   }
 
   Future<void> _edit() async {
@@ -914,11 +914,11 @@ Future<void> openStreamFlow(BuildContext context) async {
 
   final url = await promptText(
     context,
-    'Abrir link de vídeo ou áudio',
+    context.l10n.viewerOpenStreamTitle,
     initial: valid(clip) ? clip : '',
-    label: 'https://… (MP4, M3U8, rádio)',
-    ok: 'Reproduzir',
-    validate: (t) => valid(t) ? null : 'Use um link http:// ou https://',
+    label: context.l10n.viewerStreamLabel,
+    ok: context.l10n.viewerPlayAction,
+    validate: (t) => valid(t) ? null : context.l10n.viewerStreamInvalid,
   );
   if (url == null || !context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(path: url)));

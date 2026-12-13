@@ -14,7 +14,8 @@ import '../browser/browser_controller.dart';
 import '../../core/file_kinds.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
-import 'image_editor_page.dart' show editorPtBr;
+import 'image_editor_page.dart' show editorI18n;
+import '../../l10n/l10n.dart';
 
 const _thumbCount = 7;
 const _speeds = [0.5, 0.75, 1.0, 1.5, 2.0];
@@ -38,10 +39,13 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
   final spans = removeMiddle
       ? outsideSpans(params.startTime, params.endTime, total: total)
       : [(params.startTime, params.endTime)];
-  if (spans.isEmpty) return showSnack(context, 'O trecho marcado é o vídeo inteiro: não sobraria nada');
+  if (spans.isEmpty) return showSnack(context, context.l10n.editorWholeVideoMarked);
   final name = baseName(path);
   final dot = name.lastIndexOf('.');
-  final target = await uniquePath(parentOf(path), '${dot > 0 ? name.substring(0, dot) : name} (editado).mp4');
+  final target = await uniquePath(
+    parentOf(path),
+    '${currentL10n.editorEditedFileName(dot > 0 ? name.substring(0, dot) : name)}.mp4',
+  );
   final taskId = DateTime.now().microsecondsSinceEpoch.toString();
   final data = VideoRenderData(
     id: taskId,
@@ -83,7 +87,7 @@ Future<void> editVideoFlow(BuildContext context, String path) async {
   if (ok) {
     await scanMedia([target]);
     BrowserController.instance.refresh();
-    if (context.mounted) showSnack(context, 'Vídeo salvo em ${AppState.instance.friendlyPath(target)}');
+    if (context.mounted) showSnack(context, context.l10n.editorVideoSavedTo(AppState.instance.friendlyPath(target)));
   }
 }
 
@@ -106,95 +110,100 @@ Future<(double, String?, bool, bool)?> _askExport(BuildContext context, {require
     context: context,
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Exportar vídeo', style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (trimmed) ...[
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Manter o trecho')),
-                    ButtonSegment(value: true, label: Text('Remover o trecho')),
+      builder: (ctx, setState) {
+        final l10n = ctx.l10n;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.editorExportVideo, style: Theme.of(ctx).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                if (trimmed) ...[
+                  SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(value: false, label: Text(l10n.editorKeepSegment)),
+                      ButtonSegment(value: true, label: Text(l10n.editorRemoveSegment)),
+                    ],
+                    selected: {removeMiddle},
+                    onSelectionChanged: (v) => setState(() => removeMiddle = v.first),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    removeMiddle ? l10n.editorRemoveSegmentHint : l10n.editorKeepSegmentHint,
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(l10n.editorSpeed),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final s in _speeds)
+                      ChoiceChip(
+                        label: Text(s == 1 ? l10n.editorSpeedNormal : '$s×'),
+                        selected: speed == s,
+                        onSelected: (_) => setState(() => speed = s),
+                      ),
                   ],
-                  selected: {removeMiddle},
-                  onSelectionChanged: (v) => setState(() => removeMiddle = v.first),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  removeMiddle ? 'Junta o início e o fim, sem o trecho marcado' : 'Exporta só o trecho marcado',
-                  style: Theme.of(ctx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
-              ],
-              const Text('Velocidade'),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in _speeds)
-                    ChoiceChip(
-                      label: Text(s == 1 ? 'Normal' : '$s×'),
-                      selected: speed == s,
-                      onSelected: (_) => setState(() => speed = s),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.library_music_rounded),
-                title: Text(music == null ? 'Música de fundo' : baseName(music!)),
-                subtitle: Text(music == null ? 'Nenhuma — toque para escolher' : 'Toque para trocar'),
-                trailing: music == null
-                    ? null
-                    : IconButton(
-                        tooltip: 'Remover música',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => setState(() => music = null),
-                      ),
-                onTap: () async {
-                  final picked = await pickFiles(ctx, FileKind.audio, title: 'Música de fundo');
-                  if (picked != null && picked.isNotEmpty) setState(() => music = picked.first);
-                },
-              ),
-              if (music != null)
-                SwitchListTile(
+                ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Manter o som original'),
-                  subtitle: const Text('Mais baixo, por baixo da música'),
-                  value: keepOriginal,
-                  onChanged: (v) => setState(() => keepOriginal = v),
+                  leading: const Icon(Icons.library_music_rounded),
+                  title: Text(music == null ? l10n.editorBackgroundMusic : baseName(music!)),
+                  subtitle: Text(music == null ? l10n.editorNoMusicHint : l10n.editorTapToChange),
+                  trailing: music == null
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.editorRemoveMusic,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() => music = null),
+                        ),
+                  onTap: () async {
+                    final picked = await pickFiles(ctx, FileKind.audio, title: l10n.editorBackgroundMusic);
+                    if (picked != null && picked.isNotEmpty) setState(() => music = picked.first);
+                  },
                 ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal, removeMiddle)),
-                  icon: const Icon(Icons.movie_creation_rounded),
-                  label: const Text('Exportar'),
+                if (music != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.editorKeepOriginalAudio),
+                    subtitle: Text(l10n.editorKeepOriginalAudioHint),
+                    value: keepOriginal,
+                    onChanged: (v) => setState(() => keepOriginal = v),
+                  ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal, removeMiddle)),
+                    icon: const Icon(Icons.movie_creation_rounded),
+                    label: Text(l10n.editorExport),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
 }
 
 /// Junta vários vídeos (na ordem dada) num só, salvo na pasta [dir].
 Future<void> mergeVideosFlow(BuildContext context, List<String> paths, String dir) async {
+  final l10n = context.l10n;
   final name = await promptText(
     context,
-    'Juntar ${paths.length} vídeos',
-    initial: 'Vídeos juntos.mp4',
-    ok: 'Juntar',
+    l10n.editorMergeVideosTitle(paths.length),
+    initial: l10n.editorMergedVideosName,
+    label: l10n.name,
+    ok: l10n.editorMerge,
     validate: validateName,
   );
   if (name == null || !context.mounted) return;
@@ -209,7 +218,7 @@ Future<void> mergeVideosFlow(BuildContext context, List<String> paths, String di
   if (await _renderWithProgress(context, taskId, target, data) && context.mounted) {
     await scanMedia([target]);
     BrowserController.instance.refresh();
-    if (context.mounted) showSnack(context, 'Vídeo salvo em ${AppState.instance.friendlyPath(target)}');
+    if (context.mounted) showSnack(context, l10n.editorVideoSavedTo(AppState.instance.friendlyPath(target)));
   }
 }
 
@@ -224,7 +233,7 @@ Future<bool> _renderWithProgress(BuildContext context, String taskId, String tar
     builder: (ctx) => PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Exportando vídeo…'),
+        title: Text(context.l10n.editorExportingVideo),
         content: StreamBuilder<ProgressModel>(
           stream: editor.progressStreamById(taskId),
           builder: (ctx, snap) {
@@ -245,7 +254,7 @@ Future<bool> _renderWithProgress(BuildContext context, String taskId, String tar
               canceled = true;
               editor.cancel(taskId);
             },
-            child: const Text('Cancelar'),
+            child: Text(context.l10n.cancel),
           ),
         ],
       ),
@@ -255,7 +264,7 @@ Future<bool> _renderWithProgress(BuildContext context, String taskId, String tar
     await editor.renderVideoToFile(target, data);
     return !canceled;
   } on Object catch (e) {
-    if (!canceled && context.mounted) showSnack(context, 'Não foi possível exportar: $e');
+    if (!canceled && context.mounted) showSnack(context, context.l10n.editorExportFailed('$e'));
     return false;
   } finally {
     nav.pop();
@@ -285,7 +294,7 @@ class _VideoEditorPageState extends State<VideoEditorPage> {
   bool _seeking = false;
 
   late final _configs = ProImageEditorConfigs(
-    i18n: editorPtBr,
+    i18n: editorI18n,
     mainEditor: const MainEditorConfigs(
       tools: [
         SubEditorMode.paint,
@@ -337,7 +346,7 @@ class _VideoEditorPageState extends State<VideoEditorPage> {
       await _player.initialize();
       await _player.setLooping(false);
     } on Object {
-      if (mounted) setState(() => _error = 'Não foi possível abrir este vídeo no editor.');
+      if (mounted) setState(() => _error = context.l10n.editorVideoOpenFailed);
       return;
     }
     if (!mounted) return;

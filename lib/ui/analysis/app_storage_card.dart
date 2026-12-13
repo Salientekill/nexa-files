@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_storage.dart';
 import '../../core/format.dart';
+import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'app_storage_page.dart';
@@ -35,11 +36,11 @@ class _AppStorageCardState extends State<AppStorageCard> {
           if (s == null) {
             return ListTile(
               leading: badge,
-              title: const Text('Ver espaço por app', style: TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(context.l10n.analysisAppStorageSee, style: TextStyle(fontWeight: FontWeight.w600)),
               subtitle: Text(
                 snap.connectionState == ConnectionState.waiting
-                    ? 'Carregando…'
-                    : 'Quanto cada app ocupa com app, dados e cache',
+                    ? context.l10n.analysisLoading
+                    : context.l10n.analysisAppStorageInvite,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -55,10 +56,10 @@ class _AppStorageCardState extends State<AppStorageCard> {
                   ListTile(
                     leading: badge,
                     title: Text(
-                      'Apps ocupam ${formatBytes(s.total)}',
+                      context.l10n.analysisAppsUse(formatBytes(s.total)),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: Text('Os maiores', style: TextStyle(color: scheme.onSurfaceVariant)),
+                    subtitle: Text(context.l10n.analysisTheLargest, style: TextStyle(color: scheme.onSurfaceVariant)),
                     trailing: const Icon(Icons.chevron_right_rounded),
                   ),
                   for (final a in s.top)

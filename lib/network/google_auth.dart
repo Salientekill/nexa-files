@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../core/apps.dart';
+import '../l10n/l10n.dart';
 import 'net_util.dart';
 
 // Login no Google para o Drive. Android: Google Play Services (google_sign_in), sem segredo no app.
@@ -46,7 +47,7 @@ Future<String> googleSignIn() async {
     await GoogleSignIn.instance.authorizationClient.authorizeScopes(const [driveScope]);
     return '';
   }
-  if (_desktopSecret.isEmpty) throw const GoogleAuthException('Build sem a chave do Google Drive');
+  if (_desktopSecret.isEmpty) throw GoogleAuthException(currentL10n.networkGoogleNoKey);
   return _desktopLogin();
 }
 
@@ -100,7 +101,7 @@ Future<String> _desktopLogin() async {
     );
     final code = await _awaitRedirect(server, state).timeout(
       const Duration(minutes: 5),
-      onTimeout: () => throw const GoogleAuthException('O login no Google não foi concluído'),
+      onTimeout: () => throw GoogleAuthException(currentL10n.networkGoogleLoginIncomplete),
     );
     final j = await _tokenRequest({
       'grant_type': 'authorization_code',
@@ -111,7 +112,7 @@ Future<String> _desktopLogin() async {
       'client_secret': _desktopSecret,
     });
     final refresh = j['refresh_token'] as String?;
-    if (refresh == null) throw const GoogleAuthException('O Google não devolveu a autorização');
+    if (refresh == null) throw GoogleAuthException(currentL10n.networkGoogleNoAuthorization);
     return refresh;
   } finally {
     await server.close(force: true);
@@ -130,13 +131,15 @@ Future<String> _awaitRedirect(HttpServer server, String state) async {
     req.response.headers.contentType = ContentType.html;
     req.response.write(
       '<meta charset="utf-8"><body style="font-family:sans-serif;text-align:center;padding:48px">'
-      '<h2>${ok ? 'Pronto! Pode fechar esta janela e voltar ao Nexa Files.' : 'Login cancelado.'}</h2>',
+      '<h2>${ok ? currentL10n.networkGoogleLoginDonePage : currentL10n.networkGoogleLoginCanceledPage}</h2>',
     );
     await req.response.close();
-    if (!ok) throw GoogleAuthException('Login cancelado (${q['error'] ?? 'sem código'})');
+    if (!ok) {
+      throw GoogleAuthException(currentL10n.networkGoogleLoginCanceled(q['error'] ?? currentL10n.networkGoogleNoCode));
+    }
     return q['code']!;
   }
-  throw const GoogleAuthException('O login no Google não foi concluído');
+  throw GoogleAuthException(currentL10n.networkGoogleLoginIncomplete);
 }
 
 Future<Map<String, dynamic>> _tokenRequest(Map<String, String> form) async {
@@ -156,7 +159,7 @@ Future<Map<String, dynamic>> _tokenRequest(Map<String, String> form) async {
     if (res.statusCode != 200 || j == null) {
       // invalid_grant: acesso revogado ou expirado (app em modo de teste expira em 7 dias).
       if (j?['error'] == 'invalid_grant') {
-        throw const GoogleAuthException('Entre de novo na conta Google', revoked: true);
+        throw GoogleAuthException(currentL10n.networkGoogleSignInAgain, revoked: true);
       }
       throw GoogleAuthException('Google: ${j?['error'] ?? 'HTTP ${res.statusCode}'}');
     }

@@ -11,6 +11,7 @@ import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 
 /// Encontra lixo comum e apaga só o que a pessoa marcar.
@@ -60,7 +61,7 @@ class _CleanerPageState extends State<CleanerPage> {
     } on JobCancelled {
       // Saiu da tela.
     } catch (e) {
-      if (mounted) showSnack(context, 'Falha na análise: $e');
+      if (mounted) showSnack(context, context.l10n.analysisScanFailed('$e'));
     }
   }
 
@@ -81,9 +82,10 @@ class _CleanerPageState extends State<CleanerPage> {
   Future<void> _clean() async {
     final ok = await confirm(
       context,
-      'Limpar ${formatBytes(_checkedSize)}?',
-      '${plural(_checked.length, 'arquivo', 'arquivos')} serão apagados permanentemente.',
-      ok: 'Limpar',
+      context.l10n.analysisCleanConfirmTitle(formatBytes(_checkedSize)),
+      context.l10n.analysisCleanConfirmMessage(_checked.length),
+      ok: context.l10n.clear,
+      cancel: context.l10n.cancel,
       destructive: true,
     );
     if (!ok) return;
@@ -101,7 +103,8 @@ class _CleanerPageState extends State<CleanerPage> {
     await scanMedia(_checked);
     StorageIndexService.instance.markDirty(_checked);
     if (!mounted) return;
-    showSnack(context, '${formatBytes(freed)} liberados${failed > 0 ? ' • $failed em uso foram ignorados' : ''}');
+    final freedText = context.l10n.analysisFreed(formatBytes(freed));
+    showSnack(context, failed > 0 ? '$freedText • ${context.l10n.analysisInUseSkipped(failed)}' : freedText);
     setState(() {
       _groups = null;
       _checked.clear();
@@ -116,7 +119,7 @@ class _CleanerPageState extends State<CleanerPage> {
     final groups = _groups;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Limpeza')),
+      appBar: AppBar(title: Text(context.l10n.analysisToolCleaner)),
       bottomNavigationBar: groups == null || groups.isEmpty
           ? null
           : SafeArea(
@@ -127,19 +130,26 @@ class _CleanerPageState extends State<CleanerPage> {
                   icon: _cleaning
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.cleaning_services_rounded),
-                  label: Padding(padding: const EdgeInsets.all(14), child: Text('Limpar ${formatBytes(_checkedSize)}')),
+                  label: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(context.l10n.analysisCleanButton(formatBytes(_checkedSize))),
+                  ),
                 ),
               ),
             ),
       body: groups == null
           ? EmptyState(
               icon: Icons.cleaning_services_rounded,
-              title: 'Procurando lixo…',
-              message: '${plural(_scanned, 'arquivo', 'arquivos')} verificados',
+              title: context.l10n.analysisSearchingJunk,
+              message: context.l10n.analysisNFilesChecked(_scanned),
               action: const SizedBox(width: 200, child: LinearProgressIndicator()),
             )
           : groups.isEmpty
-          ? const EmptyState(icon: Icons.verified_rounded, title: 'Tudo limpo!', message: 'Nenhum lixo encontrado.')
+          ? EmptyState(
+              icon: Icons.verified_rounded,
+              title: context.l10n.analysisAllClean,
+              message: context.l10n.analysisNoJunk,
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
@@ -163,7 +173,7 @@ class _CleanerPageState extends State<CleanerPage> {
                       ),
                       title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        '${formatBytes(g.size)} • ${plural(g.items.length, 'arquivo', 'arquivos')}\n${g.description}',
+                        '${formatBytes(g.size)} • ${context.l10n.nFiles(g.items.length)}\n${g.description}',
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
                       children: [
@@ -179,7 +189,7 @@ class _CleanerPageState extends State<CleanerPage> {
                             ),
                           ),
                         if (g.items.length > 200)
-                          ListTile(title: Text('+ ${plural(g.items.length - 200, 'arquivo', 'arquivos')}')),
+                          ListTile(title: Text('+ ${context.l10n.nFiles(g.items.length - 200)}')),
                       ],
                     ),
                   ),

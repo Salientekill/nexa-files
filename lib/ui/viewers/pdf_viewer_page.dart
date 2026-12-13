@@ -3,6 +3,7 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../tools/pdf_flows.dart';
 import '../widgets/common.dart';
 
@@ -37,17 +38,23 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     super.dispose();
   }
 
-  Future<String?> _askPassword() => promptText(context, 'PDF protegido', label: 'Senha', ok: 'Abrir', obscure: true);
+  Future<String?> _askPassword() => promptText(
+    context,
+    context.l10n.viewerPdfProtected,
+    label: context.l10n.viewerPassword,
+    ok: context.l10n.open,
+    obscure: true,
+  );
 
   Future<void> _goTo() async {
     final text = await promptText(
       context,
-      'Ir para a página',
-      label: '1 a $_pages',
-      ok: 'Ir',
+      context.l10n.viewerGoToPage,
+      label: context.l10n.viewerRangeLabel(_pages),
+      ok: context.l10n.viewerGo,
       validate: (t) {
         final n = int.tryParse(t.trim());
-        return n == null || n < 1 || n > _pages ? 'Digite um número de 1 a $_pages' : null;
+        return n == null || n < 1 || n > _pages ? context.l10n.viewerEnterNumberRange(_pages) : null;
       },
     );
     if (text != null) await _ctrl.goToPage(pageNumber: int.parse(text.trim()));
@@ -70,13 +77,17 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         ? '0'
         : '${(current ?? 0) + 1}/${matches.length}';
     return AppBar(
-      leading: IconButton(tooltip: 'Fechar busca', icon: const Icon(Icons.close_rounded), onPressed: _closeSearch),
+      leading: IconButton(
+        tooltip: context.l10n.viewerCloseSearch,
+        icon: const Icon(Icons.close_rounded),
+        onPressed: _closeSearch,
+      ),
       title: TextField(
         controller: _query,
         autofocus: true,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Buscar no PDF',
+          hintText: context.l10n.viewerSearchPdf,
           suffixText: count,
           filled: false,
           border: InputBorder.none,
@@ -87,12 +98,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       ),
       actions: [
         IconButton(
-          tooltip: 'Anterior',
+          tooltip: context.l10n.viewerPrevious,
           icon: const Icon(Icons.keyboard_arrow_up_rounded),
           onPressed: matches.isEmpty ? null : _searcher.goToPrevMatch,
         ),
         IconButton(
-          tooltip: 'Próximo',
+          tooltip: context.l10n.viewerNextMatch,
           icon: const Icon(Icons.keyboard_arrow_down_rounded),
           onPressed: matches.isEmpty ? null : _searcher.goToNextMatch,
         ),
@@ -107,19 +118,19 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         Text(baseName(widget.path), style: const TextStyle(fontSize: 17), overflow: TextOverflow.ellipsis),
         if (_pages > 0)
           Text(
-            'Página ${_page ?? 1} de $_pages',
+            context.l10n.viewerPageOf(_page ?? 1, _pages),
             style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
       ],
     ),
     actions: [
       IconButton(
-        tooltip: 'Buscar',
+        tooltip: context.l10n.viewerSearch,
         icon: const Icon(Icons.search_rounded),
         onPressed: () => setState(() => _searching = true),
       ),
       IconButton(
-        tooltip: _night ? 'Modo normal' : 'Modo noturno',
+        tooltip: _night ? context.l10n.viewerNormalMode : context.l10n.viewerNightMode,
         icon: Icon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
         onPressed: () => setState(() => _night = !_night),
       ),
@@ -132,18 +143,24 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         },
         itemBuilder: (_) => [
           if (_pages > 1)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'goto',
-              child: ListTile(leading: Icon(Icons.low_priority_rounded), title: Text('Ir para a página')),
+              child: ListTile(
+                leading: const Icon(Icons.low_priority_rounded),
+                title: Text(context.l10n.viewerGoToPage),
+              ),
             ),
           if (_pages > 0)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'extract',
-              child: ListTile(leading: Icon(Icons.content_copy_rounded), title: Text('Extrair páginas')),
+              child: ListTile(
+                leading: const Icon(Icons.content_copy_rounded),
+                title: Text(context.l10n.viewerExtractPages),
+              ),
             ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'share',
-            child: ListTile(leading: Icon(Icons.share_rounded), title: Text('Compartilhar')),
+            child: ListTile(leading: const Icon(Icons.share_rounded), title: Text(context.l10n.share)),
           ),
         ],
       ),
@@ -189,8 +206,8 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
           ],
           errorBannerBuilder: (context, error, stack, ref) => EmptyState(
             icon: Icons.picture_as_pdf_rounded,
-            title: 'Não foi possível abrir o PDF',
-            message: 'O arquivo pode estar corrompido ou protegido por senha.',
+            title: context.l10n.viewerPdfOpenError,
+            message: context.l10n.viewerPdfOpenErrorHint,
           ),
         ),
       ),

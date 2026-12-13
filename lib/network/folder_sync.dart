@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'remote_fs.dart';
 
 // Sincronização entre uma pasta do aparelho e uma pasta de servidor (SFTP/WebDAV/FTP/SMB).
@@ -9,12 +10,15 @@ import 'remote_fs.dart';
 // fotos/documentos; espelhamento com exclusão exigiria guardar o estado da última sincronização.
 
 enum SyncMode {
-  upload('Enviar ao servidor'),
-  download('Baixar do servidor'),
-  both('Nos dois sentidos');
+  upload,
+  download,
+  both;
 
-  const SyncMode(this.label);
-  final String label;
+  String get label => switch (this) {
+    upload => currentL10n.networkSyncUpload,
+    download => currentL10n.networkSyncDownload,
+    both => currentL10n.networkSyncBoth,
+  };
 }
 
 class SyncPlan {

@@ -7,6 +7,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'fs.dart';
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 
 // Juntar PDFs, extrair páginas e criar PDF a partir de fotos. As chamadas ao PDFium (pdfrx) ficam
 // no isolate principal (o pdfrx já usa um worker próprio); só a preparação das fotos vai para um Job.
@@ -22,7 +23,7 @@ List<PreparedImage> prepareImagesForPdf(List<String> paths, Report report) {
   final out = <PreparedImage>[];
   for (final p in paths) {
     final decoded = img.decodeImage(File(p).readAsBytesSync());
-    if (decoded == null) throw FormatException('Imagem não suportada: ${baseName(p)}');
+    if (decoded == null) throw FormatException(currentL10n.corePdfImageUnsupported(baseName(p)));
     var image = img.bakeOrientation(decoded);
     final longest = max(image.width, image.height);
     if (longest > _maxImageSide) {

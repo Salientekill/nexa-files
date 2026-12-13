@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
 
@@ -15,26 +16,27 @@ class WindowsPage extends StatelessWidget {
       listenable: ctrl,
       builder: (context, _) => Scaffold(
         appBar: AppBar(
-          title: Text('Janelas (${ctrl.tabs.length})'),
+          title: Text(context.l10n.browserWindowsCount(ctrl.tabs.length)),
           actions: [
-            if (ctrl.tabs.length > 1) TextButton(onPressed: ctrl.closeOthers, child: const Text('Fechar as outras')),
+            if (ctrl.tabs.length > 1)
+              TextButton(onPressed: ctrl.closeOthers, child: Text(context.l10n.browserCloseOthers)),
             ListenableBuilder(
               listenable: AppState.instance,
               builder: (context, _) {
                 final app = AppState.instance;
                 final fixed = app.defaultTabs.isNotEmpty;
                 return PopupMenuButton<bool>(
-                  tooltip: 'Janelas ao iniciar',
+                  tooltip: context.l10n.browserStartupWindows,
                   onSelected: (keep) {
                     app.setDefaultTabs(keep ? [for (final t in ctrl.tabs) t.path] : const []);
                     showSnack(
                       context,
-                      keep ? 'Estas janelas abrem ao iniciar o app' : 'Ao iniciar, reabre as janelas da última vez',
+                      keep ? context.l10n.browserStartupKeepSnack : context.l10n.browserStartupLastSnack,
                     );
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: true, child: Text('Abrir estas janelas ao iniciar')),
-                    if (fixed) const PopupMenuItem(value: false, child: Text('Reabrir as da última vez ao iniciar')),
+                    PopupMenuItem(value: true, child: Text(context.l10n.browserStartupKeep)),
+                    if (fixed) PopupMenuItem(value: false, child: Text(context.l10n.browserStartupLast)),
                   ],
                 );
               },
@@ -47,7 +49,7 @@ class WindowsPage extends StatelessWidget {
             Navigator.pop(context);
           },
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Nova janela'),
+          label: Text(context.l10n.browserNewWindow),
         ),
         body: GridView.builder(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
@@ -102,7 +104,7 @@ class _Window extends StatelessWidget {
                   ),
                   if (ctrl.tabs.length > 1)
                     IconButton(
-                      tooltip: 'Fechar janela',
+                      tooltip: context.l10n.browserCloseWindow,
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.close_rounded, size: 18),
                       onPressed: () => ctrl.closeTab(index),

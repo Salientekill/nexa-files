@@ -1,5 +1,6 @@
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'folder_sync.dart';
 import 'remote_fs.dart';
 import 'server_passwords.dart';
@@ -119,11 +120,11 @@ Future<String> backupInto(
   final local = await listLocalTree(rule.localDir);
   final (remote, dirs) = await listRemoteTree(fs, rule.remoteDir);
   final plan = planSync(local, remote, SyncMode.upload);
-  if (plan.isEmpty) return 'Nada novo para enviar';
+  if (plan.isEmpty) return currentL10n.networkBackupNothingNew;
   final failed = await runSync(fs, rule.localDir, rule.remoteDir, plan, dirs, onProgress ?? (_, _, _) {});
   final sent = plan.upload.length - failed.length;
-  final msg = sent == 1 ? '1 arquivo enviado' : '$sent arquivos enviados';
-  return failed.isEmpty ? msg : '$msg, ${failed.length} com falha';
+  final msg = currentL10n.networkBackupSent(sent);
+  return failed.isEmpty ? msg : currentL10n.networkBackupWithFailures(msg, failed.length);
 }
 
 /// Cria a pasta de destino (e as acima dela) se ainda não existir.
@@ -151,12 +152,12 @@ Future<void> runBackupTask({required String storePath, required String settingsP
   try {
     final password = await ServerPasswords.read(rule.server);
     if (password == null) {
-      result = 'Falhou: abra o servidor uma vez no app para salvar a senha';
+      result = currentL10n.networkBackupFailedNoPassword;
     } else {
       result = await runBackup(rule, password: password, knownHosts: await readKnownHosts(settingsPath));
     }
   } on Object catch (e) {
-    result = 'Falhou: $e';
+    result = currentL10n.networkBackupFailed('$e');
   }
   await store.update(rule.withResult(DateTime.now(), result));
 }

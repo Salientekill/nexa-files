@@ -7,6 +7,7 @@ import '../editors/docx_editor_page.dart';
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../analysis/items_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
@@ -108,7 +109,7 @@ class _BrowserPageState extends State<BrowserPage> {
             floatingActionButton: selecting || _app.tasks.isNotEmpty
                 ? null
                 : FloatingActionButton(
-                    tooltip: 'Criar',
+                    tooltip: context.l10n.browserCreate,
                     onPressed: () => _createMenu(t.path),
                     child: const Icon(Icons.add_rounded),
                   ),
@@ -126,19 +127,23 @@ class _BrowserPageState extends State<BrowserPage> {
         title: TextField(
           controller: _search,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Filtrar nesta pasta…', filled: false, border: InputBorder.none),
+          decoration: InputDecoration(
+            hintText: context.l10n.browserFilterHint,
+            filled: false,
+            border: InputBorder.none,
+          ),
           onChanged: _ctrl.setFilter,
           textInputAction: TextInputAction.search,
           onSubmitted: (q) => _deepSearch(t.path, q),
         ),
         actions: [
           IconButton(
-            tooltip: 'Buscar o nome nas subpastas',
+            tooltip: context.l10n.browserSearchSubfolders,
             icon: const Icon(Icons.manage_search_rounded),
             onPressed: () => _deepSearch(t.path, _search.text),
           ),
           IconButton(
-            tooltip: 'Buscar dentro dos arquivos de texto',
+            tooltip: context.l10n.browserSearchContent,
             icon: const Icon(Icons.find_in_page_rounded),
             onPressed: () => _deepSearch(t.path, _search.text, content: true),
           ),
@@ -160,12 +165,12 @@ class _BrowserPageState extends State<BrowserPage> {
       ),
       actions: [
         IconButton(
-          tooltip: 'Buscar',
+          tooltip: context.l10n.browserSearch,
           icon: const Icon(Icons.search_rounded),
           onPressed: () => setState(() => _searching = true),
         ),
         PopupMenuButton<ViewMode>(
-          tooltip: 'Modo de exibição',
+          tooltip: context.l10n.browserViewMode,
           icon: Icon(_viewIcon(s.viewMode)),
           onSelected: (v) => _app.updateSettings(s.copyWith(viewMode: v)),
           itemBuilder: (_) => [
@@ -175,24 +180,26 @@ class _BrowserPageState extends State<BrowserPage> {
         ),
         SortButton(settings: s),
         PopupMenuButton<String>(
-          tooltip: 'Mais opções',
+          tooltip: context.l10n.browserMoreOptions,
           onSelected: (v) => _menu(v, t),
           itemBuilder: (_) => [
-            if (t.history.isNotEmpty) const PopupMenuItem(value: 'back', child: Text('Voltar')),
-            if (t.forward.isNotEmpty) const PopupMenuItem(value: 'forward', child: Text('Avançar')),
-            const PopupMenuItem(value: 'recent', child: Text('Pastas recentes')),
-            const PopupMenuItem(value: 'tab', child: Text('Nova janela')),
-            PopupMenuItem(value: 'windows', child: Text('Janelas (${_ctrl.tabs.length})')),
+            if (t.history.isNotEmpty) PopupMenuItem(value: 'back', child: Text(context.l10n.back)),
+            if (t.forward.isNotEmpty) PopupMenuItem(value: 'forward', child: Text(context.l10n.browserForward)),
+            PopupMenuItem(value: 'recent', child: Text(context.l10n.browserRecentFolders)),
+            PopupMenuItem(value: 'tab', child: Text(context.l10n.browserNewWindow)),
+            PopupMenuItem(value: 'windows', child: Text(context.l10n.browserWindowsCount(_ctrl.tabs.length))),
             PopupMenuItem(
               value: 'bookmark',
-              child: Text(_app.isBookmarked(t.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
+              child: Text(
+                _app.isBookmarked(t.path) ? context.l10n.browserRemoveBookmark : context.l10n.browserAddBookmark,
+              ),
             ),
-            CheckedPopupMenuItem(value: 'hidden', checked: s.showHidden, child: const Text('Mostrar ocultos')),
+            CheckedPopupMenuItem(value: 'hidden', checked: s.showHidden, child: Text(context.l10n.browserShowHidden)),
             if (_app.clipHistory.isNotEmpty)
-              const PopupMenuItem(value: 'clipboard', child: Text('Área de transferência')),
-            const PopupMenuItem(value: 'all', child: Text('Selecionar tudo')),
-            const PopupMenuItem(value: 'refresh', child: Text('Atualizar')),
-            const PopupMenuItem(value: 'settings', child: Text('Configurações')),
+              PopupMenuItem(value: 'clipboard', child: Text(context.l10n.browserClipboard)),
+            PopupMenuItem(value: 'all', child: Text(context.l10n.browserSelectAll)),
+            PopupMenuItem(value: 'refresh', child: Text(context.l10n.refresh)),
+            PopupMenuItem(value: 'settings', child: Text(context.l10n.settings)),
           ],
         ),
       ],
@@ -209,10 +216,18 @@ class _BrowserPageState extends State<BrowserPage> {
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
     leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: _ctrl.clearSelection),
-    title: Text(plural(t.selected.length, 'selecionado', 'selecionados')),
+    title: Text(context.l10n.nSelected(t.selected.length)),
     actions: [
-      IconButton(tooltip: 'Selecionar tudo', icon: const Icon(Icons.select_all_rounded), onPressed: _ctrl.selectAll),
-      IconButton(tooltip: 'Inverter seleção', icon: const Icon(Icons.flip_rounded), onPressed: _ctrl.invertSelection),
+      IconButton(
+        tooltip: context.l10n.browserSelectAll,
+        icon: const Icon(Icons.select_all_rounded),
+        onPressed: _ctrl.selectAll,
+      ),
+      IconButton(
+        tooltip: context.l10n.browserInvertSelection,
+        icon: const Icon(Icons.flip_rounded),
+        onPressed: _ctrl.invertSelection,
+      ),
     ],
   );
 
@@ -288,7 +303,7 @@ class _BrowserPageState extends State<BrowserPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               SectionHeader(
-                'Pastas recentes',
+                context.l10n.browserRecentFolders,
                 trailing: dirs.isEmpty
                     ? null
                     : TextButton(
@@ -296,11 +311,11 @@ class _BrowserPageState extends State<BrowserPage> {
                           _app.clearRecentDirs();
                           Navigator.pop(ctx);
                         },
-                        child: const Text('Limpar'),
+                        child: Text(context.l10n.clear),
                       ),
               ),
               if (dirs.isEmpty)
-                const Padding(padding: EdgeInsets.all(24), child: Text('Nenhuma pasta visitada ainda'))
+                Padding(padding: const EdgeInsets.all(24), child: Text(context.l10n.browserNoRecentFolders))
               else
                 Flexible(
                   child: ListView(
@@ -340,7 +355,7 @@ class _BrowserPageState extends State<BrowserPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.create_new_folder_rounded),
-              title: const Text('Nova pasta'),
+              title: Text(context.l10n.browserNewFolder),
               onTap: () {
                 Navigator.pop(ctx);
                 newFolderFlow(context, dir);
@@ -348,7 +363,7 @@ class _BrowserPageState extends State<BrowserPage> {
             ),
             ListTile(
               leading: const Icon(Icons.note_add_rounded),
-              title: const Text('Novo arquivo de texto'),
+              title: Text(context.l10n.browserNewTextFile),
               onTap: () {
                 Navigator.pop(ctx);
                 newFileFlow(context, dir);
@@ -356,14 +371,14 @@ class _BrowserPageState extends State<BrowserPage> {
             ),
             ListTile(
               leading: const Icon(Icons.description_rounded),
-              title: const Text('Novo documento do Word (.docx)'),
+              title: Text(context.l10n.browserNewWordDoc),
               onTap: () async {
                 final nav = Navigator.of(context);
                 Navigator.pop(ctx);
                 final name = await promptText(
                   context,
-                  'Novo documento',
-                  initial: 'Documento.docx',
+                  context.l10n.browserNewDocument,
+                  initial: context.l10n.browserNewDocumentFileName,
                   validate: validateName,
                 );
                 if (name == null || !context.mounted) return;
@@ -385,7 +400,7 @@ class _BrowserPageState extends State<BrowserPage> {
       return EmptyState(
         icon: Icons.lock_rounded,
         title: t.error!,
-        action: FilledButton.tonal(onPressed: _goUp, child: const Text('Voltar para a pasta acima')),
+        action: FilledButton.tonal(onPressed: _goUp, child: Text(context.l10n.browserGoToParent)),
       );
     }
     final items = t.visible;
@@ -394,8 +409,8 @@ class _BrowserPageState extends State<BrowserPage> {
     if (items.isEmpty && !up) {
       return EmptyState(
         icon: t.filter.isEmpty ? Icons.folder_open_rounded : Icons.search_off_rounded,
-        title: t.filter.isEmpty ? 'Pasta vazia' : 'Nada encontrado nesta pasta',
-        message: t.filter.isEmpty ? null : 'Toque em 🔍 para buscar também nas subpastas.',
+        title: t.filter.isEmpty ? context.l10n.browserEmptyFolder : context.l10n.browserNothingFound,
+        message: t.filter.isEmpty ? null : context.l10n.browserNothingFoundHint,
       );
     }
     final mode = _app.settings.viewMode;

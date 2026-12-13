@@ -8,6 +8,7 @@ import 'package:dartssh2/dartssh2.dart';
 import 'package:xml/xml.dart';
 
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'remote_fs.dart';
 
 /// Decide se confia na chave do servidor SSH. Recebe "tipo SHA256:base64"; true = conectar.
@@ -161,7 +162,9 @@ class WebDavFs implements RemoteFs {
     if (res.statusCode >= 400) {
       await res.drain<void>();
       throw HttpException(
-        res.statusCode == 401 ? 'Usuário ou senha incorretos' : 'Servidor respondeu ${res.statusCode}',
+        res.statusCode == 401
+            ? currentL10n.networkWrongCredentials
+            : currentL10n.networkServerResponded('${res.statusCode}'),
         uri: _url(path),
       );
     }

@@ -5,6 +5,7 @@ import '../../core/app_storage.dart';
 import '../../core/apps.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 
 /// Cores das três partes (paleta validada dos gráficos, ver DESIGN.md).
@@ -13,7 +14,7 @@ List<Color> _partColors(BuildContext context) {
   return [FileKind.apk.color(b), FileKind.document.color(b), FileKind.archive.color(b)];
 }
 
-const _partNames = ['App', 'Dados', 'Cache'];
+List<String> _partNames(AppLocalizations l) => [l.analysisPartApp, l.analysisPartData, l.analysisPartCache];
 
 /// Espaço por app (Android 8+): app, dados e cache de cada app, como em Configurações > Apps.
 class AppStoragePage extends StatefulWidget {
@@ -78,26 +79,26 @@ class _AppStoragePageState extends State<AppStoragePage> {
     try {
       await openUsageAccessSettings();
     } on PlatformException catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível abrir as configurações: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.analysisOpenSettingsFailed('${e.message}'));
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Espaço por app')),
+    appBar: AppBar(title: Text(context.l10n.analysisAppStorageHeader)),
     body: switch (_access) {
       null => const Center(child: CircularProgressIndicator()),
-      AppStorageAccess.notAndroid || AppStorageAccess.unsupported => const EmptyState(
+      AppStorageAccess.notAndroid || AppStorageAccess.unsupported => EmptyState(
         icon: Icons.apps_rounded,
-        title: 'Indisponível neste aparelho',
-        message: 'O espaço por app precisa do Android 8 ou mais novo.',
+        title: context.l10n.analysisUnavailableDevice,
+        message: context.l10n.analysisAppStorageNeedsAndroid8,
       ),
       AppStorageAccess.denied => _PermissionCard(onGrant: _grant),
       AppStorageAccess.granted when _error != null => EmptyState(
         icon: Icons.error_outline_rounded,
-        title: 'Não foi possível ler o espaço dos apps',
+        title: context.l10n.analysisAppStorageReadFailed,
         message: _error,
-        action: FilledButton.tonal(onPressed: _refresh, child: const Text('Tentar de novo')),
+        action: FilledButton.tonal(onPressed: _refresh, child: Text(context.l10n.retry)),
       ),
       AppStorageAccess.granted when _apps == null => const Center(child: CircularProgressIndicator()),
       AppStorageAccess.granted => _list(context),
@@ -117,23 +118,23 @@ class _AppStoragePageState extends State<AppStoragePage> {
           Wrap(
             spacing: 8,
             children: [
-              for (final (s, label) in const [
-                (AppStorageSort.total, 'Total'),
-                (AppStorageSort.data, 'Dados'),
-                (AppStorageSort.cache, 'Cache'),
-                (AppStorageSort.name, 'Nome'),
+              for (final (s, label) in [
+                (AppStorageSort.total, context.l10n.analysisPartTotal),
+                (AppStorageSort.data, context.l10n.analysisPartData),
+                (AppStorageSort.cache, context.l10n.analysisPartCache),
+                (AppStorageSort.name, context.l10n.name),
               ])
                 ChoiceChip(label: Text(label), selected: _sort == s, onSelected: (_) => setState(() => _sort = s)),
             ],
           ),
           SwitchListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            title: const Text('Mostrar apps do sistema'),
+            title: Text(context.l10n.analysisShowSystemApps),
             value: _showSystem,
             onChanged: (v) => setState(() => _showSystem = v),
           ),
           if (visible.isEmpty)
-            const EmptyState(icon: Icons.apps_rounded, title: 'Nenhum app para mostrar')
+            EmptyState(icon: Icons.apps_rounded, title: context.l10n.analysisNoAppsToShow)
           else
             Card(
               clipBehavior: Clip.antiAlias,
@@ -153,6 +154,8 @@ class _AppStoragePageState extends State<AppStoragePage> {
     context: context,
     builder: (ctx) {
       final colors = _partColors(ctx);
+      final l = ctx.l10n;
+      final names = _partNames(l);
       final parts = [a.app, a.data, a.cache];
       return SafeArea(
         child: SingleChildScrollView(
@@ -172,37 +175,37 @@ class _AppStoragePageState extends State<AppStoragePage> {
                 ListTile(
                   dense: true,
                   leading: CircleAvatar(radius: 6, backgroundColor: colors[i]),
-                  title: Text(_partNames[i]),
+                  title: Text(names[i]),
                   trailing: Text(formatBytes(parts[i])),
                 ),
               if ((a.externalCache ?? 0) > 0)
                 ListTile(
                   dense: true,
                   leading: const SizedBox(width: 12),
-                  title: const Text('Cache externo'),
+                  title: Text(l.analysisExternalCache),
                   trailing: Text(formatBytes(a.externalCache!)),
                 ),
               ListTile(
                 dense: true,
                 leading: const SizedBox(width: 12),
-                title: const Text('Total', style: TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(l.analysisPartTotal, style: const TextStyle(fontWeight: FontWeight.w700)),
                 trailing: Text(formatBytes(a.total), style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.info_outline_rounded),
-                title: const Text('Abrir informações do app'),
+                title: Text(l.analysisOpenAppInfo),
                 onTap: () {
                   Navigator.pop(ctx);
                   openAppDetails(a.package).catchError((Object e) {
-                    if (mounted) showSnack(context, 'Não foi possível abrir: $e');
+                    if (mounted) showSnack(context, context.l10n.analysisOpenFailed('$e'));
                   });
                 },
               ),
-              const ListTile(
-                leading: Icon(Icons.cleaning_services_outlined),
-                title: Text('Limpar cache: abra as informações do app'),
-                subtitle: Text('O Android não deixa outros apps limparem o cache de um app.'),
+              ListTile(
+                leading: const Icon(Icons.cleaning_services_outlined),
+                title: Text(l.analysisClearCacheHint),
+                subtitle: Text(l.analysisClearCacheExplain),
               ),
             ],
           ),
@@ -229,20 +232,19 @@ class _PermissionCard extends StatelessWidget {
               IconBadge(Icons.data_usage_rounded, FileKind.apk.accent, size: 56),
               const SizedBox(height: 16),
               Text(
-                'Espaço por app',
+                context.l10n.analysisAppStorageHeader,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
               Text(
-                'O Android só mostra o espaço de cada app com a permissão Acesso ao uso. '
-                'O Nexa usa só os tamanhos; nada sai do aparelho.',
+                context.l10n.analysisUsageAccessExplain,
                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onGrant,
                 icon: const Icon(Icons.lock_open_rounded),
-                label: const Text('Liberar acesso'),
+                label: Text(context.l10n.analysisGrantAccess),
               ),
             ],
           ),
@@ -265,13 +267,14 @@ class _TotalCard extends StatelessWidget {
     ];
     final colors = _partColors(context);
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12);
+    final names = _partNames(context.l10n);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${plural(apps.length, 'app', 'apps')} ocupam', style: muted),
+            Text(context.l10n.analysisNAppsUse(apps.length), style: muted),
             const SizedBox(height: 4),
             Text(
               formatBytes(parts.fold(0, (s, p) => s + p)),
@@ -290,7 +293,7 @@ class _TotalCard extends StatelessWidget {
                     children: [
                       CircleAvatar(radius: 5, backgroundColor: colors[i]),
                       const SizedBox(width: 6),
-                      Text('${_partNames[i]} ${formatBytes(parts[i])}', style: muted),
+                      Text('${names[i]} ${formatBytes(parts[i])}', style: muted),
                     ],
                   ),
               ],
@@ -329,7 +332,7 @@ class _AppRow extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'App ${formatBytes(app.app)} • Dados ${formatBytes(app.data)} • Cache ${formatBytes(app.cache)}',
+          context.l10n.analysisAppParts(formatBytes(app.app), formatBytes(app.data), formatBytes(app.cache)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

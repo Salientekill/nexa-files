@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart' show AppState, configuredDir;
 import '../../core/notifications.dart';
+import '../../l10n/l10n.dart';
 import '../../network/ftp_server.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
@@ -42,11 +43,11 @@ class _FtpServerPageState extends State<FtpServerPage> {
     Notifications.askOnce();
     Notifications.show(
       _noticeId,
-      title: 'Servidor FTP ligado',
+      title: currentL10n.netFtpNoticeTitle,
       text: _server.url ?? '',
       ongoing: true,
       server: true,
-      action: 'Parar',
+      action: currentL10n.netStop,
       onAction: () {
         if (_server.running) _toggle();
       },
@@ -64,6 +65,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
       _starting = true;
       _error = null;
     });
+    final l10n = context.l10n;
     final port = AppState.instance.settings.ftpPort;
     try {
       // A senha fixa (se houver) é lida a cada início: mudá-la nas Configurações vale na próxima vez.
@@ -73,16 +75,14 @@ class _FtpServerPageState extends State<FtpServerPage> {
       if (!mounted) return await _server.stop();
       if (_server.address == null) {
         await _server.stop();
-        _error = 'Conecte-se a uma rede Wi-Fi para usar o FTP.';
+        _error = l10n.netFtpNeedWifi;
       }
     } on SocketException catch (e) {
       _ftp = null;
-      _error = port == 0
-          ? 'Não foi possível iniciar: ${e.message}'
-          : 'A porta $port está ocupada ou indisponível. Escolha outra em Configurações > Servidor FTP.';
+      _error = port == 0 ? l10n.netCouldNotStart(e.message) : l10n.netFtpPortBusy('$port');
     } on Object catch (e) {
       _ftp = null;
-      _error = 'Não foi possível iniciar: $e';
+      _error = l10n.netCouldNotStart('$e');
     }
     _syncNotice();
     if (mounted) setState(() => _starting = false);
@@ -90,7 +90,12 @@ class _FtpServerPageState extends State<FtpServerPage> {
 
   /// Só com o servidor parado: a pasta é fixada no início.
   Future<void> _pickRoot() async {
-    final dir = await pickFolder(context, title: 'Pasta do servidor FTP', start: _root, ok: 'Usar esta pasta');
+    final dir = await pickFolder(
+      context,
+      title: context.l10n.netFtpPickRoot,
+      start: _root,
+      ok: context.l10n.netUseThisFolder,
+    );
     if (dir == null || !mounted) return;
     final app = AppState.instance;
     app.updateSettings(app.settings.copyWith(ftpRoot: dir));
@@ -103,11 +108,11 @@ class _FtpServerPageState extends State<FtpServerPage> {
       title: Text(label, style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
       subtitle: SelectableText(value, style: Theme.of(context).textTheme.titleMedium),
       trailing: IconButton(
-        tooltip: 'Copiar',
+        tooltip: context.l10n.copy,
         icon: const Icon(Icons.copy_rounded),
         onPressed: () {
           Clipboard.setData(ClipboardData(text: value));
-          showSnack(context, '$label copiado');
+          showSnack(context, context.l10n.netCopiedLabel(label));
         },
       ),
     );
@@ -118,7 +123,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
     final scheme = Theme.of(context).colorScheme;
     final url = _server.url;
     return Scaffold(
-      appBar: AppBar(title: const Text('Servidor FTP')),
+      appBar: AppBar(title: Text(context.l10n.netFtpTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -133,16 +138,15 @@ class _FtpServerPageState extends State<FtpServerPage> {
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Text(
-                        'Acesse "${AppState.instance.displayName(_root)}" pelo Explorador de Arquivos do Windows, '
-                        'FileZilla ou outro cliente FTP na mesma rede.',
+                        context.l10n.netFtpIntro(AppState.instance.displayName(_root)),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                     )
                   else ...[
-                    _field('Endereço', url),
-                    _field('Usuário', FtpServer.user),
-                    _field('Senha', _server.password),
+                    _field(context.l10n.netAddress, url),
+                    _field(context.l10n.netUser, FtpServer.user),
+                    _field(context.l10n.netPassword, _server.password),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 12),
@@ -163,7 +167,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
                         icon: Icon(url != null ? Icons.stop_rounded : Icons.play_arrow_rounded),
                         label: Padding(
                           padding: const EdgeInsets.all(14),
-                          child: Text(url != null ? 'Parar servidor' : 'Iniciar servidor'),
+                          child: Text(url != null ? context.l10n.netStopServer : context.l10n.netStartServer),
                         ),
                       ),
                     ),
@@ -175,19 +179,16 @@ class _FtpServerPageState extends State<FtpServerPage> {
           const SizedBox(height: 16),
           ListTile(
             leading: const Icon(Icons.folder_rounded),
-            title: const Text('Pasta compartilhada'),
+            title: Text(context.l10n.netSharedFolder),
             subtitle: Text(AppState.instance.displayName(_root)),
-            trailing: TextButton(onPressed: url == null ? _pickRoot : null, child: const Text('Trocar')),
+            trailing: TextButton(onPressed: url == null ? _pickRoot : null, child: Text(context.l10n.netChange)),
             tileColor: scheme.surfaceContainerLow,
           ),
           const SizedBox(height: 8),
           ListTile(
             leading: const Icon(Icons.warning_amber_rounded),
-            title: const Text('Use só em rede confiável'),
-            subtitle: const Text(
-              'FTP não é criptografado. Sem senha fixa nas Configurações, a senha muda a cada início. '
-              'O servidor desliga ao sair desta tela.',
-            ),
+            title: Text(context.l10n.netTrustedOnly),
+            subtitle: Text(context.l10n.netFtpWarning),
             tileColor: scheme.surfaceContainerLow,
           ),
         ],

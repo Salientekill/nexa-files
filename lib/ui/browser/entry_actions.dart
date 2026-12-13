@@ -7,10 +7,10 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
-import '../../core/format.dart';
 import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/notifications.dart';
@@ -64,7 +64,7 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
 Future<void> openExternally(BuildContext context, String path) async {
   final r = await OpenFilex.open(path);
   if (r.type != ResultType.done && context.mounted) {
-    showSnack(context, r.type == ResultType.noAppToOpen ? 'Nenhum app instalado abre este tipo de arquivo' : r.message);
+    showSnack(context, r.type == ResultType.noAppToOpen ? context.l10n.browserNoAppToOpen : r.message);
   }
 }
 
@@ -73,19 +73,17 @@ const shareFileLimit = 100;
 
 /// Compartilhar pelo sistema. Pastas entram com os arquivos de dentro (até [shareFileLimit]).
 Future<void> shareEntries(List<FsEntry> entries, {BuildContext? context}) async {
-  void warn(String text) => context != null && context.mounted ? showSnack(context, text) : null;
+  void warn(String Function(AppLocalizations) text) =>
+      context != null && context.mounted ? showSnack(context, text(context.l10n)) : null;
   final List<String> files;
   try {
     files = await _filesForShare(entries);
   } on FileSystemException catch (e) {
-    return warn('Não foi possível ler a pasta: ${e.message}');
+    return warn((l) => l.browserCannotReadFolder(e.message));
   }
-  if (files.isEmpty) return warn('Nada para compartilhar: a pasta está vazia');
+  if (files.isEmpty) return warn((l) => l.browserNothingToShare);
   if (files.length > shareFileLimit) {
-    return warn(
-      'Mais de $shareFileLimit arquivos é demais para compartilhar de uma vez. '
-      'Compacte a pasta ou use "Enviar para aparelho".',
-    );
+    return warn((l) => l.browserTooManyToShare(shareFileLimit));
   }
   await SharePlus.instance.share(ShareParams(files: [for (final f in files) XFile(f)]));
 }
@@ -108,7 +106,13 @@ Future<List<String>> _filesForShare(List<FsEntry> entries) async {
 }
 
 Future<void> renameFlow(BuildContext context, FsEntry e) async {
-  final name = await promptText(context, 'Renomear', initial: e.name, validate: validateName, ok: 'Renomear');
+  final name = await promptText(
+    context,
+    context.l10n.rename,
+    initial: e.name,
+    validate: validateName,
+    ok: context.l10n.rename,
+  );
   if (name == null || name == e.name) return;
   try {
     final newPath = await renameEntry(e.path, name);
@@ -120,7 +124,12 @@ Future<void> renameFlow(BuildContext context, FsEntry e) async {
 }
 
 Future<void> newFolderFlow(BuildContext context, String dir) async {
-  final name = await promptText(context, 'Nova pasta', validate: validateName, ok: 'Criar');
+  final name = await promptText(
+    context,
+    context.l10n.browserNewFolder,
+    validate: validateName,
+    ok: context.l10n.browserCreate,
+  );
   if (name == null) return;
   try {
     await createFolder(dir, name);
@@ -133,10 +142,10 @@ Future<void> newFolderFlow(BuildContext context, String dir) async {
 Future<void> newFileFlow(BuildContext context, String dir) async {
   final name = await promptText(
     context,
-    'Novo arquivo de texto',
-    initial: 'nota.txt',
+    context.l10n.browserNewTextFile,
+    initial: context.l10n.browserNewNoteFileName,
     validate: validateName,
-    ok: 'Criar',
+    ok: context.l10n.browserCreate,
   );
   if (name == null) return;
   try {
@@ -155,12 +164,14 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
   if (paths.isEmpty) return false;
   final app = AppState.instance;
   final toTrash = app.settings.useTrash;
-  final what = paths.length == 1 ? '"${baseName(paths.first)}"' : '${formatCount(paths.length)} itens';
+  final what = paths.length == 1
+      ? context.l10n.browserQuotedName(baseName(paths.first))
+      : context.l10n.nItems(paths.length);
   final ok = await confirm(
     context,
-    toTrash ? 'Mover para a lixeira?' : 'Excluir permanentemente?',
-    toTrash ? '$what poderá ser restaurado pela Lixeira.' : '$what será apagado para sempre.',
-    ok: toTrash ? 'Mover' : 'Excluir',
+    toTrash ? context.l10n.browserTrashConfirmTitle : context.l10n.browserDeleteConfirmTitle,
+    toTrash ? context.l10n.browserTrashConfirmBody(what) : context.l10n.browserDeleteConfirmBody(what),
+    ok: toTrash ? context.l10n.browserMove : context.l10n.delete,
     destructive: !toTrash,
   );
   if (!ok) return false;
@@ -182,10 +193,8 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
     showSnack(
       context,
       failed == 0
-          ? (toTrash
-                ? '${plural(done, 'item movido', 'itens movidos')} para a lixeira'
-                : plural(done, 'item excluído', 'itens excluídos'))
-          : 'Concluído com ${plural(failed, 'falha', 'falhas')} — verifique as permissões',
+          ? (toTrash ? context.l10n.browserMovedToTrash(done) : context.l10n.browserDeletedCount(done))
+          : context.l10n.browserDoneWithFailures(failed),
     );
   }
   return failed < paths.length;
@@ -220,24 +229,24 @@ Future<bool> transferFlow(
           children: [
             ListTile(
               title: Text(
-                '${plural(conflicts, 'item já existe', 'itens já existem')} aqui',
+                context.l10n.browserConflicts(conflicts),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             ListTile(
               leading: const Icon(Icons.library_add_rounded),
-              title: const Text('Manter os dois'),
-              subtitle: const Text('Os novos recebem " (1)" no nome'),
+              title: Text(context.l10n.browserKeepBoth),
+              subtitle: Text(context.l10n.browserKeepBothHint),
               onTap: () => Navigator.pop(ctx, ConflictPolicy.keepBoth),
             ),
             ListTile(
               leading: const Icon(Icons.swap_horiz_rounded),
-              title: const Text('Substituir'),
+              title: Text(context.l10n.replace),
               onTap: () => Navigator.pop(ctx, ConflictPolicy.overwrite),
             ),
             ListTile(
               leading: const Icon(Icons.skip_next_rounded),
-              title: const Text('Pular os repetidos'),
+              title: Text(context.l10n.browserSkipDuplicates),
               onTap: () => Navigator.pop(ctx, ConflictPolicy.skip),
             ),
           ],
@@ -262,7 +271,7 @@ Future<bool> transferFlow(
 
 Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String dir) async {
   if (entries.isEmpty) return;
-  final suggested = entries.length == 1 ? entries.first.name : 'Arquivos';
+  final suggested = entries.length == 1 ? entries.first.name : context.l10n.browserArchiveDefaultName;
   final options = await _packOptions(context, suggested);
   if (options == null || !context.mounted) return;
   final (name, password, format, level) = options;
@@ -272,14 +281,14 @@ Future<void> compressFlow(BuildContext context, List<FsEntry> entries, String di
   if (!context.mounted) return;
   final ok = await runJobDialog(
     context,
-    'Compactando…',
+    context.l10n.browserCompressing,
     packJob(sources, outPath, format, password: password, level: level),
   );
   if (!ok) await deletePermanently(outPath); // cancelado/falhou: não deixa um arquivo corrompido
   StorageIndexService.instance.markDirty([outPath]);
   BrowserController.instance.refresh();
   if (ok && password != null && context.mounted) {
-    showSnack(context, '${format.label} protegido com senha (AES-256) criado');
+    showSnack(context, context.l10n.browserPasswordArchiveCreated(format.label));
   }
 }
 
@@ -298,21 +307,21 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
         void submit() {
           final err =
               validateName(name.text) ??
-              (protect && pass.text.length < 4 ? 'A senha precisa de pelo menos 4 caracteres' : null) ??
-              (protect && pass.text != again.text ? 'As senhas não conferem' : null);
+              (protect && pass.text.length < 4 ? ctx.l10n.browserPasswordTooShort : null) ??
+              (protect && pass.text != again.text ? ctx.l10n.browserPasswordsMismatch : null);
           if (err != null) return setState(() => error = err);
           Navigator.pop(ctx, (name.text.trim(), protect && format.supportsPassword ? pass.text : null, format, level));
         }
 
         return AlertDialog(
-          title: const Text('Compactar'),
+          title: Text(ctx.l10n.compress),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: name,
-                  decoration: const InputDecoration(labelText: 'Nome'),
+                  decoration: InputDecoration(labelText: ctx.l10n.name),
                 ),
                 const SizedBox(height: 16),
                 SizedBox(
@@ -325,15 +334,15 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
                 ),
                 const SizedBox(height: 6),
                 Text(switch (format) {
-                  PackFormat.zip => 'Abre em qualquer aparelho, sem app extra.',
-                  PackFormat.sevenZ => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.',
-                  PackFormat.tar => 'Junta sem comprimir; comum em Linux e backups.',
+                  PackFormat.zip => ctx.l10n.browserZipHint,
+                  PackFormat.sevenZ => ctx.l10n.browser7zHint,
+                  PackFormat.tar => ctx.l10n.browserTarHint,
                 }, style: Theme.of(ctx).textTheme.bodySmall),
                 if (format == PackFormat.zip) ...[
                   const SizedBox(height: 16),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Text('Compressão', style: Theme.of(ctx).textTheme.titleSmall),
+                    child: Text(ctx.l10n.browserCompression, style: Theme.of(ctx).textTheme.titleSmall),
                   ),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -349,8 +358,8 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
                 if (format.supportsPassword)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Proteger com senha'),
-                    subtitle: const Text('Criptografia AES-256'),
+                    title: Text(ctx.l10n.browserProtectWithPassword),
+                    subtitle: Text(ctx.l10n.browserAesEncryption),
                     value: protect,
                     onChanged: (v) => setState(() => protect = v),
                   ),
@@ -358,13 +367,13 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
                   TextField(
                     controller: pass,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Senha'),
+                    decoration: InputDecoration(labelText: ctx.l10n.browserPassword),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: again,
                     obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Repita a senha'),
+                    decoration: InputDecoration(labelText: ctx.l10n.browserRepeatPassword),
                     onSubmitted: (_) => submit(),
                   ),
                 ],
@@ -376,8 +385,8 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            FilledButton(onPressed: submit, child: const Text('Compactar')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.cancel)),
+            FilledButton(onPressed: submit, child: Text(ctx.l10n.compress)),
           ],
         );
       },
@@ -396,7 +405,7 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
     Object? failure;
     final ok = await runJobDialog(
       context,
-      'Extraindo…',
+      context.l10n.browserExtracting,
       // Teto = espaço livre do destino: um arquivo-bomba para ao encher o disco, não depois.
       unzipJob(zipPath, dest, password: password, maxBytes: AppState.instance.volumeOf(dest)?.free),
       onError: (e) => failure = e,
@@ -404,18 +413,18 @@ Future<void> extractFlow(BuildContext context, String zipPath, {String? destDir}
     if (ok) {
       StorageIndexService.instance.markDirty([dest]);
       BrowserController.instance.refresh();
-      if (context.mounted) showSnack(context, 'Extraído em ${AppState.instance.friendlyPath(dest)}');
+      if (context.mounted) showSnack(context, context.l10n.browserExtractedTo(AppState.instance.friendlyPath(dest)));
       return;
     }
     if (failure == null || !isPasswordError(failure!) || !context.mounted) {
-      if (failure != null && context.mounted) showSnack(context, 'Não foi possível extrair: $failure');
+      if (failure != null && context.mounted) showSnack(context, context.l10n.browserCannotExtract('$failure'));
       return;
     }
     password = await promptText(
       context,
-      password == null ? 'Arquivo protegido por senha' : 'Senha incorreta',
-      label: 'Senha',
-      ok: 'Extrair',
+      password == null ? context.l10n.browserPasswordProtected : context.l10n.browserWrongPassword,
+      label: context.l10n.browserPassword,
+      ok: context.l10n.browserExtract,
       obscure: true,
     );
     if (password == null) return;
@@ -435,11 +444,11 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
       child: AlertDialog(
         title: Text(title),
         content: const LinearProgressIndicator(),
-        actions: [TextButton(onPressed: job.cancel, child: const Text('Cancelar'))],
+        actions: [TextButton(onPressed: job.cancel, child: Text(ctx.l10n.cancel))],
       ),
     ),
   );
-  final notice = TaskNotice(title, onCancel: job.cancel)..progress('Em andamento…');
+  final notice = TaskNotice(title, onCancel: job.cancel)..progress(context.l10n.browserInProgress);
   try {
     await job.result;
     ok = true;
@@ -452,7 +461,7 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
     if (onError != null) {
       onError(e);
     } else if (context.mounted) {
-      showSnack(context, 'Erro: $e');
+      showSnack(context, context.l10n.browserErrorWith('$e'));
     }
   } finally {
     nav.pop();
@@ -486,7 +495,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (e.isDir)
               ListTile(
                 leading: const Icon(Icons.tab_rounded),
-                title: const Text('Abrir em nova aba'),
+                title: Text(context.l10n.browserOpenInNewTab),
                 onTap: () {
                   close();
                   ctrl.open(e.path, newTab: true);
@@ -495,7 +504,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (!e.isDir)
               ListTile(
                 leading: const Icon(Icons.open_in_new_rounded),
-                title: const Text('Abrir com…'),
+                title: Text(context.l10n.browserOpenWith),
                 onTap: () {
                   close();
                   openExternally(context, e.path);
@@ -503,7 +512,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             ListTile(
               leading: const Icon(Icons.copy_rounded),
-              title: const Text('Copiar'),
+              title: Text(context.l10n.copy),
               onTap: () {
                 close();
                 app.setClipboard([e.path], cut: false);
@@ -511,7 +520,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.content_cut_rounded),
-              title: const Text('Recortar'),
+              title: Text(context.l10n.browserCut),
               onTap: () {
                 close();
                 app.setClipboard([e.path], cut: true);
@@ -519,7 +528,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.drive_file_rename_outline_rounded),
-              title: const Text('Renomear'),
+              title: Text(context.l10n.rename),
               onTap: () {
                 close();
                 renameFlow(context, e);
@@ -527,7 +536,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.drive_file_move_rounded),
-              title: const Text('Mover para…'),
+              title: Text(context.l10n.moveTo),
               onTap: () {
                 close();
                 copyToFlow(context, [e.path], move: true);
@@ -535,7 +544,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.file_copy_rounded),
-              title: const Text('Copiar para…'),
+              title: Text(context.l10n.copyTo),
               onTap: () {
                 close();
                 copyToFlow(context, [e.path], move: false);
@@ -543,7 +552,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.link_rounded),
-              title: const Text('Copiar caminho'),
+              title: Text(context.l10n.browserCopyPath),
               onTap: () {
                 close();
                 copyPathFlow(context, e.path);
@@ -552,7 +561,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (!e.isDir)
               ListTile(
                 leading: const Icon(Icons.open_in_browser_rounded),
-                title: const Text('Abrir como…'),
+                title: Text(context.l10n.browserOpenAs),
                 onTap: () {
                   close();
                   openAsFlow(context, e);
@@ -561,7 +570,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (!e.isDir && FileKind.of(e.path) == FileKind.audio) ...[
               ListTile(
                 leading: const Icon(Icons.playlist_add_rounded),
-                title: const Text('Adicionar à playlist'),
+                title: Text(context.l10n.browserAddToPlaylist),
                 onTap: () {
                   close();
                   addToPlaylist(context, [e.path]);
@@ -570,7 +579,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               if (Platform.isAndroid)
                 ListTile(
                   leading: const Icon(Icons.ring_volume_rounded),
-                  title: const Text('Definir como toque'),
+                  title: Text(context.l10n.browserSetAsRingtone),
                   onTap: () {
                     close();
                     setAsRingtone(context, e.path);
@@ -580,7 +589,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (Platform.isAndroid)
               ListTile(
                 leading: const Icon(Icons.add_to_home_screen_rounded),
-                title: const Text('Adicionar à tela inicial'),
+                title: Text(context.l10n.browserAddToHomeScreen),
                 onTap: () {
                   close();
                   pinShortcutFlow(context, e);
@@ -588,7 +597,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             ListTile(
               leading: const Icon(Icons.travel_explore_rounded),
-              title: const Text('Pesquisar na web'),
+              title: Text(context.l10n.browserSearchWeb),
               onTap: () {
                 close();
                 webSearch(e);
@@ -597,7 +606,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (e.kind == FileKind.image && editableImageExts.contains(e.ext))
               ListTile(
                 leading: const Icon(Icons.auto_fix_high_rounded),
-                title: const Text('Editar imagem'),
+                title: Text(context.l10n.browserEditImage),
                 onTap: () {
                   close();
                   editImageFlow(context, e.path);
@@ -606,8 +615,8 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (e.kind == FileKind.image && !e.isDir && Platform.isAndroid)
               ListTile(
                 leading: const Icon(Icons.wallpaper_rounded),
-                title: const Text('Definir como…'),
-                subtitle: const Text('Papel de parede, foto do contato'),
+                title: Text(context.l10n.browserSetAs),
+                subtitle: Text(context.l10n.browserSetAsHint),
                 onTap: () {
                   close();
                   setAsFlow(context, e.path);
@@ -616,7 +625,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (e.kind == FileKind.video && Platform.isAndroid)
               ListTile(
                 leading: const Icon(Icons.movie_edit),
-                title: const Text('Editar vídeo'),
+                title: Text(context.l10n.browserEditVideo),
                 onTap: () {
                   close();
                   editVideoFlow(context, e.path);
@@ -625,7 +634,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (!e.isDir && const {FileKind.video, FileKind.audio, FileKind.image}.contains(e.kind))
               ListTile(
                 leading: const Icon(Icons.cast_rounded),
-                title: const Text('Transmitir para TV'),
+                title: Text(context.l10n.browserCastToTv),
                 onTap: () {
                   close();
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CastPage(path: e.path)));
@@ -633,7 +642,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             ListTile(
               leading: const Icon(Icons.share_rounded),
-              title: const Text('Compartilhar'),
+              title: Text(context.l10n.share),
               onTap: () {
                 close();
                 shareEntries([e], context: context);
@@ -641,7 +650,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.send_to_mobile_rounded),
-              title: const Text('Enviar para aparelho'),
+              title: Text(context.l10n.browserSendToDevice),
               onTap: () {
                 close();
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NearbyPage(paths: [e.path])));
@@ -650,7 +659,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (e.ext == 'apk')
               ListTile(
                 leading: const Icon(Icons.folder_zip_outlined),
-                title: const Text('Ver conteúdo'),
+                title: Text(context.l10n.browserViewContents),
                 onTap: () {
                   close();
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ZipViewer(path: e.path)));
@@ -659,7 +668,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             if (isArchivePath(e.path)) ...[
               ListTile(
                 leading: const Icon(Icons.unarchive_rounded),
-                title: const Text('Extrair aqui'),
+                title: Text(context.l10n.browserExtractHere),
                 onTap: () {
                   close();
                   extractFlow(context, e.path);
@@ -667,7 +676,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
               ListTile(
                 leading: const Icon(Icons.drive_folder_upload_rounded),
-                title: const Text('Extrair para…'),
+                title: Text(context.l10n.browserExtractToEllipsis),
                 onTap: () {
                   close();
                   extractToFlow(context, e.path);
@@ -676,7 +685,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ] else
               ListTile(
                 leading: const Icon(Icons.folder_zip_rounded),
-                title: const Text('Compactar (ZIP/7z)'),
+                title: Text(context.l10n.browserCompressZip7z),
                 onTap: () {
                   close();
                   compressFlow(context, [e], parentOf(e.path));
@@ -684,7 +693,9 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             ListTile(
               leading: Icon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
-              title: Text(app.isBookmarked(e.path) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'),
+              title: Text(
+                app.isBookmarked(e.path) ? context.l10n.browserRemoveBookmark : context.l10n.browserAddBookmark,
+              ),
               onTap: () {
                 close();
                 app.toggleBookmark(e.path);
@@ -692,7 +703,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: Icon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
-              title: Text(app.isPinned(e.path) ? 'Desafixar do topo' : 'Fixar no topo'),
+              title: Text(app.isPinned(e.path) ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
               onTap: () {
                 close();
                 app.togglePinned(e.path);
@@ -701,7 +712,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.visibility_off_rounded),
-              title: const Text('Ocultar da lista'),
+              title: Text(context.l10n.browserHideFromList),
               onTap: () {
                 close();
                 hideFromListFlow(context, [e.path]);
@@ -709,7 +720,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: const Icon(Icons.info_outline_rounded),
-              title: const Text('Detalhes'),
+              title: Text(context.l10n.details),
               onTap: () {
                 close();
                 showDetails(context, e);
@@ -717,7 +728,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             ListTile(
               leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
-              title: Text('Excluir', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              title: Text(context.l10n.delete, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
               onTap: () {
                 close();
                 deleteFlow(context, [e.path]);
@@ -734,6 +745,6 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
 Future<void> openBookmark(BuildContext context, String path) async {
   final e = await statEntry(path);
   if (!context.mounted) return;
-  if (e == null) return showSnack(context, 'Não encontrado: ${AppState.instance.friendlyPath(path)}');
+  if (e == null) return showSnack(context, context.l10n.browserNotFound(AppState.instance.friendlyPath(path)));
   e.isDir ? Nav.instance.openFolder(path) : await openEntry(context, e);
 }

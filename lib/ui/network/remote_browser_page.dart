@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../../network/remote_fs.dart';
 import '../../network/sftp_webdav.dart';
 import '../browser/browser_controller.dart';
@@ -96,19 +97,20 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       await op();
       if (mounted) showSnack(context, done);
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Erro: $e');
+      if (mounted) showSnack(context, context.l10n.netErrorWith('$e'));
     }
     if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _download(RemoteEntry e) async {
     final dir = BrowserController.instance.tab.path;
-    await _busyRun(() => widget.fs.download(e, dir), 'Baixado em $dir');
+    await _busyRun(() => widget.fs.download(e, dir), context.l10n.netDownloadedTo(dir));
     BrowserController.instance.refresh();
   }
 
   /// Baixa para uma pasta temporária (nome original, sem " (1)") e abre no app do sistema.
   Future<void> _openRemote(RemoteEntry e) async {
+    final l10n = context.l10n;
     final tmp = await Directory(joinPath((await getTemporaryDirectory()).path, 'remote_open')).create(recursive: true);
     final dir = (await tmp.createTemp('f')).path;
     final local = joinPath(dir, e.name);
@@ -116,7 +118,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
     await _busyRun(() async {
       await widget.fs.download(e, dir);
       ok = true;
-    }, 'Abrindo ${e.name}');
+    }, l10n.netOpeningName(e.name));
     if (!ok || !mounted) return;
     // O Drive cria um arquivo novo a cada envio (duplicaria): só os servidores que sobrescrevem pelo nome.
     if (AppState.instance.settings.syncEdited &&
@@ -140,14 +142,15 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       }
       if (now == opened || !mounted) continue;
       _edited[local] = (now, remoteDir); // não pergunta de novo pela mesma versão
+      final l10n = context.l10n;
       final send = await confirm(
         context,
-        'O arquivo foi alterado. Enviar a nova versão para o servidor?',
-        '${baseName(local)} será substituído em $remoteDir.',
-        ok: 'Enviar',
+        l10n.netFileChangedTitle,
+        l10n.netFileChangedMessage(baseName(local), remoteDir),
+        ok: l10n.netUpload,
       );
       if (!send || !mounted) continue;
-      await _busyRun(() => widget.fs.upload(local, remoteDir), 'Nova versão enviada');
+      await _busyRun(() => widget.fs.upload(local, remoteDir), l10n.netNewVersionSent);
       if (remoteDir == _path) _load();
     }
   }
@@ -155,45 +158,48 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   Future<void> _uploadClipboard() async {
     final clip = AppState.instance.clipboard;
     if (clip == null) {
-      showSnack(context, 'Copie arquivos na aba Arquivos e volte aqui para enviar.');
+      showSnack(context, context.l10n.netCopyFirst);
       return;
     }
     await _busyRun(() async {
       for (final p in clip.paths) {
         await widget.fs.upload(p, _path);
       }
-    }, '${plural(clip.paths.length, 'arquivo', 'arquivos')} enviados');
+    }, context.l10n.netFilesUploaded(clip.paths.length));
     _load();
   }
 
   Future<void> _mkdir() async {
-    final name = await promptText(context, 'Nova pasta remota', ok: 'Criar');
+    final l10n = context.l10n;
+    final name = await promptText(context, l10n.netNewRemoteFolder, ok: l10n.netCreate);
     if (name == null || name.isEmpty) return;
-    await _busyRun(() => widget.fs.mkdir(remoteJoin(_path, name)), 'Pasta criada');
+    await _busyRun(() => widget.fs.mkdir(remoteJoin(_path, name)), l10n.netFolderCreated);
     _load();
   }
 
   Future<void> _rename(RemoteEntry e) async {
+    final l10n = context.l10n;
     final taken = {for (final x in _entries ?? const <RemoteEntry>[]) x.name};
     final name = await promptText(
       context,
-      'Renomear',
+      l10n.rename,
       initial: e.name,
-      ok: 'Renomear',
+      ok: l10n.rename,
       validate: (v) => v.trim().isEmpty || v.contains('/') || v.contains(r'\')
-          ? 'Nome inválido'
+          ? l10n.coreNameInvalid
           : v.trim() != e.name && taken.contains(v.trim())
-          ? 'Já existe um item com esse nome'
+          ? l10n.coreNameExists
           : null,
     );
     if (name == null || name == e.name) return; // promptText já devolve sem espaços nas pontas
-    await _busyRun(() => widget.fs.rename(e, name), 'Renomeado');
+    await _busyRun(() => widget.fs.rename(e, name), l10n.netRenamed);
     _load();
   }
 
   Future<void> _delete(RemoteEntry e) async {
-    if (!await confirm(context, 'Excluir no servidor?', e.name, ok: 'Excluir', destructive: true)) return;
-    await _busyRun(() => widget.fs.delete(e), 'Excluído');
+    final l10n = context.l10n;
+    if (!await confirm(context, l10n.netDeleteRemoteTitle, e.name, ok: l10n.delete, destructive: true)) return;
+    await _busyRun(() => widget.fs.delete(e), l10n.netDeleted);
     _load();
   }
 
@@ -219,14 +225,18 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
           actions: [
             if (_path != '/' || widget.server.kind != RemoteKind.smb) ...[
               // na raiz do SMB só há compartilhamentos
-              IconButton(tooltip: 'Nova pasta', icon: const Icon(Icons.create_new_folder_rounded), onPressed: _mkdir),
               IconButton(
-                tooltip: 'Enviar copiados',
+                tooltip: context.l10n.commonNewFolder,
+                icon: const Icon(Icons.create_new_folder_rounded),
+                onPressed: _mkdir,
+              ),
+              IconButton(
+                tooltip: context.l10n.netUploadCopied,
                 icon: const Icon(Icons.upload_rounded),
                 onPressed: _uploadClipboard,
               ),
               IconButton(
-                tooltip: 'Sincronizar com a pasta aberta em Arquivos',
+                tooltip: context.l10n.netSyncWithOpen,
                 icon: const Icon(Icons.sync_rounded),
                 onPressed: () async {
                   await syncFlow(context, widget.fs, _path);
@@ -242,14 +252,14 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
         body: _error != null
             ? EmptyState(
                 icon: Icons.cloud_off_rounded,
-                title: 'Erro no servidor',
+                title: context.l10n.netServerError,
                 message: _error,
-                action: FilledButton.tonal(onPressed: _load, child: const Text('Tentar de novo')),
+                action: FilledButton.tonal(onPressed: _load, child: Text(context.l10n.retry)),
               )
             : entries == null
             ? const Center(child: CircularProgressIndicator())
             : entries.isEmpty
-            ? const EmptyState(icon: Icons.folder_open_rounded, title: 'Pasta vazia')
+            ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.commonEmptyFolder)
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView.builder(
@@ -274,13 +284,13 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                           _ => _delete(e),
                         },
                         itemBuilder: (_) => [
-                          if (!e.isDir) const PopupMenuItem(value: 'open', child: Text('Abrir em outro app')),
-                          if (!e.isDir) const PopupMenuItem(value: 'dl', child: Text('Baixar')),
+                          if (!e.isDir) PopupMenuItem(value: 'open', child: Text(context.l10n.netOpenInOther)),
+                          if (!e.isDir) PopupMenuItem(value: 'dl', child: Text(context.l10n.netDownload)),
                           // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
                           if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
                               !(widget.server.kind == RemoteKind.s3 && e.isDir))
-                            const PopupMenuItem(value: 'ren', child: Text('Renomear')),
-                          const PopupMenuItem(value: 'del', child: Text('Excluir')),
+                            PopupMenuItem(value: 'ren', child: Text(context.l10n.rename)),
+                          PopupMenuItem(value: 'del', child: Text(context.l10n.delete)),
                         ],
                       ),
                     );

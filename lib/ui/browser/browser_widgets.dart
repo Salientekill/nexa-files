@@ -7,6 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../../l10n/l10n.dart';
 import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
@@ -35,7 +36,7 @@ class TabStrip extends StatelessWidget {
         children: [
           Expanded(child: _chips(scheme)),
           IconButton(
-            tooltip: 'Janelas',
+            tooltip: context.l10n.browserWindows,
             icon: const Icon(Icons.grid_view_rounded, size: 20),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WindowsPage())),
           ),
@@ -163,18 +164,20 @@ class PasteBar extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '${plural(clip.paths.length, 'item', 'itens')} para ${clip.cut ? 'mover' : 'copiar'}',
+                  clip.cut
+                      ? context.l10n.browserPasteToMove(clip.paths.length)
+                      : context.l10n.browserPasteToCopy(clip.paths.length),
                   style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
                 ),
               ),
               if (app.clipHistory.length > 1)
                 IconButton(
-                  tooltip: 'Área de transferência',
+                  tooltip: context.l10n.browserClipboard,
                   icon: Icon(Icons.history_rounded, color: scheme.onTertiaryContainer),
                   onPressed: () => showClipboardSheet(context, targetDir),
                 ),
-              TextButton(onPressed: app.clearClipboard, child: const Text('Cancelar')),
-              FilledButton(onPressed: () => pasteFlow(context, targetDir), child: const Text('Colar aqui')),
+              TextButton(onPressed: app.clearClipboard, child: Text(context.l10n.cancel)),
+              FilledButton(onPressed: () => pasteFlow(context, targetDir), child: Text(context.l10n.browserPasteHere)),
             ],
           ),
         ),
@@ -187,13 +190,18 @@ class SortButton extends StatelessWidget {
   const SortButton({super.key, required this.settings});
   final Settings settings;
 
-  static const _labels = {SortBy.name: 'Nome', SortBy.size: 'Tamanho', SortBy.date: 'Data', SortBy.type: 'Tipo'};
+  static String _label(AppLocalizations l, SortBy s) => switch (s) {
+    SortBy.name => l.name,
+    SortBy.size => l.size,
+    SortBy.date => l.browserSortDate,
+    SortBy.type => l.browserSortType,
+  };
 
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
     return PopupMenuButton<Object>(
-      tooltip: 'Ordenar',
+      tooltip: context.l10n.browserSort,
       icon: const Icon(Icons.sort_rounded),
       onSelected: (v) {
         if (v is SortBy) {
@@ -204,10 +212,14 @@ class SortButton extends StatelessWidget {
         }
       },
       itemBuilder: (_) => [
-        for (final e in _labels.entries)
-          CheckedPopupMenuItem(value: e.key, checked: settings.sortBy == e.key, child: Text(e.value)),
+        for (final v in SortBy.values)
+          CheckedPopupMenuItem(value: v, checked: settings.sortBy == v, child: Text(_label(context.l10n, v))),
         const PopupMenuDivider(),
-        CheckedPopupMenuItem(value: 'desc', checked: settings.sortDesc, child: const Text('Ordem decrescente')),
+        CheckedPopupMenuItem(
+          value: 'desc',
+          checked: settings.sortDesc,
+          child: Text(context.l10n.browserSortDescending),
+        ),
       ],
     );
   }
@@ -245,22 +257,22 @@ class SelectionActions extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          action(Icons.copy_rounded, 'Copiar', () {
+          action(Icons.copy_rounded, context.l10n.copy, () {
             app.setClipboard(paths, cut: false);
             controller.clearSelection();
           }),
-          action(Icons.content_cut_rounded, 'Recortar', () {
+          action(Icons.content_cut_rounded, context.l10n.browserCut, () {
             app.setClipboard(paths, cut: true);
             controller.clearSelection();
           }),
-          action(Icons.share_rounded, 'Enviar', () => shareEntries(entries, context: context)),
+          action(Icons.share_rounded, context.l10n.browserSend, () => shareEntries(entries, context: context)),
           action(
             Icons.delete_outline_rounded,
-            'Excluir',
+            context.l10n.delete,
             () => deleteFlow(Navigator.of(context).context, paths),
             color: Theme.of(context).colorScheme.error,
           ),
-          action(Icons.more_horiz_rounded, 'Mais', () => _more(context, entries, dir)),
+          action(Icons.more_horiz_rounded, context.l10n.browserMore, () => _more(context, entries, dir)),
         ],
       ),
     );
@@ -281,8 +293,8 @@ class SelectionActions extends StatelessWidget {
               if (controller.canSelectRange)
                 ListTile(
                   leading: const Icon(Icons.linear_scale_rounded),
-                  title: const Text('Selecionar intervalo'),
-                  subtitle: const Text('Marca tudo entre o primeiro e o último selecionado'),
+                  title: Text(context.l10n.browserSelectRange),
+                  subtitle: Text(context.l10n.browserSelectRangeHint),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.selectRange();
@@ -290,7 +302,7 @@ class SelectionActions extends StatelessWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.drive_file_move_rounded),
-                title: const Text('Mover para…'),
+                title: Text(context.l10n.moveTo),
                 onTap: () {
                   Navigator.pop(ctx);
                   copyToFlow(outer, paths, move: true);
@@ -298,7 +310,7 @@ class SelectionActions extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.file_copy_rounded),
-                title: const Text('Copiar para…'),
+                title: Text(context.l10n.copyTo),
                 onTap: () {
                   Navigator.pop(ctx);
                   copyToFlow(outer, paths, move: false);
@@ -306,7 +318,7 @@ class SelectionActions extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.send_to_mobile_rounded),
-                title: const Text('Enviar para aparelho'),
+                title: Text(context.l10n.browserSendToDevice),
                 onTap: () {
                   Navigator.pop(ctx);
                   controller.clearSelection();
@@ -316,7 +328,7 @@ class SelectionActions extends StatelessWidget {
               if (entries.length == 1)
                 ListTile(
                   leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                  title: const Text('Renomear'),
+                  title: Text(context.l10n.rename),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.clearSelection();
@@ -326,7 +338,7 @@ class SelectionActions extends StatelessWidget {
               if (entries.length > 1)
                 ListTile(
                   leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                  title: const Text('Renomear em lote'),
+                  title: Text(context.l10n.browserBatchRename),
                   onTap: () {
                     Navigator.pop(ctx);
                     Navigator.of(outer).push(
@@ -338,7 +350,7 @@ class SelectionActions extends StatelessWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.folder_zip_rounded),
-                title: const Text('Compactar (ZIP/7z)'),
+                title: Text(context.l10n.browserCompressZip7z),
                 onTap: () {
                   Navigator.pop(ctx);
                   controller.clearSelection();
@@ -348,8 +360,8 @@ class SelectionActions extends StatelessWidget {
               if (entries.length > 1 && entries.every((e) => e.ext == 'pdf'))
                 ListTile(
                   leading: const Icon(Icons.merge_rounded),
-                  title: const Text('Juntar PDFs'),
-                  subtitle: const Text('Na ordem da lista'),
+                  title: Text(context.l10n.browserMergePdfs),
+                  subtitle: Text(context.l10n.browserInListOrder),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.clearSelection();
@@ -359,8 +371,8 @@ class SelectionActions extends StatelessWidget {
               if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)
                 ListTile(
                   leading: const Icon(Icons.video_library_rounded),
-                  title: const Text('Juntar vídeos'),
-                  subtitle: const Text('Na ordem da lista'),
+                  title: Text(context.l10n.browserMergeVideos),
+                  subtitle: Text(context.l10n.browserInListOrder),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.clearSelection();
@@ -370,7 +382,7 @@ class SelectionActions extends StatelessWidget {
               if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
                 ListTile(
                   leading: const Icon(Icons.picture_as_pdf_rounded),
-                  title: const Text('Criar PDF com as imagens'),
+                  title: Text(context.l10n.browserImagesToPdf),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.clearSelection();
@@ -379,7 +391,7 @@ class SelectionActions extends StatelessWidget {
                 ),
               ListTile(
                 leading: const Icon(Icons.lock_rounded),
-                title: const Text('Mover para o cofre'),
+                title: Text(context.l10n.browserMoveToVault),
                 onTap: () {
                   Navigator.pop(ctx);
                   hideFlow(outer, [for (final e in entries) e.path]);
@@ -387,8 +399,8 @@ class SelectionActions extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.visibility_off_rounded),
-                title: const Text('Ocultar da lista'),
-                subtitle: const Text('Some do navegador sem renomear'),
+                title: Text(context.l10n.browserHideFromList),
+                subtitle: Text(context.l10n.browserHideFromListHint),
                 onTap: () {
                   Navigator.pop(ctx);
                   hideFromListFlow(outer, paths);
@@ -396,7 +408,7 @@ class SelectionActions extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline_rounded),
-                title: const Text('Detalhes'),
+                title: Text(context.l10n.details),
                 onTap: () {
                   Navigator.pop(ctx);
                   entries.length == 1 ? showDetails(outer, entries.first) : showMultiDetails(outer, entries);
@@ -481,7 +493,7 @@ class EntryListTile extends StatelessWidget {
                               Icons.push_pin_rounded,
                               size: 14,
                               color: scheme.primary,
-                              semanticLabel: 'Fixado',
+                              semanticLabel: context.l10n.browserPinned,
                             ),
                           ),
                       ],
@@ -506,7 +518,11 @@ class EntryListTile extends StatelessWidget {
                 ),
               ),
               if (!selecting)
-                IconButton(tooltip: 'Opções', icon: const Icon(Icons.more_vert_rounded), onPressed: onMenu)
+                IconButton(
+                  tooltip: context.l10n.browserOptions,
+                  icon: const Icon(Icons.more_vert_rounded),
+                  onPressed: onMenu,
+                )
               else
                 const SizedBox(width: 12),
             ],
@@ -572,7 +588,12 @@ class EntryGridTile extends StatelessWidget {
                         Positioned(
                           top: 0,
                           left: 0,
-                          child: Icon(Icons.push_pin_rounded, size: 16, color: scheme.primary, semanticLabel: 'Fixado'),
+                          child: Icon(
+                            Icons.push_pin_rounded,
+                            size: 16,
+                            color: scheme.primary,
+                            semanticLabel: context.l10n.browserPinned,
+                          ),
                         ),
                       if (selected)
                         Positioned(
@@ -665,7 +686,7 @@ class UsageChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ActionChip(
-        tooltip: 'Análise completa do armazenamento',
+        tooltip: context.l10n.browserFullStorageAnalysis,
         avatar: SizedBox(
           width: 18,
           height: 18,
@@ -716,7 +737,7 @@ class FolderCountText extends StatelessWidget {
     builder: (_, snap) {
       final n = snap.data;
       final date = formatRelativeDate(entry.modified);
-      return Text(n == null ? date : '${plural(n, 'item', 'itens')} • $date', style: style);
+      return Text(n == null ? date : '${context.l10n.nItems(n)} • $date', style: style);
     },
   );
 }

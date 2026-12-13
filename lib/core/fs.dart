@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'file_kinds.dart';
+import '../l10n/l10n.dart';
 
 final _sep = Platform.pathSeparator;
 
@@ -185,13 +186,13 @@ Future<FsEntry?> statEntry(String path) async {
 /// Retorna a mensagem de erro, ou null se o nome é válido em Android e Windows.
 String? validateName(String name) {
   final n = name.trim();
-  if (n.isEmpty) return 'Digite um nome';
-  if (n == '.' || n == '..') return 'Nome inválido';
-  if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(n)) return 'Não use < > : " / \\ | ? *';
-  if (n.endsWith('.') || n.endsWith(' ')) return 'O nome não pode terminar com ponto ou espaço';
+  if (n.isEmpty) return currentL10n.coreNameEmpty;
+  if (n == '.' || n == '..') return currentL10n.coreNameInvalid;
+  if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(n)) return currentL10n.coreNameBadChars;
+  if (n.endsWith('.') || n.endsWith(' ')) return currentL10n.coreNameTrailing;
   const reserved = {'CON', 'PRN', 'AUX', 'NUL', 'COM1', 'COM2', 'COM3', 'LPT1', 'LPT2', 'LPT3'};
-  if (reserved.contains(n.split('.').first.toUpperCase())) return 'Nome reservado pelo sistema';
-  if (n.length > 255) return 'Nome muito longo';
+  if (reserved.contains(n.split('.').first.toUpperCase())) return currentL10n.coreNameReserved;
+  if (n.length > 255) return currentL10n.coreNameTooLong;
   return null;
 }
 
@@ -217,7 +218,7 @@ Future<String> createFolder(String dir, String name) async {
   if (err != null) throw FileSystemException(err, name);
   final path = joinPath(dir, name.trim());
   if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
-    throw FileSystemException('Já existe um item com esse nome', path);
+    throw FileSystemException(currentL10n.coreNameExists, path);
   }
   await Directory(path).create();
   return path;
@@ -228,7 +229,7 @@ Future<String> createTextFile(String dir, String name) async {
   if (err != null) throw FileSystemException(err, name);
   final path = joinPath(dir, name.trim());
   if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
-    throw FileSystemException('Já existe um item com esse nome', path);
+    throw FileSystemException(currentL10n.coreNameExists, path);
   }
   await File(path).create();
   return path;
@@ -242,7 +243,7 @@ Future<String> renameEntry(String path, String newName) async {
   // No Android "Foto.jpg" e "foto.jpg" são arquivos diferentes: só no Windows é o mesmo.
   final caseOnly = Platform.isWindows && target.toLowerCase() == path.toLowerCase();
   if (!caseOnly && await FileSystemEntity.type(target) != FileSystemEntityType.notFound) {
-    throw FileSystemException('Já existe um item com esse nome', target);
+    throw FileSystemException(currentL10n.coreNameExists, target);
   }
   final type = await FileSystemEntity.type(path, followLinks: false);
   final renamed = type == FileSystemEntityType.directory

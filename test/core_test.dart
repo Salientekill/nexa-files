@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show Locale;
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:nexa_files/l10n/l10n.dart';
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_multi.dart' show PackFormat;
@@ -47,6 +49,13 @@ import 'package:nexa_files/network/wifi_server.dart';
 void _noReport(int _) {}
 
 void main() {
+  test('isolates herdam o idioma do app', () async {
+    appLocale = const Locale('en');
+    addTearDown(() => appLocale = const Locale('pt'));
+    expect(await Job.start((_) => currentL10n.cancel).result, 'Cancel');
+    await expectLater(Job.start((_) => parsePageRanges('', 3)).result, throwsA(contains('Enter the pages')));
+  });
+
   test('nomes do Google Drive: sem barra e com a extensão do formato exportado', () {
     expect(driveDisplayName('Relatório', 'application/vnd.google-apps.document'), 'Relatório.docx');
     expect(driveDisplayName('Contas.xlsx', 'application/vnd.google-apps.spreadsheet'), 'Contas.xlsx');

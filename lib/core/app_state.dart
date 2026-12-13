@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/l10n.dart' show appLocale, currentL10n, resolveAppLocale;
 import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
 import 'notifications.dart' show notifyTransfer;
@@ -14,26 +15,35 @@ import 'transfer.dart';
 import 'trash.dart';
 
 enum ViewMode {
-  list('Lista', 'list'),
-  compact('Lista compacta', 'compact'),
-  grid('Grade', 'grid'),
-  gallery('Grade grande', 'gallery');
+  list('list'),
+  compact('compact'),
+  grid('grid'),
+  gallery('gallery');
 
-  const ViewMode(this.label, this.id);
-  final String label;
+  const ViewMode(this.id);
   final String id;
+  String get label => switch (this) {
+    list => currentL10n.coreViewList,
+    compact => currentL10n.coreViewCompact,
+    grid => currentL10n.coreViewGrid,
+    gallery => currentL10n.coreViewGallery,
+  };
   bool get isGrid => this == grid || this == gallery;
 }
 
 /// O que o player faz quando o vídeo chega ao fim.
 enum VideoEndAction {
-  next('Próximo da pasta'),
-  stop('Parar'),
-  close('Fechar o player'),
-  repeat('Repetir');
+  next,
+  stop,
+  close,
+  repeat;
 
-  const VideoEndAction(this.label);
-  final String label;
+  String get label => switch (this) {
+    next => currentL10n.coreVideoEndNext,
+    stop => currentL10n.coreVideoEndStop,
+    close => currentL10n.coreVideoEndClose,
+    repeat => currentL10n.coreVideoEndRepeat,
+  };
 }
 
 @immutable
@@ -86,6 +96,7 @@ class Settings {
     this.checkUpdates = true,
     this.packLevel = PackLevel.normal,
     this.seedColor = defaultSeedColor,
+    this.language = '',
   });
 
   final ThemeMode themeMode;
@@ -137,6 +148,7 @@ class Settings {
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
   final PackLevel packLevel; // compressão já marcada ao criar ZIP
   final int seedColor; // cor do app quando não usa as cores do papel de parede
+  final String language; // '' = automático (segue o sistema); senão 'pt' ou 'en'
 
   Settings copyWith({
     ThemeMode? themeMode,
@@ -186,6 +198,7 @@ class Settings {
     bool? checkUpdates,
     PackLevel? packLevel,
     int? seedColor,
+    String? language,
   }) => Settings(
     themeMode: themeMode ?? this.themeMode,
     dynamicColor: dynamicColor ?? this.dynamicColor,
@@ -234,6 +247,7 @@ class Settings {
     checkUpdates: checkUpdates ?? this.checkUpdates,
     packLevel: packLevel ?? this.packLevel,
     seedColor: seedColor ?? this.seedColor,
+    language: language ?? this.language,
   );
 
   Map<String, Object> toJson() => {
@@ -284,6 +298,7 @@ class Settings {
     'checkUpdates': checkUpdates,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
+    'language': language,
   };
 
   static Settings fromJson(Map<String, dynamic> j) {
@@ -338,6 +353,7 @@ class Settings {
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
       seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
+      language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,
     );
   }
 }
@@ -497,6 +513,7 @@ class AppState extends ChangeNotifier {
     } on Object catch (e) {
       debugPrint('Configurações ilegíveis, usando padrão: $e');
     }
+    appLocale = resolveAppLocale(settings.language);
     home = await defaultHome();
     sdVolumeSource = () async => [for (final v in volumes) v.path];
     await refreshVolumes();
@@ -544,9 +561,12 @@ class AppState extends ChangeNotifier {
   Future<void> _saving = Future.value();
 
   void updateSettings(Settings s) {
+    final languageChanged = s.language != settings.language;
     settings = s;
+    appLocale = resolveAppLocale(s.language);
     notifyListeners();
     _save();
+    if (languageChanged) refreshVolumes(); // os nomes dos volumes ("Armazenamento interno") vêm no idioma atual
   }
 
   StorageVolume? volumeOf(String path) {
@@ -595,7 +615,7 @@ class AppState extends ChangeNotifier {
   void importJson(String text) {
     final j = jsonDecode(text);
     if (j is! Map<String, dynamic> || j['nexaSettings'] != 1) {
-      throw const FormatException('Não é um backup de configurações do Nexa Files');
+      throw FormatException(currentL10n.coreNotSettingsBackup);
     }
     settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);

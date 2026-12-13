@@ -12,6 +12,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../../core/text_encoding.dart';
+import '../../l10n/l10n.dart';
 import '../editors/code_languages.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
@@ -108,7 +109,7 @@ class _TextEditorState extends State<TextEditor> {
     try {
       final f = File(widget.path);
       if (await f.length() > _maxEditableBytes) {
-        _error = 'Arquivo grande demais para o editor (máximo 5 MB).';
+        _error = currentL10n.viewerFileTooLarge;
       } else {
         _bytes = await f.readAsBytes();
         final (enc, bom) = detectEncoding(_bytes);
@@ -119,7 +120,7 @@ class _TextEditorState extends State<TextEditor> {
         _preview = _isMarkdown && _readOnly;
       }
     } on FileSystemException catch (e) {
-      _error = 'Não foi possível abrir: ${e.message}';
+      _error = currentL10n.viewerOpenError(e.message);
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -140,7 +141,7 @@ class _TextEditorState extends State<TextEditor> {
     final picked = await showDialog<TextEnc>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Codificação'),
+        title: Text(context.l10n.viewerEncoding),
         children: [
           for (final e in TextEnc.values)
             ListTile(
@@ -167,7 +168,7 @@ class _TextEditorState extends State<TextEditor> {
       _formatChanged = true;
       _dirty = true;
     });
-    showSnack(context, 'Será salvo em ${picked.label}');
+    showSnack(context, context.l10n.viewerWillSaveAs(picked.label));
   }
 
   void _toggleLineEnding() {
@@ -182,11 +183,11 @@ class _TextEditorState extends State<TextEditor> {
     final total = _ctrl.lineCount;
     final text = await promptText(
       context,
-      'Ir para a linha',
-      label: 'Linha (1 a $total)',
+      context.l10n.viewerGoToLine,
+      label: context.l10n.viewerLineRange(total),
       validate: (v) {
         final n = int.tryParse(v.trim());
-        return n == null || n < 1 || n > total ? 'Digite um número de 1 a $total' : null;
+        return n == null || n < 1 || n > total ? context.l10n.viewerEnterNumberRange(total) : null;
       },
     );
     final n = int.tryParse(text?.trim() ?? '');
@@ -197,7 +198,7 @@ class _TextEditorState extends State<TextEditor> {
 
   Future<void> _recentFiles() async {
     final files = AppState.instance.recentFiles.where((p) => p != widget.path && File(p).existsSync()).toList();
-    if (files.isEmpty) return showSnack(context, 'Nenhum outro arquivo aberto recentemente');
+    if (files.isEmpty) return showSnack(context, context.l10n.viewerNoRecent);
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -205,7 +206,7 @@ class _TextEditorState extends State<TextEditor> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const SectionHeader('Abertos recentemente'),
+            SectionHeader(ctx.l10n.viewerRecent),
             for (final p in files)
               ListTile(
                 leading: FileIcon(path: p, isDir: false, size: 36),
@@ -228,9 +229,9 @@ class _TextEditorState extends State<TextEditor> {
       await Directory(widget.copyTo!).create(recursive: true);
       final target = await uniquePath(widget.copyTo!, baseName(widget.path));
       await File(widget.path).copy(target);
-      if (mounted) showSnack(context, 'Cópia salva em ${AppState.instance.friendlyPath(target)}');
+      if (mounted) showSnack(context, context.l10n.viewerCopySaved(AppState.instance.friendlyPath(target)));
     } on FileSystemException catch (e) {
-      if (mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.viewerSaveFailed(e.message));
     }
   }
 
@@ -247,11 +248,11 @@ class _TextEditorState extends State<TextEditor> {
         _formatChanged = false;
         _dirty = _ctrl.text != text;
       });
-      if (!quiet) showSnack(context, 'Salvo');
+      if (!quiet) showSnack(context, context.l10n.viewerSaved);
     } on FormatException catch (e) {
-      if (mounted) showSnack(context, 'Não salvo: ${e.message}. Escolha UTF-8 em Codificação.');
+      if (mounted) showSnack(context, context.l10n.viewerNotSavedEncoding(e.message));
     } on FileSystemException catch (e) {
-      if (mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.viewerSaveFailed(e.message));
     }
   }
 
@@ -265,9 +266,9 @@ class _TextEditorState extends State<TextEditor> {
     }
     final discard = await confirm(
       context,
-      'Descartar alterações?',
-      'As mudanças não salvas serão perdidas.',
-      ok: 'Descartar',
+      context.l10n.viewerDiscardTitle,
+      context.l10n.viewerDiscardBody,
+      ok: context.l10n.viewerDiscard,
       destructive: true,
     );
     if (discard) {
@@ -293,9 +294,9 @@ class _TextEditorState extends State<TextEditor> {
               ),
               Text(
                 [
-                  _language?.$1 ?? 'Texto',
+                  _language?.$1 ?? context.l10n.viewerPlainText,
                   if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
-                  if (_readOnly) 'somente leitura',
+                  if (_readOnly) context.l10n.viewerReadOnly,
                 ].join(' • '),
                 style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
@@ -314,7 +315,7 @@ class _TextEditorState extends State<TextEditor> {
                 styleSheet: markdownStyle(context),
                 // Imagem da internet num .md recebido avisaria o autor de que o arquivo foi aberto (e de onde).
                 imageBuilder: (uri, title, alt) => uri.isScheme('http') || uri.isScheme('https')
-                    ? Text('🖼 ${alt ?? title ?? 'imagem da internet (bloqueada)'}')
+                    ? Text('🖼 ${alt ?? title ?? context.l10n.viewerWebImageBlocked}')
                     : Image.file(File(uri.toFilePath()), errorBuilder: (_, _, _) => Text('🖼 ${alt ?? ''}')),
                 padding: const EdgeInsets.all(20),
               )
@@ -325,19 +326,27 @@ class _TextEditorState extends State<TextEditor> {
 
   List<Widget> _actions() => [
     if (!_readOnly && !_preview) ...[
-      IconButton(tooltip: 'Desfazer', icon: const Icon(Icons.undo_rounded), onPressed: _canUndo ? _ctrl.undo : null),
-      IconButton(tooltip: 'Refazer', icon: const Icon(Icons.redo_rounded), onPressed: _canRedo ? _ctrl.redo : null),
+      IconButton(
+        tooltip: context.l10n.viewerUndo,
+        icon: const Icon(Icons.undo_rounded),
+        onPressed: _canUndo ? _ctrl.undo : null,
+      ),
+      IconButton(
+        tooltip: context.l10n.viewerRedo,
+        icon: const Icon(Icons.redo_rounded),
+        onPressed: _canRedo ? _ctrl.redo : null,
+      ),
     ],
     if (_isMarkdown)
       IconButton(
-        tooltip: _preview ? 'Editar' : 'Pré-visualizar',
+        tooltip: _preview ? context.l10n.viewerEdit : context.l10n.viewerPreview,
         icon: Icon(_preview ? Icons.edit_rounded : Icons.visibility_rounded),
         onPressed: () => setState(() => _preview = !_preview),
       ),
     if (_readOnly)
-      IconButton(tooltip: 'Salvar cópia', icon: const Icon(Icons.save_alt_rounded), onPressed: _saveCopy)
+      IconButton(tooltip: context.l10n.viewerSaveCopy, icon: const Icon(Icons.save_alt_rounded), onPressed: _saveCopy)
     else
-      IconButton(tooltip: 'Salvar', icon: const Icon(Icons.save_rounded), onPressed: _dirty ? _save : null),
+      IconButton(tooltip: context.l10n.save, icon: const Icon(Icons.save_rounded), onPressed: _dirty ? _save : null),
     PopupMenuButton<String>(
       onSelected: (v) => switch (v) {
         'find' => _find.findMode(),
@@ -353,26 +362,26 @@ class _TextEditorState extends State<TextEditor> {
       },
       itemBuilder: (_) => [
         if (!_preview)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'find',
-            child: ListTile(leading: Icon(Icons.search_rounded), title: Text('Localizar')),
+            child: ListTile(leading: const Icon(Icons.search_rounded), title: Text(context.l10n.viewerFind)),
           ),
         if (!_preview && !_readOnly)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'replace',
-            child: ListTile(leading: Icon(Icons.find_replace_rounded), title: Text('Substituir')),
+            child: ListTile(leading: const Icon(Icons.find_replace_rounded), title: Text(context.l10n.replace)),
           ),
         if (!_preview)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'goto',
-            child: ListTile(leading: Icon(Icons.low_priority_rounded), title: Text('Ir para a linha')),
+            child: ListTile(leading: const Icon(Icons.low_priority_rounded), title: Text(context.l10n.viewerGoToLine)),
           ),
         if (!_readOnly) ...[
           PopupMenuItem(
             value: 'encoding',
             child: ListTile(
               leading: const Icon(Icons.translate_rounded),
-              title: const Text('Codificação'),
+              title: Text(context.l10n.viewerEncoding),
               subtitle: Text(_enc.label),
             ),
           ),
@@ -380,29 +389,32 @@ class _TextEditorState extends State<TextEditor> {
             value: 'eol',
             child: ListTile(
               leading: const Icon(Icons.keyboard_return_rounded),
-              title: Text(_crlf ? 'Usar fim de linha LF' : 'Usar fim de linha CRLF'),
-              subtitle: Text(_crlf ? 'Agora: CRLF (Windows)' : 'Agora: LF (Linux, Android)'),
+              title: Text(_crlf ? context.l10n.viewerUseLf : context.l10n.viewerUseCrlf),
+              subtitle: Text(_crlf ? context.l10n.viewerNowCrlf : context.l10n.viewerNowLf),
             ),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: 'recent',
-            child: ListTile(leading: Icon(Icons.history_rounded), title: Text('Abertos recentemente')),
+            child: ListTile(leading: const Icon(Icons.history_rounded), title: Text(context.l10n.viewerRecent)),
           ),
         ],
         PopupMenuItem(
           value: 'wrap',
           child: ListTile(
             leading: Icon(_wrap ? Icons.notes_rounded : Icons.wrap_text_rounded),
-            title: Text(_wrap ? 'Sem quebra de linha' : 'Quebrar linhas'),
+            title: Text(_wrap ? context.l10n.viewerNoWrap : context.l10n.viewerWrap),
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'bigger',
-          child: ListTile(leading: Icon(Icons.text_increase_rounded), title: Text('Aumentar fonte')),
+          child: ListTile(leading: const Icon(Icons.text_increase_rounded), title: Text(context.l10n.viewerFontBigger)),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'smaller',
-          child: ListTile(leading: Icon(Icons.text_decrease_rounded), title: Text('Diminuir fonte')),
+          child: ListTile(
+            leading: const Icon(Icons.text_decrease_rounded),
+            title: Text(context.l10n.viewerFontSmaller),
+          ),
         ),
       ],
     ),

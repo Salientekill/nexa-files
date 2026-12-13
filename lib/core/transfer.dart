@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'fs.dart';
 import 'platform_bridge.dart';
+import '../l10n/l10n.dart';
 
 enum ConflictPolicy { keepBoth, overwrite, skip }
 
@@ -32,7 +33,7 @@ class TransferTask extends ChangeNotifier {
   bool _cancel = false;
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
-  String get title => move ? 'Movendo' : 'Copiando';
+  String get title => move ? currentL10n.coreMoving : currentL10n.coreCopying;
   double get progress => totalBytes > 0 ? (doneBytes / totalBytes).clamp(0, 1) : 0;
   bool get finished => state.index >= TransferState.done.index;
 
@@ -50,7 +51,7 @@ class TransferTask extends ChangeNotifier {
     try {
       for (final s in sources) {
         if (isWithin(s, targetDir)) {
-          throw FileSystemException('Não é possível copiar uma pasta para dentro dela mesma', s);
+          throw FileSystemException(currentL10n.coreCopyIntoItself, s);
         }
       }
       for (final s in sources) {

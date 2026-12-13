@@ -112,7 +112,7 @@
         <activity-alias
             android:name=".SaveToNexa"
             android:targetActivity=".MainActivity"
-            android:label="Salvar no Nexa"
+            android:label="@string/save_to_nexa"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

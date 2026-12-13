@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
 
@@ -38,7 +39,7 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
     try {
       await installApk(f.path);
     } on PlatformException catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível instalar: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.appsCannotInstall('${e.message}'));
     }
   }
 
@@ -52,7 +53,11 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
     final files = _files.where((e) => baseName(e.$1.path).toLowerCase().contains(q)).toList();
     final dir = AppState.instance.friendlyPath(appBackupPath());
     if (files.isEmpty) {
-      return EmptyState(icon: Icons.save_alt_rounded, title: 'Nenhum backup', message: 'Os APKs salvos ficam em $dir');
+      return EmptyState(
+        icon: Icons.save_alt_rounded,
+        title: context.l10n.appsNoBackups,
+        message: context.l10n.appsNoBackupsHint(dir),
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -63,10 +68,7 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
           if (i == 0) {
             return Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                '${plural(files.length, 'backup', 'backups')} em $dir',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+              child: Text(context.l10n.appsBackupsIn(files.length, dir), style: Theme.of(context).textTheme.titleSmall),
             );
           }
           final (f, st) = files[i - 1];
@@ -81,12 +83,12 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
               children: [
                 if (installable)
                   IconButton(
-                    tooltip: 'Instalar',
+                    tooltip: context.l10n.appsInstall,
                     icon: const Icon(Icons.install_mobile_rounded),
                     onPressed: () => _install(f),
                   ),
                 IconButton(
-                  tooltip: 'Excluir',
+                  tooltip: context.l10n.delete,
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () => _delete(f),
                 ),

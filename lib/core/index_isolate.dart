@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import 'analysis.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
@@ -180,7 +182,7 @@ class IndexClient {
         case (int id, false, String error, String stack):
           _calls.remove(id)?.$1.completeError(error, StackTrace.fromString(stack));
         case null: // o isolate morreu: falha o que estava pendente e recria na próxima chamada
-          _fail('O isolate do índice terminou');
+          _fail(currentL10n.coreIndexStopped);
       }
     });
     Isolate.spawn(
@@ -213,7 +215,7 @@ class IndexClient {
     final id = _next++;
     final done = Completer<Object?>();
     _calls[id] = (done, progress);
-    (_port ??= _start()).then((p) => p.send((id, op)), onError: (Object e) => _fail('$e'));
+    (_port ??= _start()).then((p) => p.send((id, op, appLocale)), onError: (Object e) => _fail('$e'));
     return (id, done.future.then((v) => v as T));
   }
 
@@ -223,7 +225,7 @@ class IndexClient {
       result,
       onCancel: () {
         _calls.remove(id);
-        _port?.then((p) => p.send((-1, _Cancel(id))));
+        _port?.then((p) => p.send((-1, _Cancel(id), appLocale)));
       },
     );
   }
@@ -243,7 +245,7 @@ class IndexClient {
   Job<T> query<T>(String root, IndexQuery<T> query, {Report? onProgress}) =>
       _job(_Query(root, query), onProgress == null ? null : (n, _) => onProgress(n));
 
-  void dispose() => _fail('Encerrado');
+  void dispose() => _fail(currentL10n.coreIndexClosed);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -260,7 +262,8 @@ void _main((SendPort, Map<String, int> Function(StorageIndex)?) init) {
   out.send(inbox.sendPort);
   final server = _Server(out, folders);
   inbox.listen((msg) {
-    final (int id, _Op op) = msg as (int, _Op);
+    final (int id, _Op op, Locale locale) = msg as (int, _Op, Locale);
+    appLocale = locale; // o isolate não vê a troca de idioma feita na interface
     if (op is _Cancel) return server.cancel(op.target);
     server.handle(id, op);
   });
@@ -291,7 +294,7 @@ class _Server {
       final value = await _run(id, op);
       out.send((id, true, value));
     } catch (e, st) {
-      out.send((id, false, e is JobCancelled ? 'Cancelado' : '$e', '$st'));
+      out.send((id, false, e is JobCancelled ? currentL10n.coreCancelled : '$e', '$st'));
     } finally {
       cancels.remove(id);
     }

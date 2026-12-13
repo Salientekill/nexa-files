@@ -8,6 +8,7 @@ import 'downloader.dart';
 import 'format.dart';
 import 'fs.dart';
 import 'transfer.dart';
+import '../l10n/l10n.dart';
 
 const _channel = MethodChannel('nexa/notify');
 const _mediaCommands = {'play', 'pause', 'next', 'previous', 'seek', 'stop'};
@@ -163,7 +164,7 @@ class TaskNotice {
       text: text,
       progress: fraction ?? -1,
       ongoing: true,
-      action: onCancel == null ? null : 'Cancelar',
+      action: onCancel == null ? null : currentL10n.cancel,
       onAction: onCancel,
     );
   }
@@ -176,7 +177,7 @@ class TaskNotice {
       Notifications.cancel(id);
       return;
     }
-    Notifications.show(id, title: '$title: ${ok ? 'concluído' : 'falhou'}', text: text);
+    Notifications.show(id, title: ok ? currentL10n.coreTaskDone(title) : currentL10n.coreTaskFailed(title), text: text);
   }
 }
 
@@ -186,7 +187,7 @@ void notifyTransfer(TransferTask task) {
   void tick() {
     if (!task.finished) {
       return notice.progress(
-        '${formatBytes(task.doneBytes)} de ${formatBytes(task.totalBytes)}',
+        currentL10n.coreBytesOf(formatBytes(task.doneBytes), formatBytes(task.totalBytes)),
         fraction: task.state == TransferState.measuring ? null : task.progress,
       );
     }
@@ -201,14 +202,18 @@ void notifyTransfer(TransferTask task) {
 /// Espelha um download do Downloader na barra de notificações (com Cancelar).
 void notifyDownload(DownloadTask task) {
   final notice = TaskNotice(
-    'Baixando ${task.fileName ?? task.url.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => task.url.host)}',
+    currentL10n.coreDownloadingName(
+      task.fileName ?? task.url.pathSegments.lastWhere((s) => s.isNotEmpty, orElse: () => task.url.host),
+    ),
     onCancel: task.cancel,
   );
   void tick() {
     if (task.state == DownloadState.running) {
       final total = task.total;
       return notice.progress(
-        total == null ? formatBytes(task.received) : '${formatBytes(task.received)} de ${formatBytes(total)}',
+        total == null
+            ? formatBytes(task.received)
+            : currentL10n.coreBytesOf(formatBytes(task.received), formatBytes(total)),
         fraction: task.progress,
       );
     }

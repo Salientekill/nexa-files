@@ -7,6 +7,8 @@ import 'package:xml/xml.dart';
 
 import 'net_util.dart';
 
+import '../l10n/l10n.dart';
+
 // Transmitir para TV por DLNA/UPnP (Samsung, LG, Sony, Philips, TVs com Kodi/VLC…):
 // SSDP acha os "renderizadores", SOAP manda abrir o endereço do arquivo e controla a reprodução.
 
@@ -104,7 +106,7 @@ Future<String> _readCapped(Stream<List<int>> body, {int max = 512 * 1024}) async
   final bytes = BytesBuilder(copy: false);
   await for (final chunk in body) {
     bytes.add(chunk);
-    if (bytes.length > max) throw const HttpException('Resposta grande demais');
+    if (bytes.length > max) throw HttpException(currentL10n.networkResponseTooLarge);
   }
   return utf8.decode(bytes.takeBytes(), allowMalformed: true);
 }

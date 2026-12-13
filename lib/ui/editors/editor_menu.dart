@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Menu de recortar/copiar/colar ao selecionar texto no editor (o re_editor não traz um pronto).
 class EditorMenu implements SelectionToolbarController {
   const EditorMenu({required this.readOnly});
@@ -18,6 +20,7 @@ class EditorMenu implements SelectionToolbarController {
     required LayerLink layerLink,
     required ValueNotifier<bool> visibility,
   }) {
+    final l10n = context.l10n;
     PopupMenuItem<void> item(String text, VoidCallback onTap) => PopupMenuItem<void>(onTap: onTap, child: Text(text));
     showMenu<void>(
       context: context,
@@ -26,10 +29,10 @@ class EditorMenu implements SelectionToolbarController {
         MediaQuery.sizeOf(context),
       ),
       items: [
-        if (!readOnly) item('Recortar', controller.cut),
-        item('Copiar', controller.copy),
-        if (!readOnly) item('Colar', controller.paste),
-        item('Selecionar tudo', controller.selectAll),
+        if (!readOnly) item(l10n.editorCut, controller.cut),
+        item(l10n.copy, controller.copy),
+        if (!readOnly) item(l10n.editorPaste, controller.paste),
+        item(l10n.editorSelectAll, controller.selectAll),
       ],
     );
   }

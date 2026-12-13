@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../browser/details_sheet.dart';
 import '../browser/entry_actions.dart';
 import '../incoming_flows.dart';
@@ -20,7 +21,7 @@ class ApkStationPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final muted = TextStyle(color: scheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('Instalar app')),
+      appBar: AppBar(title: Text(context.l10n.viewerApkTitle)),
       body: FutureBuilder<ApkInfo?>(
         future: apkInfo(entry.path),
         builder: (context, snap) {
@@ -47,13 +48,13 @@ class ApkStationPage extends StatelessWidget {
                       if (loading)
                         const LinearProgressIndicator()
                       else if (info == null)
-                        Text('Não foi possível ler este APK (pode estar corrompido).', style: muted)
+                        Text(context.l10n.viewerApkUnreadable, style: muted)
                       else ...[
-                        _row('Versão', info.version.isEmpty ? '—' : info.version),
-                        _row('Pacote', info.package),
-                        _row('Instalada', info.installed ?? 'Não instalado'),
+                        _row(context.l10n.viewerApkVersion, info.version.isEmpty ? '—' : info.version),
+                        _row(context.l10n.viewerApkPackage, info.package),
+                        _row(context.l10n.viewerApkInstalled, info.installed ?? context.l10n.viewerApkNotInstalled),
                       ],
-                      _row('Tamanho', formatBytes(entry.size)),
+                      _row(context.l10n.size, formatBytes(entry.size)),
                     ],
                   ),
                 ),
@@ -61,10 +62,10 @@ class ApkStationPage extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => installApk(entry.path).catchError((Object e) {
-                  if (context.mounted) showSnack(context, 'Não foi possível abrir o instalador: $e');
+                  if (context.mounted) showSnack(context, context.l10n.viewerApkInstallerError('$e'));
                 }),
                 icon: const Icon(Icons.install_mobile_rounded),
-                label: Text(info?.installed != null ? 'Atualizar / reinstalar' : 'Instalar'),
+                label: Text(info?.installed != null ? context.l10n.viewerApkReinstall : context.l10n.viewerApkInstall),
               ),
               const SizedBox(height: 8),
               Row(
@@ -73,7 +74,7 @@ class ApkStationPage extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => shareEntries([entry], context: context),
                       icon: const Icon(Icons.share_rounded),
-                      label: const Text('Compartilhar'),
+                      label: Text(context.l10n.share),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -81,7 +82,7 @@ class ApkStationPage extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => saveToFolderFlow(context, () => [entry.path], move: false),
                       icon: const Icon(Icons.file_copy_rounded),
-                      label: const Text('Copiar para…'),
+                      label: Text(context.l10n.copyTo),
                     ),
                   ),
                 ],
@@ -90,14 +91,14 @@ class ApkStationPage extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => showDetails(context, entry),
                 icon: const Icon(Icons.info_outline_rounded),
-                label: const Text('Detalhes'),
+                label: Text(context.l10n.details),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () =>
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ZipViewer(path: entry.path))),
                 icon: const Icon(Icons.folder_zip_outlined),
-                label: const Text('Ver conteúdo'),
+                label: Text(context.l10n.viewerApkViewContents),
               ),
             ],
           );

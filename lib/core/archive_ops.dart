@@ -4,6 +4,7 @@ import 'package:archive/archive_io.dart';
 
 import 'fs.dart';
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 
 /// Rodam dentro de um [Job] (isolate), por isso usam as APIs síncronas.
 
@@ -91,7 +92,7 @@ List<ZipEntryInfo> listZip(String zipPath, {String? password}) {
   try {
     final archive = ZipDecoder().decodeStream(input, password: password);
     // O decoder tolera lixo e devolve lista vazia; um ZIP vazio de verdade tem só o diretório final (22 bytes).
-    if (archive.isEmpty && input.length > 22) throw const FormatException('Nenhuma entrada ZIP encontrada');
+    if (archive.isEmpty && input.length > 22) throw FormatException(currentL10n.coreZipNoEntries);
     return [for (final f in archive) ZipEntryInfo(f.name, f.size, f.isDirectory)];
   } finally {
     input.closeSync();

@@ -18,6 +18,7 @@ import '../shell.dart';
 import '../update_prompt.dart';
 import '../widgets/common.dart';
 import 'hub_tools.dart';
+import '../../l10n/l10n.dart';
 
 /// Hub inicial no estilo do ES File Explorer: biblioteca, armazenamento, ferramentas, recentes e favoritos.
 class HomePage extends StatelessWidget {
@@ -34,11 +35,12 @@ class HomePage extends StatelessWidget {
       builder: (context, _) {
         final root = primaryRoot();
         final tools = homeTools();
+        final l10n = context.l10n;
         return Scaffold(
           appBar: AppBar(
             // O menu lateral pertence ao Scaffold da shell, para cobrir também a barra de abas.
             leading: IconButton(
-              tooltip: 'Menu',
+              tooltip: l10n.homeMenu,
               icon: const Icon(Icons.menu_rounded),
               onPressed: () => Shell.scaffoldKey.currentState?.openDrawer(),
             ),
@@ -51,16 +53,21 @@ class HomePage extends StatelessWidget {
                 children: [
                   Icon(Icons.home_rounded, size: 20, color: scheme.onSurface),
                   const SizedBox(width: 8),
-                  const Text('Página inicial', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(l10n.homeTitle, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
             actions: [
               IconButton(
-                tooltip: 'Buscar em todo o armazenamento',
+                tooltip: l10n.homeSearchAll,
                 icon: const Icon(Icons.search_rounded),
                 onPressed: () async {
-                  final q = await promptText(context, 'Buscar arquivos', label: 'Nome contém…', ok: 'Buscar');
+                  final q = await promptText(
+                    context,
+                    l10n.homeSearchFiles,
+                    label: l10n.homeNameContains,
+                    ok: l10n.homeSearch,
+                  );
                   if (q != null && q.isNotEmpty && context.mounted) _push(context, ItemsPage.search(root, q));
                 },
               ),
@@ -70,10 +77,10 @@ class HomePage extends StatelessWidget {
                   'update' => checkForUpdates(context, manual: true),
                   _ => _push(context, const AllToolsPage()),
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'tools', child: Text('Todas as ferramentas')),
-                  PopupMenuItem(value: 'update', child: Text('Verificar atualização')),
-                  PopupMenuItem(value: 'settings', child: Text('Configurações')),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: 'tools', child: Text(l10n.homeAllTools)),
+                  PopupMenuItem(value: 'update', child: Text(l10n.homeCheckUpdate)),
+                  PopupMenuItem(value: 'settings', child: Text(l10n.settings)),
                 ],
               ),
             ],
@@ -130,7 +137,7 @@ class HomePage extends StatelessWidget {
                           HubTool(
                             'all',
                             Icons.widgets_rounded,
-                            'Todas',
+                            l10n.homeAll,
                             scheme.outline,
                             ToolCategory.system,
                             (c) => _push(c, const AllToolsPage()),
@@ -161,15 +168,16 @@ class _Library extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = Theme.of(context).brightness;
+    final l10n = context.l10n;
     final items = <(FileKind?, String, IconData, Color)>[
-      (FileKind.image, 'Fotos', Icons.photo_rounded, FileKind.image.accent),
-      (FileKind.video, 'Vídeos', Icons.videocam_rounded, FileKind.video.accent),
-      (FileKind.document, 'Documentos', Icons.description_rounded, FileKind.document.accent),
-      (FileKind.audio, 'Música', Icons.music_note_rounded, FileKind.audio.accent),
+      (FileKind.image, l10n.homeLibPhotos, Icons.photo_rounded, FileKind.image.accent),
+      (FileKind.video, l10n.homeLibVideos, Icons.videocam_rounded, FileKind.video.accent),
+      (FileKind.document, l10n.homeLibDocuments, Icons.description_rounded, FileKind.document.accent),
+      (FileKind.audio, l10n.homeLibMusic, Icons.music_note_rounded, FileKind.audio.accent),
       if (Platform.isAndroid)
         (null, 'Apps', Icons.android_rounded, FileKind.audio.color(b))
       else
-        (FileKind.apk, 'Programas', Icons.apps_rounded, FileKind.audio.color(b)),
+        (FileKind.apk, l10n.homeLibPrograms, Icons.apps_rounded, FileKind.audio.color(b)),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -243,7 +251,7 @@ class _StorageCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      v?.label ?? 'Armazenamento',
+                      v?.label ?? context.l10n.homeStorage,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
@@ -289,14 +297,14 @@ class _AnalyzeCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      low ? 'Pouco espaço' : 'Analisar espaço',
+                      low ? context.l10n.homeLowSpace : context.l10n.homeAnalyzeSpace,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      low ? 'veja o que limpar' : 'o que ocupa mais',
+                      low ? context.l10n.homeLowSpaceHint : context.l10n.homeAnalyzeSpaceHint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
@@ -335,8 +343,8 @@ class _RecentTimelineState extends State<RecentTimeline> {
 
   String _ago(DateTime d) {
     final m = DateTime.now().difference(d).inMinutes;
-    if (m < 60) return 'há ${m < 1 ? 1 : m} min';
-    if (m < 60 * 24) return 'há ${m ~/ 60} h';
+    if (m < 60) return context.l10n.homeMinutesAgo(m < 1 ? 1 : m);
+    if (m < 60 * 24) return context.l10n.homeHoursAgo(m ~/ 60);
     return formatRelativeDate(d);
   }
 
@@ -355,16 +363,19 @@ class _RecentTimelineState extends State<RecentTimeline> {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Recentes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: Text(
+                    context.l10n.homeRecent,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 IconButton(
-                  tooltip: _visible ? 'Ocultar' : 'Mostrar',
+                  tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
                   icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                   onPressed: () => setState(() => _visible = !_visible),
                 ),
                 IconButton(
-                  tooltip: 'Ver todos',
+                  tooltip: context.l10n.homeSeeAll,
                   icon: const Icon(Icons.chevron_right_rounded),
                   onPressed: () =>
                       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
@@ -385,10 +396,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
                   if (groups.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Text(
-                        'Nada alterado nos últimos 3 dias.',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
+                      child: Text(context.l10n.homeNothingRecent, style: TextStyle(color: scheme.onSurfaceVariant)),
                     );
                   }
                   return Column(children: [for (final e in groups.entries.take(4)) _group(context, e.key, e.value)]);
@@ -404,7 +412,10 @@ class _RecentTimelineState extends State<RecentTimeline> {
     final scheme = Theme.of(context).colorScheme;
     final kinds = items.map((i) => FileKind.of(i.path)).toSet();
     final images = kinds.length == 1 && kinds.first == FileKind.image;
-    final what = images ? plural(items.length, 'imagem', 'imagens') : plural(items.length, 'arquivo', 'arquivos');
+    final folder = AppState.instance.displayName(dir);
+    final what = images
+        ? context.l10n.homeRecentImagesIn(items.length, folder)
+        : context.l10n.homeRecentFilesIn(items.length, folder);
     final entries = [for (final i in items) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!)];
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 12),
@@ -422,7 +433,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '$what de ${AppState.instance.displayName(dir)}',
+                    what,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: scheme.onSurfaceVariant),
@@ -473,11 +484,14 @@ class _FavoritesState extends State<_Favorites> {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('Favoritos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Expanded(
+                  child: Text(
+                    context.l10n.homeBookmarks,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 IconButton(
-                  tooltip: _visible ? 'Ocultar' : 'Mostrar',
+                  tooltip: _visible ? context.l10n.homeHide : context.l10n.homeShow,
                   icon: Icon(_visible ? Icons.visibility_rounded : Icons.visibility_off_rounded),
                   onPressed: () => setState(() => _visible = !_visible),
                 ),
@@ -486,10 +500,7 @@ class _FavoritesState extends State<_Favorites> {
             if (_visible && app.bookmarks.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8, right: 12),
-                child: Text(
-                  'No menu ⋮ de uma pasta ou arquivo, toque em "Adicionar aos favoritos".',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
+                child: Text(context.l10n.homeBookmarksEmpty, style: TextStyle(color: scheme.onSurfaceVariant)),
               ),
             if (_visible)
               for (final b in app.bookmarks)

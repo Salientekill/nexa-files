@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/l10n.dart';
+
 const _channel = MethodChannel('nexa/platform');
 
 class StorageVolume {
@@ -46,7 +48,7 @@ Future<void> scanMedia(Iterable<String> paths) async {
 Future<List<StorageVolume>> listVolumes() async {
   if (Platform.isAndroid) return _androidVolumes();
   if (Platform.isWindows) return _windowsVolumes();
-  return [StorageVolume(path: '/', label: 'Sistema', total: 0, free: 0)];
+  return [StorageVolume(path: '/', label: currentL10n.coreVolumeSystem, total: 0, free: 0)];
 }
 
 Future<List<StorageVolume>> _androidVolumes() async {
@@ -58,7 +60,7 @@ Future<List<StorageVolume>> _androidVolumes() async {
     out.add(
       StorageVolume(
         path: path,
-        label: (v['primary'] == true) ? 'Armazenamento interno' : (v['label'] as String? ?? path),
+        label: (v['primary'] == true) ? currentL10n.coreVolumeInternal : (v['label'] as String? ?? path),
         total: total,
         free: free,
         removable: v['removable'] == true,
@@ -75,7 +77,7 @@ Future<List<StorageVolume>> _androidVolumes() async {
     out.add(
       StorageVolume(
         path: root,
-        label: i == 0 ? 'Armazenamento interno' : 'Cartão SD',
+        label: i == 0 ? currentL10n.coreVolumeInternal : currentL10n.coreVolumeSdCard,
         total: total,
         free: free,
         removable: i > 0,
@@ -110,7 +112,9 @@ List<StorageVolume> _windowsVolumes() {
     final avail = calloc<Uint64>(), total = calloc<Uint64>(), free = calloc<Uint64>();
     try {
       if (freeSpace(name, avail, total, free) != 0 && total.value > 0) {
-        out.add(StorageVolume(path: root, label: 'Disco $root', total: total.value, free: avail.value));
+        out.add(
+          StorageVolume(path: root, label: currentL10n.coreVolumeDisk(root), total: total.value, free: avail.value),
+        );
       }
     } finally {
       calloc.free(name);

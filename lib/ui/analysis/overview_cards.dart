@@ -6,6 +6,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/overview.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
@@ -32,7 +33,7 @@ class PreviewCard extends StatelessWidget {
     this.amount,
     this.why,
     this.rows = const [],
-    this.action = 'Ver tudo',
+    this.action,
   });
 
   final IconData icon;
@@ -41,7 +42,7 @@ class PreviewCard extends StatelessWidget {
   final String? amount;
   final String? why;
   final List<Widget> rows;
-  final String action;
+  final String? action; // padrão: "Ver tudo"
   final VoidCallback onOpen;
 
   @override
@@ -91,7 +92,10 @@ class PreviewCard extends StatelessWidget {
                   onPressed: onOpen,
                   iconAlignment: IconAlignment.end,
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                  label: Text(action, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  label: Text(
+                    action ?? context.l10n.analysisSeeAll,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],
@@ -210,9 +214,9 @@ class AllFilesCard extends StatelessWidget {
     return PreviewCard(
       icon: Icons.folder_copy_rounded,
       color: toolColor('map'),
-      title: 'Todos os arquivos',
+      title: context.l10n.analysisAllFiles,
       amount: formatBytes(total),
-      why: 'Pastas e arquivos pelo espaço que ocupam. Entre nas pastas para ver o que pesa.',
+      why: context.l10n.analysisAllFilesWhy,
       rows: [
         for (final e in entries.take(3))
           itemPreview(
@@ -220,8 +224,8 @@ class AllFilesCard extends StatelessWidget {
             root,
             e.item,
             [
-              '${formatPercent(e.share)} do armazenamento',
-              if (e.item.isDir) plural(e.files, 'arquivo', 'arquivos') else _where(e.item.path),
+              context.l10n.analysisShareOfStorage(formatPercent(e.share)),
+              if (e.item.isDir) context.l10n.nFiles(e.files) else _where(e.item.path),
             ].join(' • '),
             bar: (
               total > 0 ? e.item.size / total : 0,
@@ -246,11 +250,9 @@ class RecentCard extends StatelessWidget {
   Widget build(BuildContext context) => PreviewCard(
     icon: Icons.history_rounded,
     color: toolColor('recent'),
-    title: 'Criados recentemente',
+    title: context.l10n.analysisRecentlyCreated,
     amount: formatBytes(recent.size),
-    why:
-        '${plural(recent.count, 'arquivo novo ou alterado', 'arquivos novos ou alterados')} '
-        'nos últimos $recentCreatedDays dias.',
+    why: context.l10n.analysisRecentWhy(recent.count, recentCreatedDays),
     rows: [
       for (final i in recent.newest)
         itemPreview(context, root, i, '${formatRelativeDate(i.modified!)} • ${_where(i.path)}'),
@@ -267,7 +269,7 @@ class AppFoldersCard extends StatelessWidget {
 
   void _openApp(BuildContext context, AppFolder a) => a.folders.length == 1
       ? _push(context, FolderSizesPage(root: root, path: a.folders.first.path))
-      : _push(context, ItemsPage.list(root, a.label, plural(a.folders.length, 'pasta', 'pastas'), a.folders));
+      : _push(context, ItemsPage.list(root, a.label, context.l10n.nFolders(a.folders.length), a.folders));
 
   @override
   Widget build(BuildContext context) {
@@ -275,23 +277,24 @@ class AppFoldersCard extends StatelessWidget {
     return PreviewCard(
       icon: Icons.folder_special_rounded,
       color: toolColor('apps'),
-      title: 'Pastas de apps',
+      title: context.l10n.analysisAppFolders,
       amount: formatBytes(apps.fold(0, (s, a) => s + a.size)),
-      why: 'Pastas criadas pelos seus apps. Confira e apague o que não usa mais.',
+      why: context.l10n.analysisAppFoldersWhy,
       rows: [
         for (final a in apps.take(3))
           PreviewRow(
             item: AnalysisItem(path: a.folders.first.path, size: a.size, isDir: true, label: a.label),
             leading: FolderIcon(path: a.folders.first.path, size: 40),
             subtitle: [
-              plural(a.files, 'arquivo', 'arquivos'),
-              if (a.folders.length > 1) plural(a.folders.length, 'pasta', 'pastas'),
+              context.l10n.nFiles(a.files),
+              if (a.folders.length > 1) context.l10n.nFolders(a.folders.length),
             ].join(' • '),
             onTap: () => _openApp(context, a),
             onLongPress: a.folders.length == 1 ? () => showEntryMenu(context, _entry(a.folders.first)) : null,
           ),
       ],
-      onOpen: () => _push(context, ItemsPage.list(root, 'Pastas de apps', plural(apps.length, 'app', 'apps'), all)),
+      onOpen: () =>
+          _push(context, ItemsPage.list(root, context.l10n.analysisAppFolders, context.l10n.nApps(apps.length), all)),
     );
   }
 }

@@ -7,6 +7,7 @@ import 'archive_ops.dart' show ZipEntryInfo, isEntrySelected;
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 
 // 7z, RAR, TAR e GZIP via koni_archive (Dart puro, sem código nativo). O ZIP continua no
 // archive_ops.dart (package:archive), já validado com 7-Zip incluindo AES.
@@ -80,7 +81,7 @@ Future<String> extractMulti(
     Directory(destDir).createSync(recursive: true);
     var n = 0, total = 0;
     for (final e in archive.entries) {
-      if (n > maxArchiveEntries) throw const FileSystemException('Arquivo com itens demais');
+      if (n > maxArchiveEntries) throw FileSystemException(currentL10n.coreArchiveTooManyItems);
       if (e.pathEscapedRoot || !(e.isFile || e.isDirectory) || !isEntrySelected(e.path, only)) continue;
       final target = e.path.split('/').where((p) => p.isNotEmpty).fold(destDir, joinPath);
       if (!isWithin(destDir, target) || target == destDir) continue;
@@ -95,7 +96,7 @@ Future<String> extractMulti(
           archive.openRead(e).map((chunk) {
             total += chunk.length;
             if (maxBytes != null && total > maxBytes) {
-              throw const FileSystemException('O conteúdo não cabe no espaço livre');
+              throw FileSystemException(currentL10n.coreArchiveNoSpace);
             }
             return chunk;
           }),
@@ -143,13 +144,17 @@ enum PackFormat {
 
 /// Nível de compressão do ZIP (deflate). 7z e TAR não têm nível ajustável na biblioteca.
 enum PackLevel {
-  fast('Rápida', 1),
-  normal('Normal', 6),
-  max('Máxima', 9);
+  fast(1),
+  normal(6),
+  max(9);
 
-  const PackLevel(this.label, this.deflate);
-  final String label;
+  const PackLevel(this.deflate);
   final int deflate;
+  String get label => switch (this) {
+    fast => currentL10n.corePackLevelFast,
+    normal => currentL10n.corePackLevelNormal,
+    max => currentL10n.corePackLevelMax,
+  };
 }
 
 /// Cria 7z ou TAR com [sources]; pastas entram com o próprio nome na raiz. 7z aceita senha (AES-256).

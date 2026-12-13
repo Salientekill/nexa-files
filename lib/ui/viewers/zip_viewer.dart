@@ -10,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
@@ -34,7 +35,13 @@ class _ZipViewerState extends State<ZipViewer> {
   final _selected = <String>{};
 
   Future<void> _unlock() async {
-    final password = await promptText(context, 'Arquivo protegido', label: 'Senha', ok: 'Abrir', obscure: true);
+    final password = await promptText(
+      context,
+      context.l10n.viewerArchiveProtected,
+      label: context.l10n.viewerPassword,
+      ok: context.l10n.open,
+      obscure: true,
+    );
     if (password == null) return;
     setState(() {
       _password = password;
@@ -56,14 +63,14 @@ class _ZipViewerState extends State<ZipViewer> {
       if (!mounted) return false;
       if (failure == null) return false; // cancelado
       if (!isPasswordError(failure!)) {
-        showSnack(context, 'Não foi possível extrair: $failure');
+        showSnack(context, context.l10n.viewerExtractError('$failure'));
         return false;
       }
       final password = await promptText(
         context,
-        _password == null ? 'Arquivo protegido por senha' : 'Senha incorreta',
-        label: 'Senha',
-        ok: 'Extrair',
+        _password == null ? context.l10n.viewerArchivePasswordProtected : context.l10n.viewerWrongPassword,
+        label: context.l10n.viewerPassword,
+        ok: context.l10n.viewerExtract,
         obscure: true,
       );
       if (password == null || !mounted) return false;
@@ -77,7 +84,7 @@ class _ZipViewerState extends State<ZipViewer> {
     final key = sha1.convert(widget.path.codeUnits).toString().substring(0, 12);
     final dest = joinPath(joinPath(tmp.path, 'archive_preview'), key);
     final file = e.name.split('/').where((p) => p.isNotEmpty).fold(dest, joinPath);
-    if (!File(file).existsSync() && (!mounted || !await _extract({e.name}, dest, 'Abrindo…'))) return;
+    if (!File(file).existsSync() && (!mounted || !await _extract({e.name}, dest, context.l10n.viewerOpening))) return;
     final entry = await statEntry(file);
     if (entry != null && mounted) await openEntry(context, entry);
   }
@@ -87,9 +94,9 @@ class _ZipViewerState extends State<ZipViewer> {
   Future<void> _extractSelected() async {
     final target = await pickFolder(
       context,
-      title: 'Extrair selecionados para',
+      title: context.l10n.viewerExtractSelectedTitle,
       start: widget.extractTo ?? parentOf(widget.path),
-      ok: 'Extrair aqui',
+      ok: context.l10n.viewerExtractHere,
     );
     if (target == null || !mounted) return;
     final staging = joinPath(target, '.nexa-extract-${DateTime.now().millisecondsSinceEpoch}');
@@ -101,7 +108,7 @@ class _ZipViewerState extends State<ZipViewer> {
       }
     }
 
-    if (!await _extract(Set.of(_selected), staging, 'Extraindo…')) return cleanup();
+    if (!await _extract(Set.of(_selected), staging, context.l10n.viewerExtracting)) return cleanup();
     final sources = [for (final name in _selected) name.split('/').where((p) => p.isNotEmpty).fold(staging, joinPath)]
         .where((p) => FileSystemEntity.typeSync(p) != FileSystemEntityType.notFound)
         .toList();
@@ -119,7 +126,7 @@ class _ZipViewerState extends State<ZipViewer> {
     );
     if (!started) return cleanup();
     if (!mounted) return;
-    showSnack(context, 'Extraindo em ${AppState.instance.friendlyPath(target)}');
+    showSnack(context, context.l10n.viewerExtractingIn(AppState.instance.friendlyPath(target)));
     setState(_selected.clear);
   }
 
@@ -148,13 +155,13 @@ class _ZipViewerState extends State<ZipViewer> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            selecting ? plural(_selected.length, 'selecionado', 'selecionados') : baseName(widget.path),
+            selecting ? context.l10n.nSelected(_selected.length) : baseName(widget.path),
             style: const TextStyle(fontSize: 18),
           ),
           actions: [
             if (selecting)
               IconButton(
-                tooltip: 'Limpar seleção',
+                tooltip: context.l10n.viewerClearSelection,
                 icon: const Icon(Icons.close_rounded),
                 onPressed: () => setState(_selected.clear),
               ),
@@ -168,7 +175,7 @@ class _ZipViewerState extends State<ZipViewer> {
                   if (context.mounted) Navigator.pop(context);
                 },
           icon: const Icon(Icons.unarchive_rounded),
-          label: Text(selecting ? 'Extrair selecionados para…' : 'Extrair tudo'),
+          label: Text(selecting ? context.l10n.viewerExtractSelectedTo : context.l10n.viewerExtractAll),
         ),
         body: FutureBuilder<List<ZipEntryInfo>>(
           future: _entries,
@@ -177,14 +184,16 @@ class _ZipViewerState extends State<ZipViewer> {
               final locked = isPasswordError(snap.error!);
               return EmptyState(
                 icon: locked ? Icons.lock_rounded : Icons.folder_zip_rounded,
-                title: locked ? 'Protegido por senha' : 'Arquivo inválido, corrompido ou formato não suportado',
+                title: locked ? context.l10n.viewerPasswordProtected : context.l10n.viewerArchiveInvalid,
                 message: locked
                     ? null
                     : switch (snap.error) {
                         FormatException(:final message) => message,
                         final e => '$e',
                       },
-                action: locked ? FilledButton.tonal(onPressed: _unlock, child: const Text('Digitar senha')) : null,
+                action: locked
+                    ? FilledButton.tonal(onPressed: _unlock, child: Text(context.l10n.viewerEnterPassword))
+                    : null,
               );
             }
             if (!snap.hasData) return const Center(child: CircularProgressIndicator());
@@ -209,21 +218,18 @@ class _ZipViewerState extends State<ZipViewer> {
             leading: _dir.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Pasta acima',
+                    tooltip: context.l10n.viewerParentFolder,
                     icon: const Icon(Icons.arrow_upward_rounded),
                     onPressed: () => setState(() => _dir = parentInArchive(_dir)),
                   ),
             title: Text(
               _dir.isEmpty
-                  ? '${plural(files.length, 'arquivo', 'arquivos')} • ${formatBytes(total)} descompactado'
+                  ? context.l10n.viewerArchiveSummary(context.l10n.nFiles(files.length), formatBytes(total))
                   : '/$_dir',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: Text(
-              'Toque para abrir; toque longo para selecionar',
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            ),
+            subtitle: Text(context.l10n.viewerArchiveHint, style: TextStyle(color: scheme.onSurfaceVariant)),
           );
         }
         final e = items[i - 1];

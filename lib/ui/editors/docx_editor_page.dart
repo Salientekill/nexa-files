@@ -13,6 +13,7 @@ import '../../core/docx.dart';
 import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 /// DOCX -> Delta do Quill (texto com atributos; o "\n" de cada parágrafo leva título/lista/alinhamento).
 Delta docxToDelta(DocxDocument doc) {
@@ -122,7 +123,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
         _lossy = doc.lossy;
       });
     } on Object catch (e) {
-      if (mounted) setState(() => _error = 'Não foi possível abrir o documento: $e');
+      if (mounted) setState(() => _error = context.l10n.editorOpenDocFailed('$e'));
     }
   }
 
@@ -132,7 +133,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
     var target = widget.path;
     if (_lossy) {
       final name = baseName(widget.path).replaceAll(RegExp(r'\.docx$', caseSensitive: false), '');
-      target = await uniquePath(parentOf(widget.path), '$name (editado).docx');
+      target = await uniquePath(parentOf(widget.path), '${currentL10n.editorEditedFileName(name)}.docx');
     }
     try {
       final tmp = '$target.nexa-tmp'; // grava ao lado e troca: falha no meio não estraga o original
@@ -141,20 +142,22 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
       BrowserController.instance.refresh();
       if (!mounted) return;
       setState(() => _dirty = false);
-      showSnack(context, 'Salvo em ${AppState.instance.friendlyPath(target)}');
+      showSnack(context, context.l10n.editorSavedTo(AppState.instance.friendlyPath(target)));
     } on FileSystemException catch (e) {
-      if (mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.editorSaveFailed(e.message));
     }
   }
 
   Future<void> _onPop(bool didPop) async {
     if (didPop) return;
     final nav = Navigator.of(context);
+    final l10n = context.l10n;
     final discard = await confirm(
       context,
-      'Descartar alterações?',
-      'As mudanças não salvas serão perdidas.',
-      ok: 'Descartar',
+      l10n.editorDiscardTitle,
+      l10n.editorDiscardMessage,
+      ok: l10n.editorDiscard,
+      cancel: l10n.cancel,
       destructive: true,
     );
     if (discard) {
@@ -188,7 +191,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
           ),
           actions: [
             IconButton(
-              tooltip: 'Salvar',
+              tooltip: context.l10n.save,
               icon: const Icon(Icons.save_rounded),
               onPressed: ctrl != null && _dirty ? _save : null,
             ),
@@ -204,13 +207,13 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
                   children: [
                     if (_lossy && !_bannerClosed)
                       MaterialBanner(
-                        content: const Text(
-                          'Este documento tem tabelas ou imagens, que este editor não preserva. '
-                          'Ao salvar, será criada uma cópia — o original fica intacto.',
-                        ),
+                        content: Text(context.l10n.editorDocxLossy),
                         leading: const Icon(Icons.info_outline_rounded),
                         actions: [
-                          TextButton(onPressed: () => setState(() => _bannerClosed = true), child: const Text('OK')),
+                          TextButton(
+                            onPressed: () => setState(() => _bannerClosed = true),
+                            child: Text(context.l10n.ok),
+                          ),
                         ],
                       ),
                     QuillSimpleToolbar(
@@ -242,7 +245,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
                         padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                         child: QuillEditor.basic(
                           controller: ctrl,
-                          config: const QuillEditorConfig(placeholder: 'Comece a escrever…'),
+                          config: QuillEditorConfig(placeholder: context.l10n.editorStartWriting),
                         ),
                       ),
                     ),

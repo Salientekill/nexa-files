@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/checksum.dart';
 import '../../core/jobs.dart';
+import '../../l10n/l10n.dart';
 import 'common.dart';
 
 Job<Map<String, String>> _checksumJob(String path) => Job.start((_) => fileChecksums(path));
@@ -36,20 +37,22 @@ class _ChecksumSectionState extends State<ChecksumSection> {
     } on JobCancelled {
       return;
     } on Object catch (e) {
-      if (mounted) setState(() => _error = 'Não foi possível ler o arquivo: $e');
+      if (mounted) setState(() => _error = context.l10n.commonChecksumReadFailed('$e'));
     }
   }
 
   Future<void> _compare() async {
     final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
     if (!mounted) return;
-    final pasted = await promptText(context, 'Comparar com hash', initial: clip.trim(), label: 'MD5, SHA-1 ou SHA-256');
+    final pasted = await promptText(
+      context,
+      context.l10n.commonChecksumCompareTitle,
+      initial: clip.trim(),
+      label: context.l10n.commonChecksumCompareLabel,
+    );
     if (pasted == null || !mounted) return;
     final which = matchChecksum(_sums!, pasted);
-    showSnack(
-      context,
-      which != null ? '✓ Confere ($which): arquivo íntegro' : '✗ Não confere: arquivo diferente ou corrompido',
-    );
+    showSnack(context, which != null ? context.l10n.commonChecksumMatch(which) : context.l10n.commonChecksumMismatch);
   }
 
   @override
@@ -63,13 +66,13 @@ class _ChecksumSectionState extends State<ChecksumSection> {
             ? OutlinedButton.icon(
                 onPressed: _compute,
                 icon: const Icon(Icons.verified_rounded),
-                label: const Text('Verificar integridade (MD5/SHA)'),
+                label: Text(context.l10n.commonChecksumVerify),
               )
-            : const Row(
+            : Row(
                 children: [
-                  SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-                  SizedBox(width: 12),
-                  Text('Calculando hashes…'),
+                  const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 12),
+                  Text(context.l10n.commonChecksumComputing),
                 ],
               ),
       );
@@ -88,11 +91,11 @@ class _ChecksumSectionState extends State<ChecksumSection> {
                   child: SelectableText(e.value, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
                 ),
                 IconButton(
-                  tooltip: 'Copiar',
+                  tooltip: context.l10n.copy,
                   icon: const Icon(Icons.copy_rounded, size: 18),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: e.value));
-                    showSnack(context, '${e.key} copiado');
+                    showSnack(context, context.l10n.commonChecksumCopied(e.key));
                   },
                 ),
               ],
@@ -101,7 +104,7 @@ class _ChecksumSectionState extends State<ChecksumSection> {
         TextButton.icon(
           onPressed: _compare,
           icon: const Icon(Icons.compare_arrows_rounded),
-          label: const Text('Comparar com um hash'),
+          label: Text(context.l10n.commonChecksumCompareButton),
         ),
       ],
     );

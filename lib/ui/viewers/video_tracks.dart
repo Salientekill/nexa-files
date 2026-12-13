@@ -1,6 +1,8 @@
 import 'package:fvp/mdk.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Legenda escolhida: desligada, arquivo .srt/.vtt ao lado do vídeo ou uma faixa embutida (índice >= 0).
 const subtitleOff = -2;
 const subtitleExternal = -1;
@@ -8,36 +10,37 @@ const subtitleExternal = -1;
 /// Valor devolvido pela folha quando o usuário toca em "Importar legenda…".
 const subtitleImport = -3;
 
-const _languages = {
-  'por': 'Português',
-  'pt': 'Português',
-  'eng': 'Inglês',
-  'en': 'Inglês',
-  'spa': 'Espanhol',
-  'es': 'Espanhol',
-  'fre': 'Francês',
-  'fra': 'Francês',
-  'ger': 'Alemão',
-  'deu': 'Alemão',
-  'ita': 'Italiano',
-  'jpn': 'Japonês',
-  'kor': 'Coreano',
-  'chi': 'Chinês',
-  'zho': 'Chinês',
-  'rus': 'Russo',
+final _languages = <String, String Function(AppLocalizations)>{
+  'por': (l) => l.viewerLangPortuguese,
+  'pt': (l) => l.viewerLangPortuguese,
+  'eng': (l) => l.viewerLangEnglish,
+  'en': (l) => l.viewerLangEnglish,
+  'spa': (l) => l.viewerLangSpanish,
+  'es': (l) => l.viewerLangSpanish,
+  'fre': (l) => l.viewerLangFrench,
+  'fra': (l) => l.viewerLangFrench,
+  'ger': (l) => l.viewerLangGerman,
+  'deu': (l) => l.viewerLangGerman,
+  'ita': (l) => l.viewerLangItalian,
+  'jpn': (l) => l.viewerLangJapanese,
+  'kor': (l) => l.viewerLangKorean,
+  'chi': (l) => l.viewerLangChinese,
+  'zho': (l) => l.viewerLangChinese,
+  'rus': (l) => l.viewerLangRussian,
 };
 
 /// "Português • AC3 5.1" a partir dos metadados da faixa (título, idioma, codec, canais).
 String trackLabel(fvp.StreamInfo s, int i, {String? codec, int channels = 0}) {
+  final l = currentL10n;
   final title = s.metadata['title']?.trim();
   final lang = s.metadata['language']?.trim().toLowerCase();
   final name = (title != null && title.isNotEmpty)
       ? title
-      : (_languages[lang] ?? (lang?.toUpperCase() ?? 'Faixa ${i + 1}'));
+      : (_languages[lang]?.call(l) ?? (lang?.toUpperCase() ?? l.viewerTrackN(i + 1)));
   final details = [
     // Sem repetir o codec quando o título já o cita ("English AC3 • AC3").
     if (codec != null && codec.isNotEmpty && !name.toUpperCase().contains(codec.toUpperCase())) codec.toUpperCase(),
-    if (channels == 1) 'mono' else if (channels == 2) 'estéreo' else if (channels > 2) '${channels - 1}.1',
+    if (channels == 1) l.viewerMono else if (channels == 2) l.viewerStereo else if (channels > 2) '${channels - 1}.1',
   ];
   return details.isEmpty ? name : '$name • ${details.join(' ')}';
 }
@@ -63,7 +66,9 @@ class MediaTracks {
 
   /// Faixa preferida: a primeira em português, senão a primeira.
   static int preferred(List<String> labels) {
-    final i = labels.indexWhere((l) => l.startsWith('Português'));
+    // Nome do idioma traduzido pelo app, ou 'Português' vindo do título da própria faixa.
+    final pt = currentL10n.viewerLangPortuguese;
+    final i = labels.indexWhere((l) => l.startsWith(pt) || l.startsWith('Português'));
     return i < 0 ? 0 : i;
   }
 }
@@ -97,15 +102,15 @@ Future<(int, int)?> showTracksSheet(
               if (tracks.audio.length > 1) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                  child: Text('Áudio', style: header),
+                  child: Text(ctx.l10n.viewerAudio, style: header),
                 ),
                 for (var i = 0; i < tracks.audio.length; i++) option(tracks.audio[i], i == audio, (i, subtitle)),
               ],
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: Text('Legendas', style: header),
+                child: Text(ctx.l10n.viewerSubtitles, style: header),
               ),
-              option('Desligadas', subtitle == subtitleOff, (audio, subtitleOff)),
+              option(ctx.l10n.viewerSubtitlesOff, subtitle == subtitleOff, (audio, subtitleOff)),
               if (externalName != null)
                 option(externalName, subtitle == subtitleExternal, (
                   audio,
@@ -114,8 +119,8 @@ Future<(int, int)?> showTracksSheet(
               for (var i = 0; i < tracks.subtitles.length; i++) option(tracks.subtitles[i], i == subtitle, (audio, i)),
               ListTile(
                 leading: const Icon(Icons.file_open_rounded),
-                title: const Text('Importar legenda…'),
-                subtitle: const Text('Arquivo .srt ou .vtt de qualquer pasta'),
+                title: Text(ctx.l10n.viewerImportSubtitleItem),
+                subtitle: Text(ctx.l10n.viewerImportSubtitleHint),
                 onTap: () => Navigator.pop(ctx, (audio, subtitleImport)),
               ),
             ],

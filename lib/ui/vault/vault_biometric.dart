@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../../core/vault.dart';
+import '../../l10n/l10n.dart';
 
 /// Destrancar o cofre com digital: a chave mestra fica no Keystore do Android (flutter_secure_storage)
 /// junto com a identidade do cofre, e só é lida depois da digital confirmada.
@@ -39,7 +40,7 @@ class VaultBiometric {
   /// Pede a digital e devolve a chave, ou null (cancelou, falhou ou a chave é de outro cofre).
   static Future<Uint8List?> unlock(String vaultDir) async {
     try {
-      final ok = await _auth.authenticate(localizedReason: 'Destrancar o cofre do Nexa Files', biometricOnly: true);
+      final ok = await _auth.authenticate(localizedReason: currentL10n.vaultBiometricReason, biometricOnly: true);
       if (!ok) return null;
       final stored = await _storage.read(key: _name);
       final sep = stored?.indexOf(':') ?? -1;

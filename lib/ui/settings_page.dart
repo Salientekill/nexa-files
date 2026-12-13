@@ -11,6 +11,7 @@ import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/perf_log.dart';
 import '../core/file_kinds.dart';
+import '../l10n/l10n.dart';
 import 'app_lock.dart';
 import 'update_prompt.dart';
 import 'settings_sections.dart';
@@ -29,46 +30,49 @@ class SettingsPage extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         final s = app.settings;
+        final l = context.l10n;
         return Scaffold(
-          appBar: AppBar(title: const Text('Configurações')),
+          appBar: AppBar(title: Text(l.settings)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
-              const SectionHeader('Aparência'),
+              SectionHeader(l.settingsSectionAppearance),
               ThemePicker(settings: s),
-              const SectionHeader('Exibição'),
+              const SizedBox(height: 12),
+              LanguageSection(s),
+              SectionHeader(l.settingsSectionDisplay),
               DisplaySection(s),
-              const SectionHeader('Pastas'),
+              SectionHeader(l.settingsSectionFolders),
               FoldersSection(s),
-              const SectionHeader('Player de vídeo'),
+              SectionHeader(l.settingsSectionVideoPlayer),
               PlayerSection(s),
-              const SectionHeader('Compactação'),
+              SectionHeader(l.settingsSectionArchives),
               ArchiveSection(s),
-              const SectionHeader('Editor de texto'),
+              SectionHeader(l.settingsSectionTextEditor),
               EditorSection(s),
-              const SectionHeader('Rede'),
+              SectionHeader(l.settingsSectionNetwork),
               NetworkSection(s),
-              if (Platform.isAndroid) ...[const SectionHeader('Apps'), AppsSection(s)],
-              const SectionHeader('Segurança'),
+              if (Platform.isAndroid) ...[SectionHeader(l.settingsSectionApps), AppsSection(s)],
+              SectionHeader(l.settingsSectionSecurity),
               Card(
                 child: Column(
                   children: [
                     SwitchListTile(
                       secondary: IconBadge(Icons.delete_outline_rounded, toolColor('trash'), size: 36),
-                      title: const Text('Usar a lixeira'),
-                      subtitle: const Text('Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar'),
+                      title: Text(l.settingsUseTrash),
+                      subtitle: Text(l.settingsUseTrashHint),
                       value: s.useTrash,
                       onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
                     ),
                     SwitchListTile(
                       secondary: IconBadge(Icons.fingerprint_rounded, toolColor('vault'), size: 36),
-                      title: const Text('Bloquear o app'),
-                      subtitle: const Text('Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files'),
+                      title: Text(l.settingsAppLock),
+                      subtitle: Text(l.settingsAppLockHint),
                       value: s.appLock,
                       onChanged: (v) async {
                         // Liga só depois de confirmar que a pessoa consegue desbloquear.
-                        if (v && !await authenticateDevice('Confirmar o bloqueio do Nexa Files')) {
-                          if (context.mounted) showSnack(context, 'Configure uma digital ou PIN no aparelho antes.');
+                        if (v && !await authenticateDevice(l.settingsAppLockConfirmReason)) {
+                          if (context.mounted) showSnack(context, l.settingsAppLockNoCredential);
                           return;
                         }
                         app.updateSettings(app.settings.copyWith(appLock: v));
@@ -76,15 +80,15 @@ class SettingsPage extends StatelessWidget {
                     ),
                     SwitchListTile(
                       secondary: IconBadge(Icons.lock_person_rounded, toolColor('cloud'), size: 36),
-                      title: const Text('Pedir desbloqueio para abrir servidores'),
-                      subtitle: const Text('Digital, rosto ou PIN antes de conectar a um servidor salvo'),
+                      title: Text(l.settingsLockServers),
+                      subtitle: Text(l.settingsLockServersHint),
                       value: s.lockServers,
                       onChanged: (v) => app.updateSettings(s.copyWith(lockServers: v)),
                     ),
                   ],
                 ),
               ),
-              const SectionHeader('Limpeza'),
+              SectionHeader(l.settingsSectionCleanup),
               Card(
                 child: Column(
                   children: [
@@ -93,31 +97,31 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SectionHeader('Backup das configurações'),
+              SectionHeader(l.settingsSectionBackup),
               Card(
                 child: Column(
                   children: [
                     ListTile(
                       leading: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
-                      title: const Text('Salvar configurações'),
-                      subtitle: const Text('Favoritos, servidores e preferências (senhas não vão junto)'),
+                      title: Text(l.settingsExportSettings),
+                      subtitle: Text(l.settingsExportSettingsHint),
                       onTap: () => _exportSettings(context),
                     ),
                     ListTile(
                       leading: const IconBadge(Icons.settings_backup_restore_rounded, Color(0xFF0277BD), size: 36),
-                      title: const Text('Restaurar configurações'),
+                      title: Text(l.settingsImportSettings),
                       onTap: () => _importSettings(context),
                     ),
                     ListTile(
                       leading: const IconBadge(Icons.restart_alt_rounded, Color(0xFF757575), size: 36),
-                      title: const Text('Restaurar configurações padrão'),
-                      subtitle: const Text('Mantém favoritos, servidores, senhas e o bloqueio do app'),
+                      title: Text(l.settingsRestoreDefaults),
+                      subtitle: Text(l.settingsRestoreDefaultsHint),
                       onTap: () => restoreDefaultSettings(context),
                     ),
                   ],
                 ),
               ),
-              const SectionHeader('Sobre'),
+              SectionHeader(l.settingsSectionAbout),
               Card(
                 child: Column(
                   children: [
@@ -128,31 +132,26 @@ class SettingsPage extends StatelessWidget {
                       ),
                       title: FutureBuilder<PackageInfo>(
                         future: PackageInfo.fromPlatform(),
-                        builder: (_, snap) => Text('Nexa Files ${snap.data?.version ?? ''}'),
+                        builder: (_, snap) => Text(l.settingsAboutVersion(snap.data?.version ?? '')),
                       ),
-                      subtitle: const Text(
-                        '© 2026 Salientekill. Sem anúncios nem rastreamento; uso comercial proibido. '
-                        'Nada sai do aparelho sem você pedir.',
-                      ),
+                      subtitle: Text(l.settingsAboutLegal),
                     ),
                     SwitchListTile(
                       secondary: const IconBadge(Icons.system_update_rounded, Color(0xFF3D8BFD), size: 36),
-                      title: const Text('Verificar atualizações ao abrir'),
-                      subtitle: const Text('Consulta o GitHub do Nexa no máximo a cada 12 horas'),
+                      title: Text(l.settingsCheckUpdates),
+                      subtitle: Text(l.settingsCheckUpdatesHint),
                       value: s.checkUpdates,
                       onChanged: (v) => app.updateSettings(app.settings.copyWith(checkUpdates: v)),
                     ),
                     ListTile(
                       leading: const IconBadge(Icons.refresh_rounded, Color(0xFF0277BD), size: 36),
-                      title: const Text('Procurar atualização agora'),
+                      title: Text(l.settingsCheckUpdatesNow),
                       onTap: () => checkForUpdates(context, manual: true),
                     ),
                     ListTile(
                       leading: const IconBadge(Icons.bug_report_rounded, Color(0xFF6D4C41), size: 36),
-                      title: const Text('Exportar diagnóstico'),
-                      subtitle: const Text(
-                        'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)',
-                      ),
+                      title: Text(l.settingsExportDiagnostics),
+                      subtitle: Text(l.settingsExportDiagnosticsHint),
                       onTap: () => _exportDiagnostics(context),
                     ),
                   ],
@@ -170,16 +169,17 @@ Future<void> _exportDiagnostics(BuildContext context) async {
   try {
     final info = await PackageInfo.fromPlatform();
     final dest = Platform.isAndroid ? joinPath(primaryRoot(), 'Download') : (await getDownloadsDirectory())?.path;
-    if (dest == null) throw const FileSystemException('pasta Download não encontrada');
+    if (dest == null) throw FileSystemException(currentL10n.settingsNoDownloadFolder);
     final path = await PerfLog.instance.export(
       dest,
       header:
           'Versão ${info.version}+${info.buildNumber} • ${Platform.operatingSystem} ${Platform.operatingSystemVersion} • '
           '${Platform.numberOfProcessors} núcleos',
     );
-    if (context.mounted) showSnack(context, 'Diagnóstico salvo em ${AppState.instance.friendlyPath(path)}');
+    if (!context.mounted) return;
+    showSnack(context, context.l10n.settingsDiagnosticsSaved(AppState.instance.friendlyPath(path)));
   } on Exception catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível exportar o diagnóstico: $e');
+    if (context.mounted) showSnack(context, context.l10n.settingsDiagnosticsFailed('$e'));
   }
 }
 
@@ -207,29 +207,27 @@ class _AutoCleanTileState extends State<_AutoCleanTile> {
     try {
       await applyAutoClean(days);
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível agendar: $e');
+      if (mounted) showSnack(context, context.l10n.settingsAutoCleanScheduleFailed('$e'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final last = _last;
+    final l = context.l10n;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de '
-            '${widget.trashDays} dias na lixeira.',
-          ),
+          Text(l.settingsAutoCleanHint(widget.trashDays)),
           const SizedBox(height: 12),
           SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('Desligada')),
-              ButtonSegment(value: 1, label: Text('Diária')),
-              ButtonSegment(value: 7, label: Text('Semanal')),
-              ButtonSegment(value: 30, label: Text('Mensal')),
+            segments: [
+              ButtonSegment(value: 0, label: Text(l.settingsAutoCleanOff)),
+              ButtonSegment(value: 1, label: Text(l.settingsAutoCleanDaily)),
+              ButtonSegment(value: 7, label: Text(l.settingsAutoCleanWeekly)),
+              ButtonSegment(value: 30, label: Text(l.settingsAutoCleanMonthly)),
             ],
             selected: {widget.days},
             showSelectedIcon: false,
@@ -238,13 +236,13 @@ class _AutoCleanTileState extends State<_AutoCleanTile> {
           if (last != null) ...[
             const SizedBox(height: 8),
             Text(
-              'Última: ${formatDate(last.at)} • ${formatBytes(last.freed)} liberados (${last.files} itens)',
+              l.settingsAutoCleanLast(formatDate(last.at), formatBytes(last.freed), l.nItems(last.files)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
           if (!Platform.isAndroid && widget.days > 0) ...[
             const SizedBox(height: 4),
-            Text('No Windows, roda ao abrir o app.', style: Theme.of(context).textTheme.bodySmall),
+            Text(l.settingsAutoCleanWindowsNote, style: Theme.of(context).textTheme.bodySmall),
           ],
         ],
       ),
@@ -259,19 +257,19 @@ Future<void> _exportSettings(BuildContext context) async {
     await Directory(dir).create(recursive: true);
     final path = await uniquePath(dir, 'Nexa Files configurações.json');
     await File(path).writeAsString(app.exportJson());
-    if (context.mounted) showSnack(context, 'Salvo em ${app.friendlyPath(path)}');
+    if (context.mounted) showSnack(context, context.l10n.settingsSavedTo(app.friendlyPath(path)));
   } on FileSystemException catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível salvar: ${e.message}');
+    if (context.mounted) showSnack(context, context.l10n.settingsSaveFailed(e.message));
   }
 }
 
 Future<void> _importSettings(BuildContext context) async {
-  final picked = await pickFiles(context, FileKind.code, exts: const {'json'}, title: 'Escolha o backup (.json)');
+  final picked = await pickFiles(context, FileKind.code, exts: const {'json'}, title: context.l10n.settingsPickBackup);
   if (picked == null || picked.isEmpty || !context.mounted) return;
   try {
     AppState.instance.importJson(await File(picked.first).readAsString());
-    if (context.mounted) showSnack(context, 'Configurações restauradas');
+    if (context.mounted) showSnack(context, context.l10n.settingsRestored);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, e is FormatException ? e.message : 'Arquivo inválido');
+    if (context.mounted) showSnack(context, e is FormatException ? e.message : context.l10n.settingsInvalidFile);
   }
 }

@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'fs.dart';
 import 'platform_bridge.dart';
+import '../l10n/l10n.dart';
 
 const trashFolderName = '.NexaTrash';
 
@@ -58,7 +59,7 @@ class Trash {
 
   Future<TrashItem> moveToTrash(String path) async {
     final root = trashRootFor(path);
-    if (isWithin(root, path)) throw FileSystemException('O item já está na lixeira', path);
+    if (isWithin(root, path)) throw FileSystemException(currentL10n.coreAlreadyInTrash, path);
     await Directory(joinPath(root, 'files')).create(recursive: true);
     await Directory(joinPath(root, 'info')).create(recursive: true);
     final type = await FileSystemEntity.type(path, followLinks: false);

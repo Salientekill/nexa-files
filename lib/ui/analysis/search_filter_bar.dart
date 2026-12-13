@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/search_filter.dart';
+import '../../l10n/l10n.dart';
 
 const _mb = 1024 * 1024;
 
@@ -25,28 +26,28 @@ class SearchFilterBar extends StatelessWidget {
           _chip(
             context,
             icon: kind?.icon ?? Icons.category_rounded,
-            label: kind?.label ?? 'Tipo',
+            label: kind?.label ?? context.l10n.analysisType,
             active: kind != null,
             onTap: () => _pickKind(context),
           ),
           _chip(
             context,
             icon: Icons.straighten_rounded,
-            label: _sizeLabel(f) ?? 'Tamanho',
+            label: _sizeLabel(f) ?? context.l10n.size,
             active: f.minBytes != null || f.maxBytes != null,
             onTap: () => _pickSize(context),
           ),
           _chip(
             context,
             icon: Icons.event_rounded,
-            label: f.modified == ModifiedWithin.any ? 'Modificado' : f.modified.label,
+            label: f.modified == ModifiedWithin.any ? context.l10n.analysisModified : f.modified.label,
             active: f.modified != ModifiedWithin.any,
             onTap: () => _pickModified(context),
           ),
           if (!f.isEmpty)
             Padding(
               padding: const EdgeInsets.only(left: 4),
-              child: TextButton(onPressed: () => onChanged(const SearchFilter()), child: const Text('Limpar')),
+              child: TextButton(onPressed: () => onChanged(const SearchFilter()), child: Text(context.l10n.clear)),
             ),
         ],
       ),
@@ -89,7 +90,7 @@ class SearchFilterBar extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.clear_all_rounded),
-                title: const Text('Qualquer tipo'),
+                title: Text(context.l10n.analysisAnyType),
                 selected: filter.kind == null,
                 onTap: () => Navigator.pop(ctx, (null,)),
               ),
@@ -144,26 +145,26 @@ class SearchFilterBar extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Tamanho'),
+        title: Text(context.l10n.size),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: min,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Mínimo (MB)', hintText: 'Sem mínimo'),
+              decoration: InputDecoration(labelText: context.l10n.analysisMinMb, hintText: context.l10n.analysisNoMin),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: max,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Máximo (MB)', hintText: 'Sem máximo'),
+              decoration: InputDecoration(labelText: context.l10n.analysisMaxMb, hintText: context.l10n.analysisNoMax),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Aplicar')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.l10n.analysisApply)),
         ],
       ),
     );

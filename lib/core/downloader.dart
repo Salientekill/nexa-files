@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'fs.dart';
 import 'platform_bridge.dart';
+import '../l10n/l10n.dart';
 
 enum DownloadState { running, done, failed, cancelled }
 
@@ -62,7 +63,7 @@ class DownloadTask extends ChangeNotifier {
     IOSink? out;
     try {
       final res = await (await client.getUrl(url)).close();
-      if (res.statusCode >= 400) throw HttpException('Servidor respondeu ${res.statusCode}', uri: url);
+      if (res.statusCode >= 400) throw HttpException(currentL10n.coreServerResponded('${res.statusCode}'), uri: url);
       total = res.contentLength >= 0 ? res.contentLength : null;
       final chosen = fileName?.trim() ?? '';
       name = chosen.isNotEmpty ? safeName(chosen) : nameFrom(url, res.headers.value('content-disposition'));

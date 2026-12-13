@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
 import 'shell.dart';
 import 'widgets/common.dart';
@@ -22,22 +23,22 @@ class HiddenItemsPage extends StatelessWidget {
         final scheme = Theme.of(context).colorScheme;
         return Scaffold(
           appBar: AppBar(
-            title: const Column(
+            title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Itens ocultos', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 Text(
-                  'Só somem da lista do Nexa. Não é proteção: para isso use o Cofre.',
-                  style: TextStyle(fontSize: 12),
+                  context.l10n.settingsHiddenItems,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
+                Text(context.l10n.uiHiddenNotice, style: const TextStyle(fontSize: 12)),
               ],
             ),
           ),
           body: paths.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.visibility_rounded,
-                  title: 'Nenhum item oculto',
-                  message: 'Use "Ocultar da lista" no menu de um arquivo ou pasta.',
+                  title: context.l10n.uiHiddenEmpty,
+                  message: context.l10n.uiHiddenEmptyHint,
                 )
               : ListView.builder(
                   padding: const EdgeInsets.only(bottom: 24),
@@ -54,11 +55,11 @@ class HiddenItemsPage extends StatelessWidget {
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
                       trailing: PopupMenuButton<String>(
-                        tooltip: 'Opções',
+                        tooltip: context.l10n.uiOptions,
                         onSelected: (v) => v == 'show' ? _unhide(context, p) : _openLocation(context, p),
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'show', child: Text('Mostrar de novo')),
-                          PopupMenuItem(value: 'open', child: Text('Abrir local')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'show', child: Text(context.l10n.uiShowAgain)),
+                          PopupMenuItem(value: 'open', child: Text(context.l10n.uiOpenLocation)),
                         ],
                       ),
                     );
@@ -72,7 +73,7 @@ class HiddenItemsPage extends StatelessWidget {
   void _unhide(BuildContext context, String path) {
     AppState.instance.unhidePath(path);
     BrowserController.instance.refresh();
-    showSnack(context, '"${baseName(path)}" voltou para a lista');
+    showSnack(context, context.l10n.uiUnhidden(baseName(path)));
   }
 
   void _openLocation(BuildContext context, String path) {

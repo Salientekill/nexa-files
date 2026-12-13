@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/format.dart';
+import '../../l10n/l10n.dart';
 import '../../network/transfer_history.dart';
 import '../browser/browser_controller.dart';
 import '../shell.dart';
@@ -35,7 +36,7 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
   }
 
   void _openFolder(TransferRecord r) {
-    if (!Directory(r.folder).existsSync()) return showSnack(context, 'A pasta não existe mais');
+    if (!Directory(r.folder).existsSync()) return showSnack(context, context.l10n.netFolderGone);
     Navigator.of(context).popUntil((route) => route.isFirst);
     Nav.instance.value = Nav.files;
     BrowserController.instance.open(r.folder);
@@ -45,11 +46,11 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
   Widget build(BuildContext context) {
     final records = _records;
     return Scaffold(
-      appBar: AppBar(title: const Text('Histórico de envios')),
+      appBar: AppBar(title: Text(context.l10n.netHistoryTitle)),
       body: records == null
           ? const Center(child: CircularProgressIndicator())
           : records.isEmpty
-          ? const EmptyState(icon: Icons.history_rounded, title: 'Nada enviado ou recebido ainda')
+          ? EmptyState(icon: Icons.history_rounded, title: context.l10n.netHistoryEmpty)
           : ListView.builder(
               itemCount: records.length,
               itemBuilder: (context, i) {
@@ -57,12 +58,12 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
                 return ListTile(
                   leading: Icon(r.sent ? Icons.upload_rounded : Icons.download_rounded),
                   title: Text(
-                    '${r.sent ? 'Enviado para' : 'Recebido de'} ${r.peer}',
+                    r.sent ? context.l10n.netSentTo(r.peer) : context.l10n.netReceivedFrom(r.peer),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '${plural(r.count, 'item', 'itens')} • ${formatBytes(r.bytes)} • ${formatDate(r.at)}\n'
+                    '${context.l10n.nItems(r.count)} • ${formatBytes(r.bytes)} • ${formatDate(r.at)}\n'
                     '${AppState.instance.friendlyPath(r.folder)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -70,11 +71,11 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
                   isThreeLine: true,
                   onTap: () => _openFolder(r),
                   trailing: PopupMenuButton<bool>(
-                    tooltip: 'Mais',
+                    tooltip: context.l10n.netMore,
                     onSelected: (open) => open ? _openFolder(r) : _delete(r),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: true, child: Text('Abrir a pasta')),
-                      PopupMenuItem(value: false, child: Text('Apagar registro')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: true, child: Text(context.l10n.openFolder)),
+                      PopupMenuItem(value: false, child: Text(context.l10n.netDeleteRecord)),
                     ],
                   ),
                 );

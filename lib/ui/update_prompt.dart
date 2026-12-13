@@ -11,6 +11,7 @@ import '../core/apps.dart';
 import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/update_check.dart';
+import '../l10n/l10n.dart';
 import 'widgets/common.dart';
 
 Future<UpdatePrefs> _prefs() async =>
@@ -34,7 +35,7 @@ Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async 
     release = await fetchNewerRelease(current);
     await prefs.markChecked();
   } on Object catch (e) {
-    if (manual && context.mounted) showSnack(context, 'Não foi possível verificar: $e');
+    if (manual && context.mounted) showSnack(context, context.l10n.uiUpdateCheckFailed('$e'));
     return;
   }
   if (!context.mounted) return;
@@ -43,7 +44,7 @@ Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async 
     final old = Directory(joinPath((await getTemporaryDirectory()).path, 'updates'));
     if (await old.exists()) await old.delete(recursive: true).catchError((_) => old);
     if (!context.mounted) return;
-    if (manual) showSnack(context, 'Você já está na versão mais recente.');
+    if (manual) showSnack(context, context.l10n.uiUpdateNone);
     return;
   }
   if (!manual && await prefs.skipped() == release.version) return;
@@ -56,17 +57,17 @@ Future<void> _offer(BuildContext context, ReleaseInfo release, UpdatePrefs prefs
     context: context,
     builder: (ctx) => AlertDialog(
       icon: const Icon(Icons.system_update_rounded, size: 36),
-      title: Text('Nexa Files ${release.version} disponível'),
+      title: Text(context.l10n.uiUpdateAvailable(release.version)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 280),
         child: SingleChildScrollView(
-          child: Text(release.notes.trim().isEmpty ? 'Há uma nova versão no GitHub.' : _plainNotes(release.notes)),
+          child: Text(release.notes.trim().isEmpty ? context.l10n.uiUpdateNoNotes : _plainNotes(release.notes)),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, 'skip'), child: const Text('Ignorar esta versão')),
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Agora não')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, 'update'), child: const Text('Atualizar')),
+        TextButton(onPressed: () => Navigator.pop(ctx, 'skip'), child: Text(context.l10n.uiUpdateSkip)),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.uiUpdateLater)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, 'update'), child: Text(context.l10n.uiUpdateNow)),
       ],
     ),
   );
@@ -93,7 +94,7 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
     context: context,
     barrierDismissible: false,
     builder: (ctx) => AlertDialog(
-      title: Text('Baixando ${release.version}'),
+      title: Text(context.l10n.uiUpdateDownloading(release.version)),
       content: ValueListenableBuilder<(int, int)>(
         valueListenable: progress,
         builder: (_, p, _) => Column(
@@ -102,7 +103,7 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
           children: [
             LinearProgressIndicator(value: p.$2 > 0 ? p.$1 / p.$2 : null),
             const SizedBox(height: 10),
-            Text('${formatBytes(p.$1)} de ${formatBytes(p.$2)}'),
+            Text(context.l10n.uiProgress(formatBytes(p.$1), formatBytes(p.$2))),
           ],
         ),
       ),
@@ -112,7 +113,7 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
             cancelled = true;
             Navigator.pop(ctx);
           },
-          child: const Text('Cancelar'),
+          child: Text(context.l10n.cancel),
         ),
       ],
     ),
@@ -130,12 +131,12 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
     Navigator.of(context).pop();
     final r = await OpenFilex.open(apk.path, type: 'application/vnd.android.package-archive');
     if (r.type != ResultType.done && context.mounted) {
-      showSnack(context, 'Não foi possível abrir o instalador: ${r.message}');
+      showSnack(context, context.l10n.uiUpdateInstallerFailed(r.message));
     }
   } on Object catch (e) {
     if (cancelled || !context.mounted) return;
     Navigator.of(context).pop();
-    showSnack(context, 'Falha ao baixar a atualização: $e');
+    showSnack(context, context.l10n.uiUpdateDownloadFailed('$e'));
   } finally {
     unawaited(dialog);
     progress.dispose();

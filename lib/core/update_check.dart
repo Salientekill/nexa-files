@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 
 import 'fs.dart';
+import '../l10n/l10n.dart';
 
 // Atualizações pelas Releases do GitHub: compara a tag mais recente com a versão instalada e,
 // no Android, baixa o APK do processador do aparelho conferindo o SHA-256 publicado na release.
@@ -84,7 +85,7 @@ Future<HttpClientResponse> _get(HttpClient client, Uri url) async {
   final res = await req.close().timeout(const Duration(seconds: 20));
   if (res.statusCode != 200) {
     await res.drain<void>();
-    throw HttpException('GitHub respondeu ${res.statusCode}', uri: url);
+    throw HttpException(currentL10n.coreGithubResponded('${res.statusCode}'), uri: url);
   }
   return res;
 }
@@ -133,12 +134,12 @@ Future<File> downloadVerified(
   bool Function()? cancelled,
 }) async {
   final sumsAsset = release.asset('SHA256SUMS.txt');
-  if (sumsAsset == null) throw const FileSystemException('A release não traz as somas SHA-256');
+  if (sumsAsset == null) throw FileSystemException(currentL10n.coreUpdateNoSums);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   final target = File(joinPath(dir, asset.name));
   try {
     final expected = checksumFor(await utf8.decoder.bind(await _get(client, sumsAsset.url)).join(), asset.name);
-    if (expected == null) throw FileSystemException('Sem soma SHA-256 para ${asset.name}');
+    if (expected == null) throw FileSystemException(currentL10n.coreUpdateNoSumFor(asset.name));
     await Directory(dir).create(recursive: true);
     // Já baixado e conferido (ex.: a pessoa foi liberar "instalar apps desconhecidos" e voltou).
     if (await target.exists() && (await sha256.bind(target.openRead()).first).toString() == expected) return target;
@@ -150,7 +151,7 @@ Future<File> downloadVerified(
     var received = 0;
     try {
       await for (final chunk in res) {
-        if (cancelled?.call() ?? false) throw const FileSystemException('Download cancelado');
+        if (cancelled?.call() ?? false) throw FileSystemException(currentL10n.coreDownloadCancelled);
         out.add(chunk);
         hasher.add(chunk);
         received += chunk.length;
@@ -161,7 +162,7 @@ Future<File> downloadVerified(
     }
     hasher.close();
     if (digest.value.toString() != expected) {
-      throw const FileSystemException('O arquivo baixado não confere com a soma SHA-256 da release');
+      throw FileSystemException(currentL10n.coreUpdateSumMismatch);
     }
     return target;
   } on Object {

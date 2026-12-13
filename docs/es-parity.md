@@ -179,7 +179,7 @@ Abreviações: `Manifest` = `android/app/src/main/AndroidManifest.xml`; `kt/` = 
 | Barra lateral configurável (mostrar ou ocultar itens) | Falta | `home_drawer.dart` é fixo (lib/ui/home/home_drawer.dart:51-104) | Baixo valor |
 | Toolbar configurável (botões, rótulos, barra dupla) | Falta | Sem opção | Baixo valor |
 | Temas: modo, cor, imagem de fundo, cor das pastas | Parcial | Claro, escuro ou sistema, OLED, Material You e cor semente (lib/ui/widgets/theme_picker.dart:44-170; lib/ui/settings_sections.dart:38) | Cor das pastas (hoje fixa: lib/core/file_kinds.dart:161-162). Imagem de fundo tem baixo valor |
-| Idioma do app | Falta | Textos fixos em português, sem `l10n` | Internacionalização (pelo menos en e es) |
+| Idioma do app | Tem | pt-BR e inglês (lib/l10n/app_pt.arb, app_en.arb); Automático/Português/English em Configurações › Aparência | Falta espanhol |
 | Notificação de progresso das tarefas (copiar, mover, extrair…) | Falta | O progresso aparece só dentro do app (lib/ui/tasks_panel.dart:8). Não há plugin de notificação | Notificação com progresso e Cancelar, e um serviço em primeiro plano para cópias longas |
 | Uso do SD na barra de status / alerta de pouco espaço | Falta | Sem notificações | Baixo valor |
 | Backup e restauração das configurações | Tem | lib/ui/settings_page.dart:100-112 | — |
@@ -198,7 +198,7 @@ Abreviações: `Manifest` = `android/app/src/main/AndroidManifest.xml`; `kt/` = 
 | Mostrar novos arquivos na home | Parcial | A seção "Recentes" sempre aparece (lib/ui/home/home_page.dart:350) | Interruptor para esconder |
 | Aviso de USB | Tem | lib/ui/settings_sections.dart:85 | — |
 | Botão flutuante do clipboard | Tem | A barra "Colar aqui" aparece quando o clipboard tem conteúdo (lib/ui/browser/browser_widgets.dart:172-177) | — |
-| Idioma | Falta | Ver Ferramentas | — |
+| Idioma | Tem | Ver Ferramentas | — |
 | Limpar cache (miniaturas) | Tem | lib/ui/settings_sections.dart:554 | — |
 | Limpar padrões de "abrir com" | Não se aplica | O padrão fica no sistema (Configurações do Android › Apps padrão) | — |
 | Pasta inicial, pasta de download, pasta de recebidos | Tem | lib/ui/settings_sections.dart:113-129 | (O ES tem "pasta do Bluetooth"; não se aplica) |
@@ -320,7 +320,7 @@ Itens Falta e Parcial agrupados em lotes de trabalho relacionado, na ordem de va
 - `VIEW` de pasta (`resource/folder`).
 
 ### Lote 18: Personalização e idioma: L
-- Internacionalização (en, es).
+- Internacionalização: inglês feito; falta espanhol.
 - Cor das pastas.
 - Motor de busca web configurável.
 - Itens de baixo valor, só se pedirem: sidebar e toolbar configuráveis, .xlsx/.pptx em branco, extensões de documento configuráveis, gestos desenhados, Chromecast, receptor DLNA, ADB para Android TV, ad junk, permissões sensíveis, multithread, interceptador de downloads, uso do SD na barra de status.

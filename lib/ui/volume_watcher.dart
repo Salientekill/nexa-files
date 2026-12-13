@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../l10n/l10n.dart';
 import 'apps/app_leftovers.dart';
 import 'shell.dart';
 
@@ -51,8 +52,8 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
     for (final v in app.volumes.where((v) => !before.contains(v.path))) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${v.label} conectado'),
-          action: SnackBarAction(label: 'Abrir', onPressed: () => Nav.instance.openFolder(v.path)),
+          content: Text(context.l10n.uiVolumeConnected(v.label)),
+          action: SnackBarAction(label: context.l10n.open, onPressed: () => Nav.instance.openFolder(v.path)),
         ),
       );
     }

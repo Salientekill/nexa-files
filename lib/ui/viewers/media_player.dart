@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/play_queue.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'music_actions.dart';
 
@@ -92,7 +93,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
     _sentMedia = key;
     Notifications.media(
       title: baseName(_current),
-      artist: _queue.length > 1 ? 'Faixa ${_index + 1} de ${_queue.length}' : 'Nexa Files',
+      artist: _queue.length > 1 ? context.l10n.viewerTrackOf(_index + 1, _queue.length) : 'Nexa Files',
       playing: v.isPlaying,
       duration: v.duration,
       position: v.position,
@@ -120,7 +121,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
     c.addListener(() => _onTick(c));
     c.initialize().then((_) => c.play()).catchError((Object e) {
       if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
-      setState(() => _error = 'Formato não suportado pelo player embutido.');
+      setState(() => _error = context.l10n.viewerUnsupportedFormat);
       final n = _q.nextIndex();
       if (_isAudio && n != null && n != _index) return _load(n); // pula a faixa ruim
       // Nada mais para tocar: a tela de bloqueio não pode seguir mostrando a faixa anterior.
@@ -199,21 +200,28 @@ class _MediaPlayerState extends State<MediaPlayer> {
       appBar: AppBar(
         backgroundColor: _isAudio ? null : Colors.black,
         foregroundColor: _isAudio ? null : Colors.white,
-        title: Text(_isAudio ? 'Tocando agora' : baseName(_current), style: const TextStyle(fontSize: 16)),
+        title: Text(
+          _isAudio ? context.l10n.viewerNowPlaying : baseName(_current),
+          style: const TextStyle(fontSize: 16),
+        ),
         actions: [
           if (_isAudio) ...[
-            IconButton(tooltip: 'Fila', icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
+            IconButton(
+              tooltip: context.l10n.viewerQueue,
+              icon: const Icon(Icons.queue_music_rounded),
+              onPressed: _showQueue,
+            ),
             PopupMenuButton<String>(
-              tooltip: 'Mais opções',
+              tooltip: context.l10n.viewerMoreOptions,
               onSelected: (a) => switch (a) {
                 'playlists' => _openPlaylists(),
                 'add' => addToPlaylist(context, [_current]),
                 _ => setAsRingtone(context, _current),
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'playlists', child: Text('Playlists')),
-                PopupMenuItem(value: 'add', child: Text('Adicionar à playlist')),
-                PopupMenuItem(value: 'ringtone', child: Text('Definir como toque')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'playlists', child: Text(context.l10n.viewerPlaylists)),
+                PopupMenuItem(value: 'add', child: Text(context.l10n.viewerAddToPlaylist)),
+                PopupMenuItem(value: 'ringtone', child: Text(context.l10n.viewerSetAsRingtone)),
               ],
             ),
           ],
@@ -259,7 +267,9 @@ class _MediaPlayerState extends State<MediaPlayer> {
         child: Text(baseName(_current), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
       ),
       Text(
-        _queue.length > 1 ? 'Faixa ${_index + 1} de ${_queue.length}' : formatBytes(File(_current).lengthSync()),
+        _queue.length > 1
+            ? context.l10n.viewerTrackOf(_index + 1, _queue.length)
+            : formatBytes(File(_current).lengthSync()),
         style: TextStyle(color: scheme.onSurfaceVariant),
       ),
     ],
@@ -287,26 +297,26 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 const Spacer(),
                 if (_isAudio)
                   IconButton(
-                    tooltip: _q.shuffle ? 'Aleatório: ligado' : 'Aleatório: desligado',
+                    tooltip: _q.shuffle ? context.l10n.viewerShuffleOn : context.l10n.viewerShuffleOff,
                     color: _q.shuffle ? scheme.primary : fg,
                     icon: const Icon(Icons.shuffle_rounded),
                     onPressed: () => setState(() => _q = _q.withShuffle(!_q.shuffle)),
                   ),
                 IconButton(
                   color: fg,
-                  tooltip: playlist ? 'Anterior' : 'Voltar $step s',
+                  tooltip: playlist ? context.l10n.viewerPrevious : context.l10n.viewerSeekBack(step),
                   icon: Icon(playlist ? Icons.skip_previous_rounded : _replayIcons[step] ?? Icons.replay_rounded),
                   onPressed: playlist ? _previous : () => _ctrl!.seekTo(v.position - Duration(seconds: step)),
                 ),
                 IconButton.filled(
                   iconSize: 36,
-                  tooltip: v.isPlaying ? 'Pausar' : 'Tocar',
+                  tooltip: v.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
                   icon: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
                   onPressed: () => _togglePlay(v),
                 ),
                 IconButton(
                   color: fg,
-                  tooltip: playlist ? 'Próxima' : 'Avançar $step s',
+                  tooltip: playlist ? context.l10n.viewerNextTrack : context.l10n.viewerSeekForward(step),
                   icon: Icon(playlist ? Icons.skip_next_rounded : _forwardIcons[step] ?? Icons.forward_rounded),
                   onPressed: !playlist
                       ? () => _ctrl!.seekTo(v.position + Duration(seconds: step))
@@ -317,9 +327,9 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 if (_isAudio)
                   IconButton(
                     tooltip: switch (_q.repeat) {
-                      LoopMode.off => 'Repetir: desligado',
-                      LoopMode.all => 'Repetir: todas',
-                      LoopMode.one => 'Repetir: esta faixa',
+                      LoopMode.off => context.l10n.viewerRepeatOff,
+                      LoopMode.all => context.l10n.viewerRepeatAll,
+                      LoopMode.one => context.l10n.viewerRepeatOne,
                     },
                     color: _q.repeat == LoopMode.off ? fg : scheme.primary,
                     icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
@@ -342,7 +352,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
       for (final f in p.paths)
         if (File(f).existsSync()) f,
     ];
-    if (files.isEmpty) return showSnack(context, 'Nenhuma música de "${p.name}" foi encontrada.');
+    if (files.isEmpty) return showSnack(context, context.l10n.viewerPlaylistEmpty(p.name));
     setState(() => _q = PlayQueue(files, 0, repeat: _q.repeat).withShuffle(_q.shuffle));
     _load(_q.index);
   }
@@ -367,12 +377,12 @@ class _MediaPlayerState extends State<MediaPlayer> {
             children: [
               ListTile(
                 title: Text(
-                  'Fila • ${plural(_queue.length, 'faixa', 'faixas')}',
+                  ctx.l10n.viewerQueueTitle(ctx.l10n.nTracks(_queue.length)),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 trailing: TextButton.icon(
                   icon: const Icon(Icons.playlist_add_rounded),
-                  label: const Text('Salvar'),
+                  label: Text(ctx.l10n.save),
                   onPressed: () => addToPlaylist(ctx, [..._queue]),
                 ),
               ),

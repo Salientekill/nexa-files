@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/app_state.dart' show AppState;
 import '../../core/notifications.dart';
+import '../../l10n/l10n.dart';
 import '../../network/wifi_server.dart';
 import '../widgets/common.dart';
 
@@ -42,11 +43,11 @@ class _WifiSharePageState extends State<WifiSharePage> {
     Notifications.askOnce();
     Notifications.show(
       _noticeId,
-      title: widget.shareApp ? 'Compartilhando o Nexa por Wi-Fi' : 'Compartilhamento por Wi-Fi ligado',
+      title: widget.shareApp ? currentL10n.netWifiNoticeApp : currentL10n.netWifiNotice,
       text: _server.url ?? '',
       ongoing: true,
       server: true,
-      action: 'Parar',
+      action: currentL10n.netStop,
       onAction: () {
         if (_server.running) _toggle();
       },
@@ -64,11 +65,12 @@ class _WifiSharePageState extends State<WifiSharePage> {
       _starting = true;
       _error = null;
     });
+    final l10n = context.l10n;
     try {
       if (widget.shareApp && _server.apk == null) {
         // ApplicationInfo.sourceDir (ver AppsBridge.kt): o base.apk do app instalado.
         final apk = await const MethodChannel('nexa/apps').invokeMethod<String>('ownApk');
-        if (apk == null) throw const FileSystemException('APK do app não encontrado');
+        if (apk == null) throw FileSystemException(l10n.netApkNotFound);
         _server = WifiServer('', apk: apk);
       }
       await _server.start();
@@ -76,10 +78,10 @@ class _WifiSharePageState extends State<WifiSharePage> {
       if (!mounted) return await _server.stop();
       if (_server.address == null) {
         await _server.stop();
-        _error = 'Conecte-se a uma rede Wi-Fi para compartilhar.';
+        _error = l10n.netWifiNeeded;
       }
     } on Object catch (e) {
-      _error = 'Não foi possível iniciar: $e';
+      _error = l10n.netCouldNotStart('$e');
     }
     _syncNotice();
     if (mounted) setState(() => _starting = false);
@@ -90,7 +92,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
     final scheme = Theme.of(context).colorScheme;
     final url = _server.url;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.shareApp ? 'Compartilhar o Nexa' : 'Transferir por Wi-Fi')),
+      appBar: AppBar(title: Text(widget.shareApp ? context.l10n.netShareNexa : context.l10n.netWifiTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -108,9 +110,8 @@ class _WifiSharePageState extends State<WifiSharePage> {
                     const SizedBox(height: 16),
                     Text(
                       widget.shareApp
-                          ? 'Envie o instalador do Nexa para um celular que ainda não tem o app. '
-                                'Ele lê o QR na mesma rede Wi-Fi, baixa o APK e instala.'
-                          : 'Compartilhe "${AppState.instance.displayName(widget.root)}" com qualquer computador ou celular na mesma rede.',
+                          ? context.l10n.netWifiIntroApp
+                          : context.l10n.netWifiIntro(AppState.instance.displayName(widget.root)),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
@@ -122,9 +123,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      widget.shareApp
-                          ? 'Leia o QR ou abra no navegador do outro celular:'
-                          : 'Abra no navegador do outro aparelho:',
+                      widget.shareApp ? context.l10n.netWifiScanQr : context.l10n.netWifiOpenBrowser,
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 6),
@@ -136,10 +135,10 @@ class _WifiSharePageState extends State<WifiSharePage> {
                     TextButton.icon(
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: url));
-                        showSnack(context, 'Endereço copiado');
+                        showSnack(context, context.l10n.netAddressCopied);
                       },
                       icon: const Icon(Icons.copy_rounded),
-                      label: const Text('Copiar endereço'),
+                      label: Text(context.l10n.netCopyAddress),
                     ),
                   ],
                   if (_error != null) ...[
@@ -159,7 +158,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
                       icon: Icon(url != null ? Icons.stop_rounded : Icons.play_arrow_rounded),
                       label: Padding(
                         padding: const EdgeInsets.all(14),
-                        child: Text(url != null ? 'Parar compartilhamento' : 'Iniciar compartilhamento'),
+                        child: Text(url != null ? context.l10n.netStopSharing : context.l10n.netStartSharing),
                       ),
                     ),
                   ),
@@ -170,11 +169,8 @@ class _WifiSharePageState extends State<WifiSharePage> {
           const SizedBox(height: 16),
           ListTile(
             leading: const Icon(Icons.shield_rounded),
-            title: const Text('Privado por padrão'),
-            subtitle: const Text(
-              'O endereço tem um código aleatório novo a cada início, só funciona na sua rede '
-              'e o servidor desliga ao sair desta tela.',
-            ),
+            title: Text(context.l10n.netPrivate),
+            subtitle: Text(context.l10n.netPrivateHint),
             tileColor: scheme.surfaceContainerLow,
           ),
         ],

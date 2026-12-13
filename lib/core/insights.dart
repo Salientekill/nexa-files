@@ -281,7 +281,7 @@ Insights computeInsights(
   final lists = _Lists(junk, {
     RecKind.junk: [
       for (final g in junk)
-        if (g.title != junkApkGroupTitle) ...g.items,
+        if (g.kind != JunkKind.apks) ...g.items,
     ],
     RecKind.large: idx.largest(root, minBytes: largeFileBytes, limit: 10000),
     RecKind.videos: largeVideos(node, root),

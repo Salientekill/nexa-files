@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 /// Formatos que o editor consegue abrir e regravar sem perder a extensão.
 const editableImageExts = {'jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'};
@@ -28,20 +29,21 @@ Future<void> _save(BuildContext context, String path, Uint8List bytes) async {
   final ext = _isPng(path) ? 'png' : 'jpg';
   final original = extensionOf(path);
   final sameFormat = original == ext || (ext == 'jpg' && original == 'jpeg');
+  final l10n = context.l10n;
   final replace =
       sameFormat &&
       await confirm(
         context,
-        'Salvar edição',
-        'Substituir o original ou salvar como uma cópia nova?',
-        ok: 'Substituir original',
-        cancel: 'Salvar cópia',
+        l10n.editorSaveEditTitle,
+        l10n.editorSaveEditMessage,
+        ok: l10n.editorReplaceOriginal,
+        cancel: l10n.editorSaveCopy,
         destructive: true,
       );
   final name = baseName(path);
   final dot = name.lastIndexOf('.');
   final stem = dot > 0 ? name.substring(0, dot) : name;
-  final target = replace ? path : await uniquePath(parentOf(path), '$stem (editada).$ext');
+  final target = replace ? path : await uniquePath(parentOf(path), '${l10n.editorEditedImageName(stem)}.$ext');
   try {
     // Grava ao lado e troca: falha no meio não estraga a foto original.
     final tmp = '$target.nexa-tmp';
@@ -49,9 +51,9 @@ Future<void> _save(BuildContext context, String path, Uint8List bytes) async {
     await File(tmp).rename(target);
     await scanMedia([target]);
     BrowserController.instance.refresh();
-    if (context.mounted) showSnack(context, 'Salvo em ${AppState.instance.friendlyPath(target)}');
+    if (context.mounted) showSnack(context, l10n.editorSavedTo(AppState.instance.friendlyPath(target)));
   } on FileSystemException catch (e) {
-    if (context.mounted) showSnack(context, 'Falha ao salvar: ${e.message}');
+    if (context.mounted) showSnack(context, l10n.editorSaveFailed(e.message));
   }
 }
 
@@ -68,7 +70,7 @@ class ImageEditorPage extends StatelessWidget {
     return ProImageEditor.file(
       File(path),
       configs: ProImageEditorConfigs(
-        i18n: editorPtBr,
+        i18n: editorI18n,
         imageGeneration: ImageGenerationConfigs(
           outputFormat: _isPng(path) ? OutputFormat.png : OutputFormat.jpg,
           jpegQuality: 95,
@@ -81,6 +83,9 @@ class ImageEditorPage extends StatelessWidget {
     );
   }
 }
+
+/// Textos do editor: português próprio; nos outros idiomas, o inglês padrão do pacote.
+I18n get editorI18n => isPortuguese ? editorPtBr : const I18n();
 
 const editorPtBr = I18n(
   cancel: 'Cancelar',

@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'items_page.dart';
 
@@ -43,11 +44,7 @@ class _AlbumsPageState extends State<AlbumsPage> {
         builder: (_) => ItemsPage.list(
           widget.root,
           AppState.instance.displayName(dir),
-          plural(
-            items.length,
-            kind == FileKind.image ? 'imagem' : 'vídeo',
-            kind == FileKind.image ? 'imagens' : 'vídeos',
-          ),
+          kind == FileKind.image ? context.l10n.nImages(items.length) : context.l10n.nVideos(items.length),
           items,
           kind: kind,
         ),
@@ -58,21 +55,25 @@ class _AlbumsPageState extends State<AlbumsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Álbuns de ${widget.kind.label.toLowerCase()}')),
+      appBar: AppBar(
+        title: Text(
+          widget.kind == FileKind.image ? context.l10n.analysisAlbumsImages : context.l10n.analysisAlbumsVideos,
+        ),
+      ),
       body: FutureBuilder<List<MediaAlbum>>(
         future: _albums,
         builder: (context, snap) {
           if (snap.hasError) {
             return EmptyState(
               icon: Icons.error_outline_rounded,
-              title: 'Falha ao montar os álbuns',
+              title: context.l10n.analysisAlbumsFailed,
               message: '${snap.error}',
             );
           }
           final albums = snap.data;
           if (albums == null) return const Center(child: CircularProgressIndicator());
           if (albums.isEmpty) {
-            return const EmptyState(icon: Icons.photo_album_outlined, title: 'Nenhum álbum encontrado');
+            return EmptyState(icon: Icons.photo_album_outlined, title: context.l10n.analysisAlbumsEmpty);
           }
           return GridView.builder(
             padding: const EdgeInsets.all(12),

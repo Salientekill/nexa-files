@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../l10n/l10n.dart';
 import '../../network/lan_scan.dart';
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
@@ -58,7 +59,7 @@ class _LanScanPageState extends State<LanScanPage> {
     final hosts = _found.values.toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Procurar na rede'),
+        title: Text(context.l10n.netScanTitle),
         bottom: _running
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(4),
@@ -69,10 +70,8 @@ class _LanScanPageState extends State<LanScanPage> {
       body: hosts.isEmpty
           ? EmptyState(
               icon: Icons.radar_rounded,
-              title: _running ? 'Procurando…' : 'Nada encontrado',
-              message: _running
-                  ? 'Testando os aparelhos da sua rede Wi-Fi.'
-                  : 'Confira se o PC tem pastas compartilhadas ou um servidor SFTP/FTP ligado.',
+              title: _running ? context.l10n.netSearching : context.l10n.netNothingFound,
+              message: _running ? context.l10n.netScanTesting : context.l10n.netScanNothingHint,
             )
           : ListView(
               children: [
@@ -80,7 +79,7 @@ class _LanScanPageState extends State<LanScanPage> {
                   ListTile(
                     leading: IconBadge(Icons.computer_rounded, toolColor('scan')),
                     title: Text(h.name ?? h.ip),
-                    subtitle: Text(h.name == null ? 'Toque no serviço para cadastrar' : h.ip),
+                    subtitle: Text(h.name == null ? context.l10n.netTapServiceToAdd : h.ip),
                     trailing: Wrap(
                       spacing: 6,
                       children: [

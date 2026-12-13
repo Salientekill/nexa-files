@@ -9,6 +9,7 @@ import '../../core/insights_service.dart';
 import '../../core/overview.dart';
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
@@ -88,7 +89,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
         final recs = idx != null ? insights.recommendations : const <Never>[];
         final overview = idx != null ? insights.insights : null;
         return Scaffold(
-          appBar: AppBar(title: const Text('Análise')),
+          appBar: AppBar(title: Text(context.l10n.analysisTitle)),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
             children: [
@@ -112,7 +113,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
               ],
               if (recs.isNotEmpty) ...[
                 SectionHeader(
-                  'O que dá para liberar',
+                  context.l10n.analysisFreeableHeader,
                   key: _recsKey,
                   trailing: insights.computing
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -124,11 +125,11 @@ class _AnalysisPageState extends State<AnalysisPage> {
                 const SizedBox(height: 10),
                 AppFoldersCard(root: root, apps: overview.appFolders),
               ],
-              if (Platform.isAndroid) ...[const SectionHeader('Espaço por app'), const AppStorageCard()],
-              if (vol != null) ...[const SectionHeader('Histórico'), HistoryCard(root: root)],
-              const SectionHeader('Ferramentas'),
+              if (Platform.isAndroid) ...[SectionHeader(context.l10n.analysisAppStorageHeader), const AppStorageCard()],
+              if (vol != null) ...[SectionHeader(context.l10n.analysisHistoryHeader), HistoryCard(root: root)],
+              SectionHeader(context.l10n.analysisToolsHeader),
               _tools(root),
-              const SectionHeader('Por tipo de arquivo'),
+              SectionHeader(context.l10n.analysisByKindHeader),
               _KindList(kinds: summary?.kinds ?? const {}, onOpen: (k) => _push(ItemsPage.kind(root, k))),
             ],
           ),
@@ -143,31 +144,50 @@ class _AnalysisPageState extends State<AnalysisPage> {
 
   Widget _tools(String root) {
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
     final tools = [
-      (Icons.dashboard_rounded, toolColor('map'), 'Mapa de espaço', 'O que ocupa mais', () => TreemapPage(root: root)),
+      (
+        Icons.dashboard_rounded,
+        toolColor('map'),
+        l.analysisToolMap,
+        l.analysisToolMapHint,
+        () => TreemapPage(root: root),
+      ),
       (
         Icons.cleaning_services_rounded,
         toolColor('clean'),
-        'Limpeza',
-        'Lixo e temporários',
+        l.analysisToolCleaner,
+        l.analysisToolCleanerHint,
         () => CleanerPage(root: root),
       ),
-      (Icons.file_copy_rounded, toolColor('dupes'), 'Duplicados', 'Cópias idênticas', () => ItemsPage.duplicates(root)),
+      (
+        Icons.file_copy_rounded,
+        toolColor('dupes'),
+        l.analysisToolDuplicates,
+        l.analysisToolDuplicatesHint,
+        () => ItemsPage.duplicates(root),
+      ),
       (
         Icons.burst_mode_rounded,
         toolColor('dupes'),
-        'Imagens semelhantes',
-        'Fotos quase iguais',
+        l.analysisToolSimilar,
+        l.analysisToolSimilarHint,
         () => ItemsPage.similar(root),
       ),
       (
         Icons.sd_card_alert_rounded,
         toolColor('large'),
-        'Arquivos grandes',
-        'Acima de 100 MB',
+        l.analysisToolLarge,
+        l.analysisToolLargeHint,
         () => ItemsPage.large(root),
       ),
-      (Icons.delete_sweep_rounded, toolColor('trash'), 'Lixeira', 'Restaurar ou esvaziar', () => const TrashPage()),
+      (
+        Icons.delete_sweep_rounded,
+        toolColor('trash'),
+        l.analysisToolTrash,
+        l.analysisToolTrashHint,
+        () => const TrashPage(),
+      ),
     ];
     return Card(
       child: Column(

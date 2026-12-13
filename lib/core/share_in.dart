@@ -1,6 +1,7 @@
 import 'package:mime/mime.dart';
 
 import 'downloader.dart';
+import '../l10n/l10n.dart';
 
 /// Nome do .txt para um texto compartilhado: o assunto (EXTRA_SUBJECT) ou as primeiras palavras.
 String textFileName(String text, {String? subject, DateTime? now}) {
@@ -19,7 +20,7 @@ String textFileName(String text, {String? subject, DateTime? now}) {
   if (base.isEmpty) {
     final d = now ?? DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    base = 'Texto ${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}${two(d.minute)}';
+    base = currentL10n.coreSharedTextName('${d.year}-${two(d.month)}-${two(d.day)} ${two(d.hour)}${two(d.minute)}');
   }
   return '$base.txt';
 }

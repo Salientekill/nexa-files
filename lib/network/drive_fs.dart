@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'google_auth.dart';
 import 'remote_fs.dart';
 
@@ -91,7 +92,7 @@ class DriveFs implements RemoteFs {
     final known = _ids[path];
     if (known != null) return known;
     await list(remoteParent(path));
-    return _ids[path] ?? (throw FileSystemException('Não encontrado no Drive', path));
+    return _ids[path] ?? (throw FileSystemException(currentL10n.networkDriveNotFound, path));
   }
 
   /// E-mail da conta conectada (nome do servidor salvo).
@@ -149,7 +150,7 @@ class DriveFs implements RemoteFs {
     final f = await _resolve(entry.path);
     final export = googleExports[f.mime];
     if (export == null && f.mime.startsWith('application/vnd.google-apps.')) {
-      throw FileSystemException('Este tipo de item do Google não pode ser baixado', entry.path);
+      throw FileSystemException(currentL10n.networkDriveCannotDownload, entry.path);
     }
     final res = export == null
         ? await _send('GET', '/drive/v3/files/${f.id}', query: {'alt': 'media'})
@@ -174,7 +175,7 @@ class DriveFs implements RemoteFs {
     );
     await start.drain<void>();
     final session = start.headers.value(HttpHeaders.locationHeader);
-    if (session == null) throw FileSystemException('Google Drive não abriu o envio', localFile);
+    if (session == null) throw FileSystemException(currentL10n.networkDriveUploadNotStarted, localFile);
     final req = await _client.putUrl(Uri.parse(session));
     req.contentLength = length;
     await req.addStream(file.openRead());

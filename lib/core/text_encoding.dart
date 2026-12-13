@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../l10n/l10n.dart';
+
 /// Codificações que o editor de texto abre e salva.
 enum TextEnc {
   utf8('UTF-8'),
@@ -85,7 +87,7 @@ Uint8List _singleByte(String text, int? Function(int) map, TextEnc enc) {
   var i = 0;
   for (final r in text.runes) {
     final b = map(r);
-    if (b == null) throw FormatException('"${String.fromCharCode(r)}" não existe em ${enc.label}');
+    if (b == null) throw FormatException(currentL10n.coreEncodingNoChar(String.fromCharCode(r), enc.label));
     out[i++] = b;
   }
   return out;

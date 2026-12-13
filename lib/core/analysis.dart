@@ -9,6 +9,7 @@ import 'fs.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
 import 'trash.dart';
+import '../l10n/l10n.dart';
 
 /// Estas funções rodam dentro de um isolate (ver [Job]); por isso usam I/O síncrono.
 
@@ -270,13 +271,17 @@ bool isInDevFolder(String path) => path.split(RegExp(r'[\\/]')).any((p) => devFo
 
 /// Qual cópia de cada grupo de duplicados fica (smart select, como no ES).
 enum KeepRule {
-  oldest('Mais antiga'),
-  newest('Mais nova'),
-  shortestPath('Caminho mais curto'),
-  inFolder('Numa pasta…');
+  oldest,
+  newest,
+  shortestPath,
+  inFolder;
 
-  const KeepRule(this.label);
-  final String label;
+  String get label => switch (this) {
+    oldest => currentL10n.coreKeepOldest,
+    newest => currentL10n.coreKeepNewest,
+    shortestPath => currentL10n.coreKeepShortestPath,
+    inFolder => currentL10n.coreKeepInFolder,
+  };
 }
 
 /// Grupo -> caminho da cópia que fica, segundo [rule] ([folder] para [KeepRule.inFolder]; sem cópia
@@ -317,13 +322,30 @@ List<AnalysisItem> planDuplicateRemoval(
 }
 
 /// Título do grupo de APKs da limpeza (a Análise mostra os APKs num card próprio).
-const junkApkGroupTitle = 'Instaladores APK';
+String get junkApkGroupTitle => currentL10n.coreJunkApksTitle;
+
+/// Tipo do grupo da limpeza. O texto sai do tipo na hora de mostrar: os grupos são montados em isolates,
+/// onde o idioma do app não está carregado.
+enum JunkKind { leftovers, thumbs, cache, loose, apks }
 
 class JunkGroup {
-  const JunkGroup(this.title, this.description, this.items, {this.preselect = false});
-  final String title;
-  final String description;
+  const JunkGroup(this.kind, this.items, {this.preselect = false});
+  final JunkKind kind;
   final List<AnalysisItem> items;
+  String get title => switch (kind) {
+    JunkKind.leftovers => currentL10n.coreJunkLeftoversTitle,
+    JunkKind.thumbs => currentL10n.coreJunkThumbsTitle,
+    JunkKind.cache => currentL10n.coreJunkCacheTitle,
+    JunkKind.loose => currentL10n.coreJunkLooseTitle,
+    JunkKind.apks => currentL10n.coreJunkApksTitle,
+  };
+  String get description => switch (kind) {
+    JunkKind.leftovers => currentL10n.coreJunkLeftoversDesc,
+    JunkKind.thumbs => currentL10n.coreJunkThumbsDesc,
+    JunkKind.cache => currentL10n.coreJunkCacheDesc,
+    JunkKind.loose => currentL10n.coreJunkLooseDesc,
+    JunkKind.apks => currentL10n.coreJunkApksDesc,
+  };
   final bool preselect; // só cache de verdade vem marcado; o resto a pessoa revisa
   int get size => items.fold(0, (s, i) => s + i.size);
 }
@@ -394,33 +416,11 @@ List<JunkGroup> findJunk(
   }
   int bySize(AnalysisItem a, AnalysisItem b) => b.size.compareTo(a.size);
   return [
-    JunkGroup(
-      'Restos de apps desinstalados',
-      'Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.',
-      leftovers..sort(bySize),
-    ),
-    JunkGroup(
-      'Miniaturas em cache',
-      'Prévias geradas pela galeria; são recriadas quando necessário.',
-      thumbs..sort(bySize),
-      preselect: true,
-    ),
-    JunkGroup(
-      'Cache temporário',
-      'Pastas temporárias do sistema e deste app. Arquivos em uso são ignorados.',
-      cache..sort(bySize),
-      preselect: true,
-    ),
-    JunkGroup(
-      'Logs e temporários soltos',
-      'Arquivos .tmp e .log fora das pastas de apps. Revise antes de marcar.',
-      loose..sort(bySize),
-    ),
-    JunkGroup(
-      junkApkGroupTitle,
-      'APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.',
-      apks..sort(bySize),
-    ),
+    JunkGroup(JunkKind.leftovers, leftovers..sort(bySize)),
+    JunkGroup(JunkKind.thumbs, thumbs..sort(bySize), preselect: true),
+    JunkGroup(JunkKind.cache, cache..sort(bySize), preselect: true),
+    JunkGroup(JunkKind.loose, loose..sort(bySize)),
+    JunkGroup(JunkKind.apks, apks..sort(bySize)),
   ].where((g) => g.items.isNotEmpty).toList();
 }
 

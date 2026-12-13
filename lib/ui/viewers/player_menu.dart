@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
+import '../../l10n/l10n.dart';
 
 // Diálogos do menu "Mais" do player de vídeo (recursos do MX Player).
 
 String formatDelay(Duration d) {
   final s = d.inMilliseconds / 1000;
-  return '${s > 0 ? '+' : ''}${s.toStringAsFixed(1).replaceAll('.', ',')} s';
+  final n = s.toStringAsFixed(1);
+  return '${s > 0 ? '+' : ''}${isPortuguese ? n.replaceAll('.', ',') : n} s';
 }
 
 /// Ajusta um atraso com botões de ±0,1 s e ±1 s. [onChange] aplica na hora, para ouvir/ver o efeito.
@@ -46,7 +48,11 @@ Future<void> showDelayDialog(
                 spacing: 8,
                 runSpacing: 8,
                 alignment: WrapAlignment.center,
-                children: [step('-1 s', -1000), step('-0,1 s', -100), step('+0,1 s', 100), step('+1 s', 1000)],
+                children: [
+                  step('-1 s', -1000),
+                  for (final ms in const [-100, 100]) step(formatDelay(Duration(milliseconds: ms)), ms),
+                  step('+1 s', 1000),
+                ],
               ),
             ],
           ),
@@ -56,9 +62,9 @@ Future<void> showDelayDialog(
                 setState(() => value = Duration.zero);
                 onChange(Duration.zero);
               },
-              child: const Text('Zerar'),
+              child: Text(ctx.l10n.viewerReset),
             ),
-            FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+            FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.ok)),
           ],
         );
       },
@@ -84,7 +90,7 @@ Future<void> showSubtitleStyleSheet(BuildContext context) => showModalBottomShee
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Estilo da legenda', style: Theme.of(ctx).textTheme.titleLarge),
+              Text(ctx.l10n.viewerSubtitleStyle, style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
@@ -95,14 +101,14 @@ Future<void> showSubtitleStyleSheet(BuildContext context) => showModalBottomShee
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     color: s.subtitleBox ? Colors.black54 : null,
                     child: Text(
-                      'Exemplo de legenda',
+                      ctx.l10n.viewerSubtitleSample,
                       style: TextStyle(color: Color(s.subtitleColor), fontSize: 18 * s.subtitleScale),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              Text('Tamanho: ${(s.subtitleScale * 100).round()}%'),
+              Text(ctx.l10n.viewerSizePercent((s.subtitleScale * 100).round())),
               Slider(
                 value: s.subtitleScale,
                 min: .6,
@@ -129,7 +135,7 @@ Future<void> showSubtitleStyleSheet(BuildContext context) => showModalBottomShee
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Fundo escuro atrás do texto'),
+                title: Text(ctx.l10n.viewerSubtitleBox),
                 value: s.subtitleBox,
                 onChanged: (v) => app.updateSettings(s.copyWith(subtitleBox: v)),
               ),
@@ -161,7 +167,7 @@ Future<void> showAudioSheet(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Equalizador', style: Theme.of(ctx).textTheme.titleLarge),
+              Text(ctx.l10n.viewerEqualizer, style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -179,7 +185,11 @@ Future<void> showAudioSheet(
                 ],
               ),
               const SizedBox(height: 16),
-              Text('Volume: ${(b * 100).round()}%${b > 1 ? ' (reforçado)' : ''}'),
+              Text(
+                b > 1
+                    ? ctx.l10n.viewerVolumeBoosted((b * 100).round())
+                    : ctx.l10n.viewerVolumePercent((b * 100).round()),
+              ),
               Slider(
                 value: b,
                 min: .5,
@@ -233,16 +243,16 @@ Future<void> showColorSheet(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cores do vídeo', style: Theme.of(ctx).textTheme.titleLarge),
-                slider('Brilho', br, (x) => br = x),
-                slider('Contraste', co, (x) => co = x),
-                slider('Saturação', sa, (x) => sa = x),
+                Text(ctx.l10n.viewerVideoColors, style: Theme.of(ctx).textTheme.titleLarge),
+                slider(ctx.l10n.viewerBrightness, br, (x) => br = x),
+                slider(ctx.l10n.viewerContrast, co, (x) => co = x),
+                slider(ctx.l10n.viewerSaturation, sa, (x) => sa = x),
                 TextButton(
                   onPressed: () {
                     setState(() => br = co = sa = 0);
                     onChange(0, 0, 0);
                   },
-                  child: const Text('Restaurar'),
+                  child: Text(ctx.l10n.viewerRestore),
                 ),
               ],
             ),
@@ -261,12 +271,13 @@ Future<int?> pickSleepTimer(BuildContext context, {required bool active}) => sho
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final m in [15, 30, 45, 60, 90]) ListTile(title: Text('$m minutos'), onTap: () => Navigator.pop(ctx, m)),
-        ListTile(title: const Text('No fim deste vídeo'), onTap: () => Navigator.pop(ctx, -1)),
+        for (final m in [15, 30, 45, 60, 90])
+          ListTile(title: Text(ctx.l10n.viewerNMinutes(m)), onTap: () => Navigator.pop(ctx, m)),
+        ListTile(title: Text(ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
         if (active)
           ListTile(
             leading: const Icon(Icons.timer_off_rounded),
-            title: const Text('Desligar timer'),
+            title: Text(ctx.l10n.viewerSleepTurnOff),
             onTap: () => Navigator.pop(ctx, 0),
           ),
       ],

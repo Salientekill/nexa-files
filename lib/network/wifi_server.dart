@@ -5,6 +5,7 @@ import 'package:mime/mime.dart';
 
 import '../core/format.dart';
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'net_util.dart';
 
 /// Servidor HTTP na rede local para trocar arquivos com o PC pelo navegador.
@@ -79,7 +80,7 @@ class WifiServer {
       // Mensagem genérica (sem caminhos do aparelho). Se a resposta já começou, só encerra.
       try {
         res.statusCode = HttpStatus.internalServerError;
-        res.write('Erro ao processar o pedido.');
+        res.write(currentL10n.networkWebError);
       } on StateError {
         // Cabeçalhos já enviados (ex.: cliente desconectou no meio do download).
       }
@@ -141,14 +142,14 @@ class WifiServer {
     for (final e in entries) {
       final childRel = rel.isEmpty ? e.name : '$rel/${e.name}';
       final href = e.isDir ? link('', childRel) : link('dl', childRel);
-      final meta = e.isDir ? 'Pasta' : '${formatBytes(e.size)} • ${formatDate(e.modified)}';
+      final meta = e.isDir ? currentL10n.networkWebFolder : '${formatBytes(e.size)} • ${formatDate(e.modified)}';
       rows.write(
         '<a class="row" href="$href"><span class="ic">${e.isDir ? '📁' : '📄'}</span>'
         '<span class="nm">${esc.convert(e.name)}</span><span class="mt">$meta</span></a>',
       );
     }
     res.headers.contentType = ContentType.html;
-    res.write('''<!doctype html><html lang="pt-br"><head><meta charset="utf-8">
+    res.write('''<!doctype html><html lang="${isPortuguese ? 'pt-br' : 'en'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexa Files</title><style>
 :root{color-scheme:light dark;--bg:#f5f7fb;--card:#fff;--tx:#18202e;--mu:#667085;--ac:#3d5afe;--ln:#e4e8f0}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1220;--card:#151c2e;--tx:#e8eef7;--mu:#8b9ab3;--ln:#232c42}}
@@ -160,7 +161,7 @@ main{max-width:860px;margin:auto;padding:20px 16px}h1{font-size:22px;margin:0 0 
 form{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}button{background:var(--ac);color:#fff;border:0;border-radius:999px;padding:10px 18px;font-weight:600}
 </style></head><body><main><h1>Nexa Files</h1><div class="path">/${esc.convert(rel)}</div>
 <form method="post" enctype="multipart/form-data" action="${link('upload', rel)}">
-<input type="file" name="f" multiple required><button>Enviar para esta pasta</button></form>
+<input type="file" name="f" multiple required><button>${currentL10n.networkWebUpload}</button></form>
 <div class="card">$rows</div></main></body></html>''');
   }
 }

@@ -11,6 +11,7 @@ import '../../core/platform_bridge.dart';
 import '../browser/browser_controller.dart';
 import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 const _maxSeconds = 15; // GIF longo fica enorme; o ES também limita
 
@@ -22,7 +23,7 @@ Future<void> videoToGifFlow(BuildContext context, String path) async {
   try {
     meta = await editor.getMetadata(video);
   } on Object {
-    if (context.mounted) showSnack(context, 'Não foi possível ler o vídeo');
+    if (context.mounted) showSnack(context, context.l10n.toolsVideoReadFailed);
     return;
   }
   if (!context.mounted) return;
@@ -40,10 +41,16 @@ Future<void> videoToGifFlow(BuildContext context, String path) async {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const PopScope(
+    builder: (ctx) => PopScope(
       canPop: false,
       child: AlertDialog(
-        content: Row(children: [CircularProgressIndicator(), SizedBox(width: 20), Text('Criando o GIF…')]),
+        content: Row(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(width: 20),
+            Flexible(child: Text(ctx.l10n.toolsCreatingGif)),
+          ],
+        ),
       ),
     ),
   );
@@ -64,10 +71,10 @@ Future<void> videoToGifFlow(BuildContext context, String path) async {
     await scanMedia([out]);
     BrowserController.instance.refresh();
     nav.pop();
-    if (context.mounted) showSnack(context, 'GIF salvo: ${baseName(out)}');
+    if (context.mounted) showSnack(context, context.l10n.toolsGifSaved(baseName(out)));
   } on Object catch (e) {
     nav.pop();
-    if (context.mounted) showSnack(context, 'Falha ao criar o GIF: $e');
+    if (context.mounted) showSnack(context, context.l10n.toolsGifFailed('$e'));
   }
 }
 
@@ -90,20 +97,21 @@ class _GifDialogState extends State<_GifDialog> {
     if (_seconds > maxLen) _seconds = maxLen;
     final maxStart = (total - _seconds).clamp(0, total).toDouble();
     if (_start > maxStart) _start = maxStart;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('Vídeo para GIF'),
+      title: Text(l10n.toolsGifTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Início: ${formatClock(Duration(milliseconds: (_start * 1000).round()))}'),
+            Text(l10n.toolsGifStart(formatClock(Duration(milliseconds: (_start * 1000).round())))),
             Slider(
               value: _start,
               max: maxStart <= 0 ? 1 : maxStart,
               onChanged: maxStart <= 0 ? null : (v) => setState(() => _start = v),
             ),
-            Text('Duração: $_seconds s'),
+            Text(l10n.toolsGifDuration(_seconds)),
             Slider(
               value: _seconds.toDouble(),
               min: 1,
@@ -112,20 +120,18 @@ class _GifDialogState extends State<_GifDialog> {
               onChanged: maxLen <= 1 ? null : (v) => setState(() => _seconds = v.round()),
             ),
             const SizedBox(height: 8),
-            const Text('Fluidez'),
+            Text(l10n.toolsGifSmoothness),
             const SizedBox(height: 4),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 8, label: Text('8 qps')),
-                ButtonSegment(value: 12, label: Text('12 qps')),
-                ButtonSegment(value: 15, label: Text('15 qps')),
+              segments: [
+                for (final fps in const [8, 12, 15]) ButtonSegment(value: fps, label: Text(l10n.toolsGifFps(fps))),
               ],
               selected: {_fps},
               showSelectedIcon: false,
               onSelectionChanged: (v) => setState(() => _fps = v.first),
             ),
             const SizedBox(height: 12),
-            const Text('Largura'),
+            Text(l10n.toolsGifWidth),
             const SizedBox(height: 4),
             SegmentedButton<int>(
               segments: const [
@@ -141,11 +147,11 @@ class _GifDialogState extends State<_GifDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
         FilledButton(
           onPressed: () =>
               Navigator.pop(context, (Duration(milliseconds: (_start * 1000).round()), _seconds, _fps, _width)),
-          child: const Text('Criar GIF'),
+          child: Text(l10n.toolsGifCreate),
         ),
       ],
     );

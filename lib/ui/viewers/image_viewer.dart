@@ -11,6 +11,7 @@ import '../../core/image_rotate.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/trash.dart';
+import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../browser/details_sheet.dart';
 import '../browser/entry_more_actions.dart';
@@ -100,7 +101,7 @@ class _ImageViewerState extends State<ImageViewer> {
     try {
       await rotateImageFile(path, 90);
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível girar: $e');
+      if (mounted) showSnack(context, context.l10n.viewerImageRotateError('$e'));
       return;
     }
     PaintingBinding.instance.imageCache
@@ -122,11 +123,12 @@ class _ImageViewerState extends State<ImageViewer> {
     final at = _index;
     final app = AppState.instance;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final TrashItem item;
     try {
       item = await app.trash.moveToTrash(path);
     } on FileSystemException catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível excluir: ${e.message}');
+      if (mounted) showSnack(context, l10n.viewerImageDeleteError(e.message));
       return;
     }
     StorageIndexService.instance.markDirty([path]);
@@ -143,9 +145,9 @@ class _ImageViewerState extends State<ImageViewer> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('"${baseName(path)}" movido para a lixeira'),
+          content: Text(l10n.viewerImageMovedToTrash(baseName(path))),
           action: SnackBarAction(
-            label: 'Desfazer',
+            label: l10n.viewerUndo,
             onPressed: () async {
               final back = await app.trash.restore(item);
               StorageIndexService.instance.markDirty([back]);
@@ -185,33 +187,34 @@ class _ImageViewerState extends State<ImageViewer> {
                 ),
                 if (_paths.length > 1)
                   PopupMenuButton<int>(
-                    tooltip: 'Slideshow',
+                    tooltip: context.l10n.viewerSlideshow,
                     icon: const Icon(Icons.slideshow_rounded),
                     onSelected: _startSlideshow,
                     itemBuilder: (_) => [
-                      for (final s in slideIntervals) PopupMenuItem(value: s, child: Text('Slideshow a cada $s s')),
+                      for (final s in slideIntervals)
+                        PopupMenuItem(value: s, child: Text(context.l10n.viewerSlideshowEvery(s))),
                     ],
                   ),
                 IconButton(
-                  tooltip: 'Compartilhar',
+                  tooltip: context.l10n.share,
                   icon: const Icon(Icons.share_rounded),
                   onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(path)])),
                 ),
                 if (editableImageExts.contains(ext))
                   IconButton(
-                    tooltip: 'Editar',
+                    tooltip: context.l10n.viewerEdit,
                     icon: const Icon(Icons.edit_rounded),
                     onPressed: () => editImageFlow(context, path),
                   ),
                 PopupMenuButton<String>(
-                  tooltip: 'Mais opções',
+                  tooltip: context.l10n.viewerMoreOptions,
                   onSelected: _menu,
                   itemBuilder: (_) => [
                     if (rotatableExts.contains(ext))
-                      const PopupMenuItem(value: 'rotate', child: Text('Girar 90° e salvar')),
-                    if (Platform.isAndroid) const PopupMenuItem(value: 'setAs', child: Text('Definir como…')),
-                    const PopupMenuItem(value: 'details', child: Text('Detalhes')),
-                    const PopupMenuItem(value: 'delete', child: Text('Excluir')),
+                      PopupMenuItem(value: 'rotate', child: Text(context.l10n.viewerImageRotateSave)),
+                    if (Platform.isAndroid) PopupMenuItem(value: 'setAs', child: Text(context.l10n.viewerSetAs)),
+                    PopupMenuItem(value: 'details', child: Text(context.l10n.details)),
+                    PopupMenuItem(value: 'delete', child: Text(context.l10n.delete)),
                   ],
                 ),
               ],

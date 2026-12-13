@@ -14,6 +14,7 @@ import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
 import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
+import 'l10n/l10n.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/permission_gate.dart';
@@ -49,8 +50,32 @@ Future<void> main() async {
   runApp(const NexaApp());
 }
 
-class NexaApp extends StatelessWidget {
+class NexaApp extends StatefulWidget {
   const NexaApp({super.key});
+
+  @override
+  State<NexaApp> createState() => _NexaAppState();
+}
+
+class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Idioma "Automático": acompanha a troca de idioma do sistema com o app aberto.
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    setState(() => appLocale = resolveAppLocale(AppState.instance.settings.language));
+    unawaited(AppState.instance.refreshVolumes()); // os nomes dos volumes são montados no idioma atual
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,10 +92,16 @@ class NexaApp extends StatelessWidget {
           final dark = useDynamic
               ? darkDynamic.harmonized()
               : ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
+          appLocale = resolveAppLocale(s.language);
           return MaterialApp(
-            localizationsDelegates: const [FlutterQuillLocalizations.delegate],
+            locale: appLocale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              ...AppLocalizations.localizationsDelegates,
+              FlutterQuillLocalizations.delegate,
+            ],
+            onGenerateTitle: (context) => context.l10n.appTitle,
             navigatorObservers: [PerfLog.instance.observer],
-            title: 'Nexa Files',
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,
             theme: buildTheme(light),

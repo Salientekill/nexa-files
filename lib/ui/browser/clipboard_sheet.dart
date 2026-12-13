@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'entry_actions.dart';
@@ -23,9 +24,9 @@ Future<void> showClipboardSheet(BuildContext context, String targetDir) async {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const ListTile(
-              title: Text('Área de transferência', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Toque num conjunto para colar nesta pasta'),
+            ListTile(
+              title: Text(ctx.l10n.browserClipboard, style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(ctx.l10n.browserClipboardHint),
             ),
             for (final c in app.clipHistory)
               ListTile(
@@ -34,12 +35,12 @@ Future<void> showClipboardSheet(BuildContext context, String targetDir) async {
                   toolColor(c.cut ? 'clean' : 'zip'),
                 ),
                 title: Text(
-                  c.paths.length == 1 ? baseName(c.paths.first) : plural(c.paths.length, 'item', 'itens'),
+                  c.paths.length == 1 ? baseName(c.paths.first) : ctx.l10n.nItems(c.paths.length),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${c.cut ? 'Recortado' : 'Copiado'}${c.time == null ? '' : ' • ${formatRelativeDate(c.time!)}'}'
+                  '${c.cut ? ctx.l10n.browserClipCut : ctx.l10n.browserClipCopied}${c.time == null ? '' : ' • ${formatRelativeDate(c.time!)}'}'
                   ' • ${app.friendlyPath(parentOf(c.paths.first))}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -58,9 +59,9 @@ Future<void> showClipboardSheet(BuildContext context, String targetDir) async {
     for (final p in picked.paths)
       if (FileSystemEntity.typeSync(p, followLinks: false) != FileSystemEntityType.notFound) p,
   ];
-  if (alive.isEmpty) return showSnack(context, 'Esses itens não existem mais no lugar de origem');
+  if (alive.isEmpty) return showSnack(context, context.l10n.browserClipGone);
   if (alive.any((p) => isWithin(p, targetDir))) {
-    return showSnack(context, 'Não dá para colar uma pasta dentro dela mesma');
+    return showSnack(context, context.l10n.browserPasteIntoItself);
   }
   final started = await transferFlow(context, alive, targetDir, move: picked.cut);
   if (started && identical(picked, app.clipboard)) app.clearClipboard();

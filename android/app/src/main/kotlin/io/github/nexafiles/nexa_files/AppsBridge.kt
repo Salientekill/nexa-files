@@ -204,7 +204,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             .setDataAndType(uri, mime)
             .putExtra("mimeType", mime)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return Intent.createChooser(intent, "Usar como")
+        return Intent.createChooser(intent, activity.getString(R.string.use_as))
     }
 
     /** Atalho na tela inicial para uma pasta ou arquivo (o launcher pede confirmação). */

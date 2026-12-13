@@ -8,6 +8,7 @@ import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/job_builders.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
@@ -88,7 +89,8 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       final plan = await planBackup(app, dir);
       if (plan.parts.isNotEmpty) {
         if (!mounted) return false;
-        if (!await runJobDialog(context, 'Salvando ${app.label}…', zipJob(plan.parts, plan.target))) return false;
+        final title = context.l10n.appsSaving(app.label);
+        if (!await runJobDialog(context, title, zipJob(plan.parts, plan.target))) return false;
       }
       if (!mounted || quiet) return true;
       if (share) {
@@ -96,9 +98,9 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Backup salvo em ${AppState.instance.friendlyPath(dir)}'),
+            content: Text(context.l10n.appsBackupSavedTo(AppState.instance.friendlyPath(dir))),
             action: SnackBarAction(
-              label: 'Abrir pasta',
+              label: context.l10n.appsOpenFolder,
               onPressed: () {
                 Navigator.of(context).popUntil((r) => r.isFirst);
                 Nav.instance.openFolder(dir);
@@ -109,7 +111,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       }
       return true;
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível salvar o APK: $e');
+      if (mounted) showSnack(context, context.l10n.appsCannotSaveApk('$e'));
       return false;
     }
   }
@@ -125,7 +127,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       await uninstallApp(app.package);
     } on PlatformException catch (e) {
       _resumed = null;
-      if (mounted) showSnack(context, 'Não foi possível desinstalar: ${e.message}');
+      if (mounted) showSnack(context, context.l10n.appsCannotUninstall('${e.message}'));
       return;
     }
     await resumed.future; // também segura o lote: uma tela de desinstalação por vez
@@ -162,21 +164,18 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       _batchBusy = false;
       _selected.clear();
     });
-    showSnack(
-      context,
-      '${plural(ok, 'backup salvo', 'backups salvos')} em ${AppState.instance.friendlyPath(appBackupPath())}',
-    );
+    showSnack(context, context.l10n.appsBackupsSavedTo(ok, AppState.instance.friendlyPath(appBackupPath())));
   }
 
   /// Desinstalação em lote: o sistema pede confirmação de cada app, um por vez.
   Future<void> _batchUninstall() async {
     final apps = _picked.where((a) => !a.system).toList();
-    if (apps.isEmpty) return showSnack(context, 'Apps do sistema não podem ser desinstalados.');
+    if (apps.isEmpty) return showSnack(context, context.l10n.appsSystemCannotUninstall);
     final ok = await confirm(
       context,
-      'Desinstalar ${plural(apps.length, 'app', 'apps')}?',
-      'O Android vai pedir confirmação de cada um.',
-      ok: 'Desinstalar',
+      context.l10n.appsUninstallTitle(apps.length),
+      context.l10n.appsUninstallBody,
+      ok: context.l10n.appsUninstall,
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -209,8 +208,8 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   leading: _AppIcon(app.package, size: 48),
                   title: Text(app.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
-                    '${app.package}\nVersão ${app.version} • ${formatBytes(app.size)}'
-                    '${app.splits.isNotEmpty ? ' • ${app.splits.length + 1} partes' : ''}',
+                    '${app.package}\n${ctx.l10n.appsVersion(app.version)} • ${formatBytes(app.size)}'
+                    '${app.splits.isNotEmpty ? ' • ${ctx.l10n.appsParts(app.splits.length + 1)}' : ''}',
                   ),
                   isThreeLine: true,
                 ),
@@ -218,34 +217,34 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                 if (app.launchable)
                   ListTile(
                     leading: const Icon(Icons.open_in_new_rounded),
-                    title: const Text('Abrir'),
+                    title: Text(ctx.l10n.open),
                     onTap: () => run(() => launchApp(app.package)),
                   ),
                 ListTile(
                   leading: const Icon(Icons.save_alt_rounded),
-                  title: const Text('Backup do APK'),
+                  title: Text(ctx.l10n.appsBackupApk),
                   subtitle: Text(
                     app.splits.isEmpty
-                        ? 'Salva em ${AppState.instance.friendlyPath(appBackupPath())}'
-                        : 'App em partes: salva um .apks',
+                        ? ctx.l10n.appsSavesTo(AppState.instance.friendlyPath(appBackupPath()))
+                        : ctx.l10n.appsSplitHint,
                   ),
                   onTap: () => run(() => _backup(app)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.share_rounded),
-                  title: const Text('Compartilhar APK'),
+                  title: Text(ctx.l10n.appsShareApk),
                   onTap: () => run(() => _backup(app, share: true)),
                 ),
                 ListTile(
                   leading: const Icon(Icons.info_outline_rounded),
-                  title: const Text('Detalhes no sistema'),
-                  subtitle: const Text('Permissões, armazenamento, forçar parada'),
+                  title: Text(ctx.l10n.appsSystemDetails),
+                  subtitle: Text(ctx.l10n.appsSystemDetailsHint),
                   onTap: () => run(() => openAppDetails(app.package)),
                 ),
                 if (!app.system)
                   ListTile(
                     leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
-                    title: Text('Desinstalar', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                    title: Text(ctx.l10n.appsUninstall, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
                     onTap: () => run(() => _uninstall(app)),
                   ),
               ],
@@ -268,12 +267,12 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
         appBar: AppBar(
           leading: selecting
               ? IconButton(
-                  tooltip: 'Limpar seleção',
+                  tooltip: context.l10n.appsClearSelection,
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => setState(_selected.clear),
                 )
               : null,
-          title: Text(selecting ? plural(_selected.length, 'selecionado', 'selecionados') : 'Apps'),
+          title: Text(selecting ? context.l10n.nSelected(_selected.length) : context.l10n.appsTitle),
           actions: [
             if (_batchBusy)
               const Padding(
@@ -281,40 +280,40 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                 child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
               ),
             if (selecting && !_batchBusy) ...[
-              IconButton(tooltip: 'Backup dos APKs', icon: const Icon(Icons.save_alt_rounded), onPressed: _batchBackup),
               IconButton(
-                tooltip: 'Desinstalar',
+                tooltip: context.l10n.appsBackupApks,
+                icon: const Icon(Icons.save_alt_rounded),
+                onPressed: _batchBackup,
+              ),
+              IconButton(
+                tooltip: context.l10n.appsUninstall,
                 icon: const Icon(Icons.delete_outline_rounded),
                 onPressed: _batchUninstall,
               ),
             ],
             if (!selecting)
               PopupMenuButton<Object>(
-                tooltip: 'Ordenar e filtrar',
+                tooltip: context.l10n.appsSortFilter,
                 icon: const Icon(Icons.tune_rounded),
                 onSelected: (v) => setState(() => v is _AppSort ? _sort = v : _showSystem = !_showSystem),
                 itemBuilder: (_) => [
                   CheckedPopupMenuItem(
                     value: _AppSort.name,
                     checked: _sort == _AppSort.name,
-                    child: const Text('Nome'),
+                    child: Text(context.l10n.name),
                   ),
                   CheckedPopupMenuItem(
                     value: _AppSort.size,
                     checked: _sort == _AppSort.size,
-                    child: const Text('Tamanho'),
+                    child: Text(context.l10n.size),
                   ),
                   CheckedPopupMenuItem(
                     value: _AppSort.updated,
                     checked: _sort == _AppSort.updated,
-                    child: const Text('Atualizados recentemente'),
+                    child: Text(context.l10n.appsRecentlyUpdated),
                   ),
                   const PopupMenuDivider(),
-                  CheckedPopupMenuItem(
-                    value: 'system',
-                    checked: _showSystem,
-                    child: const Text('Mostrar apps do sistema'),
-                  ),
+                  CheckedPopupMenuItem(value: 'system', checked: _showSystem, child: Text(context.l10n.appsShowSystem)),
                 ],
               ),
           ],
@@ -322,18 +321,18 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
             preferredSize: const Size.fromHeight(64 + kTextTabBarHeight),
             child: Column(
               children: [
-                const TabBar(
+                TabBar(
                   tabs: [
-                    Tab(text: 'Instalados'),
-                    Tab(text: 'Backups'),
+                    Tab(text: context.l10n.appsTabInstalled),
+                    Tab(text: context.l10n.appsTabBackups),
                   ],
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: TextField(
-                    decoration: const InputDecoration(
-                      hintText: 'Buscar apps',
-                      prefixIcon: Icon(Icons.search_rounded),
+                    decoration: InputDecoration(
+                      hintText: context.l10n.appsSearch,
+                      prefixIcon: const Icon(Icons.search_rounded),
                       isDense: true,
                     ),
                     onChanged: (q) => setState(() => _query = q),
@@ -346,7 +345,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
         body: TabBarView(
           children: [
             _error != null
-                ? EmptyState(icon: Icons.apps_rounded, title: 'Não foi possível listar os apps', message: _error)
+                ? EmptyState(icon: Icons.apps_rounded, title: context.l10n.appsCannotList, message: _error)
                 : apps == null
                 ? const Center(child: CircularProgressIndicator())
                 : RefreshIndicator(
@@ -359,7 +358,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                           return Padding(
                             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                             child: Text(
-                              '${plural(visible.length, 'app', 'apps')} • ${formatBytes(total)} em APKs',
+                              context.l10n.appsSummary(visible.length, formatBytes(total)),
                               style: Theme.of(context).textTheme.titleSmall,
                             ),
                           );
@@ -382,7 +381,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                                 )
                               : a.system
                               ? Chip(
-                                  label: const Text('Sistema'),
+                                  label: Text(context.l10n.appsSystem),
                                   visualDensity: VisualDensity.compact,
                                   side: BorderSide.none,
                                 )

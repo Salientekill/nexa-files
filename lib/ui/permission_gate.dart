@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../core/app_state.dart';
 import '../core/platform_bridge.dart';
+import '../l10n/l10n.dart';
 
 /// No Android, um gerenciador de arquivos precisa de "Acesso a todos os arquivos" (Android 11+)
 /// ou da permissão de armazenamento clássica (Android 10 e anteriores).
@@ -77,13 +78,12 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
               ),
               const SizedBox(height: 28),
               Text(
-                'Bem-vindo ao Nexa Files',
+                context.l10n.uiWelcome,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               Text(
-                'Para navegar, copiar, analisar e limpar seus arquivos, o Nexa Files precisa de acesso '
-                'ao armazenamento. Nada sai do seu aparelho sem você pedir.',
+                context.l10n.uiPermissionBody,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 32),
@@ -92,7 +92,7 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
                 child: FilledButton.icon(
                   onPressed: _request,
                   icon: const Icon(Icons.lock_open_rounded),
-                  label: const Padding(padding: EdgeInsets.all(14), child: Text('Permitir acesso')),
+                  label: Padding(padding: const EdgeInsets.all(14), child: Text(context.l10n.uiAllowAccess)),
                 ),
               ),
             ],

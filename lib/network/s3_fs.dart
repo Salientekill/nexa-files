@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:xml/xml.dart';
 
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'remote_fs.dart';
 
 // Armazenamento compatível com S3 (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO…).
@@ -207,7 +208,7 @@ class S3Fs implements RemoteFs {
   @override
   Future<void> upload(String localFile, String remoteDir) async {
     final (bucket, key) = _split(remoteJoin(remoteDir, baseName(localFile)));
-    if (bucket.isEmpty || key.isEmpty) throw const FileSystemException('Abra um bucket para enviar arquivos');
+    if (bucket.isEmpty || key.isEmpty) throw FileSystemException(currentL10n.networkS3OpenBucket);
     final f = File(localFile);
     await (await _send('PUT', bucket, key, body: f.openRead(), length: await f.length())).drain<void>();
   }
@@ -242,7 +243,7 @@ class S3Fs implements RemoteFs {
   /// S3 não renomeia: copia para a chave nova e apaga a antiga. Pastas exigiriam copiar tudo, então só arquivos.
   @override
   Future<void> rename(RemoteEntry entry, String newName) async {
-    if (entry.isDir) throw const FileSystemException('No S3 só é possível renomear arquivos');
+    if (entry.isDir) throw FileSystemException(currentL10n.networkS3RenameFilesOnly);
     final (bucket, key) = _split(entry.path);
     final (_, target) = _split(remoteJoin(remoteParent(entry.path), newName));
     final source = awsEncode('/$bucket/$key', keepSlash: true);
@@ -256,7 +257,7 @@ class S3Fs implements RemoteFs {
     );
     // A cópia pode falhar com HTTP 200 e <Error> no corpo: só apaga o original se ela deu certo.
     if ((await utf8.decoder.bind(res).join()).contains('<Error>')) {
-      throw FileSystemException('S3: falha ao copiar', entry.path);
+      throw FileSystemException(currentL10n.networkS3CopyFailed, entry.path);
     }
     await (await _send('DELETE', bucket, key)).drain<void>();
   }

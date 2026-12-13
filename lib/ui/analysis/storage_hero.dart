@@ -8,7 +8,7 @@ import '../../core/format.dart';
 import '../../core/insights.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
-import '../widgets/common.dart';
+import '../../l10n/l10n.dart';
 import 'index_status.dart';
 
 /// Primeira tela da Análise: uso real do volume, rosca por categoria, quanto dá para liberar e a
@@ -69,7 +69,7 @@ class StorageHero extends StatelessWidget {
                       ),
                       Text(
                         [
-                          if (v != null) '${formatBytes(v.used)} de ${formatBytes(v.total)} usados',
+                          if (v != null) context.l10n.analysisUsedOfTotal(formatBytes(v.used), formatBytes(v.total)),
                           if (v == null && summary != null) formatBytes(summary!.size),
                           if (idx != null) analyzedAgo(idx.scannedAt),
                         ].join(' • '),
@@ -91,7 +91,7 @@ class StorageHero extends StatelessWidget {
                     _UsageDonut(kinds: summary?.kinds ?? const {}, volume: v, onOpenKind: onOpenKind),
                   ] else
                     Text(
-                      busy ? 'Analisando o armazenamento…' : 'Ainda não analisado. Toque em atualizar para começar.',
+                      busy ? context.l10n.analysisAnalyzingStorage : context.l10n.analysisNotAnalyzedYet,
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
                   if (busy) ...[
@@ -99,14 +99,15 @@ class StorageHero extends StatelessWidget {
                     const LinearProgressIndicator(minHeight: 2),
                     const SizedBox(height: 6),
                     Text(
-                      '${idx == null ? 'Primeira análise' : 'Atualizando'}: '
-                      '${plural(service.scanned, 'arquivo', 'arquivos')}',
+                      idx == null
+                          ? context.l10n.analysisFirstScanProgress(service.scanned)
+                          : context.l10n.analysisUpdatingProgress(service.scanned),
                       style: muted,
                     ),
                   ],
                   if (idx != null) ...[const SizedBox(height: 18), _headline(context)],
                   const SizedBox(height: 14),
-                  _chips(),
+                  _chips(context),
                 ],
               ),
             ),
@@ -119,10 +120,10 @@ class StorageHero extends StatelessWidget {
   Widget _headline(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     if (!ready) {
-      return Text('Calculando o que dá para liberar…', style: TextStyle(color: scheme.onSurfaceVariant));
+      return Text(context.l10n.analysisCalculatingFreeable, style: TextStyle(color: scheme.onSurfaceVariant));
     }
     if (freeable == 0) {
-      return Text('Nada para liberar agora. Tudo em ordem!', style: TextStyle(color: scheme.onSurfaceVariant));
+      return Text(context.l10n.analysisNothingToFree, style: TextStyle(color: scheme.onSurfaceVariant));
     }
     return Row(
       children: [
@@ -130,17 +131,17 @@ class StorageHero extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Você pode liberar', style: TextStyle(color: scheme.onSurfaceVariant)),
+              Text(context.l10n.analysisYouCanFree, style: TextStyle(color: scheme.onSurfaceVariant)),
               Text(formatBytes(freeable), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
             ],
           ),
         ),
-        FilledButton(onPressed: onReview, child: const Text('Revisar')),
+        FilledButton(onPressed: onReview, child: Text(context.l10n.analysisReview)),
       ],
     );
   }
 
-  Widget _chips() => SingleChildScrollView(
+  Widget _chips(BuildContext context) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
@@ -156,8 +157,8 @@ class StorageHero extends StatelessWidget {
         ],
         ChoiceChip(
           avatar: const Icon(Icons.folder_open_rounded, size: 18),
-          label: const Text('Pasta atual'),
-          tooltip: 'Analisar a pasta aberta na aba Arquivos',
+          label: Text(context.l10n.analysisCurrentFolder),
+          tooltip: context.l10n.analysisCurrentFolderHint,
           selected: volume == null,
           showCheckmark: false,
           onSelected: (_) => onPickFolder(),
@@ -187,14 +188,17 @@ class _UsageDonut extends StatelessWidget {
     final whole = v?.total ?? used;
     final systemColor = scheme.onSurfaceVariant; // neutro: não é uma categoria de arquivo
     final rows = [
-      for (final (k, bytes) in slices) (k, k?.color(b) ?? systemColor, _shortLabel(k), bytes),
-      if (v != null && v.free > 0) (null, scheme.surfaceContainerHighest, 'Livre', v.free),
+      for (final (k, bytes) in slices) (k, k?.color(b) ?? systemColor, _shortLabel(context.l10n, k), bytes),
+      if (v != null && v.free > 0) (null, scheme.surfaceContainerHighest, context.l10n.analysisFree, v.free),
     ];
     final fraction = whole > 0 ? (v?.used ?? used) / whole : 0.0;
     return Row(
       children: [
         Semantics(
-          label: '${formatPercent(fraction)} usado. ${rows.map((r) => '${r.$3}: ${formatBytes(r.$4)}').join(', ')}',
+          label: context.l10n.analysisDonutLabel(
+            formatPercent(fraction),
+            rows.map((r) => '${r.$3}: ${formatBytes(r.$4)}').join(', '),
+          ),
           child: SizedBox.square(
             dimension: _size,
             child: TweenAnimationBuilder<double>(
@@ -218,7 +222,10 @@ class _UsageDonut extends StatelessWidget {
                         '${(fraction * 100).round()}%',
                         style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1),
                       ),
-                      Text('usado', style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+                      Text(
+                        context.l10n.analysisUsedLower,
+                        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      ),
                     ],
                   ),
                 ),
@@ -340,8 +347,8 @@ class _RingPainter extends CustomPainter {
 }
 
 /// Nomes curtos para caber na legenda de duas colunas ao lado do anel.
-String _shortLabel(FileKind? k) => switch (k) {
-  null => 'Sistema',
+String _shortLabel(AppLocalizations l, FileKind? k) => switch (k) {
+  null => l.analysisSystem,
   FileKind.archive => 'ZIP/RAR',
   FileKind.apk => 'APKs',
   FileKind.document => 'Docs',

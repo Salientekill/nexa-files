@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../core/overview.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../widgets/common.dart';
@@ -83,7 +84,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       for (final (i, e) in entries.indexed)
         if (_selected.contains(e.item.path)) i,
     ];
-    if (picked.length < 2) return showSnack(context, 'Selecione o primeiro e o último item do intervalo');
+    if (picked.length < 2) return showSnack(context, context.l10n.analysisSelectRangeHint);
     setState(() => _selected.addAll([for (final e in entries.sublist(picked.first, picked.last + 1)) e.item.path]));
   }
 
@@ -176,16 +177,16 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(selecting ? plural(_selected.length, 'selecionado', 'selecionados') : 'Todos os arquivos'),
+          title: Text(selecting ? context.l10n.nSelected(_selected.length) : context.l10n.analysisAllFiles),
           actions: [
             if (selecting && entries != null) ...[
               IconButton(
-                tooltip: 'Selecionar intervalo',
+                tooltip: context.l10n.analysisSelectRange,
                 icon: const Icon(Icons.compare_arrows_rounded),
                 onPressed: () => _selectRange(entries),
               ),
               IconButton(
-                tooltip: 'Selecionar tudo',
+                tooltip: context.l10n.analysisSelectAll,
                 icon: const Icon(Icons.select_all_rounded),
                 onPressed: () => setState(() => _selected.addAll(entries.map((e) => e.item.path))),
               ),
@@ -202,16 +203,20 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
           ],
         ),
         body: _error != null
-            ? EmptyState(icon: Icons.error_outline_rounded, title: 'Não foi possível analisar', message: _error)
+            ? EmptyState(
+                icon: Icons.error_outline_rounded,
+                title: context.l10n.analysisCouldNotAnalyze,
+                message: _error,
+              )
             : entries == null
             ? EmptyState(
                 icon: Icons.folder_copy_rounded,
-                title: 'Medindo pastas…',
-                message: plural(_index.scanned, 'arquivo', 'arquivos'),
+                title: context.l10n.analysisMeasuringFolders,
+                message: context.l10n.nFiles(_index.scanned),
                 action: const SizedBox(width: 200, child: LinearProgressIndicator()),
               )
             : entries.isEmpty
-            ? const EmptyState(icon: Icons.folder_open_rounded, title: 'Pasta vazia')
+            ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.analysisEmptyFolder)
             : ListView.builder(
                 key: PageStorageKey(_path),
                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
@@ -271,15 +276,15 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
               children: [
                 Expanded(
                   flex: _flex.$1,
-                  child: Text('Tamanho', style: label),
+                  child: Text(context.l10n.size, style: label),
                 ),
                 Expanded(
                   flex: _flex.$2,
-                  child: Text('% do total', style: label),
+                  child: Text(context.l10n.analysisPercentOfTotal, style: label),
                 ),
                 Expanded(
                   flex: _flex.$3,
-                  child: Text('Arq./pastas', textAlign: TextAlign.end, style: label),
+                  child: Text(context.l10n.analysisFilesFoldersColumn, textAlign: TextAlign.end, style: label),
                 ),
               ],
             ),
@@ -306,10 +311,10 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         child: Row(
           children: [
-            action(Icons.drive_file_move_rounded, 'Mover para', () => _move(paths)),
-            action(Icons.delete_outline_rounded, 'Excluir', () => _delete(paths)),
+            action(Icons.drive_file_move_rounded, context.l10n.analysisMoveTo, () => _move(paths)),
+            action(Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
             if (paths.length == 1)
-              action(Icons.more_horiz_rounded, 'Mais', () {
+              action(Icons.more_horiz_rounded, context.l10n.analysisMore, () {
                 final item = entries.firstWhere((e) => e.item.path == paths.single).item;
                 setState(_selected.clear);
                 showEntryMenu(context, _entry(item));
@@ -349,9 +354,9 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              cell('Total', formatBytes(v.total)),
-              cell('Usado', formatBytes(v.used), UsageBar.statusColor(v.used / v.total)),
-              cell('Livre', formatBytes(v.free)),
+              cell(context.l10n.analysisPartTotal, formatBytes(v.total)),
+              cell(context.l10n.analysisUsed, formatBytes(v.used), UsageBar.statusColor(v.used / v.total)),
+              cell(context.l10n.analysisFree, formatBytes(v.free)),
             ],
           ),
         ),

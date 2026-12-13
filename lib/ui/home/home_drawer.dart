@@ -10,6 +10,7 @@ import '../browser/entry_actions.dart' show openBookmark;
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'hub_tools.dart';
+import '../../l10n/l10n.dart';
 
 /// Menu lateral (☰): locais, favoritos, biblioteca, rede e ferramentas.
 class HomeDrawer extends StatelessWidget {
@@ -19,6 +20,7 @@ class HomeDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppState.instance;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     // O context da gaveta some quando ela fecha; o do Navigator continua válido para abrir telas.
     final outer = Navigator.of(context).context;
     void go(void Function() action) {
@@ -42,12 +44,13 @@ class HomeDrawer extends StatelessWidget {
             children: [
               Image.asset('assets/icon/icon.png', width: 40, height: 40),
               const SizedBox(width: 12),
-              const Text('Nexa Files', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(l10n.appTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
             ],
           ),
         ),
         _Section(
-          'Locais',
+          'places',
+          l10n.homeSectionPlaces,
           children: [
             for (final v in app.volumes)
               ListTile(
@@ -69,7 +72,8 @@ class HomeDrawer extends StatelessWidget {
         ),
         if (app.bookmarks.isNotEmpty)
           _Section(
-            'Favoritos',
+            'bookmarks',
+            l10n.homeSectionBookmarks,
             children: [
               for (final b in app.bookmarks)
                 ListTile(
@@ -80,7 +84,8 @@ class HomeDrawer extends StatelessWidget {
             ],
           ),
         _Section(
-          'Biblioteca',
+          'library',
+          l10n.homeSectionLibrary,
           children: [
             for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.archive])
               ListTile(
@@ -93,17 +98,19 @@ class HomeDrawer extends StatelessWidget {
           ],
         ),
         _Section(
-          'Rede',
+          'network',
+          l10n.homeSectionNetwork,
           children: [
             ListTile(
               leading: const IconBadge(Icons.lan_rounded, Color(0xFF0277BD), size: 32),
-              title: const Text('Servidores (SFTP, WebDAV, SMB, FTP)'),
+              title: Text(l10n.homeServers),
               onTap: () => go(() => Nav.instance.value = Nav.network),
             ),
           ],
         ),
         _Section(
-          'Ferramentas',
+          'tools',
+          l10n.homeSectionTools,
           children: [
             for (final t in homeTools())
               ListTile(
@@ -113,7 +120,7 @@ class HomeDrawer extends StatelessWidget {
               ),
             ListTile(
               leading: IconBadge(Icons.widgets_rounded, scheme.outline, size: 32),
-              title: const Text('Caixa de ferramentas'),
+              title: Text(l10n.homeToolbox),
               onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const AllToolsPage()))),
             ),
           ],
@@ -128,11 +135,12 @@ class HomeDrawer extends StatelessWidget {
 /// Seção recolhível do menu (como as abas do ES). Só "Locais" começa aberta; o que a pessoa
 /// abrir ou fechar continua assim enquanto o app estiver aberto.
 class _Section extends StatefulWidget {
-  const _Section(this.title, {required this.children});
+  const _Section(this.id, this.title, {required this.children});
+  final String id; // chave do estado aberto/fechado (o título muda com o idioma)
   final String title;
   final List<Widget> children;
 
-  static final _open = <String>{'Locais'};
+  static final _open = <String>{'places'};
 
   @override
   State<_Section> createState() => _SectionState();
@@ -146,8 +154,8 @@ class _SectionState extends State<_Section> {
       // Sem as linhas divisórias que o ExpansionTile desenha ao abrir.
       data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
       child: ExpansionTile(
-        initiallyExpanded: _Section._open.contains(widget.title),
-        onExpansionChanged: (open) => open ? _Section._open.add(widget.title) : _Section._open.remove(widget.title),
+        initiallyExpanded: _Section._open.contains(widget.id),
+        onExpansionChanged: (open) => open ? _Section._open.add(widget.id) : _Section._open.remove(widget.id),
         tilePadding: const EdgeInsets.fromLTRB(28, 0, 20, 0),
         shape: const Border(),
         collapsedShape: const Border(),

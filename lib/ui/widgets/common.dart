@@ -10,6 +10,7 @@ import '../../core/thumbs.dart';
 import 'folder_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 
 /// Ícone em quadrado arredondado colorido, a assinatura visual da tela inicial; usado em listas,
 /// cards e menus do app inteiro para cada recurso ter sempre a mesma cor.
@@ -239,9 +240,6 @@ class FileIcon extends StatelessWidget {
   );
 }
 
-/// "1 arquivo" / "3 arquivos": evita o "arquivo(s)" robótico na interface.
-String plural(int n, String one, String many) => '${formatCount(n)} ${n == 1 ? one : many}';
-
 String entrySubtitle(FsEntry e) =>
     e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} • ${formatRelativeDate(e.modified)}';
 
@@ -255,8 +253,8 @@ Future<bool> confirm(
   BuildContext context,
   String title,
   String message, {
-  String ok = 'Confirmar',
-  String cancel = 'Cancelar',
+  String? ok,
+  String? cancel,
   bool destructive = false,
 }) async {
   final scheme = Theme.of(context).colorScheme;
@@ -266,13 +264,13 @@ Future<bool> confirm(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel)),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel ?? context.l10n.cancel)),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError)
               : null,
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ok),
+          child: Text(ok ?? context.l10n.commonConfirm),
         ),
       ],
     ),
@@ -284,9 +282,9 @@ Future<String?> promptText(
   BuildContext context,
   String title, {
   String initial = '',
-  String label = 'Nome',
+  String? label,
   String? Function(String)? validate,
-  String ok = 'OK',
+  String? ok,
   bool obscure = false,
 }) {
   final ctrl = TextEditingController(text: initial);
@@ -312,12 +310,12 @@ Future<String?> promptText(
             controller: ctrl,
             autofocus: true,
             obscureText: obscure,
-            decoration: InputDecoration(labelText: label, errorText: error),
+            decoration: InputDecoration(labelText: label ?? context.l10n.name, errorText: error),
             onSubmitted: (_) => submit(),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            FilledButton(onPressed: submit, child: Text(ok)),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
+            FilledButton(onPressed: submit, child: Text(ok ?? context.l10n.ok)),
           ],
         );
       },

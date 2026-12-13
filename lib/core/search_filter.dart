@@ -1,16 +1,23 @@
 import 'file_kinds.dart';
+import '../l10n/l10n.dart';
 
 /// "Modificado" da busca avançada (como no ES).
 enum ModifiedWithin {
-  any('Qualquer data', 0),
-  today('Hoje', 1),
-  week('Últimos 7 dias', 7),
-  month('Últimos 30 dias', 30),
-  year('Último ano', 365);
+  any(0),
+  today(1),
+  week(7),
+  month(30),
+  year(365);
 
-  const ModifiedWithin(this.label, this.days);
-  final String label;
+  const ModifiedWithin(this.days);
   final int days;
+  String get label => switch (this) {
+    any => currentL10n.coreModifiedAny,
+    today => currentL10n.coreModifiedToday,
+    week => currentL10n.coreModifiedWeek,
+    month => currentL10n.coreModifiedMonth,
+    year => currentL10n.coreModifiedYear,
+  };
 }
 
 /// Filtros opcionais da busca por nome. Imutável e enviável ao isolate da varredura.

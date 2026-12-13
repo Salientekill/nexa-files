@@ -6,13 +6,18 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import 'common.dart';
+import '../../l10n/l10n.dart';
 
 /// Escolhe uma pasta navegando pelo armazenamento (Copiar para…, Mover para…, destino de backup).
-Future<String?> pickFolder(BuildContext context, {required String title, String? start, String ok = 'Escolher'}) =>
+Future<String?> pickFolder(BuildContext context, {required String title, String? start, String? ok}) =>
     Navigator.of(context)
         .push<Object>(
           MaterialPageRoute(
-            builder: (_) => _FolderPicker(title: title, start: start ?? AppState.instance.home, ok: ok),
+            builder: (_) => _FolderPicker(
+              title: title,
+              start: start ?? AppState.instance.home,
+              ok: ok ?? context.l10n.commonChoose,
+            ),
           ),
         )
         .then((v) => v as String?);
@@ -31,7 +36,7 @@ Future<List<String>?> pickFilesInFolders(
         builder: (_) => _FolderPicker(
           title: title,
           start: start ?? AppState.instance.home,
-          ok: 'Usar',
+          ok: context.l10n.commonUse,
           accept: accept,
           multiple: multiple,
         ),
@@ -82,7 +87,7 @@ class _FolderPickerState extends State<_FolderPicker> {
         });
       }
     } on FileSystemException {
-      if (mounted) setState(() => _error = 'Sem permissão para abrir esta pasta.');
+      if (mounted) setState(() => _error = context.l10n.commonNoFolderPermission);
     }
   }
 
@@ -92,7 +97,12 @@ class _FolderPickerState extends State<_FolderPicker> {
   }
 
   Future<void> _newFolder() async {
-    final name = await promptText(context, 'Nova pasta', validate: validateName, ok: 'Criar');
+    final name = await promptText(
+      context,
+      context.l10n.commonNewFolder,
+      validate: validateName,
+      ok: context.l10n.commonCreate,
+    );
     if (name == null) return;
     try {
       _go(await createFolder(_dir, name));
@@ -127,7 +137,11 @@ class _FolderPickerState extends State<_FolderPicker> {
             ],
           ),
           actions: [
-            IconButton(tooltip: 'Nova pasta', icon: const Icon(Icons.create_new_folder_rounded), onPressed: _newFolder),
+            IconButton(
+              tooltip: context.l10n.commonNewFolder,
+              icon: const Icon(Icons.create_new_folder_rounded),
+              onPressed: _newFolder,
+            ),
           ],
         ),
         floatingActionButton: !fileMode
@@ -141,7 +155,7 @@ class _FolderPickerState extends State<_FolderPicker> {
             : FloatingActionButton.extended(
                 onPressed: () => Navigator.pop(context, List<String>.of(_chosen)),
                 icon: const Icon(Icons.check_rounded),
-                label: Text('${widget.ok} ${_chosen.length}'),
+                label: Text(context.l10n.commonLabelWithCount(_chosen.length, widget.ok)),
               ),
         body: Column(
           children: [
@@ -198,7 +212,9 @@ class _FolderPickerState extends State<_FolderPicker> {
                         if (dirs.isEmpty && _files.isEmpty)
                           Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Center(child: Text(fileMode ? 'Pasta vazia' : 'Nenhuma subpasta')),
+                            child: Center(
+                              child: Text(fileMode ? context.l10n.commonEmptyFolder : context.l10n.commonNoSubfolders),
+                            ),
                           ),
                       ],
                     ),

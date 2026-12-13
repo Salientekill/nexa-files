@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart';
+import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../shell.dart';
 import '../trash_page.dart';
@@ -101,12 +102,13 @@ class _StorageReportPageState extends State<StorageReportPage> {
     final app = AppState.instance;
     final vol = app.volumeOf(widget.root);
     final r = _report;
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Análise do armazenamento'),
+            Text(l.analysisStorageAnalysis),
             Text(
               [app.displayName(widget.root), if (_source != null) analyzedAgo(_source!.scannedAt)].join(' • '),
               style: Theme.of(context).textTheme.bodySmall,
@@ -119,7 +121,7 @@ class _StorageReportPageState extends State<StorageReportPage> {
             : null,
       ),
       body: _error != null
-          ? EmptyState(icon: Icons.error_outline_rounded, title: 'Falha na análise', message: _error)
+          ? EmptyState(icon: Icons.error_outline_rounded, title: l.analysisFailedTitle, message: _error)
           : r == null
           ? Center(
               child: Column(
@@ -127,7 +129,7 @@ class _StorageReportPageState extends State<StorageReportPage> {
                 children: [
                   const CircularProgressIndicator(),
                   const SizedBox(height: 16),
-                  Text('${formatCount(_index.scanned)} arquivos analisados…'),
+                  Text(l.analysisNFilesAnalyzed(_index.scanned)),
                 ],
               ),
             )
@@ -138,63 +140,57 @@ class _StorageReportPageState extends State<StorageReportPage> {
                 const SizedBox(height: 12),
                 _card(
                   Icons.folder_copy_rounded,
-                  'Todos os arquivos',
-                  '${formatCount(r.files)} arquivos • ${formatBytes(r.size)}',
+                  l.analysisAllFiles,
+                  '${l.nFiles(r.files)} • ${formatBytes(r.size)}',
                   () => _push(TreemapPage(root: widget.root)),
                 ),
                 _card(
                   Icons.schedule_rounded,
-                  'Arquivos criados recentemente',
-                  '${formatCount(r.recentCount)} nos últimos $recentDays dias • ${formatBytes(r.recentSize)}',
+                  l.analysisRecentFiles,
+                  l.analysisRecentSummary(r.recentCount, recentDays, formatBytes(r.recentSize)),
                   () => _push(ItemsPage.recent(widget.root, days: recentDays)),
                 ),
                 _card(
                   Icons.cleaning_services_rounded,
-                  'Arquivos de lixo',
-                  'Miniaturas em cache e temporários • ${formatBytes(r.thumbsSize + r.redundantSize)}',
+                  l.analysisJunkFiles,
+                  l.analysisJunkSummary(formatBytes(r.thumbsSize + r.redundantSize)),
                   () => _push(CleanerPage(root: widget.root)),
-                  action: 'Limpar agora',
+                  action: l.analysisCleanNow,
                 ),
                 _card(
                   Icons.content_copy_rounded,
-                  'Arquivos duplicados',
-                  'Compara o conteúdo dos arquivos (pode demorar)',
+                  l.analysisDuplicateFiles,
+                  l.analysisDuplicateFilesHint,
                   () => _push(ItemsPage.duplicates(widget.root)),
                 ),
                 _card(
                   Icons.insert_drive_file_rounded,
-                  'Arquivos grandes',
-                  '${formatCount(r.largeCount)} com ${formatBytes(largeMinBytes)} ou mais • ${formatBytes(r.largeSize)}',
+                  l.analysisToolLarge,
+                  l.analysisLargeCardSummary(r.largeCount, formatBytes(largeMinBytes), formatBytes(r.largeSize)),
                   () => _push(ItemsPage.large(widget.root, minBytes: largeMinBytes)),
                 ),
                 _card(
                   Icons.layers_clear_rounded,
-                  'Arquivos redundantes',
-                  '${formatCount(r.redundant.length)} itens (.tmp, .log, vazios e pastas vazias) • '
-                      '${formatBytes(r.redundantSize)}',
+                  l.analysisRedundantFiles,
+                  l.analysisRedundantSummary(r.redundant.length, formatBytes(r.redundantSize)),
                   r.redundant.isEmpty
                       ? null
                       : () => _push(
-                          ItemsPage.list(
-                            widget.root,
-                            'Arquivos redundantes',
-                            'Temporários, logs, arquivos e pastas vazios',
-                            r.redundant,
-                          ),
+                          ItemsPage.list(widget.root, l.analysisRedundantFiles, l.analysisRedundantHint, r.redundant),
                         ),
                 ),
                 _card(
                   Icons.apps_rounded,
-                  'Pastas associadas a aplicativos',
+                  l.analysisAppLinkedFolders,
                   _appFolders == null
-                      ? 'Identificando…'
-                      : '${formatCount(_appFolders!.length)} pastas • '
+                      ? l.analysisIdentifying
+                      : '${l.nFolders(_appFolders!.length)} • '
                             '${formatBytes(_appFolders!.fold<int>(0, (s, a) => s + a.$1.size))}',
                   _appFolders == null || _appFolders!.isEmpty ? null : () => _push(_AppFoldersPage(_appFolders!)),
                 ),
                 _card(
                   Icons.delete_outline_rounded,
-                  'Lixeira',
+                  l.analysisToolTrash,
                   _trashSize == null ? '…' : formatBytes(_trashSize!),
                   () => _push(const TrashPage()),
                 ),
@@ -336,7 +332,7 @@ class _AppFoldersPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Pastas de aplicativos')),
+    appBar: AppBar(title: Text(context.l10n.analysisAppFoldersTitle)),
     body: ListView(
       children: [
         for (final (f, _) in folders)

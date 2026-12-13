@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:isolate';
+import 'dart:ui' show Locale;
+
+import '../l10n/l10n.dart';
 
 typedef Report = void Function(int scanned);
 
@@ -55,7 +58,7 @@ class Job<T> {
     });
 
     // Entrada de nível superior: uma closure local levaria junto a ReceivePort (não enviável).
-    Isolate.spawn(_entry<T>, (port.sendPort, work)).then(
+    Isolate.spawn(_entry<T>, (port.sendPort, work, appLocale)).then(
       (iso) {
         isolate = iso;
         if (cancelled) iso.kill(priority: Isolate.immediate);
@@ -73,8 +76,9 @@ class Job<T> {
   }
 }
 
-Future<void> _entry<T>((SendPort, FutureOr<T> Function(Report)) msg) async {
-  final (port, work) = msg;
+Future<void> _entry<T>((SendPort, FutureOr<T> Function(Report), Locale) msg) async {
+  final (port, work, locale) = msg;
+  appLocale = locale; // as globais recomeçam no isolate: sem isto, os erros sairiam sempre em português
   var last = DateTime.now();
   void report(int n) {
     final now = DateTime.now();

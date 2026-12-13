@@ -4,6 +4,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../l10n/l10n.dart';
 
 const _relockAfter = Duration(seconds: 30);
 final _auth = LocalAuthentication();
@@ -82,7 +83,7 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
       return;
     }
     _asking = true;
-    final ok = await authenticateDevice('Desbloquear o Nexa Files');
+    final ok = await authenticateDevice(currentL10n.uiUnlockReason);
     _asking = false;
     if (ok && mounted) setState(() => _locked = false);
   }
@@ -105,12 +106,12 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
                   children: [
                     Image.asset('assets/icon/icon.png', width: 88, height: 88),
                     const SizedBox(height: 20),
-                    Text('Nexa Files está bloqueado', style: Theme.of(context).textTheme.titleLarge),
+                    Text(context.l10n.uiLocked, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: _unlock,
                       icon: const Icon(Icons.fingerprint_rounded),
-                      label: const Text('Desbloquear'),
+                      label: Text(context.l10n.uiUnlock),
                     ),
                   ],
                 ),

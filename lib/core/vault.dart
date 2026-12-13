@@ -8,6 +8,7 @@ import 'package:pointycastle/export.dart';
 
 import 'fs.dart';
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 
 // Cofre: chave mestra aleatória (256 bits) guardada em vault.json, cifrada com uma chave
 // derivada da senha (PBKDF2-SHA256). Cada arquivo vira "<aleatório>.nxv":
@@ -50,7 +51,7 @@ Uint8List _random(int n) {
 }
 
 const _tagLen = 32;
-const _corrupt = VaultException('Arquivo do cofre corrompido ou alterado');
+VaultException get _corrupt => VaultException(currentL10n.coreVaultCorrupt);
 
 Uint8List _hmac(List<int> key, List<int> data) => Uint8List.fromList(hash.Hmac(hash.sha256, key).convert(data).bytes);
 
@@ -100,7 +101,7 @@ bool vaultExists(String dir) => File(joinPath(dir, _keyFile)).existsSync();
 
 /// Cria o cofre e devolve a chave mestra. Lento de propósito (PBKDF2): rode num isolate.
 Uint8List createVault(String dir, String password) {
-  if (vaultExists(dir)) throw const VaultException('O cofre já existe');
+  if (vaultExists(dir)) throw VaultException(currentL10n.coreVaultExists);
   Directory(dir).createSync(recursive: true);
   File(joinPath(dir, '.nomedia')).writeAsStringSync(''); // galerias ignoram a pasta
   final master = _random(32);
@@ -132,16 +133,16 @@ Uint8List unlockVault(String dir, String password) {
     j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
     iter = j['iter'] as int;
   } on Object {
-    throw const VaultException('Arquivo de chave do cofre danificado');
+    throw VaultException(currentL10n.coreVaultKeyDamaged);
   }
   // Limite: um vault.json adulterado com iterações absurdas travaria o desbloqueio.
-  if (iter < 1 || iter > 10000000) throw const VaultException('Arquivo de chave do cofre danificado');
+  if (iter < 1 || iter > 10000000) throw VaultException(currentL10n.coreVaultKeyDamaged);
   Uint8List b(String k) => base64.decode(j[k] as String);
   final Uint8List master;
   try {
     master = _unseal(_derive(password, b('salt'), iter), b('nonce'), 0, 1, b('key'));
   } on VaultException {
-    throw const VaultException('Senha incorreta');
+    throw VaultException(currentL10n.coreVaultWrongPassword);
   }
   // Cofre criado com menos iterações: reforça a proteção da chave agora que a senha foi conferida.
   if (iter < _iterations) {
@@ -214,7 +215,7 @@ String encryptIntoVault(Uint8List key, String src, String vaultDir) {
   try {
     final head = f.readSync(12);
     if (head.length != 12 || !_listEq(head.sublist(0, 4), _magic)) {
-      throw const VaultException('Não é um arquivo do cofre');
+      throw VaultException(currentL10n.coreVaultNotVaultFile);
     }
     final prefix = Uint8List.fromList(head.sublist(4));
     final block = _readBlock(f) ?? (throw _corrupt);
@@ -247,7 +248,7 @@ void _readContent(Uint8List key, String path, void Function(Uint8List) sink) {
   try {
     final length = f.lengthSync();
     for (var counter = 1; ; counter++) {
-      final block = _readBlock(f) ?? (throw const VaultException('Arquivo do cofre incompleto'));
+      final block = _readBlock(f) ?? (throw VaultException(currentL10n.coreVaultIncomplete));
       final last = f.positionSync() >= length ? 1 : 0; // truncado => o bloco final não foi cifrado com 1
       sink(_unseal(key, prefix, counter, last, block));
       if (last == 1) break;
@@ -300,7 +301,7 @@ List<VaultItem> listVault(Uint8List key, String vaultDir) {
 List<String> hideInVault(Uint8List key, List<String> paths, String vaultDir, Report report) {
   final removed = <String>[];
   for (final p in paths) {
-    if (isWithin(vaultDir, p)) throw const VaultException('Itens do próprio cofre não podem ir para o cofre');
+    if (isWithin(vaultDir, p)) throw VaultException(currentL10n.coreVaultOwnItems);
     final files = FileSystemEntity.isDirectorySync(p)
         ? Directory(p).listSync(recursive: true, followLinks: false).whereType<File>().map((f) => f.path).toList()
         : [p];
@@ -316,7 +317,7 @@ List<String> hideInVault(Uint8List key, List<String> paths, String vaultDir, Rep
       }
       if (size != File(f).lengthSync()) {
         File(enc).deleteSync();
-        throw VaultException('Falha ao conferir "${baseName(f)}"');
+        throw VaultException(currentL10n.coreVaultVerifyFailed(baseName(f)));
       }
       File(f).deleteSync();
       removed.add(f);

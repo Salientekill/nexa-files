@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
 import 'analysis/analysis_page.dart';
 import 'browser/browser_controller.dart';
 import 'browser/browser_page.dart';
@@ -27,11 +28,11 @@ class Shell extends StatelessWidget {
 
   static final scaffoldKey = GlobalKey<ScaffoldState>();
 
-  static const _destinations = [
-    (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, 'Início'),
-    (Icons.folder_outlined, Icons.folder_rounded, 'Arquivos'),
-    (Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, 'Análise'),
-    (Icons.wifi_tethering_rounded, Icons.wifi_tethering_rounded, 'Rede'),
+  static List<(IconData, IconData, String)> _destinations(AppLocalizations l) => [
+    (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, l.uiTabHome),
+    (Icons.folder_outlined, Icons.folder_rounded, l.uiTabFiles),
+    (Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, l.uiTabAnalysis),
+    (Icons.wifi_tethering_rounded, Icons.wifi_tethering_rounded, l.uiTabNetwork),
   ];
 
   @override
@@ -71,7 +72,7 @@ class Shell extends StatelessWidget {
                     ),
                   ),
                   destinations: [
-                    for (final (icon, sel, label) in _destinations)
+                    for (final (icon, sel, label) in _destinations(context.l10n))
                       NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(sel), label: Text(label)),
                   ],
                 ),
@@ -89,7 +90,7 @@ class Shell extends StatelessWidget {
             selectedIndex: index,
             onDestinationSelected: go,
             destinations: [
-              for (final (icon, sel, label) in _destinations)
+              for (final (icon, sel, label) in _destinations(context.l10n))
                 NavigationDestination(icon: Icon(icon), selectedIcon: Icon(sel), label: label),
             ],
           ),

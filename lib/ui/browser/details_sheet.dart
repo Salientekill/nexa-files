@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
+import '../../l10n/l10n.dart';
 import '../../network/dlna.dart' show formatHms;
 import '../analysis/treemap_page.dart';
 import '../home/hub_tools.dart';
@@ -37,19 +38,27 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
       ),
       const SizedBox(height: 20),
       _PathRow(e.path),
-      _detail(ctx, 'Tipo', e.isDir ? 'Pasta' : '${e.kind.label} (.${e.ext.isEmpty ? '—' : e.ext})'),
+      _detail(
+        ctx,
+        ctx.l10n.browserDetailType,
+        e.isDir ? ctx.l10n.browserDetailFolder : '${e.kind.label} (.${e.ext.isEmpty ? '—' : e.ext})',
+      ),
       if (stats == null)
-        _detail(ctx, 'Tamanho', '${formatBytes(e.size)} (${formatCount(e.size)} bytes)')
+        _detail(ctx, ctx.l10n.size, '${formatBytes(e.size)} (${formatCount(e.size)} bytes)')
       else
         _JobRows(stats.result, (ctx, s) {
           final (bytes, files, dirs) = s;
           return [
-            _detail(ctx, 'Tamanho', '${formatBytes(bytes)} (${formatCount(bytes)} bytes)'),
+            _detail(ctx, ctx.l10n.size, '${formatBytes(bytes)} (${formatCount(bytes)} bytes)'),
             // treeStats conta a própria pasta: tira 1.
-            _detail(ctx, 'Contém', '${plural(dirs - 1, 'pasta', 'pastas')} e ${plural(files, 'arquivo', 'arquivos')}'),
+            _detail(
+              ctx,
+              ctx.l10n.browserDetailContains,
+              ctx.l10n.browserAndJoin(ctx.l10n.nFolders(dirs - 1), ctx.l10n.nFiles(files)),
+            ),
           ];
-        }, labels: const ['Tamanho', 'Contém']),
-      _detail(ctx, 'Modificado', formatDate(e.modified)),
+        }, labels: [ctx.l10n.size, ctx.l10n.browserDetailContains]),
+      _detail(ctx, ctx.l10n.browserDetailModified, formatDate(e.modified)),
       FutureBuilder<FileStat>(
         future: stat,
         builder: (ctx, snap) => snap.data == null ? const SizedBox.shrink() : _StatRows(e, snap.data!),
@@ -62,7 +71,7 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
           padding: const EdgeInsets.only(top: 12),
           child: FilledButton.tonalIcon(
             icon: const Icon(Icons.dashboard_rounded),
-            label: const Text('Analisar pasta'),
+            label: Text(ctx.l10n.browserAnalyzeFolder),
             onPressed: () {
               Navigator.pop(ctx);
               Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => TreemapPage(root: e.path)));
@@ -86,28 +95,28 @@ Future<void> showMultiDetails(BuildContext context, List<FsEntry> entries) async
         children: [
           IconBadge(Icons.library_add_check_rounded, toolColor('report'), size: 56),
           const SizedBox(width: 16),
-          Expanded(child: Text(plural(entries.length, 'item', 'itens'), style: Theme.of(ctx).textTheme.titleLarge)),
+          Expanded(child: Text(ctx.l10n.nItems(entries.length), style: Theme.of(ctx).textTheme.titleLarge)),
         ],
       ),
       const SizedBox(height: 20),
       _detail(
         ctx,
-        'Selecionados',
-        '${plural(entries.length - folders, 'arquivo', 'arquivos')} e ${plural(folders, 'pasta', 'pastas')}',
+        ctx.l10n.browserDetailSelected,
+        ctx.l10n.browserAndJoin(ctx.l10n.nFiles(entries.length - folders), ctx.l10n.nFolders(folders)),
       ),
       _JobRows(job.result, (ctx, s) {
         final (bytes, files, dirs) = s;
         return [
-          _detail(ctx, 'Tamanho total', '${formatBytes(bytes)} (${formatCount(bytes)} bytes)'),
+          _detail(ctx, ctx.l10n.browserDetailTotalSize, '${formatBytes(bytes)} (${formatCount(bytes)} bytes)'),
           if (folders > 0)
             _detail(
               ctx,
-              'Ao todo',
-              '${plural(files, 'arquivo', 'arquivos')} em ${plural(dirs - folders, 'subpasta', 'subpastas')}',
+              ctx.l10n.browserDetailInTotal,
+              ctx.l10n.browserFilesInSubfolders(ctx.l10n.nFiles(files), ctx.l10n.nSubfolders(dirs - folders)),
             ),
         ];
-      }, labels: const ['Tamanho total']),
-      _PathRow(commonParent([for (final e in entries) e.path]), label: 'Pasta'),
+      }, labels: [ctx.l10n.browserDetailTotalSize]),
+      _PathRow(commonParent([for (final e in entries) e.path]), label: ctx.l10n.browserDetailFolder),
     ],
   );
   job.cancel();
@@ -152,16 +161,16 @@ Widget _heading(BuildContext context, String text) => Padding(
 
 /// Caminho completo com botão "Copiar".
 class _PathRow extends StatelessWidget {
-  const _PathRow(this.path, {this.label = 'Caminho'});
+  const _PathRow(this.path, {this.label});
   final String path;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      Expanded(child: _detail(context, label, path)),
-      TextButton(onPressed: () => copyPathFlow(context, path), child: const Text('Copiar')),
+      Expanded(child: _detail(context, label ?? context.l10n.browserDetailPath, path)),
+      TextButton(onPressed: () => copyPathFlow(context, path), child: Text(context.l10n.copy)),
     ],
   );
 }
@@ -181,7 +190,13 @@ class _JobRows extends StatelessWidget {
           ? rows(ctx, snap.data!)
           : [
               for (final l in labels)
-                _detail(ctx, l, snap.error is JobCancelled || !snap.hasError ? 'Calculando…' : 'Indisponível'),
+                _detail(
+                  ctx,
+                  l,
+                  snap.error is JobCancelled || !snap.hasError
+                      ? ctx.l10n.browserCalculating
+                      : ctx.l10n.browserUnavailable,
+                ),
             ],
     ),
   );
@@ -197,20 +212,23 @@ class _StatRows extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       // No Windows "changed" é a data de criação; no Android/Linux é a última mudança de metadados.
-      if (Platform.isWindows) _detail(context, 'Criado', formatDate(st.changed)),
-      _detail(context, 'Último acesso', formatDate(st.accessed)),
+      if (Platform.isWindows) _detail(context, context.l10n.browserDetailCreated, formatDate(st.changed)),
+      _detail(context, context.l10n.browserDetailAccessed, formatDate(st.accessed)),
       FutureBuilder(
         future: probeAccess(e.path, isDir: e.isDir, stat: st),
         builder: (ctx, snap) {
           final a = snap.data;
           final flags = [
-            if (a != null) ...[a.read ? 'Leitura' : 'Sem leitura', a.write ? 'gravação' : 'somente leitura'],
-            if (e.hidden) 'oculto',
+            if (a != null) ...[
+              a.read ? ctx.l10n.browserPermRead : ctx.l10n.browserPermNoRead,
+              a.write ? ctx.l10n.browserPermWrite : ctx.l10n.browserPermReadOnly,
+            ],
+            if (e.hidden) ctx.l10n.browserPermHidden,
           ];
           return _detail(
             ctx,
-            'Permissões',
-            [flags.isEmpty ? 'Verificando…' : flags.join(', '), if (_showMode) st.modeString()].join('\n'),
+            ctx.l10n.browserDetailPermissions,
+            [flags.isEmpty ? ctx.l10n.browserChecking : flags.join(', '), if (_showMode) st.modeString()].join('\n'),
           );
         },
       ),
@@ -236,20 +254,24 @@ class _ImageRows extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _heading(ctx, 'Foto'),
-            if (size != null) _detail(ctx, 'Resolução', '${size.$1} × ${size.$2}'),
-            if (exif?.taken case final t?) _detail(ctx, 'Data da foto', t),
-            if (exif?.make case final m?) _detail(ctx, 'Fabricante', m),
-            if (exif?.model case final m?) _detail(ctx, 'Modelo', m),
+            _heading(ctx, ctx.l10n.browserDetailPhoto),
+            if (size != null) _detail(ctx, ctx.l10n.browserDetailResolution, '${size.$1} × ${size.$2}'),
+            if (exif?.taken case final t?) _detail(ctx, ctx.l10n.browserDetailPhotoDate, t),
+            if (exif?.make case final m?) _detail(ctx, ctx.l10n.browserDetailMake, m),
+            if (exif?.model case final m?) _detail(ctx, ctx.l10n.browserDetailModel, m),
             if (exif != null && exif.lat != null && exif.lon != null) ...[
-              _detail(ctx, 'Localização', '${exif.lat!.toStringAsFixed(6)}, ${exif.lon!.toStringAsFixed(6)}'),
+              _detail(
+                ctx,
+                ctx.l10n.browserDetailLocation,
+                '${exif.lat!.toStringAsFixed(6)}, ${exif.lon!.toStringAsFixed(6)}',
+              ),
               Row(
                 children: [
                   Icon(Icons.location_on_rounded, size: 18, color: scheme.error),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Esta foto carrega o local onde foi tirada. Quem receber o arquivo pode ver.',
+                      ctx.l10n.browserPhotoLocationWarning,
                       style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
                     ),
                   ),
@@ -276,11 +298,11 @@ class _MediaRows extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _heading(ctx, e.kind == FileKind.video ? 'Vídeo' : 'Áudio'),
-          if (m.duration > Duration.zero) _detail(ctx, 'Duração', formatHms(m.duration)),
-          if (m.width > 0) _detail(ctx, 'Resolução', '${m.width} × ${m.height}'),
-          if (m.videoCodec case final c?) _detail(ctx, 'Codec de vídeo', c),
-          if (m.audioCodec case final c?) _detail(ctx, 'Codec de áudio', c),
+          _heading(ctx, e.kind == FileKind.video ? ctx.l10n.browserOpenAsVideo : ctx.l10n.browserOpenAsAudio),
+          if (m.duration > Duration.zero) _detail(ctx, ctx.l10n.browserDetailDuration, formatHms(m.duration)),
+          if (m.width > 0) _detail(ctx, ctx.l10n.browserDetailResolution, '${m.width} × ${m.height}'),
+          if (m.videoCodec case final c?) _detail(ctx, ctx.l10n.browserDetailVideoCodec, c),
+          if (m.audioCodec case final c?) _detail(ctx, ctx.l10n.browserDetailAudioCodec, c),
         ],
       );
     },
@@ -300,11 +322,15 @@ class _ApkRows extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _heading(ctx, 'Aplicativo'),
-          if (a.label.isNotEmpty) _detail(ctx, 'Nome', a.label),
-          _detail(ctx, 'Versão', a.version.isEmpty ? '—' : a.version),
-          _detail(ctx, 'Pacote', a.package),
-          _detail(ctx, 'Instalado', a.installed == null ? 'Não' : 'Sim (versão ${a.installed})'),
+          _heading(ctx, ctx.l10n.browserDetailApp),
+          if (a.label.isNotEmpty) _detail(ctx, ctx.l10n.name, a.label),
+          _detail(ctx, ctx.l10n.browserDetailVersion, a.version.isEmpty ? '—' : a.version),
+          _detail(ctx, ctx.l10n.browserDetailPackage, a.package),
+          _detail(
+            ctx,
+            ctx.l10n.browserApkInstalled,
+            a.installed == null ? ctx.l10n.no : ctx.l10n.browserDetailYesVersion('${a.installed}'),
+          ),
         ],
       );
     },

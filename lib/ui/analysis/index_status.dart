@@ -1,15 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 
 /// "analisado há 5 min": idade do índice de armazenamento.
 String analyzedAgo(DateTime at, {DateTime? now}) {
   final d = (now ?? DateTime.now()).difference(at);
-  if (d.inMinutes < 1) return 'analisado agora';
-  if (d.inHours < 1) return 'analisado há ${d.inMinutes} min';
-  if (d.inDays < 1) return 'analisado há ${d.inHours} h';
-  return 'analisado há ${plural(d.inDays, 'dia', 'dias')}';
+  final l = currentL10n;
+  if (d.inMinutes < 1) return l.analysisAnalyzedNow;
+  if (d.inHours < 1) return l.analysisAnalyzedMinutes(d.inMinutes);
+  if (d.inDays < 1) return l.analysisAnalyzedHours(d.inHours);
+  return l.analysisAnalyzedDays(d.inDays);
 }
 
 /// Ação da barra: atualiza só o que mudou ou refaz a análise inteira. Gira enquanto trabalha.
@@ -31,31 +33,31 @@ class IndexRefreshButton extends StatelessWidget {
         }
         final at = s.lastScan(path);
         return PopupMenuButton<bool>(
-          tooltip: at == null ? 'Atualizar' : 'Atualizar • ${analyzedAgo(at)}',
+          tooltip: at == null ? context.l10n.refresh : '${context.l10n.refresh} • ${analyzedAgo(at)}',
           icon: const Icon(Icons.refresh_rounded),
           onSelected: (incremental) => s
               .refresh(path, incremental: incremental)
               .then(
                 (_) {},
                 onError: (Object e) {
-                  if (context.mounted) showSnack(context, 'Falha na análise: $e');
+                  if (context.mounted) showSnack(context, context.l10n.analysisScanFailed('$e'));
                 },
               ),
-          itemBuilder: (_) => const [
+          itemBuilder: (_) => [
             PopupMenuItem(
               value: true,
               child: ListTile(
-                leading: Icon(Icons.update_rounded),
-                title: Text('Atualizar'),
-                subtitle: Text('Só as pastas que mudaram'),
+                leading: const Icon(Icons.update_rounded),
+                title: Text(context.l10n.refresh),
+                subtitle: Text(context.l10n.analysisRefreshIncrementalHint),
               ),
             ),
             PopupMenuItem(
               value: false,
               child: ListTile(
-                leading: Icon(Icons.restart_alt_rounded),
-                title: Text('Analisar tudo de novo'),
-                subtitle: Text('Varredura completa'),
+                leading: const Icon(Icons.restart_alt_rounded),
+                title: Text(context.l10n.analysisRescanAll),
+                subtitle: Text(context.l10n.analysisRescanAllHint),
               ),
             ),
           ],

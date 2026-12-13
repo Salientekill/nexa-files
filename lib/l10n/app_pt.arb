@@ -1,0 +1,3886 @@
+{
+  "@@locale": "pt",
+  "appTitle": "Nexa Files",
+  "ok": "OK",
+  "cancel": "Cancelar",
+  "close": "Fechar",
+  "save": "Salvar",
+  "delete": "Excluir",
+  "remove": "Remover",
+  "rename": "Renomear",
+  "replace": "Substituir",
+  "details": "Detalhes",
+  "clear": "Limpar",
+  "share": "Compartilhar",
+  "open": "Abrir",
+  "openFolder": "Abrir a pasta",
+  "refresh": "Atualizar",
+  "settings": "Configurações",
+  "copy": "Copiar",
+  "copyTo": "Copiar para…",
+  "moveTo": "Mover para…",
+  "compress": "Compactar",
+  "retry": "Tentar de novo",
+  "back": "Voltar",
+  "size": "Tamanho",
+  "name": "Nome",
+  "no": "Não",
+  "done": "Concluído",
+  "error": "Erro",
+  "today": "Hoje {time}",
+  "@today": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "yesterday": "Ontem",
+  "nFiles": "{count, plural, =0{{count} arquivos} =1{{count} arquivo} other{{count} arquivos}}",
+  "@nFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nItems": "{count, plural, =0{{count} itens} =1{{count} item} other{{count} itens}}",
+  "@nItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nFolders": "{count, plural, =0{{count} pastas} =1{{count} pasta} other{{count} pastas}}",
+  "@nFolders": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nSubfolders": "{count, plural, =0{{count} subpastas} =1{{count} subpasta} other{{count} subpastas}}",
+  "@nSubfolders": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nSelected": "{count, plural, =0{{count} selecionados} =1{{count} selecionado} other{{count} selecionados}}",
+  "@nSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nApps": "{count, plural, =0{{count} apps} =1{{count} app} other{{count} apps}}",
+  "@nApps": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nImages": "{count, plural, =0{{count} imagens} =1{{count} imagem} other{{count} imagens}}",
+  "@nImages": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nVideos": "{count, plural, =0{{count} vídeos} =1{{count} vídeo} other{{count} vídeos}}",
+  "@nVideos": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nTracks": "{count, plural, =0{{count} faixas} =1{{count} faixa} other{{count} faixas}}",
+  "@nTracks": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nDays": "{count, plural, =0{{count} dias} =1{{count} dia} other{{count} dias}}",
+  "@nDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nGroups": "{count, plural, =0{{count} grupos} =1{{count} grupo} other{{count} grupos}}",
+  "@nGroups": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsLanguage": "Idioma",
+  "settingsLanguageAuto": "Automático",
+  "settingsLanguageAutoHint": "Segue o idioma do sistema",
+  "analysisAlbumsImages": "Álbuns de imagens",
+  "analysisAlbumsVideos": "Álbuns de vídeos",
+  "analysisAlbumsFailed": "Falha ao montar os álbuns",
+  "analysisAlbumsEmpty": "Nenhum álbum encontrado",
+  "analysisTitle": "Análise",
+  "analysisFreeableHeader": "O que dá para liberar",
+  "analysisAppStorageHeader": "Espaço por app",
+  "analysisHistoryHeader": "Histórico",
+  "analysisToolsHeader": "Ferramentas",
+  "analysisByKindHeader": "Por tipo de arquivo",
+  "analysisToolMap": "Mapa de espaço",
+  "analysisToolMapHint": "O que ocupa mais",
+  "analysisToolCleaner": "Limpeza",
+  "analysisToolCleanerHint": "Lixo e temporários",
+  "analysisToolDuplicates": "Duplicados",
+  "analysisToolDuplicatesHint": "Cópias idênticas",
+  "analysisToolSimilar": "Imagens semelhantes",
+  "analysisToolSimilarHint": "Fotos quase iguais",
+  "analysisToolLarge": "Arquivos grandes",
+  "analysisToolLargeHint": "Acima de 100 MB",
+  "analysisToolTrash": "Lixeira",
+  "analysisToolTrashHint": "Restaurar ou esvaziar",
+  "analysisAppStorageSee": "Ver espaço por app",
+  "analysisLoading": "Carregando…",
+  "analysisAppStorageInvite": "Quanto cada app ocupa com app, dados e cache",
+  "analysisAppsUse": "Apps ocupam {size}",
+  "@analysisAppsUse": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisTheLargest": "Os maiores",
+  "analysisAnalyzedNow": "analisado agora",
+  "analysisAnalyzedMinutes": "analisado há {minutes} min",
+  "@analysisAnalyzedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAnalyzedHours": "analisado há {hours} h",
+  "@analysisAnalyzedHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAnalyzedDays": "{days, plural, =0{analisado há {days} dias} =1{analisado há {days} dia} other{analisado há {days} dias}}",
+  "@analysisAnalyzedDays": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisScanFailed": "Falha na análise: {error}",
+  "@analysisScanFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRefreshIncrementalHint": "Só as pastas que mudaram",
+  "analysisRescanAll": "Analisar tudo de novo",
+  "analysisRescanAllHint": "Varredura completa",
+  "analysisPartApp": "App",
+  "analysisPartData": "Dados",
+  "analysisPartCache": "Cache",
+  "analysisPartTotal": "Total",
+  "analysisOpenSettingsFailed": "Não foi possível abrir as configurações: {error}",
+  "@analysisOpenSettingsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisUnavailableDevice": "Indisponível neste aparelho",
+  "analysisAppStorageNeedsAndroid8": "O espaço por app precisa do Android 8 ou mais novo.",
+  "analysisAppStorageReadFailed": "Não foi possível ler o espaço dos apps",
+  "analysisShowSystemApps": "Mostrar apps do sistema",
+  "analysisNoAppsToShow": "Nenhum app para mostrar",
+  "analysisExternalCache": "Cache externo",
+  "analysisOpenAppInfo": "Abrir informações do app",
+  "analysisOpenFailed": "Não foi possível abrir: {error}",
+  "@analysisOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisClearCacheHint": "Limpar cache: abra as informações do app",
+  "analysisClearCacheExplain": "O Android não deixa outros apps limparem o cache de um app.",
+  "analysisUsageAccessExplain": "O Android só mostra o espaço de cada app com a permissão Acesso ao uso. O Nexa usa só os tamanhos; nada sai do aparelho.",
+  "analysisGrantAccess": "Liberar acesso",
+  "analysisNAppsUse": "{count, plural, =0{{count} apps ocupam} =1{{count} app ocupa} other{{count} apps ocupam}}",
+  "@analysisNAppsUse": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAppParts": "App {app} • Dados {data} • Cache {cache}",
+  "@analysisAppParts": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "data": {
+        "type": "String"
+      },
+      "cache": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisCleanConfirmTitle": "Limpar {size}?",
+  "@analysisCleanConfirmTitle": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisCleanConfirmMessage": "{count, plural, =0{{count} arquivos serão apagados permanentemente.} =1{{count} arquivo será apagado permanentemente.} other{{count} arquivos serão apagados permanentemente.}}",
+  "@analysisCleanConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisFreed": "{size} liberados",
+  "@analysisFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisInUseSkipped": "{count, plural, =0{{count} em uso foram ignorados} =1{{count} em uso foi ignorado} other{{count} em uso foram ignorados}}",
+  "@analysisInUseSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisCleanButton": "Limpar {size}",
+  "@analysisCleanButton": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisSearchingJunk": "Procurando lixo…",
+  "analysisNFilesChecked": "{count, plural, =0{{count} arquivos verificados} =1{{count} arquivo verificado} other{{count} arquivos verificados}}",
+  "@analysisNFilesChecked": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAllClean": "Tudo limpo!",
+  "analysisNoJunk": "Nenhum lixo encontrado.",
+  "analysisSelectRangeHint": "Selecione o primeiro e o último item do intervalo",
+  "analysisAllFiles": "Todos os arquivos",
+  "analysisSelectRange": "Selecionar intervalo",
+  "analysisSelectAll": "Selecionar tudo",
+  "analysisCouldNotAnalyze": "Não foi possível analisar",
+  "analysisMeasuringFolders": "Medindo pastas…",
+  "analysisEmptyFolder": "Pasta vazia",
+  "analysisPercentOfTotal": "% do total",
+  "analysisFilesFoldersColumn": "Arq./pastas",
+  "analysisMoveTo": "Mover para",
+  "analysisMore": "Mais",
+  "analysisUsed": "Usado",
+  "analysisFree": "Livre",
+  "analysisHistoryStartsToday": "O histórico começa hoje. Volte em alguns dias para ver como o uso muda.",
+  "analysisGrewLast30": "Cresceu {size} nos últimos 30 dias",
+  "@analysisGrewLast30": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisShrankLast30": "Diminuiu {size} nos últimos 30 dias",
+  "@analysisShrankLast30": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisGrowthTopFolder": "{summary}; o que mais cresceu: {folder} ({delta}).",
+  "@analysisGrowthTopFolder": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      },
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisOneYear": "1 ano",
+  "analysisDayUsed": "{day}: {size} usados",
+  "@analysisDayUsed": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisNoRecordsPeriod": "Sem registros neste período",
+  "analysisUsedSpaceHint": "Espaço usado • toque e segure para ver um dia",
+  "analysisHistoryChartLabel": "Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}",
+  "@analysisHistoryChartLabel": {
+    "placeholders": {
+      "fromSize": {
+        "type": "String"
+      },
+      "fromDay": {
+        "type": "String"
+      },
+      "toSize": {
+        "type": "String"
+      },
+      "toDay": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisSeeAll": "Ver tudo",
+  "analysisAllFilesWhy": "Pastas e arquivos pelo espaço que ocupam. Entre nas pastas para ver o que pesa.",
+  "analysisShareOfStorage": "{share} do armazenamento",
+  "@analysisShareOfStorage": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRecentlyCreated": "Criados recentemente",
+  "analysisRecentWhy": "{count, plural, =0{{count} arquivos novos ou alterados nos últimos {days} dias.} =1{{count} arquivo novo ou alterado nos últimos {days} dias.} other{{count} arquivos novos ou alterados nos últimos {days} dias.}}",
+  "@analysisRecentWhy": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAppFolders": "Pastas de apps",
+  "analysisAppFoldersWhy": "Pastas criadas pelos seus apps. Confira e apague o que não usa mais.",
+  "analysisRecJunk": "Lixo e cache",
+  "analysisRecJunkWhy": "Miniaturas, temporários, logs e restos de apps desinstalados.",
+  "analysisRecDuplicatesEstimateWhy": "Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.",
+  "analysisRecDuplicatesWhy": "Cópias idênticas; a mais antiga de cada grupo é mantida.",
+  "analysisCheck": "Conferir",
+  "analysisRecLargeWhy": "Arquivos com {size} ou mais.",
+  "@analysisRecLargeWhy": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRecVideos": "Vídeos grandes",
+  "analysisRecVideosWhy": "Vídeos com {size} ou mais.",
+  "@analysisRecVideosWhy": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRecOldDownloads": "Downloads antigos",
+  "analysisRecOldDownloadsWhy": "Na pasta Download e sem alteração há mais de {days} dias.",
+  "@analysisRecOldDownloadsWhy": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisRecInstalledApks": "APKs já instalados",
+  "analysisRecInstalledApksWhy": "O app já está no aparelho; o instalador não é mais necessário.",
+  "analysisRecScreenshots": "Capturas de tela",
+  "analysisRecScreenshotsWhy": "Prints e gravações de tela acumulados.",
+  "analysisRecMessengers": "Mídias do WhatsApp e Telegram",
+  "analysisRecMessengersWhy": "Fotos, vídeos, áudios e documentos recebidos e enviados.",
+  "analysisRecOldFiles": "Arquivos antigos",
+  "analysisRecOldFilesWhy": "Com mais de {size} e sem alteração há mais de um ano.",
+  "@analysisRecOldFilesWhy": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRecTrash": "Lixeira do Nexa",
+  "analysisRecTrashWhy": "Itens excluídos ainda ocupam espaço até a lixeira ser esvaziada.",
+  "analysisUpTo": "até {size}",
+  "@analysisUpTo": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisDeletedAgo": "Excluído {when}",
+  "@analysisDeletedAgo": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisSent": "{size} enviados",
+  "@analysisSent": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisSentByYou": "{size} enviados por você",
+  "@analysisSentByYou": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisReceived": "Recebidos",
+  "analysisSearchTitle": "Busca: \"{query}\"",
+  "@analysisSearchTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisNewestFirst": "Mais recentes primeiro",
+  "analysisContentTitle": "Conteúdo: \"{query}\"",
+  "@analysisContentTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisTextFilesIn": "Arquivos de texto em {folder}",
+  "@analysisTextFilesIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRecent": "Recentes",
+  "analysisChangedInDays": "{days, plural, =0{Alterados nos últimos {days} dias} =1{Alterados no último {days} dia} other{Alterados nos últimos {days} dias}}",
+  "@analysisChangedInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisSizeOrMore": "Com {size} ou mais",
+  "@analysisSizeOrMore": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisIdenticalContent": "Conteúdo idêntico (SHA-256)",
+  "analysisSimilarSubtitle": "Fotos quase iguais (até {count} mais recentes)",
+  "@analysisSimilarSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisKeepCopiesInFolder": "Manter as cópias desta pasta",
+  "analysisLoadMoreFailed": "Falha ao carregar mais: {error}",
+  "@analysisLoadMoreFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisNothingToRemove": "Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.",
+  "analysisTrashCopiesTitle": "{count, plural, =0{Mover {count} cópias para a lixeira?} =1{Mover {count} cópia para a lixeira?} other{Mover {count} cópias para a lixeira?}}",
+  "@analysisTrashCopiesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisTrashCopiesMessage": "Libera {size}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.",
+  "@analysisTrashCopiesMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisMove": "Mover",
+  "analysisCopiesTrashed": "{count, plural, =0{{count} cópias na lixeira} =1{{count} cópia na lixeira} other{{count} cópias na lixeira}}",
+  "@analysisCopiesTrashed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisCopiesSkipped": "{count, plural, =0{{count} ignoradas porque mudaram desde a análise} =1{{count} ignorada porque mudou desde a análise} other{{count} ignoradas porque mudaram desde a análise}}",
+  "@analysisCopiesSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisAlbums": "Álbuns",
+  "analysisWhichCopyToKeep": "Qual cópia manter",
+  "analysisKeepInEachGroup": "Manter em cada grupo",
+  "analysisClearSelection": "Limpar seleção",
+  "analysisRemoveSelectedCopies": "Remover cópias selecionadas",
+  "analysisRemoveExtraCopies": "Remover cópias extras",
+  "analysisFailedTitle": "Falha na análise",
+  "analysisAnalyzing": "Analisando…",
+  "analysisNothingFound": "Nada encontrado",
+  "analysisLargeSummary": "{count, plural, =0{{count} arquivos com {minSize} ou mais • {total} no total} =1{{count} arquivo com {minSize} ou mais • {total} no total} other{{count} arquivos com {minSize} ou mais • {total} no total}}",
+  "@analysisLargeSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "minSize": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisCanBeFreed": "{size} podem ser liberados",
+  "@analysisCanBeFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisOriginal": "Original",
+  "analysisSimilarGroup": "{count, plural, =0{Grupo {group} • {count} imagens parecidas} =1{Grupo {group} • {count} imagem parecida} other{Grupo {group} • {count} imagens parecidas}}",
+  "@analysisSimilarGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisDuplicateGroup": "{count, plural, =0{Grupo {group} • {count} cópias de {size}} =1{Grupo {group} • {count} cópia de {size}} other{Grupo {group} • {count} cópias de {size}}}",
+  "@analysisDuplicateGroup": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "group": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisType": "Tipo",
+  "analysisModified": "Modificado",
+  "analysisAnyType": "Qualquer tipo",
+  "analysisMinMb": "Mínimo (MB)",
+  "analysisNoMin": "Sem mínimo",
+  "analysisMaxMb": "Máximo (MB)",
+  "analysisNoMax": "Sem máximo",
+  "analysisApply": "Aplicar",
+  "analysisUsedOfTotal": "{used} de {total} usados",
+  "@analysisUsedOfTotal": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisAnalyzingStorage": "Analisando o armazenamento…",
+  "analysisNotAnalyzedYet": "Ainda não analisado. Toque em atualizar para começar.",
+  "analysisFirstScanProgress": "{count, plural, =0{Primeira análise: {count} arquivos} =1{Primeira análise: {count} arquivo} other{Primeira análise: {count} arquivos}}",
+  "@analysisFirstScanProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisUpdatingProgress": "{count, plural, =0{Atualizando: {count} arquivos} =1{Atualizando: {count} arquivo} other{Atualizando: {count} arquivos}}",
+  "@analysisUpdatingProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisCalculatingFreeable": "Calculando o que dá para liberar…",
+  "analysisNothingToFree": "Nada para liberar agora. Tudo em ordem!",
+  "analysisYouCanFree": "Você pode liberar",
+  "analysisReview": "Revisar",
+  "analysisCurrentFolder": "Pasta atual",
+  "analysisCurrentFolderHint": "Analisar a pasta aberta na aba Arquivos",
+  "analysisDonutLabel": "{share} usado. {breakdown}",
+  "@analysisDonutLabel": {
+    "placeholders": {
+      "share": {
+        "type": "String"
+      },
+      "breakdown": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisUsedLower": "usado",
+  "analysisSystem": "Sistema",
+  "analysisStorageAnalysis": "Análise do armazenamento",
+  "analysisNFilesAnalyzed": "{count, plural, =0{{count} arquivos analisados…} =1{{count} arquivo analisado…} other{{count} arquivos analisados…}}",
+  "@analysisNFilesAnalyzed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisRecentFiles": "Arquivos criados recentemente",
+  "analysisRecentSummary": "{count} nos últimos {days} dias • {size}",
+  "@analysisRecentSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisJunkFiles": "Arquivos de lixo",
+  "analysisJunkSummary": "Miniaturas em cache e temporários • {size}",
+  "@analysisJunkSummary": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisCleanNow": "Limpar agora",
+  "analysisDuplicateFiles": "Arquivos duplicados",
+  "analysisDuplicateFilesHint": "Compara o conteúdo dos arquivos (pode demorar)",
+  "analysisLargeCardSummary": "{count} com {minSize} ou mais • {total}",
+  "@analysisLargeCardSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "minSize": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRedundantFiles": "Arquivos redundantes",
+  "analysisRedundantSummary": "{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) • {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}}}",
+  "@analysisRedundantSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisRedundantHint": "Temporários, logs, arquivos e pastas vazios",
+  "analysisAppLinkedFolders": "Pastas associadas a aplicativos",
+  "analysisIdentifying": "Identificando…",
+  "analysisAppFoldersTitle": "Pastas de aplicativos",
+  "analysisShowInFolder": "Mostrar na pasta",
+  "analysisSizeInItems": "{count, plural, =0{{size} em {count} itens} =1{{size} em {count} item} other{{size} em {count} itens}}",
+  "@analysisSizeInItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "analysisViewList": "Ver lista",
+  "analysisOpenInBrowser": "Abrir no navegador",
+  "analysisSmallerItems": "+{count} menores",
+  "@analysisSmallerItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "analysisFolders": "Pastas",
+  "viewerMoreOptions": "Mais opções",
+  "viewerUndo": "Desfazer",
+  "viewerEdit": "Editar",
+  "viewerPlay": "Tocar",
+  "viewerPause": "Pausar",
+  "viewerPrevious": "Anterior",
+  "viewerPassword": "Senha",
+  "viewerEnterNumberRange": "Digite um número de 1 a {max}",
+  "@viewerEnterNumberRange": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerApkTitle": "Instalar app",
+  "viewerApkUnreadable": "Não foi possível ler este APK (pode estar corrompido).",
+  "viewerApkVersion": "Versão",
+  "viewerApkPackage": "Pacote",
+  "viewerApkInstalled": "Instalada",
+  "viewerApkNotInstalled": "Não instalado",
+  "viewerApkInstallerError": "Não foi possível abrir o instalador: {error}",
+  "@viewerApkInstallerError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerApkReinstall": "Atualizar / reinstalar",
+  "viewerApkInstall": "Instalar",
+  "viewerApkViewContents": "Ver conteúdo",
+  "viewerImageRotateError": "Não foi possível girar: {error}",
+  "@viewerImageRotateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerImageDeleteError": "Não foi possível excluir: {error}",
+  "@viewerImageDeleteError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerImageMovedToTrash": "\"{name}\" movido para a lixeira",
+  "@viewerImageMovedToTrash": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerSlideshow": "Slideshow",
+  "viewerSlideshowEvery": "Slideshow a cada {seconds} s",
+  "@viewerSlideshowEvery": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerImageRotateSave": "Girar 90° e salvar",
+  "viewerSetAs": "Definir como…",
+  "viewerTrackOf": "Faixa {current} de {total}",
+  "@viewerTrackOf": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerUnsupportedFormat": "Formato não suportado pelo player embutido.",
+  "viewerNowPlaying": "Tocando agora",
+  "viewerQueue": "Fila",
+  "viewerPlaylists": "Playlists",
+  "viewerAddToPlaylist": "Adicionar à playlist",
+  "viewerSetAsRingtone": "Definir como toque",
+  "viewerShuffleOn": "Aleatório: ligado",
+  "viewerShuffleOff": "Aleatório: desligado",
+  "viewerSeekBack": "Voltar {seconds} s",
+  "@viewerSeekBack": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerSeekForward": "Avançar {seconds} s",
+  "@viewerSeekForward": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerNextTrack": "Próxima",
+  "viewerRepeatOff": "Repetir: desligado",
+  "viewerRepeatAll": "Repetir: todas",
+  "viewerRepeatOne": "Repetir: esta faixa",
+  "viewerPlaylistEmpty": "Nenhuma música de \"{name}\" foi encontrada.",
+  "@viewerPlaylistEmpty": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerQueueTitle": "Fila • {tracks}",
+  "@viewerQueueTitle": {
+    "placeholders": {
+      "tracks": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerEnterName": "Digite um nome",
+  "viewerNewPlaylistItem": "Nova playlist…",
+  "viewerNewPlaylist": "Nova playlist",
+  "viewerAddedTo": "Adicionado a {name}",
+  "@viewerAddedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerPlaylistSaveError": "Não foi possível salvar a playlist: {error}",
+  "@viewerPlaylistSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerNoPlaylists": "Nenhuma playlist ainda",
+  "viewerNoPlaylistsHint": "Use \"Adicionar à playlist\" no menu de uma música ou salve a fila do player.",
+  "viewerOptions": "Opções",
+  "viewerRenamePlaylist": "Renomear playlist",
+  "viewerDeleteNamed": "Excluir \"{name}\"?",
+  "@viewerDeleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerSongsStay": "As músicas continuam no aparelho.",
+  "viewerAndroidOnly": "Disponível só no Android.",
+  "viewerSetNamedAs": "Definir \"{name}\" como",
+  "@viewerSetNamedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerRingtonePhone": "Toque do telefone",
+  "viewerRingtoneNotification": "Som de notificação",
+  "viewerRingtoneAlarm": "Alarme",
+  "viewerRingtonePermTitle": "Permitir alterar o toque",
+  "viewerRingtonePermBody": "O Android exige que você libere \"Modificar configurações do sistema\" para o Nexa Files. Ative a opção na próxima tela, volte e toque em \"Definir como toque\" de novo.",
+  "viewerOpenSettings": "Abrir configurações",
+  "viewerRingtoneSetNotification": "Som de notificação definido",
+  "viewerRingtoneSetAlarm": "Alarme definido",
+  "viewerRingtoneSetPhone": "Toque do telefone definido",
+  "viewerSetError": "Não foi possível definir: {error}",
+  "@viewerSetError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerPdfProtected": "PDF protegido",
+  "viewerGoToPage": "Ir para a página",
+  "viewerRangeLabel": "1 a {max}",
+  "@viewerRangeLabel": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerGo": "Ir",
+  "viewerCloseSearch": "Fechar busca",
+  "viewerSearchPdf": "Buscar no PDF",
+  "viewerNextMatch": "Próximo",
+  "viewerPageOf": "Página {current} de {total}",
+  "@viewerPageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerSearch": "Buscar",
+  "viewerNormalMode": "Modo normal",
+  "viewerNightMode": "Modo noturno",
+  "viewerExtractPages": "Extrair páginas",
+  "viewerPdfOpenError": "Não foi possível abrir o PDF",
+  "viewerPdfOpenErrorHint": "O arquivo pode estar corrompido ou protegido por senha.",
+  "viewerReset": "Zerar",
+  "viewerSubtitleStyle": "Estilo da legenda",
+  "viewerSubtitleSample": "Exemplo de legenda",
+  "viewerSizePercent": "Tamanho: {percent}%",
+  "@viewerSizePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerSubtitleBox": "Fundo escuro atrás do texto",
+  "viewerEqualizer": "Equalizador",
+  "viewerVolumePercent": "Volume: {percent}%",
+  "@viewerVolumePercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerVolumeBoosted": "Volume: {percent}% (reforçado)",
+  "@viewerVolumeBoosted": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerVideoColors": "Cores do vídeo",
+  "viewerBrightness": "Brilho",
+  "viewerContrast": "Contraste",
+  "viewerSaturation": "Saturação",
+  "viewerRestore": "Restaurar",
+  "viewerNMinutes": "{count, plural, =0{{count} minutos} =1{{count} minuto} other{{count} minutos}}",
+  "@viewerNMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerSleepEndOfThisVideo": "No fim deste vídeo",
+  "viewerSleepTurnOff": "Desligar timer",
+  "viewerFileTooLarge": "Arquivo grande demais para o editor (máximo 5 MB).",
+  "viewerOpenError": "Não foi possível abrir: {error}",
+  "@viewerOpenError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerEncoding": "Codificação",
+  "viewerWillSaveAs": "Será salvo em {encoding}",
+  "@viewerWillSaveAs": {
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerGoToLine": "Ir para a linha",
+  "viewerLineRange": "Linha (1 a {max})",
+  "@viewerLineRange": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "viewerNoRecent": "Nenhum outro arquivo aberto recentemente",
+  "viewerRecent": "Abertos recentemente",
+  "viewerCopySaved": "Cópia salva em {path}",
+  "@viewerCopySaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerSaveFailed": "Falha ao salvar: {error}",
+  "@viewerSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerSaved": "Salvo",
+  "viewerNotSavedEncoding": "Não salvo: {error}. Escolha UTF-8 em Codificação.",
+  "@viewerNotSavedEncoding": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerDiscardTitle": "Descartar alterações?",
+  "viewerDiscardBody": "As mudanças não salvas serão perdidas.",
+  "viewerDiscard": "Descartar",
+  "viewerPlainText": "Texto",
+  "viewerReadOnly": "somente leitura",
+  "viewerWebImageBlocked": "imagem da internet (bloqueada)",
+  "viewerRedo": "Refazer",
+  "viewerPreview": "Pré-visualizar",
+  "viewerSaveCopy": "Salvar cópia",
+  "viewerFind": "Localizar",
+  "viewerUseLf": "Usar fim de linha LF",
+  "viewerUseCrlf": "Usar fim de linha CRLF",
+  "viewerNowCrlf": "Agora: CRLF (Windows)",
+  "viewerNowLf": "Agora: LF (Linux, Android)",
+  "viewerNoWrap": "Sem quebra de linha",
+  "viewerWrap": "Quebrar linhas",
+  "viewerFontBigger": "Aumentar fonte",
+  "viewerFontSmaller": "Diminuir fonte",
+  "viewerFitFit": "Ajustar",
+  "viewerFitCrop": "Preencher (cortar)",
+  "viewerFitStretch": "Esticar",
+  "viewerAudioSubtitles": "Áudio e legendas",
+  "viewerSpeed": "Velocidade",
+  "viewerEditVideo": "Editar vídeo",
+  "viewerRotateScreen": "Girar tela",
+  "viewerPip": "Janela flutuante",
+  "viewerMore": "Mais",
+  "viewerPrevVideo": "Vídeo anterior",
+  "viewerNextVideo": "Próximo vídeo",
+  "viewerLockControls": "Travar controles",
+  "viewerLangPortuguese": "Português",
+  "viewerLangEnglish": "Inglês",
+  "viewerLangSpanish": "Espanhol",
+  "viewerLangFrench": "Francês",
+  "viewerLangGerman": "Alemão",
+  "viewerLangItalian": "Italiano",
+  "viewerLangJapanese": "Japonês",
+  "viewerLangKorean": "Coreano",
+  "viewerLangChinese": "Chinês",
+  "viewerLangRussian": "Russo",
+  "viewerTrackN": "Faixa {n}",
+  "@viewerTrackN": {
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerMono": "mono",
+  "viewerStereo": "estéreo",
+  "viewerAudio": "Áudio",
+  "viewerSubtitles": "Legendas",
+  "viewerSubtitlesOff": "Desligadas",
+  "viewerImportSubtitleItem": "Importar legenda…",
+  "viewerImportSubtitleHint": "Arquivo .srt ou .vtt de qualquer pasta",
+  "viewerVideoOf": "Vídeo {current} de {total}",
+  "@viewerVideoOf": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerImportSubtitle": "Importar legenda",
+  "viewerStreamError": "Não foi possível abrir o stream. Confira o link e a conexão.",
+  "viewerResumingFrom": "Continuando de {time}",
+  "@viewerResumingFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerFromStart": "Do início",
+  "viewerTimerEndReached": "Timer: fim do vídeo",
+  "viewerZoomPercent": "Zoom {percent}%",
+  "@viewerZoomPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerBrightnessPercent": "Brilho {percent}%",
+  "@viewerBrightnessPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerVolumeLevel": "Volume {current}/{total}",
+  "@viewerVolumeLevel": {
+    "placeholders": {
+      "current": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerPipUnavailable": "Janela flutuante indisponível",
+  "viewerUnlock": "Destravar",
+  "viewerControlsLocked": "Controles travados",
+  "viewerAbMarkA": "Repetir trecho A-B: marcar A",
+  "viewerAbMarkB": "Repetir trecho A-B: marcar B",
+  "viewerAbStop": "Parar repetição A-B",
+  "viewerSyncSubtitle": "Sincronizar legenda",
+  "viewerSyncAudio": "Sincronizar áudio",
+  "viewerEqAndVolume": "Equalizador e volume",
+  "viewerSleepTimer": "Timer para parar",
+  "viewerSleepAtEnd": "No fim do vídeo",
+  "viewerActive": "Ativo",
+  "viewerOff": "Desligado",
+  "viewerLoopOn": "Repetir este vídeo: ligado",
+  "viewerLoop": "Repetir este vídeo",
+  "viewerCast": "Transmitir para TV",
+  "viewerSnapshot": "Capturar quadro",
+  "viewerSnapshotHint": "Salva em Imagens/Nexa Player",
+  "viewerFrameStep": "Avançar um quadro",
+  "viewerBackgroundOn": "Tocar em segundo plano: ligado",
+  "viewerBackground": "Tocar em segundo plano",
+  "viewerBackgroundHint": "Continua o som com a tela desligada ou em outro app",
+  "viewerDecoderSw": "Decodificador: software (SW)",
+  "viewerDecoderHw": "Decodificador: hardware (HW)",
+  "viewerDecoderHint": "Troque se o vídeo travar ou a imagem ficar errada",
+  "viewerSubDelayHint": "Positivo: a legenda aparece mais tarde. Negativo: mais cedo.",
+  "viewerAudioDelayHint": "Atrasa o som quando ele chega antes da imagem.",
+  "viewerTimerPaused": "Timer: pausado",
+  "viewerTimerOff": "Timer desligado",
+  "viewerStopAtEnd": "Para no fim do vídeo",
+  "viewerStopInMinutes": "Para em {minutes} min",
+  "@viewerStopInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "viewerLooping": "Repetindo este vídeo",
+  "viewerLoopOff": "Repetição desligada",
+  "viewerBgPlays": "Toca em segundo plano",
+  "viewerBgPauses": "Pausa ao sair do app",
+  "viewerDecoderSoftware": "Decodificador: software",
+  "viewerDecoderHardware": "Decodificador: hardware",
+  "viewerAbRepeating": "Repetindo {from} → {to}",
+  "@viewerAbRepeating": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerAbOff": "Repetição A-B desligada",
+  "viewerSnapshotFailed": "Não foi possível capturar",
+  "viewerFrameSaved": "Quadro salvo",
+  "viewerOpenStreamTitle": "Abrir link de vídeo ou áudio",
+  "viewerStreamLabel": "https://… (MP4, M3U8, rádio)",
+  "viewerPlayAction": "Reproduzir",
+  "viewerStreamInvalid": "Use um link http:// ou https://",
+  "viewerArchiveProtected": "Arquivo protegido",
+  "viewerExtractError": "Não foi possível extrair: {error}",
+  "@viewerExtractError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerArchivePasswordProtected": "Arquivo protegido por senha",
+  "viewerWrongPassword": "Senha incorreta",
+  "viewerExtract": "Extrair",
+  "viewerOpening": "Abrindo…",
+  "viewerExtractSelectedTitle": "Extrair selecionados para",
+  "viewerExtractHere": "Extrair aqui",
+  "viewerExtracting": "Extraindo…",
+  "viewerExtractingIn": "Extraindo em {path}",
+  "@viewerExtractingIn": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerClearSelection": "Limpar seleção",
+  "viewerExtractSelectedTo": "Extrair selecionados para…",
+  "viewerExtractAll": "Extrair tudo",
+  "viewerPasswordProtected": "Protegido por senha",
+  "viewerArchiveInvalid": "Arquivo inválido, corrompido ou formato não suportado",
+  "viewerEnterPassword": "Digitar senha",
+  "viewerParentFolder": "Pasta acima",
+  "viewerArchiveSummary": "{files} • {size} descompactado",
+  "@viewerArchiveSummary": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "viewerArchiveHint": "Toque para abrir; toque longo para selecionar",
+  "vaultPasswordTooShort": "Use pelo menos 8 caracteres (não há como recuperar)",
+  "vaultCreatePasswordTitle": "Criar senha do cofre",
+  "vaultPasswordTitle": "Senha do cofre",
+  "vaultPasswordLabel": "Senha",
+  "vaultContinue": "Continuar",
+  "vaultRepeatPassword": "Repita a senha",
+  "vaultCreateVault": "Criar cofre",
+  "vaultPasswordsDontMatch": "As senhas não coincidem",
+  "vaultCreating": "Criando cofre…",
+  "vaultOpening": "Abrindo cofre…",
+  "vaultUseFingerprintTitle": "Usar digital?",
+  "vaultUseFingerprintMessage": "Destrancar o cofre com a digital nas próximas vezes. A senha continua valendo.",
+  "vaultUseFingerprint": "Usar digital",
+  "vaultNotNow": "Agora não",
+  "vaultMoveTitle": "Mover para o cofre?",
+  "vaultMoveOneMessage": "\"{name}\" será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.",
+  "@vaultMoveOneMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultMoveManyMessage": "{count, plural, =0{{count} itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.} =1{{count} item será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.} other{{count} itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.}}",
+  "@vaultMoveManyMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "vaultMove": "Mover",
+  "vaultEncrypting": "Criptografando…",
+  "vaultFilesInVault": "{count, plural, =0{{count} arquivos no cofre} =1{{count} arquivo no cofre} other{{count} arquivos no cofre}}",
+  "@vaultFilesInVault": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "vaultOpeningFile": "Abrindo…",
+  "vaultRestoring": "Restaurando…",
+  "vaultRestoredIn": "Restaurado em {path}",
+  "@vaultRestoredIn": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultDeleteTitle": "Apagar do cofre?",
+  "vaultDeleteMessage": "\"{name}\" será apagado para sempre.",
+  "@vaultDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vaultDeleteAction": "Apagar",
+  "vaultRestoreOriginal": "Restaurar ao local original",
+  "vaultDeleteFromVault": "Apagar do cofre",
+  "vaultTitle": "Cofre",
+  "vaultLock": "Trancar",
+  "vaultLocked": "Cofre trancado",
+  "vaultEncrypted": "Cofre criptografado",
+  "vaultLockedMessage": "Digite a senha para ver seus arquivos protegidos.",
+  "vaultIntroMessage": "Guarde fotos e documentos com criptografia AES-256. Atenção: se esquecer a senha, não há como recuperar os arquivos.",
+  "vaultUnlock": "Destrancar",
+  "vaultEmpty": "Cofre vazio",
+  "vaultEmptyMessage": "Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.",
+  "vaultFingerprintOn": "Digital ativada para o cofre",
+  "vaultFingerprintOff": "Digital desativada",
+  "vaultDisableFingerprint": "Desativar digital",
+  "vaultUnlockWithFingerprint": "Destrancar com digital",
+  "vaultBiometricReason": "Destrancar o cofre do Nexa Files",
+  "netBackupNeedServer": "Cadastre um servidor em Rede primeiro (SFTP, WebDAV, S3…).",
+  "netBackupPickFolder": "Pasta para fazer backup",
+  "netBackupScheduled": "Backup agendado",
+  "netBackupRemoveTitle": "Remover este backup?",
+  "netBackupRemoveMessage": "Os arquivos já enviados continuam no servidor.",
+  "netPasswordFor": "Senha de {server}",
+  "@netPasswordFor": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "netPassword": "Senha",
+  "netConnecting": "Conectando…",
+  "netBackupNoticeTitle": "Backup: {server}",
+  "@netBackupNoticeTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "netProgressOf": "{done} de {total} • {name}",
+  "@netProgressOf": {
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netCancelled": "Cancelado",
+  "netFailedWith": "Falhou: {error}",
+  "@netFailedWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netAutoBackupTitle": "Backup automático",
+  "netNewBackup": "Novo backup",
+  "netNoBackups": "Nenhum backup ainda",
+  "netNoBackupsMessage": "Envie fotos, vídeos ou documentos sozinho para um servidor seu. Só manda o que ainda não está lá e nunca apaga nada.",
+  "netWifiOnlySuffix": " • só no Wi-Fi",
+  "netNeverRun": "Ainda não rodou",
+  "netLastRun": "Última: {date} • {result}",
+  "@netLastRun": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "netRunNow": "Fazer agora",
+  "netDaily": "Diário",
+  "netWeekly": "Semanal",
+  "netEveryHours": "A cada {hours} h",
+  "@netEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netServer": "Servidor",
+  "netServerFolder": "Pasta no servidor",
+  "netWifiOnly": "Só no Wi-Fi",
+  "netCastSearchFailed": "Falha ao procurar: {error}",
+  "@netCastSearchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netCastTitle": "Transmitir para TV",
+  "netSearchAgain": "Procurar de novo",
+  "netCastConnecting": "Conectando à TV…",
+  "netCastSearching": "Procurando TVs na rede…",
+  "netCastNoTv": "Nenhuma TV encontrada",
+  "netCastNoTvMessage": "A TV precisa estar ligada, na mesma rede Wi-Fi e com o compartilhamento DLNA/\"Espelhamento de mídia\" ativo.",
+  "netBack10": "Voltar 10 s",
+  "netPause": "Pausar",
+  "netPlay": "Tocar",
+  "netForward30": "Avançar 30 s",
+  "netStopCasting": "Parar transmissão",
+  "netFtpNoticeTitle": "Servidor FTP ligado",
+  "netStop": "Parar",
+  "netFtpNeedWifi": "Conecte-se a uma rede Wi-Fi para usar o FTP.",
+  "netCouldNotStart": "Não foi possível iniciar: {error}",
+  "@netCouldNotStart": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netFtpPortBusy": "A porta {port} está ocupada ou indisponível. Escolha outra em Configurações > Servidor FTP.",
+  "@netFtpPortBusy": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "netFtpPickRoot": "Pasta do servidor FTP",
+  "netUseThisFolder": "Usar esta pasta",
+  "netCopiedLabel": "{label} copiado",
+  "@netCopiedLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "netFtpTitle": "Servidor FTP",
+  "netFtpIntro": "Acesse \"{folder}\" pelo Explorador de Arquivos do Windows, FileZilla ou outro cliente FTP na mesma rede.",
+  "@netFtpIntro": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "netAddress": "Endereço",
+  "netUser": "Usuário",
+  "netStopServer": "Parar servidor",
+  "netStartServer": "Iniciar servidor",
+  "netSharedFolder": "Pasta compartilhada",
+  "netChange": "Trocar",
+  "netTrustedOnly": "Use só em rede confiável",
+  "netFtpWarning": "FTP não é criptografado. Sem senha fixa nas Configurações, a senha muda a cada início. O servidor desliga ao sair desta tela.",
+  "netScanTitle": "Procurar na rede",
+  "netSearching": "Procurando…",
+  "netNothingFound": "Nada encontrado",
+  "netScanTesting": "Testando os aparelhos da sua rede Wi-Fi.",
+  "netScanNothingHint": "Confira se o PC tem pastas compartilhadas ou um servidor SFTP/FTP ligado.",
+  "netTapServiceToAdd": "Toque no serviço para cadastrar",
+  "netFolderGone": "A pasta não existe mais",
+  "netHistoryTitle": "Histórico de envios",
+  "netHistoryEmpty": "Nada enviado ou recebido ainda",
+  "netSentTo": "Enviado para {peer}",
+  "@netSentTo": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netReceivedFrom": "Recebido de {peer}",
+  "@netReceivedFrom": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netMore": "Mais",
+  "netDeleteRecord": "Apagar registro",
+  "netSyncTitle": "Sincronizar pastas",
+  "netSyncLocalHint": "Pasta aberta em Arquivos",
+  "netSyncRemoteHint": "Pasta atual do servidor",
+  "netSyncNote": "Copia só o que falta do outro lado. Nada é apagado nem sobrescrito.",
+  "netCompare": "Comparar",
+  "netSyncComparing": "Comparando as pastas…",
+  "netSyncUpToDate": "Tudo em dia: nada a copiar.",
+  "netSyncToUpload": "{count} para enviar",
+  "@netSyncToUpload": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netSyncToDownload": "{count} para baixar",
+  "@netSyncToDownload": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netAndSeparator": " e ",
+  "netSyncConflicts": "{count, plural, =0{{count} com tamanho diferente nos dois lados (mantidos).} =1{{count} com tamanho diferente nos dois lados (mantidos).} other{{count} com tamanho diferente nos dois lados (mantidos).}}",
+  "@netSyncConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netSyncCompareFailed": "Falha ao comparar: {error}",
+  "@netSyncCompareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netSyncDone": "Sincronização concluída.",
+  "netSyncDoneWithFailures": "{count, plural, =0{Concluída com {count} falhas: {names}} =1{Concluída com {count} falha: {names}} other{Concluída com {count} falhas: {names}}}",
+  "@netSyncDoneWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "netSync": "Sincronizar",
+  "netNearbyTitle": "Enviar para aparelho",
+  "netShareNexa": "Compartilhar o Nexa",
+  "netHistory": "Histórico",
+  "netSend": "Enviar",
+  "netReceive": "Receber",
+  "netWaitingAccept": "Aguardando {peer} aceitar…",
+  "@netWaitingAccept": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netSendingTo": "Enviando para {peer}",
+  "@netSendingTo": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netTransferProgress": "{name} • {done} de {total}",
+  "@netTransferProgress": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "netSendCancelled": "Envio cancelado",
+  "netSendFailed": "Falha no envio: {error}",
+  "@netSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netNearbyHint": "O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.",
+  "netNoFilesChosen": "Nenhum arquivo escolhido",
+  "netNoFilesChosenHint": "Toque nos tipos acima ou selecione itens em Arquivos e use Mais → Enviar para aparelho.",
+  "netAndMore": "e mais {count}…",
+  "@netAndMore": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netFindDevices": "Procurar aparelhos",
+  "netNoDevices": "Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.",
+  "netReceivingFiles": "Recebendo arquivos",
+  "netReceivedCount": "Recebidos {count} de {peer}",
+  "@netReceivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netNotVisible": "Não foi possível ficar visível na rede: {error}",
+  "@netNotVisible": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netReceiveTitle": "Receber de {peer}?",
+  "@netReceiveTitle": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netAccept": "Aceitar",
+  "netDecline": "Recusar",
+  "netReceivingFrom": "Recebendo de {peer}…",
+  "@netReceivingFrom": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "netPreparing": "Preparando…",
+  "netVisibleAs": "Visível como \"{name}\"",
+  "@netVisibleAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netReceiveHint": "Mantenha esta tela aberta. Você confirma cada envio antes de receber.\nOs arquivos vão para {folder}.",
+  "@netReceiveHint": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "netWifiNoticeApp": "Compartilhando o Nexa por Wi-Fi",
+  "netWifiNotice": "Compartilhamento por Wi-Fi ligado",
+  "netApkNotFound": "APK do app não encontrado",
+  "netWifiNeeded": "Conecte-se a uma rede Wi-Fi para compartilhar.",
+  "netWifiTitle": "Transferir por Wi-Fi",
+  "netWifiIntroApp": "Envie o instalador do Nexa para um celular que ainda não tem o app. Ele lê o QR na mesma rede Wi-Fi, baixa o APK e instala.",
+  "netWifiIntro": "Compartilhe \"{folder}\" com qualquer computador ou celular na mesma rede.",
+  "@netWifiIntro": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "netWifiScanQr": "Leia o QR ou abra no navegador do outro celular:",
+  "netWifiOpenBrowser": "Abra no navegador do outro aparelho:",
+  "netAddressCopied": "Endereço copiado",
+  "netCopyAddress": "Copiar endereço",
+  "netStopSharing": "Parar compartilhamento",
+  "netStartSharing": "Iniciar compartilhamento",
+  "netPrivate": "Privado por padrão",
+  "netPrivateHint": "O endereço tem um código aleatório novo a cada início, só funciona na sua rede e o servidor desliga ao sair desta tela.",
+  "netNoScreenLock": "O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.",
+  "netUnlockReason": "Desbloquear para abrir o servidor",
+  "netUnlockCancelled": "Desbloqueio cancelado",
+  "netConnectFailed": "Falha ao conectar: {error}",
+  "@netConnectFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netTitle": "Rede",
+  "netAddServer": "Adicionar servidor",
+  "netSectionTransfer": "Transferir e fazer backup",
+  "netNearbySubtitle": "Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.",
+  "netAutoBackupSubtitle": "Envia fotos e pastas sozinho para um servidor seu.",
+  "netFtpSubtitle": "Abra a pasta no Explorador do Windows ou no FileZilla.",
+  "netSectionServers": "Servidores e nuvens",
+  "netNoServers": "Nenhum servidor salvo",
+  "netNoServersHint": "Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.",
+  "netServerOptions": "Opções do servidor",
+  "netPasswordForgotten": "Senha esquecida",
+  "netEdit": "Editar",
+  "netForgetPassword": "Esquecer senha",
+  "netPasswordNote": "A senha fica no cofre criptografado do sistema depois da primeira conexão; use \"Esquecer senha\" para apagá-la. O suporte a SMB ainda é experimental.",
+  "netWifiSubtitle": "Abra a pasta atual de Arquivos no navegador do PC, sem cabo.",
+  "netHostChangedTitle": "A identidade do servidor mudou",
+  "netHostChangedMessage": "A conexão foi bloqueada. Isso acontece quando o servidor é reinstalado, mas também pode ser alguém se passando por ele.\n\nEsperado: {expected}\nRecebido: {received}\n\nSe a mudança for legítima, remova e adicione o servidor de novo.",
+  "@netHostChangedMessage": {
+    "placeholders": {
+      "expected": {
+        "type": "String"
+      },
+      "received": {
+        "type": "String"
+      }
+    }
+  },
+  "netGotIt": "Entendi",
+  "netFirstConnection": "Primeira conexão com {host}",
+  "@netFirstConnection": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "netCheckFingerprint": "Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}",
+  "@netCheckFingerprint": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "netTrustConnect": "Confiar e conectar",
+  "netPresetNextcloud": "https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/",
+  "netPresetR2": "https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET",
+  "netNewServer": "Novo servidor",
+  "netEditServer": "Editar servidor",
+  "netSftpHint": "Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.",
+  "netWebdavHint": "Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.",
+  "netSmbHint": "Pastas compartilhadas do Windows (experimental).",
+  "netFtpPlainHint": "FTP comum. Atenção: senha e arquivos trafegam sem criptografia.",
+  "netFtpTlsHint": "FTP com TLS: criptografado, mas o certificado do servidor não é conferido.",
+  "netS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.",
+  "netGdriveHint": "Ao salvar, abre o login da sua conta Google.",
+  "netAddressWebdav": "Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)",
+  "netAddressS3": "Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)",
+  "netAddressExample": "Endereço (ex.: 192.168.0.10)",
+  "netPortDefault": "Porta (padrão {port})",
+  "@netPortDefault": {
+    "placeholders": {
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "netAccessKey": "Chave de acesso (Access Key ID)",
+  "netEncryption": "Criptografia",
+  "netEncryptionNone": "Nenhuma",
+  "netTlsExplicit": "TLS explícito (FTPES)",
+  "netTlsImplicit": "TLS implícito (FTPS)",
+  "netActiveMode": "Modo ativo",
+  "netActiveModeHint": "Use só se o modo passivo (padrão) não listar as pastas.",
+  "netDomain": "Domínio ou grupo de trabalho (opcional)",
+  "netKeyLogin": "Entrar com chave privada",
+  "netKeyLoginHint": "Arquivo PEM ou OpenSSH (id_rsa, id_ed25519…).",
+  "netKeyChosen": "Chave escolhida",
+  "netKeySaved": "Chave salva no cofre",
+  "netKeyNone": "Nenhuma chave escolhida",
+  "netChoose": "Escolher…",
+  "netNickname": "Apelido (opcional)",
+  "netKeySaveFailed": "Não foi possível guardar a chave no cofre: {error}",
+  "@netKeySaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netKeyFileTitle": "Arquivo da chave privada",
+  "netKeyTooLarge": "grande demais para uma chave",
+  "netKeyInvalid": "Esse arquivo não é uma chave privada SSH (PEM ou OpenSSH): {error}",
+  "@netKeyInvalid": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netGoogleLoginFailed": "Não foi possível entrar no Google: {error}",
+  "@netGoogleLoginFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netGoogleOneAccount": "No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.",
+  "netDriveFailed": "Falha ao acessar o Google Drive: {error}",
+  "@netDriveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netKeyPasswordTitle": "Senha da chave privada",
+  "netKeyPassword": "Senha da chave",
+  "netConnect": "Conectar",
+  "netSecretKey": "Chave secreta",
+  "netAccessPassword": "Senha de acesso",
+  "netPasswordOptional": "Senha (deixe vazio se não houver)",
+  "netErrorWith": "Erro: {error}",
+  "@netErrorWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netDownloadedTo": "Baixado em {folder}",
+  "@netDownloadedTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "netOpeningName": "Abrindo {name}",
+  "@netOpeningName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "netFileChangedTitle": "O arquivo foi alterado. Enviar a nova versão para o servidor?",
+  "netFileChangedMessage": "{name} será substituído em {folder}.",
+  "@netFileChangedMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "netUpload": "Enviar",
+  "netNewVersionSent": "Nova versão enviada",
+  "netCopyFirst": "Copie arquivos na aba Arquivos e volte aqui para enviar.",
+  "netFilesUploaded": "{count, plural, =0{{count} arquivos enviados} =1{{count} arquivo enviado} other{{count} arquivos enviados}}",
+  "@netFilesUploaded": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "netNewRemoteFolder": "Nova pasta remota",
+  "netCreate": "Criar",
+  "netFolderCreated": "Pasta criada",
+  "netRenamed": "Renomeado",
+  "netDeleteRemoteTitle": "Excluir no servidor?",
+  "netDeleted": "Excluído",
+  "netUploadCopied": "Enviar copiados",
+  "netSyncWithOpen": "Sincronizar com a pasta aberta em Arquivos",
+  "netServerError": "Erro no servidor",
+  "netOpenInOther": "Abrir em outro app",
+  "netDownload": "Baixar",
+  "browserNoPermission": "Sem permissão para abrir esta pasta.",
+  "browserCannotOpen": "Não foi possível abrir: {message}",
+  "@browserCannotOpen": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "browserCreate": "Criar",
+  "browserFilterHint": "Filtrar nesta pasta…",
+  "browserSearchSubfolders": "Buscar o nome nas subpastas",
+  "browserSearchContent": "Buscar dentro dos arquivos de texto",
+  "browserSearch": "Buscar",
+  "browserViewMode": "Modo de exibição",
+  "browserMoreOptions": "Mais opções",
+  "browserForward": "Avançar",
+  "browserRecentFolders": "Pastas recentes",
+  "browserNewWindow": "Nova janela",
+  "browserWindowsCount": "Janelas ({count})",
+  "@browserWindowsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserRemoveBookmark": "Remover dos favoritos",
+  "browserAddBookmark": "Adicionar aos favoritos",
+  "browserShowHidden": "Mostrar ocultos",
+  "browserClipboard": "Área de transferência",
+  "browserSelectAll": "Selecionar tudo",
+  "browserInvertSelection": "Inverter seleção",
+  "browserNoRecentFolders": "Nenhuma pasta visitada ainda",
+  "browserNewFolder": "Nova pasta",
+  "browserNewTextFile": "Novo arquivo de texto",
+  "browserNewWordDoc": "Novo documento do Word (.docx)",
+  "browserNewDocument": "Novo documento",
+  "browserNewDocumentFileName": "Documento.docx",
+  "browserGoToParent": "Voltar para a pasta acima",
+  "browserEmptyFolder": "Pasta vazia",
+  "browserNothingFound": "Nada encontrado nesta pasta",
+  "browserNothingFoundHint": "Toque em 🔍 para buscar também nas subpastas.",
+  "browserWindows": "Janelas",
+  "browserPasteToMove": "{count, plural, =0{{count} itens para mover} =1{{count} item para mover} other{{count} itens para mover}}",
+  "@browserPasteToMove": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserPasteToCopy": "{count, plural, =0{{count} itens para copiar} =1{{count} item para copiar} other{{count} itens para copiar}}",
+  "@browserPasteToCopy": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserPasteHere": "Colar aqui",
+  "browserSortDate": "Data",
+  "browserSortType": "Tipo",
+  "browserSort": "Ordenar",
+  "browserSortDescending": "Ordem decrescente",
+  "browserCut": "Recortar",
+  "browserSend": "Enviar",
+  "browserMore": "Mais",
+  "browserSelectRange": "Selecionar intervalo",
+  "browserSelectRangeHint": "Marca tudo entre o primeiro e o último selecionado",
+  "browserSendToDevice": "Enviar para aparelho",
+  "browserBatchRename": "Renomear em lote",
+  "browserCompressZip7z": "Compactar (ZIP/7z)",
+  "browserMergePdfs": "Juntar PDFs",
+  "browserMergeVideos": "Juntar vídeos",
+  "browserInListOrder": "Na ordem da lista",
+  "browserImagesToPdf": "Criar PDF com as imagens",
+  "browserMoveToVault": "Mover para o cofre",
+  "browserHideFromList": "Ocultar da lista",
+  "browserHideFromListHint": "Some do navegador sem renomear",
+  "browserPinned": "Fixado",
+  "browserOptions": "Opções",
+  "browserFullStorageAnalysis": "Análise completa do armazenamento",
+  "browserClipboardHint": "Toque num conjunto para colar nesta pasta",
+  "browserClipCut": "Recortado",
+  "browserClipCopied": "Copiado",
+  "browserClipGone": "Esses itens não existem mais no lugar de origem",
+  "browserPasteIntoItself": "Não dá para colar uma pasta dentro dela mesma",
+  "browserMoveToTitle": "Mover para",
+  "browserCopyToTitle": "Copiar para",
+  "browserMoveHere": "Mover aqui",
+  "browserCopyHere": "Copiar aqui",
+  "browserPutIntoItself": "Não dá para colocar uma pasta dentro dela mesma",
+  "browserAlreadyHere": "Já está nesta pasta",
+  "browserHiddenMarked": "{count, plural, =0{{count} itens marcados — some quando \"Mostrar ocultos\" estiver desligado} =1{{count} item marcado — some quando \"Mostrar ocultos\" estiver desligado} other{{count} itens marcados — some quando \"Mostrar ocultos\" estiver desligado}}",
+  "@browserHiddenMarked": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserHiddenFromList": "{count, plural, =0{{count} itens ocultos da lista • Configurações › Itens ocultos} =1{{count} item oculto da lista • Configurações › Itens ocultos} other{{count} itens ocultos da lista • Configurações › Itens ocultos}}",
+  "@browserHiddenFromList": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserPathCopied": "Caminho copiado",
+  "browserExtractTo": "Extrair para",
+  "browserExtractHere": "Extrair aqui",
+  "browserSetAsFailed": "Não foi possível abrir o \"Usar como\": {message}",
+  "@browserSetAsFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "browserNoShortcuts": "O launcher deste aparelho não aceita atalhos",
+  "browserOpenAsText": "Texto",
+  "browserOpenAsImage": "Imagem",
+  "browserOpenAsVideo": "Vídeo",
+  "browserOpenAsAudio": "Áudio",
+  "browserOpenAsOtherApp": "Outro app…",
+  "browserApkNotInstalled": "Não instalado",
+  "browserApkInstalled": "Instalado",
+  "browserApkInstalledVersion": "Instalado ({version})",
+  "@browserApkInstalledVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "browserCloseOthers": "Fechar as outras",
+  "browserStartupWindows": "Janelas ao iniciar",
+  "browserStartupKeepSnack": "Estas janelas abrem ao iniciar o app",
+  "browserStartupLastSnack": "Ao iniciar, reabre as janelas da última vez",
+  "browserStartupKeep": "Abrir estas janelas ao iniciar",
+  "browserStartupLast": "Reabrir as da última vez ao iniciar",
+  "browserCloseWindow": "Fechar janela",
+  "browserDetailType": "Tipo",
+  "browserDetailFolder": "Pasta",
+  "browserDetailContains": "Contém",
+  "browserAndJoin": "{first} e {second}",
+  "@browserAndJoin": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "browserFilesInSubfolders": "{files} em {subfolders}",
+  "@browserFilesInSubfolders": {
+    "placeholders": {
+      "files": {
+        "type": "String"
+      },
+      "subfolders": {
+        "type": "String"
+      }
+    }
+  },
+  "browserDetailModified": "Modificado",
+  "browserAnalyzeFolder": "Analisar pasta",
+  "browserDetailSelected": "Selecionados",
+  "browserDetailTotalSize": "Tamanho total",
+  "browserDetailInTotal": "Ao todo",
+  "browserDetailPath": "Caminho",
+  "browserCalculating": "Calculando…",
+  "browserUnavailable": "Indisponível",
+  "browserDetailCreated": "Criado",
+  "browserDetailAccessed": "Último acesso",
+  "browserPermRead": "Leitura",
+  "browserPermNoRead": "Sem leitura",
+  "browserPermWrite": "gravação",
+  "browserPermReadOnly": "somente leitura",
+  "browserPermHidden": "oculto",
+  "browserDetailPermissions": "Permissões",
+  "browserChecking": "Verificando…",
+  "browserDetailPhoto": "Foto",
+  "browserDetailResolution": "Resolução",
+  "browserDetailPhotoDate": "Data da foto",
+  "browserDetailMake": "Fabricante",
+  "browserDetailModel": "Modelo",
+  "browserDetailLocation": "Localização",
+  "browserPhotoLocationWarning": "Esta foto carrega o local onde foi tirada. Quem receber o arquivo pode ver.",
+  "browserDetailDuration": "Duração",
+  "browserDetailVideoCodec": "Codec de vídeo",
+  "browserDetailAudioCodec": "Codec de áudio",
+  "browserDetailApp": "Aplicativo",
+  "browserDetailVersion": "Versão",
+  "browserDetailPackage": "Pacote",
+  "browserDetailYesVersion": "Sim (versão {version})",
+  "@browserDetailYesVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "browserNoAppToOpen": "Nenhum app instalado abre este tipo de arquivo",
+  "browserCannotReadFolder": "Não foi possível ler a pasta: {message}",
+  "@browserCannotReadFolder": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "browserNothingToShare": "Nada para compartilhar: a pasta está vazia",
+  "browserTooManyToShare": "Mais de {limit} arquivos é demais para compartilhar de uma vez. Compacte a pasta ou use \"Enviar para aparelho\".",
+  "@browserTooManyToShare": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "browserNewNoteFileName": "nota.txt",
+  "browserQuotedName": "\"{name}\"",
+  "@browserQuotedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "browserTrashConfirmTitle": "Mover para a lixeira?",
+  "browserDeleteConfirmTitle": "Excluir permanentemente?",
+  "browserTrashConfirmBody": "{what} poderá ser restaurado pela Lixeira.",
+  "@browserTrashConfirmBody": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "browserDeleteConfirmBody": "{what} será apagado para sempre.",
+  "@browserDeleteConfirmBody": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "browserMove": "Mover",
+  "browserMovedToTrash": "{count, plural, =0{{count} itens movidos para a lixeira} =1{{count} item movido para a lixeira} other{{count} itens movidos para a lixeira}}",
+  "@browserMovedToTrash": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserDeletedCount": "{count, plural, =0{{count} itens excluídos} =1{{count} item excluído} other{{count} itens excluídos}}",
+  "@browserDeletedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserDoneWithFailures": "{count, plural, =0{Concluído com {count} falhas — verifique as permissões} =1{Concluído com {count} falha — verifique as permissões} other{Concluído com {count} falhas — verifique as permissões}}",
+  "@browserDoneWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserConflicts": "{count, plural, =0{{count} itens já existem aqui} =1{{count} item já existe aqui} other{{count} itens já existem aqui}}",
+  "@browserConflicts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserKeepBoth": "Manter os dois",
+  "browserKeepBothHint": "Os novos recebem \" (1)\" no nome",
+  "browserSkipDuplicates": "Pular os repetidos",
+  "browserArchiveDefaultName": "Arquivos",
+  "browserCompressing": "Compactando…",
+  "browserPasswordArchiveCreated": "{format} protegido com senha (AES-256) criado",
+  "@browserPasswordArchiveCreated": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "browserPasswordTooShort": "A senha precisa de pelo menos 4 caracteres",
+  "browserPasswordsMismatch": "As senhas não conferem",
+  "browserZipHint": "Abre em qualquer aparelho, sem app extra.",
+  "browser7zHint": "Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.",
+  "browserTarHint": "Junta sem comprimir; comum em Linux e backups.",
+  "browserCompression": "Compressão",
+  "browserProtectWithPassword": "Proteger com senha",
+  "browserAesEncryption": "Criptografia AES-256",
+  "browserPassword": "Senha",
+  "browserRepeatPassword": "Repita a senha",
+  "browserExtracting": "Extraindo…",
+  "browserExtractedTo": "Extraído em {path}",
+  "@browserExtractedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "browserCannotExtract": "Não foi possível extrair: {error}",
+  "@browserCannotExtract": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "browserPasswordProtected": "Arquivo protegido por senha",
+  "browserWrongPassword": "Senha incorreta",
+  "browserExtract": "Extrair",
+  "browserInProgress": "Em andamento…",
+  "browserErrorWith": "Erro: {error}",
+  "@browserErrorWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "browserOpenInNewTab": "Abrir em nova aba",
+  "browserOpenWith": "Abrir com…",
+  "browserCopyPath": "Copiar caminho",
+  "browserOpenAs": "Abrir como…",
+  "browserAddToPlaylist": "Adicionar à playlist",
+  "browserSetAsRingtone": "Definir como toque",
+  "browserAddToHomeScreen": "Adicionar à tela inicial",
+  "browserSearchWeb": "Pesquisar na web",
+  "browserEditImage": "Editar imagem",
+  "browserSetAs": "Definir como…",
+  "browserSetAsHint": "Papel de parede, foto do contato",
+  "browserEditVideo": "Editar vídeo",
+  "browserCastToTv": "Transmitir para TV",
+  "browserViewContents": "Ver conteúdo",
+  "browserExtractToEllipsis": "Extrair para…",
+  "browserUnpinFromTop": "Desafixar do topo",
+  "browserPinToTop": "Fixar no topo",
+  "browserNotFound": "Não encontrado: {path}",
+  "@browserNotFound": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsCannotInstall": "Não foi possível instalar: {error}",
+  "@appsCannotInstall": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appsNoBackups": "Nenhum backup",
+  "appsNoBackupsHint": "Os APKs salvos ficam em {path}",
+  "@appsNoBackupsHint": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsBackupsIn": "{count, plural, =0{{count} backups em {path}} =1{{count} backup em {path}} other{{count} backups em {path}}}",
+  "@appsBackupsIn": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsInstall": "Instalar",
+  "appsLeftoverTitle": "Apagar as pastas de {name}?",
+  "@appsLeftoverTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appsLeftoverBody": "O app foi removido, mas deixou:\n{folders}",
+  "@appsLeftoverBody": {
+    "placeholders": {
+      "folders": {
+        "type": "String"
+      }
+    }
+  },
+  "appsErase": "Apagar",
+  "appsFoldersDeleted": "{count, plural, =0{{count} pastas apagadas} =1{{count} pasta apagada} other{{count} pastas apagadas}}",
+  "@appsFoldersDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "appsFoldersDeletedPartial": "{count, plural, =0{{count} pastas apagadas; o Android não deixou apagar {failed}} =1{{count} pasta apagada; o Android não deixou apagar {failed}} other{{count} pastas apagadas; o Android não deixou apagar {failed}}}",
+  "@appsFoldersDeletedPartial": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "failed": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "appsRemovedApps": "apps removidos",
+  "appsSaving": "Salvando {name}…",
+  "@appsSaving": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appsBackupSavedTo": "Backup salvo em {path}",
+  "@appsBackupSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsOpenFolder": "Abrir pasta",
+  "appsCannotSaveApk": "Não foi possível salvar o APK: {error}",
+  "@appsCannotSaveApk": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appsCannotUninstall": "Não foi possível desinstalar: {error}",
+  "@appsCannotUninstall": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "appsBackupsSavedTo": "{count, plural, =0{{count} backups salvos em {path}} =1{{count} backup salvo em {path}} other{{count} backups salvos em {path}}}",
+  "@appsBackupsSavedTo": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsSystemCannotUninstall": "Apps do sistema não podem ser desinstalados.",
+  "appsUninstallTitle": "{count, plural, =0{Desinstalar {count} apps?} =1{Desinstalar {count} app?} other{Desinstalar {count} apps?}}",
+  "@appsUninstallTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "appsUninstallBody": "O Android vai pedir confirmação de cada um.",
+  "appsUninstall": "Desinstalar",
+  "appsVersion": "Versão {version}",
+  "@appsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "appsParts": "{count, plural, =0{{count} partes} =1{{count} parte} other{{count} partes}}",
+  "@appsParts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "appsBackupApk": "Backup do APK",
+  "appsSavesTo": "Salva em {path}",
+  "@appsSavesTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "appsSplitHint": "App em partes: salva um .apks",
+  "appsShareApk": "Compartilhar APK",
+  "appsSystemDetails": "Detalhes no sistema",
+  "appsSystemDetailsHint": "Permissões, armazenamento, forçar parada",
+  "appsClearSelection": "Limpar seleção",
+  "appsTitle": "Apps",
+  "appsBackupApks": "Backup dos APKs",
+  "appsSortFilter": "Ordenar e filtrar",
+  "appsRecentlyUpdated": "Atualizados recentemente",
+  "appsShowSystem": "Mostrar apps do sistema",
+  "appsTabInstalled": "Instalados",
+  "appsTabBackups": "Backups",
+  "appsSearch": "Buscar apps",
+  "appsCannotList": "Não foi possível listar os apps",
+  "appsSummary": "{count, plural, =0{{count} apps • {size} em APKs} =1{{count} app • {size} em APKs} other{{count} apps • {size} em APKs}}",
+  "@appsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "appsSystem": "Sistema",
+  "editorCut": "Recortar",
+  "editorPaste": "Colar",
+  "editorSelectAll": "Selecionar tudo",
+  "editorFind": "Localizar",
+  "editorFindRegex": "Localizar (regex)",
+  "editorMatchCase": "Diferenciar maiúsculas",
+  "editorRegex": "Expressão regular",
+  "editorPrevious": "Anterior",
+  "editorNext": "Próximo",
+  "editorReplaceWith": "Substituir por",
+  "editorReplaceWithRegex": "Substituir por ($1, $&)",
+  "editorReplaceAll": "Todos",
+  "editorOpenDocFailed": "Não foi possível abrir o documento: {error}",
+  "@editorOpenDocFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editorSavedTo": "Salvo em {path}",
+  "@editorSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "editorSaveFailed": "Falha ao salvar: {error}",
+  "@editorSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editorDiscardTitle": "Descartar alterações?",
+  "editorDiscardMessage": "As mudanças não salvas serão perdidas.",
+  "editorDiscard": "Descartar",
+  "editorDocxLossy": "Este documento tem tabelas ou imagens, que este editor não preserva. Ao salvar, será criada uma cópia — o original fica intacto.",
+  "editorStartWriting": "Comece a escrever…",
+  "editorSaveEditTitle": "Salvar edição",
+  "editorSaveEditMessage": "Substituir o original ou salvar como uma cópia nova?",
+  "editorReplaceOriginal": "Substituir original",
+  "editorSaveCopy": "Salvar cópia",
+  "editorWholeVideoMarked": "O trecho marcado é o vídeo inteiro: não sobraria nada",
+  "editorVideoSavedTo": "Vídeo salvo em {path}",
+  "@editorVideoSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "editorExportVideo": "Exportar vídeo",
+  "editorKeepSegment": "Manter o trecho",
+  "editorRemoveSegment": "Remover o trecho",
+  "editorRemoveSegmentHint": "Junta o início e o fim, sem o trecho marcado",
+  "editorKeepSegmentHint": "Exporta só o trecho marcado",
+  "editorSpeed": "Velocidade",
+  "editorSpeedNormal": "Normal",
+  "editorBackgroundMusic": "Música de fundo",
+  "editorNoMusicHint": "Nenhuma — toque para escolher",
+  "editorTapToChange": "Toque para trocar",
+  "editorRemoveMusic": "Remover música",
+  "editorKeepOriginalAudio": "Manter o som original",
+  "editorKeepOriginalAudioHint": "Mais baixo, por baixo da música",
+  "editorExport": "Exportar",
+  "editorMergeVideosTitle": "{count, plural, =0{Juntar {count} vídeos} =1{Juntar {count} vídeo} other{Juntar {count} vídeos}}",
+  "@editorMergeVideosTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "editorMergedVideosName": "Vídeos juntos.mp4",
+  "editorMerge": "Juntar",
+  "editorExportingVideo": "Exportando vídeo…",
+  "editorExportFailed": "Não foi possível exportar: {error}",
+  "@editorExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "editorVideoOpenFailed": "Não foi possível abrir este vídeo no editor.",
+  "homeCategoryFiles": "Gerenciar arquivos",
+  "homeCategoryClean": "Limpeza e análise",
+  "homeCategoryNetwork": "Rede e nuvem",
+  "homeCategoryTransfer": "Transferência",
+  "homeCategoryMedia": "Mídia e documentos",
+  "homeCategorySystem": "Sistema",
+  "homeToolRecent": "Recentes",
+  "homeToolTrash": "Lixeira",
+  "homeToolVault": "Cofre",
+  "homeToolEditor": "Editor",
+  "homeToolWindows": "Janelas",
+  "homeToolClean": "Limpeza",
+  "homeToolReport": "Análise",
+  "homeToolMap": "Mapa",
+  "homeToolDupes": "Duplicados",
+  "homeToolLarge": "Grandes",
+  "homeToolCloud": "Nuvem",
+  "homeToolScan": "Procurar rede",
+  "homeToolCast": "Transmitir",
+  "homeToolSend": "Enviar",
+  "homeToolPc": "Ver no PC",
+  "homeToolGif": "Vídeo p/ GIF",
+  "homeToolMergeVideos": "Juntar vídeos",
+  "homeToolEditVideo": "Editar vídeo",
+  "homeToolEditImage": "Editar imagem",
+  "homeToolImagesToPdf": "Imagens p/ PDF",
+  "homeToolMergePdfs": "Juntar PDFs",
+  "homePickVideoForTv": "Vídeo para a TV",
+  "homePickVideoForGif": "Vídeo para GIF",
+  "homePickVideosInOrder": "Escolha os vídeos na ordem",
+  "homePickImagesInOrder": "Escolha as imagens na ordem",
+  "homePickPdfsInOrder": "Escolha os PDFs na ordem",
+  "homeNoteFileName": "Nota {date}.txt",
+  "@homeNoteFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNoteCreateFailed": "Não foi possível criar a nota: {error}",
+  "@homeNoteCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "homeToolbox": "Caixa de ferramentas",
+  "homeToolsDefault": "Padrão",
+  "homeToolsDone": "Concluir",
+  "homeToolsEdit": "Editar",
+  "homeMyTools": "Minhas ferramentas",
+  "homeMyToolsEditing": "Minhas ferramentas (toque para tirar do início)",
+  "homeSectionPlaces": "Locais",
+  "homeSectionBookmarks": "Favoritos",
+  "homeSectionLibrary": "Biblioteca",
+  "homeSectionNetwork": "Rede",
+  "homeSectionTools": "Ferramentas",
+  "homeServers": "Servidores (SFTP, WebDAV, SMB, FTP)",
+  "homeMenu": "Menu",
+  "homeTitle": "Página inicial",
+  "homeSearchAll": "Buscar em todo o armazenamento",
+  "homeSearchFiles": "Buscar arquivos",
+  "homeNameContains": "Nome contém…",
+  "homeSearch": "Buscar",
+  "homeAllTools": "Todas as ferramentas",
+  "homeCheckUpdate": "Verificar atualização",
+  "homeAll": "Todas",
+  "homeLibPhotos": "Fotos",
+  "homeLibVideos": "Vídeos",
+  "homeLibDocuments": "Documentos",
+  "homeLibMusic": "Música",
+  "homeLibPrograms": "Programas",
+  "homeStorage": "Armazenamento",
+  "homeLowSpace": "Pouco espaço",
+  "homeAnalyzeSpace": "Analisar espaço",
+  "homeLowSpaceHint": "veja o que limpar",
+  "homeAnalyzeSpaceHint": "o que ocupa mais",
+  "homeMinutesAgo": "há {minutes} min",
+  "@homeMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeHoursAgo": "há {hours} h",
+  "@homeHoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeRecent": "Recentes",
+  "homeHide": "Ocultar",
+  "homeShow": "Mostrar",
+  "homeSeeAll": "Ver todos",
+  "homeNothingRecent": "Nada alterado nos últimos 3 dias.",
+  "homeRecentImagesIn": "{count, plural, =0{{count} imagens de {folder}} =1{{count} imagem de {folder}} other{{count} imagens de {folder}}}",
+  "@homeRecentImagesIn": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRecentFilesIn": "{count, plural, =0{{count} arquivos de {folder}} =1{{count} arquivo de {folder}} other{{count} arquivos de {folder}}}",
+  "@homeRecentFilesIn": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBookmarks": "Favoritos",
+  "homeBookmarksEmpty": "No menu ⋮ de uma pasta ou arquivo, toque em \"Adicionar aos favoritos\".",
+  "toolsDefaultBaseName": "Arquivo",
+  "toolsItemsRenamed": "{count, plural, =0{{count} itens renomeados} =1{{count} item renomeado} other{{count} itens renomeados}}",
+  "@toolsItemsRenamed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsRenameFailed": "Não foi possível renomear: {error}",
+  "@toolsRenameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsTemplateLabel": "Modelo do nome",
+  "toolsTokenName": "Nome original",
+  "toolsTokenCounter": "Contador",
+  "toolsTokenDate": "Data",
+  "toolsTokenExt": "Extensão",
+  "toolsStart": "Início",
+  "toolsDigits": "Dígitos (0 = auto)",
+  "toolsLetterCase": "Letras",
+  "toolsChangeExt": "Trocar extensão",
+  "toolsExtHint": "ex.: jpg (vazio tira)",
+  "toolsModeNumber": "Numerar",
+  "toolsModeTemplate": "Modelo",
+  "toolsBaseName": "Nome base",
+  "toolsFind": "Localizar",
+  "toolsReplaceWith": "Substituir por",
+  "toolsFixNames": "{count, plural, =0{Corrija {count} nomes} =1{Corrija {count} nome} other{Corrija {count} nomes}}",
+  "@toolsFixNames": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsRenameItems": "{count, plural, =0{Renomear {count} itens} =1{Renomear {count} item} other{Renomear {count} itens}}",
+  "@toolsRenameItems": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsUrlInvalid": "Digite um link http:// ou https://",
+  "toolsSaveDownloadsTo": "Salvar downloads em",
+  "toolsUrlHint": "https://exemplo.com/arquivo.zip",
+  "toolsFileNameHint": "Nome do arquivo (opcional, senão vem do link)",
+  "toolsDestination": "Destino",
+  "toolsChange": "Alterar",
+  "toolsDownloadTo": "Baixar para {folder}",
+  "@toolsDownloadTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsNoDownloads": "Nenhum download ainda",
+  "toolsLinkCopied": "Link copiado",
+  "toolsDownloadProgress": "{received} de {total}",
+  "@toolsDownloadProgress": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsDownloadDone": "Concluído • {size}",
+  "@toolsDownloadDone": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsDownloadFailed": "Falhou: {error}",
+  "@toolsDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsDownloadCanceled": "Cancelado",
+  "toolsDownloadOptions": "Opções do download",
+  "toolsDownloadAgain": "Baixar de novo",
+  "toolsCopyLink": "Copiar o link",
+  "toolsPdfFailed": "Não foi possível concluir: {error}",
+  "@toolsPdfFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsPdfSavedTo": "PDF salvo em {path}",
+  "@toolsPdfSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsMergePdfsTitle": "{count, plural, =0{Juntar {count} PDFs} =1{Juntar {count} PDF} other{Juntar {count} PDFs}}",
+  "@toolsMergePdfsTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsMergedPdfName": "PDFs juntos.pdf",
+  "toolsMerge": "Juntar",
+  "toolsMergingPdfs": "Juntando PDFs…",
+  "toolsCreatePdfTitle": "{count, plural, =0{Criar PDF com {count} imagens} =1{Criar PDF com {count} imagem} other{Criar PDF com {count} imagens}}",
+  "@toolsCreatePdfTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsNewPdfName": "Documento.pdf",
+  "toolsCreate": "Criar",
+  "toolsPreparingImages": "Preparando imagens…",
+  "toolsCreatingPdf": "Criando PDF…",
+  "toolsExtractTitle": "Extrair páginas ({count} no total)",
+  "@toolsExtractTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsPagesLabel": "Páginas, ex.: 1-3, 5, 8-",
+  "toolsExtract": "Extrair",
+  "toolsPagesFileName": "{name} (páginas).pdf",
+  "@toolsPagesFileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsExtractingPages": "Extraindo páginas…",
+  "toolsVideoReadFailed": "Não foi possível ler o vídeo",
+  "toolsCreatingGif": "Criando o GIF…",
+  "toolsGifSaved": "GIF salvo: {name}",
+  "@toolsGifSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsGifFailed": "Falha ao criar o GIF: {error}",
+  "@toolsGifFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsGifTitle": "Vídeo para GIF",
+  "toolsGifStart": "Início: {time}",
+  "@toolsGifStart": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "toolsGifDuration": "Duração: {seconds} s",
+  "@toolsGifDuration": {
+    "placeholders": {
+      "seconds": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsGifSmoothness": "Fluidez",
+  "toolsGifFps": "{fps} qps",
+  "@toolsGifFps": {
+    "placeholders": {
+      "fps": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "toolsGifWidth": "Largura",
+  "toolsGifCreate": "Criar GIF",
+  "editorEditedFileName": "{name} (editado)",
+  "@editorEditedFileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editorEditedImageName": "{name} (editada)",
+  "@editorEditedImageName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSectionAppearance": "Aparência",
+  "settingsSectionDisplay": "Exibição",
+  "settingsSectionFolders": "Pastas",
+  "settingsSectionVideoPlayer": "Player de vídeo",
+  "settingsSectionArchives": "Compactação",
+  "settingsSectionTextEditor": "Editor de texto",
+  "settingsSectionNetwork": "Rede",
+  "settingsSectionApps": "Apps",
+  "settingsSectionSecurity": "Segurança",
+  "settingsSectionCleanup": "Limpeza",
+  "settingsSectionBackup": "Backup das configurações",
+  "settingsSectionAbout": "Sobre",
+  "settingsUseTrash": "Usar a lixeira",
+  "settingsUseTrashHint": "Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar",
+  "settingsAppLock": "Bloquear o app",
+  "settingsAppLockHint": "Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files",
+  "settingsAppLockConfirmReason": "Confirmar o bloqueio do Nexa Files",
+  "settingsAppLockNoCredential": "Configure uma digital ou PIN no aparelho antes.",
+  "settingsLockServers": "Pedir desbloqueio para abrir servidores",
+  "settingsLockServersHint": "Digital, rosto ou PIN antes de conectar a um servidor salvo",
+  "settingsExportSettings": "Salvar configurações",
+  "settingsExportSettingsHint": "Favoritos, servidores e preferências (senhas não vão junto)",
+  "settingsImportSettings": "Restaurar configurações",
+  "settingsRestoreDefaults": "Restaurar configurações padrão",
+  "settingsRestoreDefaultsHint": "Mantém favoritos, servidores, senhas e o bloqueio do app",
+  "settingsAboutVersion": "Nexa Files {version}",
+  "@settingsAboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutLegal": "© 2026 Salientekill. Sem anúncios nem rastreamento; uso comercial proibido. Nada sai do aparelho sem você pedir.",
+  "settingsCheckUpdates": "Verificar atualizações ao abrir",
+  "settingsCheckUpdatesHint": "Consulta o GitHub do Nexa no máximo a cada 12 horas",
+  "settingsCheckUpdatesNow": "Procurar atualização agora",
+  "settingsExportDiagnostics": "Exportar diagnóstico",
+  "settingsExportDiagnosticsHint": "Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)",
+  "settingsDiagnosticsSaved": "Diagnóstico salvo em {path}",
+  "@settingsDiagnosticsSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDiagnosticsFailed": "Não foi possível exportar o diagnóstico: {error}",
+  "@settingsDiagnosticsFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoCleanScheduleFailed": "Não foi possível agendar: {error}",
+  "@settingsAutoCleanScheduleFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoCleanHint": "{days, plural, =0{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.} =1{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.} other{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.}}",
+  "@settingsAutoCleanHint": {
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsAutoCleanOff": "Desligada",
+  "settingsAutoCleanDaily": "Diária",
+  "settingsAutoCleanWeekly": "Semanal",
+  "settingsAutoCleanMonthly": "Mensal",
+  "settingsAutoCleanLast": "Última: {date} • {freed} liberados ({items})",
+  "@settingsAutoCleanLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "freed": {
+        "type": "String"
+      },
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoCleanWindowsNote": "No Windows, roda ao abrir o app.",
+  "settingsSavedTo": "Salvo em {path}",
+  "@settingsSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSaveFailed": "Não foi possível salvar: {error}",
+  "@settingsSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsPickBackup": "Escolha o backup (.json)",
+  "settingsRestored": "Configurações restauradas",
+  "settingsInvalidFile": "Arquivo inválido",
+  "settingsDynamicColor": "Cores do papel de parede",
+  "settingsDynamicColorHint": "Material You (Android 12+)",
+  "settingsShowHidden": "Mostrar arquivos ocultos",
+  "settingsShowHiddenHint": "Itens que começam com \".\"",
+  "settingsHiddenItems": "Itens ocultos",
+  "settingsHiddenItemsEmpty": "Escondidos com \"Ocultar da lista\"",
+  "settingsHiddenItemsCount": "{count, plural, =0{{count} itens fora da lista do navegador} =1{{count} item fora da lista do navegador} other{{count} itens fora da lista do navegador}}",
+  "@settingsHiddenItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsHiddenItemsAuthReason": "Abrir os itens ocultos",
+  "settingsThumbnails": "Miniaturas de fotos, vídeos e APKs",
+  "settingsThumbnailsHint": "Mostra a prévia no lugar do ícone",
+  "settingsFolderAppIcons": "Ícone do app nas pastas",
+  "settingsFolderAppIconsHint": "WhatsApp, Telegram e outras pastas criadas por apps",
+  "settingsFolderCounts": "Quantidade de itens nas pastas",
+  "settingsFolderCountsHint": "Mostra \"12 itens\" embaixo do nome",
+  "settingsVolumeAlerts": "Aviso ao conectar pendrive ou cartão",
+  "settingsVolumeAlertsHint": "Com atalho para abrir",
+  "settingsRespectNomedia": "Respeitar .nomedia",
+  "settingsRespectNomediaHint": "Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias",
+  "settingsHomeDir": "Pasta inicial",
+  "settingsDownloadDir": "Pasta de downloads",
+  "settingsReceiveDir": "Pasta para arquivos recebidos",
+  "settingsFolderDefault": "{path} (padrão)",
+  "@settingsFolderDefault": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsResetToDefault": "Voltar ao padrão",
+  "settingsUseThisFolder": "Usar esta pasta",
+  "settingsResumePlayback": "Continuar de onde parou",
+  "settingsResumePlaybackHint": "Reabre o vídeo no ponto em que você saiu",
+  "settingsHwDecoder": "Decodificação por hardware",
+  "settingsHwDecoderHint": "Mais leve na bateria; desligue se o vídeo travar",
+  "settingsPlayInBackground": "Tocar em segundo plano",
+  "settingsPlayInBackgroundHint": "O áudio continua ao sair do app",
+  "settingsSubtitles": "Legendas",
+  "settingsSubtitlesSummary": "Tamanho {percent}%",
+  "@settingsSubtitlesSummary": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsSubtitlesSummaryBox": "Tamanho {percent}%, com fundo escuro",
+  "@settingsSubtitlesSummaryBox": {
+    "placeholders": {
+      "percent": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsDefaultSpeed": "Velocidade padrão",
+  "settingsDefaultSpeedHint": "No player, o menu de velocidade muda só o vídeo aberto",
+  "settingsDoubleTapSeek": "Avanço do toque duplo",
+  "settingsDoubleTapSeekHint": "Toque duas vezes nas laterais do vídeo",
+  "settingsVideoEnd": "Ao terminar o vídeo",
+  "settingsPlayerGestures": "Gestos de brilho e volume",
+  "settingsPlayerGesturesHint": "Arrastar na vertical: esquerda brilho, direita volume",
+  "settingsOpenLandscape": "Abrir na horizontal",
+  "settingsOpenLandscapeHint": "Gira a tela conforme o vídeo; desligado, abre em pé",
+  "settingsPauseOnNoisy": "Pausar ao desconectar o fone",
+  "settingsPauseOnNoisyHint": "Vale para fone com fio e Bluetooth",
+  "settingsDefaultPackFormat": "Formato padrão ao compactar",
+  "settingsDefaultZipLevel": "Compressão padrão do ZIP",
+  "settingsBackupBeforeUninstall": "Copiar o APK antes de desinstalar",
+  "settingsBackupBeforeUninstallHint": "Dá para reinstalar depois, mesmo sem a loja",
+  "settingsAppBackupDir": "Pasta de backup de apps",
+  "settingsOfferCleanAppFolders": "Oferecer limpar as pastas do app ao desinstalar",
+  "settingsOfferCleanAppFoldersHint": "Android/data, media e obb que o app deixou para trás",
+  "settingsEditorFontSize": "Tamanho da fonte do editor",
+  "settingsEditorWrap": "Quebrar linhas",
+  "settingsEditorWrapHint": "Linhas longas continuam embaixo, sem rolar para o lado",
+  "settingsEditorLineNumbers": "Números de linha",
+  "settingsEditorAutoSave": "Salvar automaticamente",
+  "settingsEditorAutoSaveHint": "Grava o arquivo alguns segundos depois de cada mudança",
+  "settingsFtpPort": "Porta do servidor FTP",
+  "settingsFtpPortLabel": "Porta (vazio = automática)",
+  "settingsFtpPortInvalid": "Use um número de 1025 a 65534",
+  "settingsFtpPortAuto": "Automática (2121 ou outra livre)",
+  "settingsFtpPortReset": "Voltar à automática",
+  "settingsSyncEdited": "Enviar de volta arquivos editados",
+  "settingsSyncEditedHint": "Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado",
+  "settingsFtpPasswordRandom": "Senha aleatória a cada início",
+  "settingsFtpPasswordSaved": "Senha fixa salva",
+  "settingsFtpPasswordSaveFailed": "Não foi possível salvar a senha: {error}",
+  "@settingsFtpPasswordSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFtpPassword": "Senha fixa do FTP",
+  "settingsFtpPasswordLabel": "Senha (vazio = aleatória)",
+  "settingsFtpPasswordTooShort": "Use pelo menos 4 caracteres",
+  "settingsFtpPasswordSet": "Definida (o usuário continua \"nexa\")",
+  "settingsFtpPasswordNone": "Nenhuma: muda a cada início",
+  "settingsFtpPasswordReset": "Voltar à senha aleatória",
+  "settingsCleaning": "Limpando…",
+  "settingsFreed": "{size} liberados",
+  "@settingsFreed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsCleanFailed": "Não foi possível limpar: {error}",
+  "@settingsCleanFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRescheduleFailed": "Não foi possível reagendar: {error}",
+  "@settingsRescheduleFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsClearCache": "Limpar cache agora",
+  "settingsClearCacheHint": "Miniaturas e arquivos temporários",
+  "settingsTrashDays": "Dias na lixeira",
+  "settingsTrashDaysHint": "Depois disso, a limpeza automática apaga de vez",
+  "settingsClearHistory": "Limpar histórico de reprodução",
+  "settingsClearHistoryHint": "Esquece onde você parou em cada vídeo",
+  "settingsHistoryAlreadyEmpty": "O histórico já estava vazio",
+  "settingsHistoryCleared": "{count, plural, =0{Histórico limpo: {count} vídeos} =1{Histórico limpo: {count} vídeo} other{Histórico limpo: {count} vídeos}}",
+  "@settingsHistoryCleared": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsRestoreDefaultsTitle": "Restaurar configurações padrão?",
+  "settingsRestoreDefaultsBody": "Tema, exibição, player e limpeza voltam ao original. Favoritos, servidores, senhas e o bloqueio do app continuam como estão.",
+  "settingsRestore": "Restaurar",
+  "settingsUnscheduleFailed": "Não foi possível desagendar a limpeza: {error}",
+  "@settingsUnscheduleFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRestoredDefaults": "Configurações restauradas ao padrão",
+  "commonConfirm": "Confirmar",
+  "commonChecksumReadFailed": "Não foi possível ler o arquivo: {error}",
+  "@commonChecksumReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "commonChecksumCompareTitle": "Comparar com hash",
+  "commonChecksumCompareLabel": "MD5, SHA-1 ou SHA-256",
+  "commonChecksumMatch": "✓ Confere ({algorithm}): arquivo íntegro",
+  "@commonChecksumMatch": {
+    "placeholders": {
+      "algorithm": {
+        "type": "String"
+      }
+    }
+  },
+  "commonChecksumMismatch": "✗ Não confere: arquivo diferente ou corrompido",
+  "commonChecksumVerify": "Verificar integridade (MD5/SHA)",
+  "commonChecksumComputing": "Calculando hashes…",
+  "commonChecksumCopied": "{algorithm} copiado",
+  "@commonChecksumCopied": {
+    "placeholders": {
+      "algorithm": {
+        "type": "String"
+      }
+    }
+  },
+  "commonChecksumCompareButton": "Comparar com um hash",
+  "commonPickKind": "Escolher {kind}",
+  "@commonPickKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "commonFilterByName": "Filtrar por nome",
+  "commonUseCount": "Usar {count}",
+  "@commonUseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "commonNothingFound": "Nada encontrado",
+  "commonChoose": "Escolher",
+  "commonUse": "Usar",
+  "commonLabelWithCount": "{label} {count}",
+  "@commonLabelWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "commonNoFolderPermission": "Sem permissão para abrir esta pasta.",
+  "commonNewFolder": "Nova pasta",
+  "commonCreate": "Criar",
+  "commonEmptyFolder": "Pasta vazia",
+  "commonNoSubfolders": "Nenhuma subpasta",
+  "commonThemeSystem": "Sistema",
+  "commonThemeLight": "Claro",
+  "commonThemeDark": "Escuro",
+  "commonThemeOled": "Preto OLED",
+  "commonTheme": "Tema",
+  "commonThemeOledHint": "Em telas OLED/AMOLED, pixel preto fica apagado e gasta menos bateria.",
+  "commonThemeSystemHintOled": "Segue o aparelho; no modo escuro usa preto OLED.",
+  "commonThemeSystemHintGray": "Segue o aparelho; no modo escuro usa cinza escuro.",
+  "commonAppColor": "Cor do app",
+  "commonAppColorSemantics": "Cor {name}",
+  "@commonAppColorSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonThemeSemantics": "Tema {name}",
+  "@commonThemeSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonSeedIndigo": "Indigo",
+  "commonSeedBlue": "Azul",
+  "commonSeedTeal": "Verde-água",
+  "commonSeedGreen": "Verde",
+  "commonSeedAmber": "Âmbar",
+  "commonSeedOrange": "Laranja",
+  "commonSeedPink": "Rosa",
+  "commonSeedPurple": "Roxo",
+  "settingsNoDownloadFolder": "pasta Download não encontrada",
+  "uiUnlockReason": "Desbloquear o Nexa Files",
+  "uiLocked": "Nexa Files está bloqueado",
+  "uiUnlock": "Desbloquear",
+  "uiHiddenNotice": "Só somem da lista do Nexa. Não é proteção: para isso use o Cofre.",
+  "uiHiddenEmpty": "Nenhum item oculto",
+  "uiHiddenEmptyHint": "Use \"Ocultar da lista\" no menu de um arquivo ou pasta.",
+  "uiOptions": "Opções",
+  "uiShowAgain": "Mostrar de novo",
+  "uiOpenLocation": "Abrir local",
+  "uiUnhidden": "\"{name}\" voltou para a lista",
+  "@uiUnhidden": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "uiUnnamedFile": "arquivo",
+  "uiReceiving": "Recebendo {what}…",
+  "@uiReceiving": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "uiReceivingSize": "Recebendo {what} ({size})…",
+  "@uiReceivingSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "uiReadFailed": "Não foi possível ler: {error}",
+  "@uiReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSaveIn": "Salvar em",
+  "uiSaveHere": "Salvar aqui",
+  "uiSavingTo": "Salvando em {path}",
+  "@uiSavingTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "uiNothingShared": "Nada que dê para salvar foi compartilhado",
+  "uiReceivedText": "Texto recebido",
+  "uiReceivedFiles": "{count, plural, =0{{count} arquivos recebidos} =1{{count} arquivo recebido} other{{count} arquivos recebidos}}",
+  "@uiReceivedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "uiAndMore": "e mais {count}…",
+  "@uiAndMore": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "uiSaveToNexa": "Salvar no Nexa",
+  "uiLastFolder": "Última pasta: {path}",
+  "@uiLastFolder": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "uiSendToDevice": "Enviar para aparelho",
+  "uiSaveAsText": "Salvar como texto (.txt)",
+  "uiDownloadWithDownloader": "Baixar com o Downloader",
+  "uiPickFiles": "Escolher arquivos",
+  "uiPickFile": "Escolher arquivo",
+  "uiWelcome": "Bem-vindo ao Nexa Files",
+  "uiPermissionBody": "Para navegar, copiar, analisar e limpar seus arquivos, o Nexa Files precisa de acesso ao armazenamento. Nada sai do seu aparelho sem você pedir.",
+  "uiAllowAccess": "Permitir acesso",
+  "uiTabHome": "Início",
+  "uiTabFiles": "Arquivos",
+  "uiTabAnalysis": "Análise",
+  "uiTabNetwork": "Rede",
+  "uiTaskPreparing": "Preparando…",
+  "uiTaskMoved": "Movido",
+  "uiTaskCopied": "Copiado",
+  "uiTaskFailed": "Falhou",
+  "uiTaskCancelled": "Cancelado",
+  "uiProgress": "{done} de {total}",
+  "@uiProgress": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uiErrorWith": "Erro: {error}",
+  "@uiErrorWith": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTrashEmptyTitle": "Esvaziar a lixeira?",
+  "uiTrashEmptyBody": "{count, plural, =0{{count} itens serão apagados para sempre.} =1{{count} item será apagado para sempre.} other{{count} itens serão apagados para sempre.}}",
+  "@uiTrashEmptyBody": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "uiTrashEmptyAction": "Esvaziar",
+  "uiTrashEmptied": "Lixeira esvaziada",
+  "uiTrash": "Lixeira",
+  "uiTrashIsEmpty": "Lixeira vazia",
+  "uiTrashIsEmptyHint": "Itens excluídos ficam aqui até você restaurar ou esvaziar.",
+  "uiTrashDeletedAt": "{size} • excluído {date}",
+  "@uiTrashDeletedAt": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTrashRestored": "Restaurado",
+  "uiTrashDeleteForever": "Apagar para sempre",
+  "uiTrashDeleteForeverTitle": "Apagar para sempre?",
+  "uiTrashDeleteAction": "Apagar",
+  "uiTrashDeleted": "Apagado",
+  "uiUpdateCheckFailed": "Não foi possível verificar: {error}",
+  "@uiUpdateCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uiUpdateNone": "Você já está na versão mais recente.",
+  "uiUpdateAvailable": "Nexa Files {version} disponível",
+  "@uiUpdateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "uiUpdateNoNotes": "Há uma nova versão no GitHub.",
+  "uiUpdateSkip": "Ignorar esta versão",
+  "uiUpdateLater": "Agora não",
+  "uiUpdateNow": "Atualizar",
+  "uiUpdateDownloading": "Baixando {version}",
+  "@uiUpdateDownloading": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "uiUpdateInstallerFailed": "Não foi possível abrir o instalador: {error}",
+  "@uiUpdateInstallerFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uiUpdateDownloadFailed": "Falha ao baixar a atualização: {error}",
+  "@uiUpdateDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "uiVolumeConnected": "{name} conectado",
+  "@uiVolumeConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreViewList": "Lista",
+  "coreViewCompact": "Lista compacta",
+  "coreViewGrid": "Grade",
+  "coreViewGallery": "Grade grande",
+  "coreVideoEndNext": "Próximo da pasta",
+  "coreVideoEndStop": "Parar",
+  "coreVideoEndClose": "Fechar o player",
+  "coreVideoEndRepeat": "Repetir",
+  "coreNotSettingsBackup": "Não é um backup de configurações do Nexa Files",
+  "coreKeepOldest": "Mais antiga",
+  "coreKeepNewest": "Mais nova",
+  "coreKeepShortestPath": "Caminho mais curto",
+  "coreKeepInFolder": "Numa pasta…",
+  "coreJunkLeftoversTitle": "Restos de apps desinstalados",
+  "coreJunkLeftoversDesc": "Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.",
+  "coreJunkThumbsTitle": "Miniaturas em cache",
+  "coreJunkThumbsDesc": "Prévias geradas pela galeria; são recriadas quando necessário.",
+  "coreJunkCacheTitle": "Cache temporário",
+  "coreJunkCacheDesc": "Pastas temporárias do sistema e deste app. Arquivos em uso são ignorados.",
+  "coreJunkLooseTitle": "Logs e temporários soltos",
+  "coreJunkLooseDesc": "Arquivos .tmp e .log fora das pastas de apps. Revise antes de marcar.",
+  "coreJunkApksTitle": "Instaladores APK",
+  "coreJunkApksDesc": "APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.",
+  "coreArchiveTooManyItems": "Arquivo com itens demais",
+  "coreArchiveNoSpace": "O conteúdo não cabe no espaço livre",
+  "corePackLevelFast": "Rápida",
+  "corePackLevelNormal": "Normal",
+  "corePackLevelMax": "Máxima",
+  "coreZipNoEntries": "Nenhuma entrada ZIP encontrada",
+  "coreEqNormal": "Normal",
+  "coreEqBass": "Graves",
+  "coreEqVocal": "Vocal",
+  "coreEqTreble": "Agudos",
+  "coreEqRock": "Rock",
+  "coreEqPop": "Pop",
+  "coreEqClassical": "Clássico",
+  "coreEqNight": "Noite (menos graves)",
+  "coreCaseKeep": "Manter",
+  "coreCaseLower": "minúsculas",
+  "coreCaseUpper": "MAIÚSCULAS",
+  "coreCaseTitle": "Iniciais Maiúsculas",
+  "coreRenameDuplicate": "Nome repetido",
+  "coreRenameExists": "Já existe \"{name}\" na pasta",
+  "@coreRenameExists": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreDocxTooLarge": "Documento grande demais para abrir",
+  "coreDocxNotWord": "Não é um documento do Word (.docx)",
+  "coreDocxNoBody": "Documento sem corpo",
+  "coreServerResponded": "Servidor respondeu {code}",
+  "@coreServerResponded": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "coreKindImages": "Imagens",
+  "coreKindVideos": "Vídeos",
+  "coreKindAudio": "Áudio",
+  "coreKindDocuments": "Documentos",
+  "coreKindArchives": "Compactados",
+  "coreKindApps": "APKs e programas",
+  "coreKindCode": "Código e dados",
+  "coreKindOther": "Outros",
+  "coreNameEmpty": "Digite um nome",
+  "coreNameInvalid": "Nome inválido",
+  "coreNameTrailing": "O nome não pode terminar com ponto ou espaço",
+  "coreNameReserved": "Nome reservado pelo sistema",
+  "coreNameTooLong": "Nome muito longo",
+  "coreNameExists": "Já existe um item com esse nome",
+  "coreGifNoFrames": "Nenhum quadro válido para o GIF",
+  "coreImageUnreadable": "Imagem ilegível",
+  "corePagesEmpty": "Digite as páginas, ex.: 1-3, 5",
+  "corePageNotNumber": "\"{text}\" não é um número de página",
+  "@corePageNotNumber": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "corePageMissing": "A página {page} não existe (o PDF tem {total})",
+  "@corePageMissing": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "corePageRangeReversed": "Intervalo invertido: {range}",
+  "@corePageRangeReversed": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "corePdfImageUnsupported": "Imagem não suportada: {name}",
+  "@corePdfImageUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreVolumeSystem": "Sistema",
+  "coreVolumeInternal": "Armazenamento interno",
+  "coreVolumeSdCard": "Cartão SD",
+  "coreVolumeDisk": "Disco {root}",
+  "@coreVolumeDisk": {
+    "placeholders": {
+      "root": {
+        "type": "String"
+      }
+    }
+  },
+  "coreModifiedAny": "Qualquer data",
+  "coreModifiedToday": "Hoje",
+  "coreModifiedWeek": "Últimos 7 dias",
+  "coreModifiedMonth": "Últimos 30 dias",
+  "coreModifiedYear": "Último ano",
+  "coreSharedTextName": "Texto {date}",
+  "@coreSharedTextName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "coreEncodingNoChar": "\"{char}\" não existe em {encoding}",
+  "@coreEncodingNoChar": {
+    "placeholders": {
+      "char": {
+        "type": "String"
+      },
+      "encoding": {
+        "type": "String"
+      }
+    }
+  },
+  "coreMoving": "Movendo",
+  "coreCopying": "Copiando",
+  "coreCopyIntoItself": "Não é possível copiar uma pasta para dentro dela mesma",
+  "coreAlreadyInTrash": "O item já está na lixeira",
+  "coreGithubResponded": "GitHub respondeu {code}",
+  "@coreGithubResponded": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "coreUpdateNoSums": "A release não traz as somas SHA-256",
+  "coreUpdateNoSumFor": "Sem soma SHA-256 para {name}",
+  "@coreUpdateNoSumFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreDownloadCancelled": "Download cancelado",
+  "coreUpdateSumMismatch": "O arquivo baixado não confere com a soma SHA-256 da release",
+  "coreVaultCorrupt": "Arquivo do cofre corrompido ou alterado",
+  "coreVaultExists": "O cofre já existe",
+  "coreVaultKeyDamaged": "Arquivo de chave do cofre danificado",
+  "coreVaultWrongPassword": "Senha incorreta",
+  "coreVaultNotVaultFile": "Não é um arquivo do cofre",
+  "coreVaultIncomplete": "Arquivo do cofre incompleto",
+  "coreVaultOwnItems": "Itens do próprio cofre não podem ir para o cofre",
+  "coreVaultVerifyFailed": "Falha ao conferir \"{name}\"",
+  "@coreVaultVerifyFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreTaskDone": "{title}: concluído",
+  "@coreTaskDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "coreTaskFailed": "{title}: falhou",
+  "@coreTaskFailed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "coreBytesOf": "{done} de {total}",
+  "@coreBytesOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "coreDownloadingName": "Baixando {name}",
+  "@coreDownloadingName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coreNameBadChars": "Não use < > : \" / \\ | ? *",
+  "coreIndexStopped": "O isolate do índice terminou",
+  "coreIndexClosed": "Encerrado",
+  "coreCancelled": "Cancelado",
+  "networkBackupNothingNew": "Nada novo para enviar",
+  "networkBackupSent": "{count, plural, =0{{count} arquivos enviados} =1{{count} arquivo enviado} other{{count} arquivos enviados}}",
+  "@networkBackupSent": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "networkBackupWithFailures": "{sent}, {failed} com falha",
+  "@networkBackupWithFailures": {
+    "placeholders": {
+      "sent": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "networkBackupFailedNoPassword": "Falhou: abra o servidor uma vez no app para salvar a senha",
+  "networkBackupFailed": "Falhou: {error}",
+  "@networkBackupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkSyncUpload": "Enviar ao servidor",
+  "networkSyncDownload": "Baixar do servidor",
+  "networkSyncBoth": "Nos dois sentidos",
+  "networkResponseTooLarge": "Resposta grande demais",
+  "networkDriveNotFound": "Não encontrado no Drive",
+  "networkDriveCannotDownload": "Este tipo de item do Google não pode ser baixado",
+  "networkDriveUploadNotStarted": "Google Drive não abriu o envio",
+  "networkGoogleNoKey": "Build sem a chave do Google Drive",
+  "networkGoogleLoginIncomplete": "O login no Google não foi concluído",
+  "networkGoogleNoAuthorization": "O Google não devolveu a autorização",
+  "networkGoogleLoginDonePage": "Pronto! Pode fechar esta janela e voltar ao Nexa Files.",
+  "networkGoogleLoginCanceledPage": "Login cancelado.",
+  "networkGoogleLoginCanceled": "Login cancelado ({error})",
+  "@networkGoogleLoginCanceled": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkGoogleNoCode": "sem código",
+  "networkGoogleSignInAgain": "Entre de novo na conta Google",
+  "networkNearbyDefaultSender": "Aparelho",
+  "networkNearbyNothingToSend": "Nada para enviar",
+  "networkNearbyDeclined": "O outro aparelho recusou",
+  "networkNearbyBusy": "O outro aparelho está ocupado",
+  "networkNearbyFailedCode": "Falha ({code})",
+  "@networkNearbyFailedCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "networkNearbySendFailed": "Falha ao enviar {name}",
+  "@networkNearbySendFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "networkPrivateKeyNotFound": "Chave privada não encontrada. Edite o servidor e escolha a chave.",
+  "networkFtpLoginFailed": "Não foi possível entrar no servidor FTP",
+  "networkFolderInaccessible": "Pasta inacessível",
+  "networkDownloadFailed": "Falha ao baixar",
+  "networkUploadFailed": "Falha ao enviar",
+  "networkMkdirFailed": "Falha ao criar pasta",
+  "networkDeleteFailed": "Falha ao excluir",
+  "networkRenameFailed": "Falha ao renomear",
+  "networkS3OpenBucket": "Abra um bucket para enviar arquivos",
+  "networkS3RenameFilesOnly": "No S3 só é possível renomear arquivos",
+  "networkS3CopyFailed": "S3: falha ao copiar",
+  "networkWrongCredentials": "Usuário ou senha incorretos",
+  "networkServerResponded": "Servidor respondeu {code}",
+  "@networkServerResponded": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "networkWebFolder": "Pasta",
+  "networkWebUpload": "Enviar para esta pasta",
+  "networkWebError": "Erro ao processar o pedido."
+}

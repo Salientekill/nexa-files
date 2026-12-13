@@ -5,6 +5,7 @@ import 'package:smb_connect/smb_connect.dart';
 
 import '../core/app_state.dart';
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'drive_fs.dart';
 import 'google_auth.dart';
 import 's3_fs.dart';
@@ -49,9 +50,7 @@ abstract class RemoteFs {
           password: password,
           privateKey: server.keyAuth
               ? await ServerPasswords.readKey(server) ??
-                    (throw const FileSystemException(
-                      'Chave privada não encontrada. Edite o servidor e escolha a chave.',
-                    ))
+                    (throw FileSystemException(currentL10n.networkPrivateKeyNotFound))
               : null,
           checkHostKey: checkHostKey,
         );
@@ -76,7 +75,7 @@ abstract class RemoteFs {
           timeout: 20,
           securityType: SecurityType.values.byName(server.ftpSecurity),
         )..transferMode = server.ftpActive ? TransferMode.active : TransferMode.passive;
-        if (!await ftp.connect()) throw const SocketException('Não foi possível entrar no servidor FTP');
+        if (!await ftp.connect()) throw SocketException(currentL10n.networkFtpLoginFailed);
         return _Ftp(ftp);
       case RemoteKind.smb:
         final smb = await SmbConnect.connectAuth(
@@ -96,7 +95,7 @@ class _Ftp implements RemoteFs {
 
   @override
   Future<List<RemoteEntry>> list(String path) async {
-    if (!await _ftp.changeDirectory(path)) throw FileSystemException('Pasta inacessível', path);
+    if (!await _ftp.changeDirectory(path)) throw FileSystemException(currentL10n.networkFolderInaccessible, path);
     final entries = await _ftp.listDirectoryContent();
     return [
       for (final e in entries)
@@ -116,7 +115,7 @@ class _Ftp implements RemoteFs {
     final target = await uniquePath(localDir, entry.name);
     if (!await _ftp.downloadFile(entry.name, File(target))) {
       await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
-      throw FileSystemException('Falha ao baixar', entry.path);
+      throw FileSystemException(currentL10n.networkDownloadFailed, entry.path);
     }
   }
 
@@ -124,27 +123,27 @@ class _Ftp implements RemoteFs {
   Future<void> upload(String localFile, String remoteDir) async {
     await _ftp.changeDirectory(remoteDir);
     if (!await _ftp.uploadFile(File(localFile), sRemoteName: baseName(localFile))) {
-      throw FileSystemException('Falha ao enviar', localFile);
+      throw FileSystemException(currentL10n.networkUploadFailed, localFile);
     }
   }
 
   @override
   Future<void> mkdir(String path) async {
     await _ftp.changeDirectory(remoteParent(path));
-    if (!await _ftp.makeDirectory(baseName(path))) throw FileSystemException('Falha ao criar pasta', path);
+    if (!await _ftp.makeDirectory(baseName(path))) throw FileSystemException(currentL10n.networkMkdirFailed, path);
   }
 
   @override
   Future<void> delete(RemoteEntry entry) async {
     await _ftp.changeDirectory(remoteParent(entry.path));
     final ok = entry.isDir ? await _ftp.deleteDirectory(entry.name) : await _ftp.deleteFile(entry.name);
-    if (!ok) throw FileSystemException('Falha ao excluir', entry.path);
+    if (!ok) throw FileSystemException(currentL10n.networkDeleteFailed, entry.path);
   }
 
   @override
   Future<void> rename(RemoteEntry entry, String newName) async {
     await _ftp.changeDirectory(remoteParent(entry.path));
-    if (!await _ftp.rename(entry.name, newName)) throw FileSystemException('Falha ao renomear', entry.path);
+    if (!await _ftp.rename(entry.name, newName)) throw FileSystemException(currentL10n.networkRenameFailed, entry.path);
   }
 
   @override

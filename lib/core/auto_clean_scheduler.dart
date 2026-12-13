@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'app_state.dart';
 import 'auto_clean.dart';
 import 'fs.dart';
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 import '../network/auto_backup.dart';
 
 const _uniqueName = 'nexa-auto-clean';
@@ -19,6 +21,7 @@ void autoCleanDispatcher() {
   Workmanager().executeTask((task, input) async {
     final i = input ?? const <String, dynamic>{};
     if (task == _backupTask) {
+      await _loadLocale(i['settings'] as String);
       await runBackupTask(
         storePath: i['store'] as String,
         settingsPath: i['settings'] as String,
@@ -35,6 +38,18 @@ void autoCleanDispatcher() {
     await writeAutoCleanLog(i['log'] as String, r);
     return true;
   });
+}
+
+/// O isolate de segundo plano não passa pelo [AppState.load]: lê só o idioma do arquivo de configurações.
+Future<void> _loadLocale(String settingsPath) async {
+  var language = '';
+  try {
+    final j = jsonDecode(await File(settingsPath).readAsString()) as Map<String, dynamic>;
+    language = (j['settings'] as Map?)?['language'] as String? ?? '';
+  } on Object catch (e) {
+    debugPrint('Idioma ilegível, usando o do sistema: $e');
+  }
+  appLocale = resolveAppLocale(language);
 }
 
 Future<void> initAutoClean() async {

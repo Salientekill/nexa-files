@@ -6,6 +6,7 @@ import '../../core/batch_rename.dart';
 import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
+import '../../l10n/l10n.dart';
 
 enum _Mode { number, replace, template }
 
@@ -21,7 +22,7 @@ class BatchRenamePage extends StatefulWidget {
 
 class _BatchRenamePageState extends State<BatchRenamePage> {
   _Mode _mode = _Mode.number;
-  final _base = TextEditingController(text: 'Arquivo');
+  final _base = TextEditingController(text: currentL10n.toolsDefaultBaseName);
   final _template = TextEditingController(text: '{nome} {n}');
   final _pad = TextEditingController(text: '0');
   final _ext = TextEditingController();
@@ -69,10 +70,10 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
         ..clearSelection()
         ..refresh();
       if (!mounted) return;
-      showSnack(context, '${plural(n, 'item', 'itens')} renomeados');
+      showSnack(context, context.l10n.toolsItemsRenamed(n));
       Navigator.pop(context);
     } on Exception catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível renomear: $e');
+      if (mounted) showSnack(context, context.l10n.toolsRenameFailed('$e'));
       setState(() => _busy = false);
     }
   }
@@ -90,11 +91,12 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
       setState(() {});
     }
 
+    final l10n = context.l10n;
     return Column(
       children: [
         TextField(
           controller: _template,
-          decoration: const InputDecoration(labelText: 'Modelo do nome'),
+          decoration: InputDecoration(labelText: l10n.toolsTemplateLabel),
           onChanged: refresh,
         ),
         const SizedBox(height: 8),
@@ -102,11 +104,11 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
           spacing: 8,
           runSpacing: 4,
           children: [
-            for (final (token, label) in const [
-              ('{nome}', 'Nome original'),
-              ('{n}', 'Contador'),
-              ('{data}', 'Data'),
-              ('{ext}', 'Extensão'),
+            for (final (token, label) in [
+              ('{nome}', l10n.toolsTokenName),
+              ('{n}', l10n.toolsTokenCounter),
+              ('{data}', l10n.toolsTokenDate),
+              ('{ext}', l10n.toolsTokenExt),
             ])
               ActionChip(label: Text(label), onPressed: () => insert(token)),
           ],
@@ -118,7 +120,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
               child: TextField(
                 controller: _start,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Início'),
+                decoration: InputDecoration(labelText: l10n.toolsStart),
                 onChanged: refresh,
               ),
             ),
@@ -127,7 +129,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
               child: TextField(
                 controller: _pad,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Dígitos (0 = auto)'),
+                decoration: InputDecoration(labelText: l10n.toolsDigits),
                 onChanged: refresh,
               ),
             ),
@@ -136,7 +138,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
               child: DropdownButtonFormField<NameCase>(
                 initialValue: _case,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Letras'),
+                decoration: InputDecoration(labelText: l10n.toolsLetterCase),
                 items: [for (final c in NameCase.values) DropdownMenuItem(value: c, child: Text(c.label))],
                 onChanged: (v) => setState(() => _case = v ?? NameCase.keep),
               ),
@@ -146,13 +148,13 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
         Row(
           children: [
             Checkbox(value: _changeExt, onChanged: (v) => setState(() => _changeExt = v ?? false)),
-            const Text('Trocar extensão'),
+            Text(l10n.toolsChangeExt),
             const SizedBox(width: 12),
             Expanded(
               child: TextField(
                 controller: _ext,
                 enabled: _changeExt,
-                decoration: const InputDecoration(hintText: 'ex.: jpg (vazio tira)', isDense: true),
+                decoration: InputDecoration(hintText: l10n.toolsExtHint, isDense: true),
                 onChanged: refresh,
               ),
             ),
@@ -168,9 +170,10 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
     final errors = plan.where((p) => p.$2 != null).length;
     final changes = [for (var i = 0; i < plan.length; i++) plan[i].$1 != widget.names[i]].where((c) => c).length;
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     void refresh(_) => setState(() {});
     return Scaffold(
-      appBar: AppBar(title: Text('Renomear ${widget.names.length} itens')),
+      appBar: AppBar(title: Text(l10n.toolsRenameItems(widget.names.length))),
       body: Column(
         children: [
           Padding(
@@ -181,18 +184,22 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                   width: double.infinity,
                   child: SegmentedButton<_Mode>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment(
                         value: _Mode.number,
-                        label: Text('Numerar'),
-                        icon: Icon(Icons.format_list_numbered_rounded),
+                        label: Text(l10n.toolsModeNumber),
+                        icon: const Icon(Icons.format_list_numbered_rounded),
                       ),
                       ButtonSegment(
                         value: _Mode.replace,
-                        label: Text('Substituir'),
-                        icon: Icon(Icons.find_replace_rounded),
+                        label: Text(l10n.replace),
+                        icon: const Icon(Icons.find_replace_rounded),
                       ),
-                      ButtonSegment(value: _Mode.template, label: Text('Modelo'), icon: Icon(Icons.tune_rounded)),
+                      ButtonSegment(
+                        value: _Mode.template,
+                        label: Text(l10n.toolsModeTemplate),
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
                     ],
                     selected: {_mode},
                     onSelectionChanged: (v) => setState(() => _mode = v.first),
@@ -208,7 +215,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                         flex: 3,
                         child: TextField(
                           controller: _base,
-                          decoration: const InputDecoration(labelText: 'Nome base'),
+                          decoration: InputDecoration(labelText: l10n.toolsBaseName),
                           onChanged: refresh,
                         ),
                       ),
@@ -217,7 +224,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                         child: TextField(
                           controller: _start,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(labelText: 'Início'),
+                          decoration: InputDecoration(labelText: l10n.toolsStart),
                           onChanged: refresh,
                         ),
                       ),
@@ -229,7 +236,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                       Expanded(
                         child: TextField(
                           controller: _find,
-                          decoration: const InputDecoration(labelText: 'Localizar'),
+                          decoration: InputDecoration(labelText: l10n.toolsFind),
                           onChanged: refresh,
                         ),
                       ),
@@ -237,7 +244,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                       Expanded(
                         child: TextField(
                           controller: _replace,
-                          decoration: const InputDecoration(labelText: 'Substituir por'),
+                          decoration: InputDecoration(labelText: l10n.toolsReplaceWith),
                           onChanged: refresh,
                         ),
                       ),
@@ -275,11 +282,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                   icon: const Icon(Icons.drive_file_rename_outline_rounded),
                   label: Padding(
                     padding: const EdgeInsets.all(12),
-                    child: Text(
-                      errors > 0
-                          ? 'Corrija ${plural(errors, 'nome', 'nomes')}'
-                          : 'Renomear ${plural(changes, 'item', 'itens')}',
-                    ),
+                    child: Text(errors > 0 ? l10n.toolsFixNames(errors) : l10n.toolsRenameItems(changes)),
                   ),
                 ),
               ),

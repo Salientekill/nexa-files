@@ -16,6 +16,7 @@ import '../../core/search_filter.dart';
 import '../../core/similar_images.dart' show similarMaxImages;
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
@@ -70,6 +71,7 @@ class ItemsPage extends StatefulWidget {
     this.kind,
     this.filterable = false,
     this.live = false,
+    this.minBytes = 0,
   });
 
   /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
@@ -77,7 +79,7 @@ class ItemsPage extends StatefulWidget {
   factory ItemsPage.search(String dir, String query) => ItemsPage._(
     ItemsMode.search,
     dir,
-    'Busca: "$query"',
+    currentL10n.analysisSearchTitle(query),
     baseName(dir),
     (o, p, f) => StorageIndexService.instance.indexFor(dir) != null
         ? indexPageJob(dir, 'search:$dir:$query:${_filterKey(f)}', _searchList(dir, query, f), o, _pageSize, p)
@@ -96,7 +98,7 @@ class ItemsPage extends StatefulWidget {
       ItemsMode.kind,
       root,
       kind.label,
-      'Mais recentes primeiro',
+      currentL10n.analysisNewestFirst,
       (o, p, _) => indexPageJob(root, key, _kindList(root, kind, skipNomedia), o, _pageSize, p),
       kind: kind,
       live: true,
@@ -106,16 +108,16 @@ class ItemsPage extends StatefulWidget {
   factory ItemsPage.content(String dir, String query) => ItemsPage._(
     ItemsMode.search,
     dir,
-    'Conteúdo: "$query"',
-    'Arquivos de texto em ${baseName(dir)}',
+    currentL10n.analysisContentTitle(query),
+    currentL10n.analysisTextFilesIn(baseName(dir)),
     (_, p, _) => _whole(contentSearchJob(dir, query, p)),
   );
 
   factory ItemsPage.recent(String root, {int days = 7}) => ItemsPage._(
     ItemsMode.recent,
     root,
-    'Recentes',
-    'Alterados nos últimos $days dias',
+    currentL10n.analysisRecent,
+    currentL10n.analysisChangedInDays(days),
     (o, p, f) => indexPageJob(root, 'recent:$root:$days:${_filterKey(f)}', _recentList(root, days, f), o, _pageSize, p),
     filterable: true,
     live: true,
@@ -124,25 +126,26 @@ class ItemsPage extends StatefulWidget {
   factory ItemsPage.large(String root, {int minBytes = 100 * 1024 * 1024}) => ItemsPage._(
     ItemsMode.large,
     root,
-    'Arquivos grandes',
-    'Com ${formatBytes(minBytes)} ou mais',
+    currentL10n.analysisToolLarge,
+    currentL10n.analysisSizeOrMore(formatBytes(minBytes)),
     (o, p, _) => indexPageJob(root, 'large:$root:$minBytes', _largeList(root, minBytes), o, _pageSize, p),
     live: true,
+    minBytes: minBytes,
   );
 
   factory ItemsPage.duplicates(String root) => ItemsPage._(
     ItemsMode.duplicates,
     root,
-    'Duplicados',
-    'Conteúdo idêntico (SHA-256)',
+    currentL10n.analysisToolDuplicates,
+    currentL10n.analysisIdenticalContent,
     (_, p, _) => _whole(indexDuplicatesJob(root, p)),
   );
 
   factory ItemsPage.similar(String root) => ItemsPage._(
     ItemsMode.similar,
     root,
-    'Imagens semelhantes',
-    'Fotos quase iguais (até ${formatCount(similarMaxImages)} mais recentes)',
+    currentL10n.analysisToolSimilar,
+    currentL10n.analysisSimilarSubtitle(similarMaxImages),
     (_, p, _) => _whole(indexSimilarImagesJob(root, p)),
   );
 
@@ -191,6 +194,9 @@ class ItemsPage extends StatefulWidget {
   /// Resultado vem do índice: refaz a consulta quando ele é atualizado.
   final bool live;
 
+  /// Tamanho mínimo da lista de arquivos grandes (para o resumo).
+  final int minBytes;
+
   @override
   State<ItemsPage> createState() => _ItemsPageState();
 }
@@ -216,7 +222,7 @@ class _ItemsPageState extends State<ItemsPage> {
   Future<void> _setRule(KeepRule rule) async {
     var folder = _keepFolder;
     if (rule == KeepRule.inFolder) {
-      folder = await pickFolder(context, title: 'Manter as cópias desta pasta', start: widget.root);
+      folder = await pickFolder(context, title: context.l10n.analysisKeepCopiesInFolder, start: widget.root);
       if (folder == null || !mounted) return;
     }
     setState(() {
@@ -312,7 +318,7 @@ class _ItemsPageState extends State<ItemsPage> {
     } on JobCancelled {
       // Lista refeita ou tela fechada.
     } catch (e) {
-      if (mounted) showSnack(context, 'Falha ao carregar mais: $e');
+      if (mounted) showSnack(context, context.l10n.analysisLoadMoreFailed('$e'));
     } finally {
       if (identical(_moreJob, job)) _moreJob = null;
     }
@@ -375,15 +381,16 @@ class _ItemsPageState extends State<ItemsPage> {
   Future<void> _cleanDuplicates() async {
     final plan = planDuplicateRemoval(_items!, selected: _selected, rule: _rule, folder: _keepFolder);
     if (plan.isEmpty) {
-      showSnack(context, 'Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.');
+      showSnack(context, context.l10n.analysisNothingToRemove);
       return;
     }
     final size = plan.fold<int>(0, (t, i) => t + i.size);
     final ok = await confirm(
       context,
-      'Mover ${plural(plan.length, 'cópia', 'cópias')} para a lixeira?',
-      'Libera ${formatBytes(size)}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.',
-      ok: 'Mover',
+      context.l10n.analysisTrashCopiesTitle(plan.length),
+      context.l10n.analysisTrashCopiesMessage(formatBytes(size)),
+      ok: context.l10n.analysisMove,
+      cancel: context.l10n.cancel,
     );
     if (!ok) return;
     final keepers = _keepersOf(_items!);
@@ -411,11 +418,8 @@ class _ItemsPageState extends State<ItemsPage> {
       _keepers = _keepersOf(_items!);
       _selected.clear();
     });
-    showSnack(
-      context,
-      '${plural(moved.length, 'cópia', 'cópias')} na lixeira'
-      '${skipped > 0 ? ' • $skipped ignoradas porque mudaram desde a análise' : ''}',
-    );
+    final done = context.l10n.analysisCopiesTrashed(moved.length);
+    showSnack(context, skipped > 0 ? '$done • ${context.l10n.analysisCopiesSkipped(skipped)}' : done);
   }
 
   Future<bool> _unchanged(AnalysisItem? item) async {
@@ -437,7 +441,7 @@ class _ItemsPageState extends State<ItemsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              selecting ? plural(_selected.length, 'selecionado', 'selecionados') : widget.title,
+              selecting ? context.l10n.nSelected(_selected.length) : widget.title,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
             ),
             Text(
@@ -451,7 +455,7 @@ class _ItemsPageState extends State<ItemsPage> {
               widget.mode == ItemsMode.kind &&
               (widget.kind == FileKind.image || widget.kind == FileKind.video))
             IconButton(
-              tooltip: 'Álbuns',
+              tooltip: context.l10n.analysisAlbums,
               icon: const Icon(Icons.photo_album_rounded),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -461,18 +465,20 @@ class _ItemsPageState extends State<ItemsPage> {
             ),
           if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
             PopupMenuButton<KeepRule>(
-              tooltip: 'Qual cópia manter',
+              tooltip: context.l10n.analysisWhichCopyToKeep,
               icon: const Icon(Icons.rule_rounded),
               onSelected: _setRule,
               itemBuilder: (_) => [
-                const PopupMenuItem(enabled: false, child: Text('Manter em cada grupo')),
+                PopupMenuItem(enabled: false, child: Text(context.l10n.analysisKeepInEachGroup)),
                 for (final r in KeepRule.values)
                   CheckedPopupMenuItem(value: r, checked: r == _rule, child: Text(r.label)),
               ],
             ),
           if (items != null && items.isNotEmpty)
             IconButton(
-              tooltip: _selected.length == items.length ? 'Limpar seleção' : 'Selecionar tudo',
+              tooltip: _selected.length == items.length
+                  ? context.l10n.analysisClearSelection
+                  : context.l10n.analysisSelectAll,
               icon: Icon(_selected.length == items.length ? Icons.deselect_rounded : Icons.select_all_rounded),
               onPressed: () => setState(() {
                 final all = _selected.length == items.length;
@@ -482,7 +488,7 @@ class _ItemsPageState extends State<ItemsPage> {
             ),
           if (selecting)
             IconButton(
-              tooltip: 'Compartilhar',
+              tooltip: context.l10n.share,
               icon: const Icon(Icons.share_rounded),
               onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
             ),
@@ -493,7 +499,9 @@ class _ItemsPageState extends State<ItemsPage> {
           ? FloatingActionButton.extended(
               onPressed: _cleanDuplicates,
               icon: const Icon(Icons.auto_delete_rounded),
-              label: Text(selecting ? 'Remover cópias selecionadas' : 'Remover cópias extras'),
+              label: Text(
+                selecting ? context.l10n.analysisRemoveSelectedCopies : context.l10n.analysisRemoveExtraCopies,
+              ),
             )
           : null,
       body: !widget.filterable
@@ -523,11 +531,11 @@ class _ItemsPageState extends State<ItemsPage> {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          action(Icons.drive_file_move_rounded, 'Mover para', () async {
+          action(Icons.drive_file_move_rounded, context.l10n.analysisMoveTo, () async {
             await copyToFlow(context, paths, move: true);
             if (mounted) setState(_selected.clear); // o índice atualiza a lista quando a transferência terminar
           }),
-          action(Icons.delete_outline_rounded, 'Excluir', () => _delete(paths)),
+          action(Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
         ],
       ),
     );
@@ -535,17 +543,19 @@ class _ItemsPageState extends State<ItemsPage> {
 
   Widget _body(List<AnalysisItem>? items) {
     if (_error != null) {
-      return EmptyState(icon: Icons.error_outline_rounded, title: 'Falha na análise', message: _error);
+      return EmptyState(icon: Icons.error_outline_rounded, title: context.l10n.analysisFailedTitle, message: _error);
     }
     if (items == null) {
       return EmptyState(
         icon: Icons.manage_search_rounded,
-        title: 'Analisando…',
-        message: '${plural(_scanned, 'arquivo', 'arquivos')} verificados',
+        title: context.l10n.analysisAnalyzing,
+        message: context.l10n.analysisNFilesChecked(_scanned),
         action: const SizedBox(width: 200, child: LinearProgressIndicator()),
       );
     }
-    if (items.isEmpty) return const EmptyState(icon: Icons.check_circle_outline_rounded, title: 'Nada encontrado');
+    if (items.isEmpty) {
+      return EmptyState(icon: Icons.check_circle_outline_rounded, title: context.l10n.analysisNothingFound);
+    }
     final header = _summary(items);
     if (_gridMode) {
       return CustomScrollView(
@@ -580,15 +590,15 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   Widget _summary(List<AnalysisItem> items) {
+    final l = context.l10n;
     var text = widget.mode == ItemsMode.large
-        ? '${plural(_total, 'arquivo', 'arquivos')} ${widget.subtitle.replaceFirst('Com', 'com')} • '
-              '${formatBytes(_bytes)} no total'
-        : '${plural(_total, 'item', 'itens')} • ${formatBytes(_bytes)}';
+        ? l.analysisLargeSummary(_total, formatBytes(widget.minBytes), formatBytes(_bytes))
+        : '${l.nItems(_total)} • ${formatBytes(_bytes)}';
     if (widget.mode == ItemsMode.duplicates) {
       final total = items.fold<int>(0, (s, i) => s + i.size);
       final onePerGroup = {for (final i in items) i.group: i.size}; // o que sobra mantendo 1 cópia
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
-      text = '${plural(onePerGroup.length, 'grupo', 'grupos')} • ${formatBytes(waste)} podem ser liberados';
+      text = '${l.nGroups(onePerGroup.length)} • ${l.analysisCanBeFreed(formatBytes(waste))}';
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -618,7 +628,7 @@ class _ItemsPageState extends State<ItemsPage> {
       isThreeLine: i.snippet != null,
       trailing: keep
           ? Chip(
-              label: const Text('Original'),
+              label: Text(context.l10n.analysisOriginal),
               visualDensity: VisualDensity.compact,
               side: BorderSide.none,
               backgroundColor: scheme.primaryContainer,
@@ -635,8 +645,8 @@ class _ItemsPageState extends State<ItemsPage> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
             widget.mode == ItemsMode.similar
-                ? 'Grupo ${i.group} • ${i.count} imagens parecidas'
-                : 'Grupo ${i.group} • ${i.count} cópias de ${formatBytes(i.size)}',
+                ? context.l10n.analysisSimilarGroup(i.count, '${i.group}')
+                : context.l10n.analysisDuplicateGroup(i.count, '${i.group}', formatBytes(i.size)),
             style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
           ),
         ),

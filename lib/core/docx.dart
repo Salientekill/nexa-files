@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 
+import '../l10n/l10n.dart';
+
 // Leitura e escrita de .docx (Office Open XML) no essencial: parágrafos, títulos 1–3, negrito,
 // itálico, sublinhado, tachado, alinhamento e listas. Tabelas, imagens e afins são detectados
 // ([DocxDocument.lossy]) para a interface avisar e salvar como cópia em vez de sobrescrever.
@@ -67,17 +69,17 @@ DocxDocument readDocx(Uint8List bytes) {
   final archive = ZipDecoder().decodeBytes(bytes);
   // document.xml de 200 MB descompactado é bomba, não documento.
   final declared = archive.fold<int>(0, (n, f) => n + f.size);
-  if (declared > 200 << 20) throw const FormatException('Documento grande demais para abrir');
+  if (declared > 200 << 20) throw FormatException(currentL10n.coreDocxTooLarge);
   String? entry(String name) {
     final f = archive.findFile(name);
     return f == null ? null : utf8.decode(f.content as List<int>, allowMalformed: true);
   }
 
   final docXml = entry('word/document.xml');
-  if (docXml == null) throw const FormatException('Não é um documento do Word (.docx)');
+  if (docXml == null) throw FormatException(currentL10n.coreDocxNotWord);
   final kinds = _numberingKinds(entry('word/numbering.xml'));
   final body = XmlDocument.parse(docXml).descendantElements
-      .firstWhere((e) => e.localName == 'body', orElse: () => throw const FormatException('Documento sem corpo'));
+      .firstWhere((e) => e.localName == 'body', orElse: () => throw FormatException(currentL10n.coreDocxNoBody));
   const unsupported = {'tbl', 'drawing', 'pict', 'object', 'txbxContent', 'chart'};
   final lossy = body.descendantElements.any((e) => unsupported.contains(e.localName));
 

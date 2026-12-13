@@ -9,6 +9,7 @@ import '../../core/jobs.dart';
 import '../../core/storage_index_service.dart';
 import '../home/hub_tools.dart';
 import 'common.dart';
+import '../../l10n/l10n.dart';
 
 /// Escolhe arquivos de um tipo (vídeos, músicas…) de todo o armazenamento, mais recentes primeiro.
 /// Devolve os caminhos na ordem em que foram tocados, ou null se cancelou.
@@ -77,13 +78,16 @@ class _PickerPageState extends State<_PickerPage> {
     final items = _items?.where((i) => baseName(i.path).toLowerCase().contains(_filter)).toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title ?? 'Escolher ${widget.kind.label.toLowerCase()}'),
+        title: Text(widget.title ?? context.l10n.commonPickKind(widget.kind.label.toLowerCase())),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(64),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Filtrar por nome'),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search_rounded),
+                hintText: context.l10n.commonFilterByName,
+              ),
               onChanged: (t) => setState(() => _filter = t.trim().toLowerCase()),
             ),
           ),
@@ -93,13 +97,13 @@ class _PickerPageState extends State<_PickerPage> {
           ? FloatingActionButton.extended(
               onPressed: () => Navigator.pop(context, List<String>.of(_chosen)),
               icon: const Icon(Icons.check_rounded),
-              label: Text('Usar ${_chosen.length}'),
+              label: Text(context.l10n.commonUseCount(_chosen.length)),
             )
           : null,
       body: items == null
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
-          ? EmptyState(icon: widget.kind.icon, title: 'Nada encontrado')
+          ? EmptyState(icon: widget.kind.icon, title: context.l10n.commonNothingFound)
           : ListView.builder(
               padding: const EdgeInsets.only(bottom: 96),
               itemCount: items.length,

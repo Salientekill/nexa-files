@@ -12,6 +12,7 @@ import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/jobs.dart';
 import '../core/share_in.dart';
+import '../l10n/l10n.dart';
 import 'browser/entry_actions.dart';
 import 'network/nearby_page.dart';
 import 'tools/downloader_page.dart';
@@ -28,7 +29,11 @@ typedef IncomingItem = ({String uri, String name, int size});
 
 List<IncomingItem> incomingItems(Object? raw) => [
   for (final m in (raw as List? ?? const []).cast<Map>())
-    (uri: m['uri'] as String, name: m['name'] as String? ?? 'arquivo', size: (m['size'] as num?)?.toInt() ?? -1),
+    (
+      uri: m['uri'] as String,
+      name: m['name'] as String? ?? currentL10n.uiUnnamedFile,
+      size: (m['size'] as num?)?.toInt() ?? -1,
+    ),
 ];
 
 /// Copia os recebidos para o cache do app (no lado nativo, por stream), com diálogo e Cancelar.
@@ -43,13 +48,13 @@ Future<List<String>?> fetchIncoming(BuildContext context, List<IncomingItem> ite
     onCancel: () => incomingChannel.invokeMethod('cancelFetch'),
   );
   final total = items.fold<int>(0, (s, i) => s + (i.size > 0 ? i.size : 0));
-  final what = items.length == 1 ? items.first.name : plural(items.length, 'arquivo', 'arquivos');
+  final what = items.length == 1 ? items.first.name : context.l10n.nFiles(items.length);
   final ok = await runJobDialog(
     context,
-    'Recebendo $what${total > 0 ? ' (${formatBytes(total)})' : ''}…',
+    total > 0 ? context.l10n.uiReceivingSize(formatBytes(total), what) : context.l10n.uiReceiving(what),
     job,
     onError: (e) {
-      if (context.mounted) showSnack(context, 'Não foi possível ler: ${e is PlatformException ? e.message : e}');
+      if (context.mounted) showSnack(context, context.l10n.uiReadFailed('${e is PlatformException ? e.message : e}'));
     },
   );
   return ok ? out : null;
@@ -67,13 +72,13 @@ Future<void> saveToFolderFlow(
   final start = last.isNotEmpty && Directory(last).existsSync()
       ? last
       : (Directory(fallback).existsSync() ? fallback : app.home);
-  final dest = await pickFolder(context, title: 'Salvar em', start: start, ok: 'Salvar aqui');
+  final dest = await pickFolder(context, title: context.l10n.uiSaveIn, start: start, ok: context.l10n.uiSaveHere);
   if (dest == null || !context.mounted) return;
   app.updateSettings(app.settings.copyWith(lastSaveDir: dest));
   final sources = await paths();
   if (sources == null || sources.isEmpty || !context.mounted) return;
   if (await transferFlow(context, sources, dest, move: move) && context.mounted) {
-    showSnack(context, 'Salvando em ${app.friendlyPath(dest)}');
+    showSnack(context, context.l10n.uiSavingTo(app.friendlyPath(dest)));
   }
 }
 
@@ -100,7 +105,7 @@ enum _ShareAction { save, nearby, open, saveText, download }
 Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, String? text, String? subject) async {
   final body = text?.trim() ?? '';
   final url = items.isEmpty ? sharedUrl(body) : null;
-  if (items.isEmpty && body.isEmpty) return showSnack(context, 'Nada que dê para salvar foi compartilhado');
+  if (items.isEmpty && body.isEmpty) return showSnack(context, context.l10n.uiNothingShared);
   final total = items.fold<int>(0, (s, i) => s + (i.size > 0 ? i.size : 0));
   final action = await showModalBottomSheet<_ShareAction>(
     context: context,
@@ -120,7 +125,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
             children: [
               ListTile(
                 title: Text(
-                  items.isEmpty ? 'Texto recebido' : plural(items.length, 'arquivo recebido', 'arquivos recebidos'),
+                  items.isEmpty ? context.l10n.uiReceivedText : context.l10n.uiReceivedFiles(items.length),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: total > 0 ? Text(formatBytes(total)) : null,
@@ -132,7 +137,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
                   title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: i.size >= 0 ? Text(formatBytes(i.size)) : null,
                 ),
-              if (items.length > 4) ListTile(dense: true, title: Text('e mais ${items.length - 4}…')),
+              if (items.length > 4) ListTile(dense: true, title: Text(context.l10n.uiAndMore(items.length - 4))),
               if (items.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -145,20 +150,21 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
               if (items.isNotEmpty) ...[
                 tile(
                   Icons.save_alt_rounded,
-                  'Salvar no Nexa',
+                  context.l10n.uiSaveToNexa,
                   _ShareAction.save,
-                  subtitle: last.isEmpty ? null : 'Última pasta: ${AppState.instance.friendlyPath(last)}',
+                  subtitle: last.isEmpty ? null : context.l10n.uiLastFolder(AppState.instance.friendlyPath(last)),
                 ),
-                tile(Icons.send_to_mobile_rounded, 'Enviar para aparelho', _ShareAction.nearby),
-                if (items.length == 1) tile(Icons.open_in_new_rounded, 'Abrir', _ShareAction.open),
+                tile(Icons.send_to_mobile_rounded, context.l10n.uiSendToDevice, _ShareAction.nearby),
+                if (items.length == 1) tile(Icons.open_in_new_rounded, context.l10n.open, _ShareAction.open),
               ] else ...[
                 tile(
                   Icons.note_add_rounded,
-                  'Salvar como texto (.txt)',
+                  context.l10n.uiSaveAsText,
                   _ShareAction.saveText,
                   subtitle: textFileName(body, subject: subject),
                 ),
-                if (url != null) tile(Icons.download_rounded, 'Baixar com o Downloader', _ShareAction.download),
+                if (url != null)
+                  tile(Icons.download_rounded, context.l10n.uiDownloadWithDownloader, _ShareAction.download),
               ],
             ],
           ),
@@ -199,7 +205,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
 Future<void> pickForOtherApp(BuildContext context, List<String> mimes, {required bool multiple}) async {
   final paths = await pickFilesInFolders(
     context,
-    title: multiple ? 'Escolher arquivos' : 'Escolher arquivo',
+    title: multiple ? context.l10n.uiPickFiles : context.l10n.uiPickFile,
     accept: (p) => mimeAccepted(p, mimes),
     multiple: multiple,
   );

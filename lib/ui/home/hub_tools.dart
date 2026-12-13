@@ -30,18 +30,25 @@ import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
+import '../../l10n/l10n.dart';
 
 /// Seções da Caixa de ferramentas (como no ES).
 enum ToolCategory {
-  files('Gerenciar arquivos'),
-  clean('Limpeza e análise'),
-  network('Rede e nuvem'),
-  transfer('Transferência'),
-  media('Mídia e documentos'),
-  system('Sistema');
+  files,
+  clean,
+  network,
+  transfer,
+  media,
+  system;
 
-  const ToolCategory(this.label);
-  final String label;
+  String label(AppLocalizations l) => switch (this) {
+    files => l.homeCategoryFiles,
+    clean => l.homeCategoryClean,
+    network => l.homeCategoryNetwork,
+    transfer => l.homeCategoryTransfer,
+    media => l.homeCategoryMedia,
+    system => l.homeCategorySystem,
+  };
 }
 
 class HubTool {
@@ -69,16 +76,16 @@ Future<void> _newNote(BuildContext context) async {
   final dir = joinPath(primaryRoot(), 'Documents');
   final now = DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
+  final name = context.l10n.homeNoteFileName(
+    '${now.year}-${two(now.month)}-${two(now.day)} ${two(now.hour)}h${two(now.minute)}',
+  );
   try {
     await Directory(dir).create(recursive: true);
-    final path = await uniquePath(
-      dir,
-      'Nota ${now.year}-${two(now.month)}-${two(now.day)} ${two(now.hour)}h${two(now.minute)}.txt',
-    );
+    final path = await uniquePath(dir, name);
     await File(path).create();
     if (context.mounted) _push(context, TextEditor(path: path));
   } on FileSystemException catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível criar a nota: ${e.message}');
+    if (context.mounted) showSnack(context, context.l10n.homeNoteCreateFailed(e.message));
   }
 }
 
@@ -94,8 +101,10 @@ void Function(BuildContext) _withFiles(
   if (picked != null && picked.isNotEmpty && context.mounted) then(context, picked);
 };
 
+/// Sem BuildContext (toolColor é chamado de qualquer lugar): rótulos no idioma atual.
 List<HubTool> hubTools() {
   final android = Platform.isAndroid;
+  final l = currentL10n;
   return [
     // Gerenciar arquivos
     HubTool(
@@ -109,7 +118,7 @@ List<HubTool> hubTools() {
     HubTool(
       'recent',
       Icons.history_rounded,
-      'Recentes',
+      l.homeToolRecent,
       const Color(0xFF6250D6),
       ToolCategory.files,
       (c) => _push(c, ItemsPage.recent(primaryRoot())),
@@ -117,7 +126,7 @@ List<HubTool> hubTools() {
     HubTool(
       'trash',
       Icons.delete_outline_rounded,
-      'Lixeira',
+      l.homeToolTrash,
       const Color(0xFF7A7FB0),
       ToolCategory.files,
       (c) => _push(c, const TrashPage()),
@@ -125,12 +134,12 @@ List<HubTool> hubTools() {
     HubTool(
       'vault',
       Icons.lock_rounded,
-      'Cofre',
+      l.homeToolVault,
       const Color(0xFF8E6CEF),
       ToolCategory.files,
       (c) => _push(c, const VaultPage()),
     ),
-    HubTool('editor', Icons.edit_note_rounded, 'Editor', const Color(0xFF3D8BFD), ToolCategory.files, _newNote),
+    HubTool('editor', Icons.edit_note_rounded, l.homeToolEditor, const Color(0xFF3D8BFD), ToolCategory.files, _newNote),
     HubTool(
       'downloader',
       Icons.download_rounded,
@@ -142,7 +151,7 @@ List<HubTool> hubTools() {
     HubTool(
       'windows',
       Icons.grid_view_rounded,
-      'Janelas',
+      l.homeToolWindows,
       const Color(0xFF4F8A8B),
       ToolCategory.files,
       (c) => _push(c, const WindowsPage()),
@@ -151,7 +160,7 @@ List<HubTool> hubTools() {
     HubTool(
       'clean',
       Icons.cleaning_services_rounded,
-      'Limpeza',
+      l.homeToolClean,
       const Color(0xFFB07A52),
       ToolCategory.clean,
       (c) => _push(c, CleanerPage(root: primaryRoot())),
@@ -159,7 +168,7 @@ List<HubTool> hubTools() {
     HubTool(
       'report',
       Icons.donut_large_rounded,
-      'Análise',
+      l.homeToolReport,
       const Color(0xFF00897B),
       ToolCategory.clean,
       (c) => _push(c, StorageReportPage(root: primaryRoot())),
@@ -167,7 +176,7 @@ List<HubTool> hubTools() {
     HubTool(
       'map',
       Icons.dashboard_rounded,
-      'Mapa',
+      l.homeToolMap,
       const Color(0xFFE87BA4),
       ToolCategory.clean,
       (c) => _push(c, TreemapPage(root: primaryRoot())),
@@ -175,7 +184,7 @@ List<HubTool> hubTools() {
     HubTool(
       'dupes',
       Icons.file_copy_rounded,
-      'Duplicados',
+      l.homeToolDupes,
       const Color(0xFFEB6834),
       ToolCategory.clean,
       (c) => _push(c, ItemsPage.duplicates(primaryRoot())),
@@ -183,7 +192,7 @@ List<HubTool> hubTools() {
     HubTool(
       'large',
       Icons.sd_card_alert_rounded,
-      'Grandes',
+      l.homeToolLarge,
       const Color(0xFFD55181),
       ToolCategory.clean,
       (c) => _push(c, ItemsPage.large(primaryRoot())),
@@ -201,7 +210,7 @@ List<HubTool> hubTools() {
     HubTool(
       'cloud',
       Icons.cloud_rounded,
-      'Nuvem',
+      l.homeToolCloud,
       const Color(0xFF1BAF7A),
       ToolCategory.network,
       (_) => Nav.instance.value = Nav.network,
@@ -217,7 +226,7 @@ List<HubTool> hubTools() {
     HubTool(
       'scan',
       Icons.radar_rounded,
-      'Procurar rede',
+      l.homeToolScan,
       const Color(0xFF0277BD),
       ToolCategory.network,
       (c) => _push(c, const LanScanPage()),
@@ -228,15 +237,15 @@ List<HubTool> hubTools() {
     HubTool(
       'cast',
       Icons.cast_rounded,
-      'Transmitir',
+      l.homeToolCast,
       const Color(0xFFEF6C00),
       ToolCategory.transfer,
-      _withFiles(FileKind.video, (c, p) => _push(c, CastPage(path: p.first)), title: 'Vídeo para a TV'),
+      _withFiles(FileKind.video, (c, p) => _push(c, CastPage(path: p.first)), title: l.homePickVideoForTv),
     ),
     HubTool(
       'send',
       Icons.send_to_mobile_rounded,
-      'Enviar',
+      l.homeToolSend,
       const Color(0xFF34A853),
       ToolCategory.transfer,
       (c) => _push(c, const NearbyPage()),
@@ -244,7 +253,7 @@ List<HubTool> hubTools() {
     HubTool(
       'pc',
       Icons.computer_rounded,
-      'Ver no PC',
+      l.homeToolPc,
       const Color(0xFF26A69A),
       ToolCategory.transfer,
       (c) => _push(c, FtpServerPage(root: primaryRoot())),
@@ -262,28 +271,28 @@ List<HubTool> hubTools() {
       HubTool(
         'gif',
         Icons.gif_box_rounded,
-        'Vídeo p/ GIF',
+        l.homeToolGif,
         const Color(0xFFD81B60),
         ToolCategory.media,
-        _withFiles(FileKind.video, (c, p) => videoToGifFlow(c, p.first), title: 'Vídeo para GIF'),
+        _withFiles(FileKind.video, (c, p) => videoToGifFlow(c, p.first), title: l.homePickVideoForGif),
       ),
       HubTool(
         'merge',
         Icons.video_library_rounded,
-        'Juntar vídeos',
+        l.homeToolMergeVideos,
         const Color(0xFF8E24AA),
         ToolCategory.media,
         _withFiles(
           FileKind.video,
           (c, p) => mergeVideosFlow(c, p, parentOf(p.first)),
           multiple: true,
-          title: 'Escolha os vídeos na ordem',
+          title: l.homePickVideosInOrder,
         ),
       ),
       HubTool(
         'vedit',
         Icons.movie_edit,
-        'Editar vídeo',
+        l.homeToolEditVideo,
         const Color(0xFF5E35B1),
         ToolCategory.media,
         _withFiles(FileKind.video, (c, p) => editVideoFlow(c, p.first)),
@@ -292,7 +301,7 @@ List<HubTool> hubTools() {
     HubTool(
       'iedit',
       Icons.auto_fix_high_rounded,
-      'Editar imagem',
+      l.homeToolEditImage,
       const Color(0xFFF4511E),
       ToolCategory.media,
       _withFiles(FileKind.image, (c, p) => editImageFlow(c, p.first), exts: editableImageExts),
@@ -300,20 +309,20 @@ List<HubTool> hubTools() {
     HubTool(
       'img2pdf',
       Icons.picture_as_pdf_rounded,
-      'Imagens p/ PDF',
+      l.homeToolImagesToPdf,
       const Color(0xFFE53935),
       ToolCategory.media,
       _withFiles(
         FileKind.image,
         (c, p) => imagesToPdfFlow(c, p, parentOf(p.first)),
         multiple: true,
-        title: 'Escolha as imagens na ordem',
+        title: l.homePickImagesInOrder,
       ),
     ),
     HubTool(
       'pdfmerge',
       Icons.merge_type_rounded,
-      'Juntar PDFs',
+      l.homeToolMergePdfs,
       const Color(0xFFC62828),
       ToolCategory.media,
       _withFiles(
@@ -321,14 +330,14 @@ List<HubTool> hubTools() {
         (c, p) => mergePdfsFlow(c, p, parentOf(p.first)),
         multiple: true,
         exts: const {'pdf'},
-        title: 'Escolha os PDFs na ordem',
+        title: l.homePickPdfsInOrder,
       ),
     ),
     // Sistema
     HubTool(
       'settings',
       Icons.settings_rounded,
-      'Configurações',
+      l.settings,
       const Color(0xFF7A8699),
       ToolCategory.system,
       (c) => _push(c, const SettingsPage()),
@@ -400,6 +409,7 @@ class _AllToolsPageState extends State<AllToolsPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final all = hubTools();
     final mine = homeTools();
     final columns = MediaQuery.sizeOf(context).width > 600 ? 6 : 4;
@@ -430,7 +440,7 @@ class _AllToolsPageState extends State<AllToolsPage> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Caixa de ferramentas'),
+        title: Text(l10n.homeToolbox),
         actions: [
           if (_editing)
             TextButton(
@@ -438,22 +448,22 @@ class _AllToolsPageState extends State<AllToolsPage> {
                 AppState.instance.setHomeTools(defaultHomeTools);
                 setState(() {});
               },
-              child: const Text('Padrão'),
+              child: Text(l10n.homeToolsDefault),
             ),
           TextButton(
             onPressed: () => setState(() => _editing = !_editing),
-            child: Text(_editing ? 'Concluir' : 'Editar'),
+            child: Text(_editing ? l10n.homeToolsDone : l10n.homeToolsEdit),
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
         children: [
-          SectionHeader(_editing ? 'Minhas ferramentas (toque para tirar do início)' : 'Minhas ferramentas'),
+          SectionHeader(_editing ? l10n.homeMyToolsEditing : l10n.homeMyTools),
           Card(child: grid(mine, inMine: true)),
           for (final cat in ToolCategory.values)
             if (all.where((t) => t.category == cat).toList() case final tools when tools.isNotEmpty) ...[
-              SectionHeader(cat.label),
+              SectionHeader(cat.label(l10n)),
               Card(child: grid(tools, inMine: false)),
             ],
         ],

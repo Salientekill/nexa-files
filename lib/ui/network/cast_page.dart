@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../../network/dlna.dart';
 import '../../network/media_server.dart';
 import '../viewers/video_controls.dart' show formatClock;
@@ -53,7 +54,7 @@ class _CastPageState extends State<CastPage> {
       final r = await discoverRenderers();
       if (mounted) setState(() => _renderers = r);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = 'Falha ao procurar: $e');
+      if (mounted) setState(() => _error = context.l10n.netCastSearchFailed('$e'));
     }
   }
 
@@ -121,10 +122,14 @@ class _CastPageState extends State<CastPage> {
     final ctl = _ctl;
     return Scaffold(
       appBar: AppBar(
-        title: Text(ctl == null ? 'Transmitir para TV' : ctl.renderer.name),
+        title: Text(ctl == null ? context.l10n.netCastTitle : ctl.renderer.name),
         actions: [
           if (ctl == null)
-            IconButton(tooltip: 'Procurar de novo', icon: const Icon(Icons.refresh_rounded), onPressed: _discover),
+            IconButton(
+              tooltip: context.l10n.netSearchAgain,
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: _discover,
+            ),
         ],
       ),
       body: ctl != null ? _remote(ctl) : _picker(),
@@ -135,14 +140,17 @@ class _CastPageState extends State<CastPage> {
     final list = _renderers;
     if (_error != null) return EmptyState(icon: Icons.cast_rounded, title: _error!);
     if (list == null || _busy) {
-      return EmptyState(icon: Icons.cast_rounded, title: _busy ? 'Conectando à TV…' : 'Procurando TVs na rede…');
+      return EmptyState(
+        icon: Icons.cast_rounded,
+        title: _busy ? context.l10n.netCastConnecting : context.l10n.netCastSearching,
+      );
     }
     if (list.isEmpty) {
       return EmptyState(
         icon: Icons.tv_off_rounded,
-        title: 'Nenhuma TV encontrada',
-        message: 'A TV precisa estar ligada, na mesma rede Wi-Fi e com o compartilhamento DLNA/"Espelhamento de mídia" ativo.',
-        action: FilledButton.tonal(onPressed: _discover, child: const Text('Procurar de novo')),
+        title: context.l10n.netCastNoTv,
+        message: context.l10n.netCastNoTvMessage,
+        action: FilledButton.tonal(onPressed: _discover, child: Text(context.l10n.netSearchAgain)),
       );
     }
     return ListView(
@@ -186,20 +194,20 @@ class _CastPageState extends State<CastPage> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               IconButton(
-                tooltip: 'Voltar 10 s',
+                tooltip: context.l10n.netBack10,
                 icon: const Icon(Icons.replay_10_rounded),
                 onPressed: () => _act((c) => c.seek(_pos - const Duration(seconds: 10))),
               ),
               const SizedBox(width: 12),
               IconButton.filled(
                 iconSize: 40,
-                tooltip: _playing ? 'Pausar' : 'Tocar',
+                tooltip: _playing ? context.l10n.netPause : context.l10n.netPlay,
                 icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                 onPressed: () => _act((c) => _playing ? c.pause() : c.play()),
               ),
               const SizedBox(width: 12),
               IconButton(
-                tooltip: 'Avançar 30 s',
+                tooltip: context.l10n.netForward30,
                 icon: const Icon(Icons.forward_30_rounded),
                 onPressed: () => _act((c) => c.seek(_pos + const Duration(seconds: 30))),
               ),
@@ -212,7 +220,7 @@ class _CastPageState extends State<CastPage> {
               if (mounted) Navigator.pop(context);
             },
             icon: const Icon(Icons.stop_rounded),
-            label: const Text('Parar transmissão'),
+            label: Text(context.l10n.netStopCasting),
           ),
         ],
       ),

@@ -6,9 +6,9 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/insights.dart';
+import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
-import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
 import 'items_page.dart';
@@ -16,78 +16,76 @@ import 'overview_cards.dart';
 
 typedef _Spec = ({IconData icon, Color color, String title, String why, String action});
 
-_Spec _spec(Recommendation r) => switch (r.kind) {
+_Spec _spec(Recommendation r, AppLocalizations l) => switch (r.kind) {
   RecKind.junk => (
     icon: Icons.cleaning_services_rounded,
     color: toolColor('clean'),
-    title: 'Lixo e cache',
-    why: 'Miniaturas, temporários, logs e restos de apps desinstalados.',
-    action: 'Limpar',
+    title: l.analysisRecJunk,
+    why: l.analysisRecJunkWhy,
+    action: l.clear,
   ),
   RecKind.duplicates => (
     icon: Icons.file_copy_rounded,
     color: toolColor('dupes'),
-    title: 'Duplicados',
-    why: r.estimate != null
-        ? 'Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.'
-        : 'Cópias idênticas; a mais antiga de cada grupo é mantida.',
-    action: r.estimate != null ? 'Conferir' : 'Ver tudo',
+    title: l.analysisToolDuplicates,
+    why: r.estimate != null ? l.analysisRecDuplicatesEstimateWhy : l.analysisRecDuplicatesWhy,
+    action: r.estimate != null ? l.analysisCheck : l.analysisSeeAll,
   ),
   RecKind.large => (
     icon: Icons.sd_card_alert_rounded,
     color: toolColor('large'),
-    title: 'Arquivos grandes',
-    why: 'Arquivos com ${formatBytes(largeFileBytes)} ou mais.',
-    action: 'Ver tudo',
+    title: l.analysisToolLarge,
+    why: l.analysisRecLargeWhy(formatBytes(largeFileBytes)),
+    action: l.analysisSeeAll,
   ),
   RecKind.videos => (
     icon: Icons.movie_rounded,
     color: FileKind.video.accent,
-    title: 'Vídeos grandes',
-    why: 'Vídeos com ${formatBytes(largeVideoBytes)} ou mais.',
-    action: 'Ver tudo',
+    title: l.analysisRecVideos,
+    why: l.analysisRecVideosWhy(formatBytes(largeVideoBytes)),
+    action: l.analysisSeeAll,
   ),
   RecKind.oldDownloads => (
     icon: Icons.download_rounded,
     color: toolColor('downloader'),
-    title: 'Downloads antigos',
-    why: 'Na pasta Download e sem alteração há mais de $oldDownloadDays dias.',
-    action: 'Ver tudo',
+    title: l.analysisRecOldDownloads,
+    why: l.analysisRecOldDownloadsWhy(oldDownloadDays),
+    action: l.analysisSeeAll,
   ),
   RecKind.installedApks => (
     icon: Icons.android_rounded,
     color: toolColor('apps'),
-    title: 'APKs já instalados',
-    why: 'O app já está no aparelho; o instalador não é mais necessário.',
-    action: 'Ver tudo',
+    title: l.analysisRecInstalledApks,
+    why: l.analysisRecInstalledApksWhy,
+    action: l.analysisSeeAll,
   ),
   RecKind.screenshots => (
     icon: Icons.screenshot_monitor_rounded,
     color: FileKind.image.accent,
-    title: 'Capturas de tela',
-    why: 'Prints e gravações de tela acumulados.',
-    action: 'Ver tudo',
+    title: l.analysisRecScreenshots,
+    why: l.analysisRecScreenshotsWhy,
+    action: l.analysisSeeAll,
   ),
   RecKind.messengers => (
     icon: Icons.forum_rounded,
     color: toolColor('send'),
-    title: 'Mídias do WhatsApp e Telegram',
-    why: 'Fotos, vídeos, áudios e documentos recebidos e enviados.',
-    action: 'Ver tudo',
+    title: l.analysisRecMessengers,
+    why: l.analysisRecMessengersWhy,
+    action: l.analysisSeeAll,
   ),
   RecKind.oldFiles => (
     icon: Icons.history_rounded,
     color: toolColor('recent'),
-    title: 'Arquivos antigos',
-    why: 'Com mais de ${formatBytes(oldFileBytes)} e sem alteração há mais de um ano.',
-    action: 'Ver tudo',
+    title: l.analysisRecOldFiles,
+    why: l.analysisRecOldFilesWhy(formatBytes(oldFileBytes)),
+    action: l.analysisSeeAll,
   ),
   RecKind.trash => (
     icon: Icons.delete_outline_rounded,
     color: toolColor('trash'),
-    title: 'Lixeira do Nexa',
-    why: 'Itens excluídos ainda ocupam espaço até a lixeira ser esvaziada.',
-    action: 'Abrir',
+    title: l.analysisRecTrash,
+    why: l.analysisRecTrashWhy,
+    action: l.open,
   ),
 };
 
@@ -133,10 +131,9 @@ class _RecCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = _spec(rec);
-    final what = rec.kind == RecKind.trash
-        ? plural(rec.count, 'item', 'itens')
-        : plural(rec.count, 'arquivo', 'arquivos');
+    final l = context.l10n;
+    final s = _spec(rec, l);
+    final what = rec.kind == RecKind.trash ? l.nItems(rec.count) : l.nFiles(rec.count);
     // Mensageiros: as subpastas ("WhatsApp Video"…) dizem mais que os arquivos soltos.
     final rows = rec.kind == RecKind.messengers
         ? [for (final share in rec.breakdown.take(3)) _shareRow(context, share)]
@@ -152,7 +149,7 @@ class _RecCard extends StatelessWidget {
       icon: s.icon,
       color: s.color,
       title: s.title,
-      amount: '${rec.estimate != null ? 'até ' : ''}${formatBytes(rec.size)}',
+      amount: rec.estimate != null ? l.analysisUpTo(formatBytes(rec.size)) : formatBytes(rec.size),
       why: '$what • ${s.why}',
       rows: rows,
       action: s.action,
@@ -161,7 +158,7 @@ class _RecCard extends StatelessWidget {
   }
 
   String _detail(AnalysisItem i) => rec.kind == RecKind.trash
-      ? 'Excluído ${formatRelativeDate(i.modified!)}'
+      ? currentL10n.analysisDeletedAgo(formatRelativeDate(i.modified!))
       : AppState.instance.friendlyPath(parentOf(i.path));
 
   /// Uma subpasta do mensageiro (ex.: "WhatsApp Video"): toque revisa só ela.
@@ -169,8 +166,8 @@ class _RecCard extends StatelessWidget {
     item: AnalysisItem(path: share.path, size: share.size, isDir: true, label: share.label),
     leading: FolderIcon(path: share.path, size: 40),
     subtitle: [
-      plural(share.count, 'arquivo', 'arquivos'),
-      if (share.sent > 0) '${formatBytes(share.sent)} enviados',
+      context.l10n.nFiles(share.count),
+      if (share.sent > 0) context.l10n.analysisSent(formatBytes(share.sent)),
     ].join(' • '),
     onTap: () => _push(
       context,
@@ -178,7 +175,7 @@ class _RecCard extends StatelessWidget {
         root,
         share.path,
         share.label,
-        share.sent > 0 ? '${formatBytes(share.sent)} enviados por você' : 'Recebidos',
+        share.sent > 0 ? context.l10n.analysisSentByYou(formatBytes(share.sent)) : context.l10n.analysisReceived,
       ),
     ),
   );

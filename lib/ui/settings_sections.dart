@@ -18,6 +18,7 @@ import 'viewers/player_menu.dart';
 import 'viewers/video_controls.dart' show playbackSpeeds;
 import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
+import '../l10n/l10n.dart';
 
 // Seções da tela de Configurações. Cada opção aqui muda algo de verdade em outra parte do app.
 
@@ -36,67 +37,67 @@ class DisplaySection extends StatelessWidget {
         if (Platform.isAndroid)
           SwitchListTile(
             secondary: const IconBadge(Icons.palette_rounded, Color(0xFFE87BA4), size: 36),
-            title: const Text('Cores do papel de parede'),
-            subtitle: const Text('Material You (Android 12+)'),
+            title: Text(context.l10n.settingsDynamicColor),
+            subtitle: Text(context.l10n.settingsDynamicColorHint),
             value: s.dynamicColor,
             onChanged: (v) => _set(s.copyWith(dynamicColor: v)),
           ),
         SwitchListTile(
           secondary: const IconBadge(Icons.visibility_rounded, Color(0xFF5B6BE8), size: 36),
-          title: const Text('Mostrar arquivos ocultos'),
-          subtitle: const Text('Itens que começam com "."'),
+          title: Text(context.l10n.settingsShowHidden),
+          subtitle: Text(context.l10n.settingsShowHiddenHint),
           value: s.showHidden,
           onChanged: (v) => _set(s.copyWith(showHidden: v)),
         ),
         ListTile(
           leading: const IconBadge(Icons.visibility_off_rounded, Color(0xFF546E7A), size: 36),
-          title: const Text('Itens ocultos'),
+          title: Text(context.l10n.settingsHiddenItems),
           subtitle: Text(
             _app.hiddenPaths.isEmpty
-                ? 'Escondidos com "Ocultar da lista"'
-                : '${plural(_app.hiddenPaths.length, 'item', 'itens')} fora da lista do navegador',
+                ? context.l10n.settingsHiddenItemsEmpty
+                : context.l10n.settingsHiddenItemsCount(_app.hiddenPaths.length),
           ),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () async {
             final nav = Navigator.of(context);
             // Com o bloqueio do app ligado, a lista do que foi escondido também pede a digital/PIN.
-            if (_app.settings.appLock && !await authenticateDevice('Abrir os itens ocultos')) return;
+            if (_app.settings.appLock && !await authenticateDevice(context.l10n.settingsHiddenItemsAuthReason)) return;
             nav.push(MaterialPageRoute<void>(builder: (_) => const HiddenItemsPage()));
           },
         ),
         SwitchListTile(
           secondary: IconBadge(Icons.image_rounded, toolColor('gif'), size: 36),
-          title: const Text('Miniaturas de fotos, vídeos e APKs'),
-          subtitle: const Text('Mostra a prévia no lugar do ícone'),
+          title: Text(context.l10n.settingsThumbnails),
+          subtitle: Text(context.l10n.settingsThumbnailsHint),
           value: s.thumbnails,
           onChanged: (v) => _set(s.copyWith(thumbnails: v)),
         ),
         if (Platform.isAndroid)
           SwitchListTile(
             secondary: IconBadge(Icons.folder_special_rounded, toolColor('apps'), size: 36),
-            title: const Text('Ícone do app nas pastas'),
-            subtitle: const Text('WhatsApp, Telegram e outras pastas criadas por apps'),
+            title: Text(context.l10n.settingsFolderAppIcons),
+            subtitle: Text(context.l10n.settingsFolderAppIconsHint),
             value: s.folderAppIcons,
             onChanged: (v) => _set(s.copyWith(folderAppIcons: v)),
           ),
         SwitchListTile(
           secondary: IconBadge(Icons.format_list_numbered_rounded, toolColor('recent'), size: 36),
-          title: const Text('Quantidade de itens nas pastas'),
-          subtitle: const Text('Mostra "12 itens" embaixo do nome'),
+          title: Text(context.l10n.settingsFolderCounts),
+          subtitle: Text(context.l10n.settingsFolderCountsHint),
           value: s.folderCounts,
           onChanged: (v) => _set(s.copyWith(folderCounts: v)),
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.usb_rounded, Color(0xFF00897B), size: 36),
-          title: const Text('Aviso ao conectar pendrive ou cartão'),
-          subtitle: const Text('Com atalho para abrir'),
+          title: Text(context.l10n.settingsVolumeAlerts),
+          subtitle: Text(context.l10n.settingsVolumeAlertsHint),
           value: s.volumeAlerts,
           onChanged: (v) => _set(s.copyWith(volumeAlerts: v)),
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.hide_image_rounded, Color(0xFF546E7A), size: 36),
-          title: const Text('Respeitar .nomedia'),
-          subtitle: const Text('Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias'),
+          title: Text(context.l10n.settingsRespectNomedia),
+          subtitle: Text(context.l10n.settingsRespectNomediaHint),
           value: s.respectNomedia,
           onChanged: (v) => _set(s.copyWith(respectNomedia: v)),
         ),
@@ -116,7 +117,7 @@ class FoldersSection extends StatelessWidget {
         _FolderTile(
           icon: Icons.home_rounded,
           color: toolColor('windows'),
-          title: 'Pasta inicial',
+          title: context.l10n.settingsHomeDir,
           value: s.homeDir,
           effective: _app.startDir,
           apply: (p) => s.copyWith(homeDir: p),
@@ -124,7 +125,7 @@ class FoldersSection extends StatelessWidget {
         _FolderTile(
           icon: Icons.download_rounded,
           color: toolColor('downloader'),
-          title: 'Pasta de downloads',
+          title: context.l10n.settingsDownloadDir,
           value: s.downloadDir,
           effective: downloadDir(),
           apply: (p) => s.copyWith(downloadDir: p),
@@ -132,7 +133,7 @@ class FoldersSection extends StatelessWidget {
         _FolderTile(
           icon: Icons.move_to_inbox_rounded,
           color: toolColor('send'),
-          title: 'Pasta para arquivos recebidos',
+          title: context.l10n.settingsReceiveDir,
           value: s.receiveDir,
           effective: nearbySaveDir(),
           apply: (p) => s.copyWith(receiveDir: p),
@@ -162,19 +163,19 @@ class _FolderTile extends StatelessWidget {
     leading: IconBadge(icon, color, size: 36),
     title: Text(title),
     subtitle: Text(
-      value.isEmpty ? '${_app.friendlyPath(effective)} (padrão)' : _app.friendlyPath(effective),
+      value.isEmpty ? context.l10n.settingsFolderDefault(_app.friendlyPath(effective)) : _app.friendlyPath(effective),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),
     trailing: value.isEmpty
         ? null
         : IconButton(
-            tooltip: 'Voltar ao padrão',
+            tooltip: context.l10n.settingsResetToDefault,
             icon: const Icon(Icons.restart_alt_rounded),
             onPressed: () => _set(apply('')),
           ),
     onTap: () async {
-      final picked = await pickFolder(context, title: title, start: effective, ok: 'Usar esta pasta');
+      final picked = await pickFolder(context, title: title, start: effective, ok: context.l10n.settingsUseThisFolder);
       if (picked != null) _set(apply(picked));
     },
   );
@@ -190,37 +191,41 @@ class PlayerSection extends StatelessWidget {
       children: [
         SwitchListTile(
           secondary: IconBadge(Icons.history_rounded, toolColor('cast'), size: 36),
-          title: const Text('Continuar de onde parou'),
-          subtitle: const Text('Reabre o vídeo no ponto em que você saiu'),
+          title: Text(context.l10n.settingsResumePlayback),
+          subtitle: Text(context.l10n.settingsResumePlaybackHint),
           value: s.resumePlayback,
           onChanged: (v) => _set(s.copyWith(resumePlayback: v)),
         ),
         if (Platform.isAndroid)
           SwitchListTile(
             secondary: const IconBadge(Icons.memory_rounded, Color(0xFF6D4C41), size: 36),
-            title: const Text('Decodificação por hardware'),
-            subtitle: const Text('Mais leve na bateria; desligue se o vídeo travar'),
+            title: Text(context.l10n.settingsHwDecoder),
+            subtitle: Text(context.l10n.settingsHwDecoderHint),
             value: s.hwDecoder,
             onChanged: (v) => _set(s.copyWith(hwDecoder: v)),
           ),
         if (Platform.isAndroid)
           SwitchListTile(
             secondary: const IconBadge(Icons.headphones_rounded, Color(0xFF8E24AA), size: 36),
-            title: const Text('Tocar em segundo plano'),
-            subtitle: const Text('O áudio continua ao sair do app'),
+            title: Text(context.l10n.settingsPlayInBackground),
+            subtitle: Text(context.l10n.settingsPlayInBackgroundHint),
             value: s.playInBackground,
             onChanged: (v) => _set(s.copyWith(playInBackground: v)),
           ),
         ListTile(
           leading: const IconBadge(Icons.subtitles_rounded, Color(0xFFF9A825), size: 36),
-          title: const Text('Legendas'),
-          subtitle: Text('Tamanho ${(s.subtitleScale * 100).round()}%${s.subtitleBox ? ', com fundo escuro' : ''}'),
+          title: Text(context.l10n.settingsSubtitles),
+          subtitle: Text(
+            s.subtitleBox
+                ? context.l10n.settingsSubtitlesSummaryBox((s.subtitleScale * 100).round())
+                : context.l10n.settingsSubtitlesSummary((s.subtitleScale * 100).round()),
+          ),
           onTap: () => showSubtitleStyleSheet(context),
         ),
         ListTile(
           leading: const IconBadge(Icons.speed_rounded, Color(0xFF00897B), size: 36),
-          title: const Text('Velocidade padrão'),
-          subtitle: const Text('No player, o menu de velocidade muda só o vídeo aberto'),
+          title: Text(context.l10n.settingsDefaultSpeed),
+          subtitle: Text(context.l10n.settingsDefaultSpeedHint),
           trailing: _Choice<double>(
             value: s.defaultSpeed,
             options: playbackSpeeds,
@@ -230,8 +235,8 @@ class PlayerSection extends StatelessWidget {
         ),
         ListTile(
           leading: const IconBadge(Icons.fast_forward_rounded, Color(0xFF3949AB), size: 36),
-          title: const Text('Avanço do toque duplo'),
-          subtitle: const Text('Toque duas vezes nas laterais do vídeo'),
+          title: Text(context.l10n.settingsDoubleTapSeek),
+          subtitle: Text(context.l10n.settingsDoubleTapSeekHint),
           trailing: _Choice<int>(
             value: s.doubleTapSeek,
             options: const [5, 10, 15, 30],
@@ -241,7 +246,7 @@ class PlayerSection extends StatelessWidget {
         ),
         ListTile(
           leading: const IconBadge(Icons.playlist_play_rounded, Color(0xFFE53935), size: 36),
-          title: const Text('Ao terminar o vídeo'),
+          title: Text(context.l10n.settingsVideoEnd),
           trailing: _Choice<VideoEndAction>(
             value: s.videoEnd,
             options: VideoEndAction.values,
@@ -251,27 +256,50 @@ class PlayerSection extends StatelessWidget {
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.swipe_vertical_rounded, Color(0xFFFB8C00), size: 36),
-          title: const Text('Gestos de brilho e volume'),
-          subtitle: const Text('Arrastar na vertical: esquerda brilho, direita volume'),
+          title: Text(context.l10n.settingsPlayerGestures),
+          subtitle: Text(context.l10n.settingsPlayerGesturesHint),
           value: s.playerGestures,
           onChanged: (v) => _set(s.copyWith(playerGestures: v)),
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.screen_rotation_rounded, Color(0xFF5E35B1), size: 36),
-          title: const Text('Abrir na horizontal'),
-          subtitle: const Text('Gira a tela conforme o vídeo; desligado, abre em pé'),
+          title: Text(context.l10n.settingsOpenLandscape),
+          subtitle: Text(context.l10n.settingsOpenLandscapeHint),
           value: s.openLandscape,
           onChanged: (v) => _set(s.copyWith(openLandscape: v)),
         ),
         if (Platform.isAndroid)
           SwitchListTile(
             secondary: const IconBadge(Icons.headset_off_rounded, Color(0xFF6D4C41), size: 36),
-            title: const Text('Pausar ao desconectar o fone'),
-            subtitle: const Text('Vale para fone com fio e Bluetooth'),
+            title: Text(context.l10n.settingsPauseOnNoisy),
+            subtitle: Text(context.l10n.settingsPauseOnNoisyHint),
             value: s.pauseOnNoisy,
             onChanged: (v) => _set(s.copyWith(pauseOnNoisy: v)),
           ),
       ],
+    ),
+  );
+}
+
+/// Idioma do app; os nomes dos idiomas ficam na própria língua para quem não entende a atual achar o seu.
+class LanguageSection extends StatelessWidget {
+  const LanguageSection(this.s, {super.key});
+  final Settings s;
+
+  static const _names = {'': '', 'pt': 'Português (Brasil)', 'en': 'English'};
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListTile(
+      leading: IconBadge(Icons.translate_rounded, toolColor('settings'), size: 36),
+      title: Text(context.l10n.settingsLanguage),
+      subtitle: s.language.isEmpty ? Text(context.l10n.settingsLanguageAutoHint) : null,
+      trailing: _Choice<String>(
+        value: s.language,
+        options: _names.keys.toList(),
+        label: (v) => v.isEmpty ? context.l10n.settingsLanguageAuto : _names[v]!,
+        onChanged: (v) => AppState.instance.updateSettings(s.copyWith(language: v)),
+      ),
     ),
   );
 }
@@ -309,7 +337,7 @@ class ArchiveSection extends StatelessWidget {
             children: [
               IconBadge(Icons.folder_zip_rounded, toolColor('zip'), size: 36),
               const SizedBox(width: 16),
-              const Expanded(child: Text('Formato padrão ao compactar')),
+              Expanded(child: Text(context.l10n.settingsDefaultPackFormat)),
             ],
           ),
           const SizedBox(height: 12),
@@ -323,7 +351,7 @@ class ArchiveSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text('Compressão padrão do ZIP'),
+          Text(context.l10n.settingsDefaultZipLevel),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -351,23 +379,23 @@ class AppsSection extends StatelessWidget {
       children: [
         SwitchListTile(
           secondary: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
-          title: const Text('Copiar o APK antes de desinstalar'),
-          subtitle: const Text('Dá para reinstalar depois, mesmo sem a loja'),
+          title: Text(context.l10n.settingsBackupBeforeUninstall),
+          subtitle: Text(context.l10n.settingsBackupBeforeUninstallHint),
           value: s.backupBeforeUninstall,
           onChanged: (v) => _set(s.copyWith(backupBeforeUninstall: v)),
         ),
         _FolderTile(
           icon: Icons.inventory_2_rounded,
           color: toolColor('apps'),
-          title: 'Pasta de backup de apps',
+          title: context.l10n.settingsAppBackupDir,
           value: s.appBackupDir,
           effective: appBackupPath(),
           apply: (p) => s.copyWith(appBackupDir: p),
         ),
         SwitchListTile(
           secondary: IconBadge(Icons.cleaning_services_rounded, toolColor('clean'), size: 36),
-          title: const Text('Oferecer limpar as pastas do app ao desinstalar'),
-          subtitle: const Text('Android/data, media e obb que o app deixou para trás'),
+          title: Text(context.l10n.settingsOfferCleanAppFolders),
+          subtitle: Text(context.l10n.settingsOfferCleanAppFoldersHint),
           value: s.offerCleanAppFolders,
           onChanged: (v) => _set(s.copyWith(offerCleanAppFolders: v)),
         ),
@@ -387,7 +415,7 @@ class EditorSection extends StatelessWidget {
       children: [
         ListTile(
           leading: IconBadge(Icons.format_size_rounded, toolColor('editor'), size: 36),
-          title: const Text('Tamanho da fonte do editor'),
+          title: Text(context.l10n.settingsEditorFontSize),
           trailing: _Choice<int>(
             value: s.editorFontSize,
             options: const [12, 14, 16, 18, 20],
@@ -397,21 +425,21 @@ class EditorSection extends StatelessWidget {
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.wrap_text_rounded, Color(0xFF00897B), size: 36),
-          title: const Text('Quebrar linhas'),
-          subtitle: const Text('Linhas longas continuam embaixo, sem rolar para o lado'),
+          title: Text(context.l10n.settingsEditorWrap),
+          subtitle: Text(context.l10n.settingsEditorWrapHint),
           value: s.editorWrap,
           onChanged: (v) => _set(s.copyWith(editorWrap: v)),
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.format_list_numbered_rounded, Color(0xFF5E35B1), size: 36),
-          title: const Text('Números de linha'),
+          title: Text(context.l10n.settingsEditorLineNumbers),
           value: s.editorLineNumbers,
           onChanged: (v) => _set(s.copyWith(editorLineNumbers: v)),
         ),
         SwitchListTile(
           secondary: const IconBadge(Icons.save_as_rounded, Color(0xFF3D8BFD), size: 36),
-          title: const Text('Salvar automaticamente'),
-          subtitle: const Text('Grava o arquivo alguns segundos depois de cada mudança'),
+          title: Text(context.l10n.settingsEditorAutoSave),
+          subtitle: Text(context.l10n.settingsEditorAutoSaveHint),
           value: s.editorAutoSave,
           onChanged: (v) => _set(s.copyWith(editorAutoSave: v)),
         ),
@@ -428,14 +456,14 @@ class NetworkSection extends StatelessWidget {
   Future<void> _pickPort(BuildContext context) async {
     final text = await promptText(
       context,
-      'Porta do servidor FTP',
+      context.l10n.settingsFtpPort,
       initial: s.ftpPort == 0 ? '' : '${s.ftpPort}',
-      label: 'Porta (vazio = automática)',
+      label: context.l10n.settingsFtpPortLabel,
       validate: (t) {
         final v = t.trim();
         if (v.isEmpty) return null;
         final n = int.tryParse(v);
-        return n == null || n != clampFtpPort(n) ? 'Use um número de 1025 a 65534' : null;
+        return n == null || n != clampFtpPort(n) ? context.l10n.settingsFtpPortInvalid : null;
       },
     );
     if (text == null) return;
@@ -448,12 +476,12 @@ class NetworkSection extends StatelessWidget {
       children: [
         ListTile(
           leading: IconBadge(Icons.dns_rounded, toolColor('pc'), size: 36),
-          title: const Text('Porta do servidor FTP'),
-          subtitle: Text(s.ftpPort == 0 ? 'Automática (2121 ou outra livre)' : '${s.ftpPort}'),
+          title: Text(context.l10n.settingsFtpPort),
+          subtitle: Text(s.ftpPort == 0 ? context.l10n.settingsFtpPortAuto : '${s.ftpPort}'),
           trailing: s.ftpPort == 0
               ? null
               : IconButton(
-                  tooltip: 'Voltar à automática',
+                  tooltip: context.l10n.settingsFtpPortReset,
                   icon: const Icon(Icons.restart_alt_rounded),
                   onPressed: () => _set(s.copyWith(ftpPort: 0)),
                 ),
@@ -462,8 +490,8 @@ class NetworkSection extends StatelessWidget {
         const _FtpPasswordTile(),
         SwitchListTile(
           secondary: IconBadge(Icons.cloud_sync_rounded, toolColor('cloud'), size: 36),
-          title: const Text('Enviar de volta arquivos editados'),
-          subtitle: const Text('Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado'),
+          title: Text(context.l10n.settingsSyncEdited),
+          subtitle: Text(context.l10n.settingsSyncEditedHint),
           value: s.syncEdited,
           onChanged: (v) => _set(s.copyWith(syncEdited: v)),
         ),
@@ -494,20 +522,23 @@ class _FtpPasswordTileState extends State<_FtpPasswordTile> {
       await ServerPasswords.saveFtp(password);
       if (!mounted) return;
       setState(() => _fixed = password.isNotEmpty);
-      showSnack(context, password.isEmpty ? 'Senha aleatória a cada início' : 'Senha fixa salva');
+      showSnack(
+        context,
+        password.isEmpty ? context.l10n.settingsFtpPasswordRandom : context.l10n.settingsFtpPasswordSaved,
+      );
     } on Object catch (e) {
-      if (mounted) showSnack(context, 'Não foi possível salvar a senha: $e');
+      if (mounted) showSnack(context, context.l10n.settingsFtpPasswordSaveFailed('$e'));
     }
   }
 
   Future<void> _edit() async {
     final p = await promptText(
       context,
-      'Senha fixa do FTP',
-      label: 'Senha (vazio = aleatória)',
+      context.l10n.settingsFtpPassword,
+      label: context.l10n.settingsFtpPasswordLabel,
       obscure: true,
-      ok: 'Salvar',
-      validate: (t) => t.trim().isNotEmpty && t.trim().length < 4 ? 'Use pelo menos 4 caracteres' : null,
+      ok: context.l10n.save,
+      validate: (t) => t.trim().isNotEmpty && t.trim().length < 4 ? context.l10n.settingsFtpPasswordTooShort : null,
     );
     if (p != null) await _save(p);
   }
@@ -515,15 +546,15 @@ class _FtpPasswordTileState extends State<_FtpPasswordTile> {
   @override
   Widget build(BuildContext context) => ListTile(
     leading: IconBadge(Icons.password_rounded, toolColor('vault'), size: 36),
-    title: const Text('Senha fixa do FTP'),
+    title: Text(context.l10n.settingsFtpPassword),
     subtitle: Text(switch (_fixed) {
       null => '…',
-      true => 'Definida (o usuário continua "nexa")',
-      false => 'Nenhuma: muda a cada início',
+      true => context.l10n.settingsFtpPasswordSet,
+      false => context.l10n.settingsFtpPasswordNone,
     }),
     trailing: _fixed == true
         ? IconButton(
-            tooltip: 'Voltar à senha aleatória',
+            tooltip: context.l10n.settingsFtpPasswordReset,
             icon: const Icon(Icons.restart_alt_rounded),
             onPressed: () => _save(''),
           )
@@ -540,12 +571,12 @@ class CleanupTiles extends StatelessWidget {
   final Settings s;
 
   Future<void> _clearNow(BuildContext context) async {
-    showSnack(context, 'Limpando…');
+    showSnack(context, context.l10n.settingsCleaning);
     try {
       final freed = await clearCacheNow();
-      if (context.mounted) showSnack(context, '${formatBytes(freed)} liberados');
+      if (context.mounted) showSnack(context, context.l10n.settingsFreed(formatBytes(freed)));
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, 'Não foi possível limpar: $e');
+      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed('$e'));
     }
   }
 
@@ -555,7 +586,7 @@ class CleanupTiles extends StatelessWidget {
       // A limpeza agendada recebe os dias na hora de agendar: reagenda com o valor novo.
       if (s.autoCleanDays > 0) await applyAutoClean(s.autoCleanDays);
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, 'Não foi possível reagendar: $e');
+      if (context.mounted) showSnack(context, context.l10n.settingsRescheduleFailed('$e'));
     }
   }
 
@@ -564,26 +595,26 @@ class CleanupTiles extends StatelessWidget {
     children: [
       ListTile(
         leading: IconBadge(Icons.cleaning_services_rounded, toolColor('clean'), size: 36),
-        title: const Text('Limpar cache agora'),
-        subtitle: const Text('Miniaturas e arquivos temporários'),
+        title: Text(context.l10n.settingsClearCache),
+        subtitle: Text(context.l10n.settingsClearCacheHint),
         onTap: () => _clearNow(context),
       ),
       ListTile(
         leading: IconBadge(Icons.auto_delete_rounded, toolColor('trash'), size: 36),
-        title: const Text('Dias na lixeira'),
-        subtitle: const Text('Depois disso, a limpeza automática apaga de vez'),
+        title: Text(context.l10n.settingsTrashDays),
+        subtitle: Text(context.l10n.settingsTrashDaysHint),
         trailing: DropdownButton<int>(
           value: _trashDayOptions.contains(s.trashDays) ? s.trashDays : null,
           hint: Text('${s.trashDays}'),
           underline: const SizedBox.shrink(),
-          items: [for (final d in _trashDayOptions) DropdownMenuItem(value: d, child: Text('$d dias'))],
+          items: [for (final d in _trashDayOptions) DropdownMenuItem(value: d, child: Text(context.l10n.nDays(d)))],
           onChanged: (d) => d == null ? null : _setTrashDays(context, d),
         ),
       ),
       ListTile(
         leading: IconBadge(Icons.history_toggle_off_rounded, toolColor('cast'), size: 36),
-        title: const Text('Limpar histórico de reprodução'),
-        subtitle: const Text('Esquece onde você parou em cada vídeo'),
+        title: Text(context.l10n.settingsClearHistory),
+        subtitle: Text(context.l10n.settingsClearHistoryHint),
         onTap: () => _clearHistory(context),
       ),
     ],
@@ -593,9 +624,9 @@ class CleanupTiles extends StatelessWidget {
     try {
       final n = await ResumeStore.clear();
       if (!context.mounted) return;
-      showSnack(context, n == 0 ? 'O histórico já estava vazio' : 'Histórico limpo: ${plural(n, 'vídeo', 'vídeos')}');
+      showSnack(context, n == 0 ? context.l10n.settingsHistoryAlreadyEmpty : context.l10n.settingsHistoryCleared(n));
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, 'Não foi possível limpar: $e');
+      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed('$e'));
     }
   }
 }
@@ -605,10 +636,9 @@ class CleanupTiles extends StatelessWidget {
 Future<void> restoreDefaultSettings(BuildContext context) async {
   final ok = await confirm(
     context,
-    'Restaurar configurações padrão?',
-    'Tema, exibição, player e limpeza voltam ao original. Favoritos, servidores, senhas e o bloqueio do app '
-        'continuam como estão.',
-    ok: 'Restaurar',
+    context.l10n.settingsRestoreDefaultsTitle,
+    context.l10n.settingsRestoreDefaultsBody,
+    ok: context.l10n.settingsRestore,
   );
   if (!ok || !context.mounted) return;
   final before = _app.settings;
@@ -617,8 +647,8 @@ Future<void> restoreDefaultSettings(BuildContext context) async {
     // A limpeza automática agendada volta a "Desligada" junto com a opção.
     if (before.autoCleanDays > 0) await applyAutoClean(0);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível desagendar a limpeza: $e');
+    if (context.mounted) showSnack(context, context.l10n.settingsUnscheduleFailed('$e'));
     return;
   }
-  if (context.mounted) showSnack(context, 'Configurações restauradas ao padrão');
+  if (context.mounted) showSnack(context, context.l10n.settingsRestoredDefaults);
 }

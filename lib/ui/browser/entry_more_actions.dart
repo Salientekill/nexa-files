@@ -7,6 +7,7 @@ import 'package:open_filex/open_filex.dart';
 import '../../core/app_state.dart' show AppState;
 import '../../core/apps.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
 import '../viewers/text_editor.dart';
@@ -24,15 +25,15 @@ Future<void> copyToFlow(BuildContext context, List<String> paths, {required bool
   final start = paths.isEmpty ? null : parentOf(paths.first);
   final target = await pickFolder(
     context,
-    title: move ? 'Mover para' : 'Copiar para',
+    title: move ? context.l10n.browserMoveToTitle : context.l10n.browserCopyToTitle,
     start: start,
-    ok: move ? 'Mover aqui' : 'Copiar aqui',
+    ok: move ? context.l10n.browserMoveHere : context.l10n.browserCopyHere,
   );
   if (target == null || !context.mounted) return;
   if (paths.any((p) => isWithin(p, target))) {
-    return showSnack(context, 'Não dá para colocar uma pasta dentro dela mesma');
+    return showSnack(context, context.l10n.browserPutIntoItself);
   }
-  if (move && paths.every((p) => parentOf(p) == target)) return showSnack(context, 'Já está nesta pasta');
+  if (move && paths.every((p) => parentOf(p) == target)) return showSnack(context, context.l10n.browserAlreadyHere);
   await transferFlow(context, paths, target, move: move);
   BrowserController.instance.clearSelection();
 }
@@ -48,19 +49,24 @@ void hideFromListFlow(BuildContext context, List<String> paths) {
   showSnack(
     context,
     app.settings.showHidden
-        ? '${plural(paths.length, 'item marcado', 'itens marcados')} — some quando "Mostrar ocultos" estiver desligado'
-        : '${plural(paths.length, 'item oculto', 'itens ocultos')} da lista • Configurações › Itens ocultos',
+        ? context.l10n.browserHiddenMarked(paths.length)
+        : context.l10n.browserHiddenFromList(paths.length),
   );
 }
 
 Future<void> copyPathFlow(BuildContext context, String path) async {
   await Clipboard.setData(ClipboardData(text: path));
-  if (context.mounted) showSnack(context, 'Caminho copiado');
+  if (context.mounted) showSnack(context, context.l10n.browserPathCopied);
 }
 
 /// "Extrair para…": escolhe a pasta e segue o mesmo fluxo de "Extrair aqui" (senha, teto de espaço livre).
 Future<void> extractToFlow(BuildContext context, String archivePath) async {
-  final target = await pickFolder(context, title: 'Extrair para', start: parentOf(archivePath), ok: 'Extrair aqui');
+  final target = await pickFolder(
+    context,
+    title: context.l10n.browserExtractTo,
+    start: parentOf(archivePath),
+    ok: context.l10n.browserExtractHere,
+  );
   if (target == null || !context.mounted) return;
   await extractFlow(context, archivePath, destDir: target);
 }
@@ -71,14 +77,14 @@ Future<void> setAsFlow(BuildContext context, String path) async {
     await setImageAs(path);
   } on PlatformException catch (e) {
     // Fora do armazenamento principal (ex.: cartão SD) o FileProvider não gera o link.
-    if (context.mounted) showSnack(context, 'Não foi possível abrir o "Usar como": ${e.message}');
+    if (context.mounted) showSnack(context, context.l10n.browserSetAsFailed(e.message ?? ''));
   }
 }
 
 Future<void> pinShortcutFlow(BuildContext context, FsEntry e) async {
   if (!Platform.isAndroid) return;
   final ok = await pinShortcut(e.path, e.name);
-  if (!ok && context.mounted) showSnack(context, 'O launcher deste aparelho não aceita atalhos');
+  if (!ok && context.mounted) showSnack(context, context.l10n.browserNoShortcuts);
 }
 
 /// Abre ignorando a extensão (arquivo sem extensão ou com extensão errada).
@@ -93,13 +99,13 @@ Future<void> openAsFlow(BuildContext context, FsEntry e) async {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            item('text', Icons.description_rounded, 'Texto'),
-            item('image', Icons.image_rounded, 'Imagem'),
+            item('text', Icons.description_rounded, ctx.l10n.browserOpenAsText),
+            item('image', Icons.image_rounded, ctx.l10n.browserOpenAsImage),
             if (MediaPlayer.supported) ...[
-              item('video', Icons.movie_rounded, 'Vídeo'),
-              item('audio', Icons.music_note_rounded, 'Áudio'),
+              item('video', Icons.movie_rounded, ctx.l10n.browserOpenAsVideo),
+              item('audio', Icons.music_note_rounded, ctx.l10n.browserOpenAsAudio),
             ],
-            item('other', Icons.apps_rounded, 'Outro app…'),
+            item('other', Icons.apps_rounded, ctx.l10n.browserOpenAsOtherApp),
           ],
         ),
       );
@@ -125,14 +131,14 @@ Future<void> webSearch(FsEntry e) => openUrl(Uri.https('www.google.com', '/searc
 /// [fallback] aparece enquanto carrega e se o arquivo não for um APK válido.
 Widget apkSubtitle(String path, TextStyle? style, {String fallback = ''}) => FutureBuilder<ApkInfo?>(
   future: apkInfo(path),
-  builder: (_, snap) {
+  builder: (context, snap) {
     final a = snap.data;
     if (a == null) return fallback.isEmpty ? const SizedBox.shrink() : Text(fallback, style: style);
     final state = a.installed == null
-        ? 'Não instalado'
+        ? context.l10n.browserApkNotInstalled
         : a.installed == a.version
-        ? 'Instalado'
-        : 'Instalado (${a.installed})';
+        ? context.l10n.browserApkInstalled
+        : context.l10n.browserApkInstalledVersion('${a.installed}');
     return Text('${a.label} ${a.version} • $state', maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
   },
 );

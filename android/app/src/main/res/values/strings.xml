@@ -5,4 +5,17 @@
     <string name="shortcut_clean">Limpeza</string>
     <string name="shortcut_downloads">Downloads</string>
     <string name="shortcut_send">Enviar</string>
+    <!-- Canais e ações de notificação (o Android segue o idioma do sistema, não o escolhido no app). -->
+    <string name="channel_tasks">Tarefas</string>
+    <string name="channel_servers">Servidores</string>
+    <string name="channel_media">Reprodução</string>
+    <string name="channel_cleanup">Limpeza</string>
+    <string name="media_previous">Anterior</string>
+    <string name="media_play">Tocar</string>
+    <string name="media_pause">Pausar</string>
+    <string name="media_next">Próxima</string>
+    <string name="leftovers_title">App removido deixou pastas</string>
+    <string name="leftovers_text">%1$s • toque para limpar os restos</string>
+    <string name="use_as">Usar como</string>
+    <string name="save_to_nexa">Salvar no Nexa</string>
 </resources>

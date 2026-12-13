@@ -4,6 +4,7 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
+import '../../l10n/l10n.dart';
 import '../theme.dart';
 
 /// Tema escolhido por miniaturas; o preto OLED é uma opção de primeira classe (economiza bateria).
@@ -12,11 +13,18 @@ class ThemePicker extends StatelessWidget {
   final Settings settings;
 
   static const _options = [
-    ('system', 'Sistema', Icons.brightness_auto_rounded, Color(0xFF55585F), Color(0xFF8A8F98)),
-    ('light', 'Claro', Icons.light_mode_rounded, Color(0xFFF4F5F8), Color(0xFFDDE0E6)),
-    ('dark', 'Escuro', Icons.dark_mode_rounded, Color(0xFF1C1D22), Color(0xFF30323A)),
-    ('oled', 'Preto OLED', Icons.battery_saver_rounded, Colors.black, Color(0xFF1A1A1A)),
+    ('system', Icons.brightness_auto_rounded, Color(0xFF55585F), Color(0xFF8A8F98)),
+    ('light', Icons.light_mode_rounded, Color(0xFFF4F5F8), Color(0xFFDDE0E6)),
+    ('dark', Icons.dark_mode_rounded, Color(0xFF1C1D22), Color(0xFF30323A)),
+    ('oled', Icons.battery_saver_rounded, Colors.black, Color(0xFF1A1A1A)),
   ];
+
+  static String _label(AppLocalizations l, String id) => switch (id) {
+    'light' => l.commonThemeLight,
+    'dark' => l.commonThemeDark,
+    'oled' => l.commonThemeOled,
+    _ => l.commonThemeSystem,
+  };
 
   // Android 12+ entrega a paleta do papel de parede; antes disso (e no Windows) vale a "Cor do app".
   static final Future<bool> _wallpaperColors = Platform.isAndroid
@@ -26,6 +34,7 @@ class ThemePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = settings;
+    final l = context.l10n;
     final current = s.themeMode == ThemeMode.dark && s.oled ? 'oled' : s.themeMode.name;
     void pick(String id) => AppState.instance.updateSettings(switch (id) {
       'oled' => s.copyWith(themeMode: ThemeMode.dark, oled: true),
@@ -41,14 +50,14 @@ class ThemePicker extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 10),
-              child: Text('Tema', style: Theme.of(context).textTheme.titleSmall),
+              child: Text(l.commonTheme, style: Theme.of(context).textTheme.titleSmall),
             ),
             Row(
               children: [
-                for (final (id, label, icon, bg, card) in _options)
+                for (final (id, icon, bg, card) in _options)
                   Expanded(
                     child: _Swatch(
-                      label: label,
+                      label: _label(l, id),
                       icon: icon,
                       background: bg,
                       card: card,
@@ -66,8 +75,10 @@ class ThemePicker extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
                       child: Text(
                         current == 'oled'
-                            ? 'Em telas OLED/AMOLED, pixel preto fica apagado e gasta menos bateria.'
-                            : 'Segue o aparelho; no modo escuro usa ${s.oled ? 'preto OLED' : 'cinza escuro'}.',
+                            ? l.commonThemeOledHint
+                            : s.oled
+                            ? l.commonThemeSystemHintOled
+                            : l.commonThemeSystemHintGray,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     )
@@ -99,7 +110,7 @@ class _SeedRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Cor do app', style: Theme.of(context).textTheme.titleSmall),
+          Text(context.l10n.commonAppColor, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 10),
           Wrap(
             spacing: 10,
@@ -109,10 +120,10 @@ class _SeedRow extends StatelessWidget {
                 Semantics(
                   selected: settings.seedColor == color.toARGB32(),
                   button: true,
-                  label: 'Cor $name',
+                  label: context.l10n.commonAppColorSemantics(_seedLabel(context.l10n, name)),
                   excludeSemantics: true,
                   child: Tooltip(
-                    message: name,
+                    message: _seedLabel(context.l10n, name),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => AppState.instance.updateSettings(settings.copyWith(seedColor: color.toARGB32())),
@@ -144,6 +155,19 @@ class _SeedRow extends StatelessWidget {
   }
 }
 
+/// [seedChoices] guarda o nome em português como id; aqui vira o texto do idioma atual.
+String _seedLabel(AppLocalizations l, String name) => switch (name) {
+  'Indigo' => l.commonSeedIndigo,
+  'Azul' => l.commonSeedBlue,
+  'Verde-água' => l.commonSeedTeal,
+  'Verde' => l.commonSeedGreen,
+  'Âmbar' => l.commonSeedAmber,
+  'Laranja' => l.commonSeedOrange,
+  'Rosa' => l.commonSeedPink,
+  'Roxo' => l.commonSeedPurple,
+  _ => name,
+};
+
 class _Swatch extends StatelessWidget {
   const _Swatch({
     required this.label,
@@ -167,7 +191,7 @@ class _Swatch extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: 'Tema $label',
+      label: context.l10n.commonThemeSemantics(label),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),

@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/jobs.dart';
 import '../../core/notifications.dart';
+import '../../l10n/l10n.dart';
 import '../../network/auto_backup.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
@@ -45,9 +46,9 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   Future<void> _add() async {
     final app = AppState.instance;
     if (app.servers.isEmpty) {
-      return showSnack(context, 'Cadastre um servidor em Rede primeiro (SFTP, WebDAV, S3…).');
+      return showSnack(context, context.l10n.netBackupNeedServer);
     }
-    final local = await pickFolder(context, title: 'Pasta para fazer backup', start: joinPath(app.home, 'DCIM'));
+    final local = await pickFolder(context, title: context.l10n.netBackupPickFolder, start: joinPath(app.home, 'DCIM'));
     if (local == null || !mounted) return;
     final rule = await showDialog<BackupRule>(
       context: context,
@@ -56,25 +57,26 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     if (rule == null) return;
     await _save([...?_rules, rule]);
     await scheduleBackup(rule);
-    if (mounted) showSnack(context, 'Backup agendado');
+    if (mounted) showSnack(context, context.l10n.netBackupScheduled);
   }
 
   Future<void> _remove(BackupRule r) async {
-    if (!await confirm(context, 'Remover este backup?', 'Os arquivos já enviados continuam no servidor.')) return;
+    if (!await confirm(context, context.l10n.netBackupRemoveTitle, context.l10n.netBackupRemoveMessage)) return;
     await cancelBackup(r.id);
     await _save([...?_rules?.where((x) => x.id != r.id)]);
   }
 
   Future<void> _runNow(BackupRule r) async {
     if (_running.containsKey(r.id)) return; // toque duplo não roda dois envios juntos
+    final l10n = context.l10n;
     var password = await ServerPasswords.read(r.server);
     if (!mounted) return;
-    password ??= await promptText(context, 'Senha de ${r.server.title}', label: 'Senha', obscure: true);
+    password ??= await promptText(context, l10n.netPasswordFor(r.server.title), label: l10n.netPassword, obscure: true);
     if (password == null) return;
-    setState(() => _running[r.id] = 'Conectando…');
+    setState(() => _running[r.id] = l10n.netConnecting);
     String result;
     var cancelled = false;
-    final notice = TaskNotice('Backup: ${r.server.title}', onCancel: () => cancelled = true);
+    final notice = TaskNotice(l10n.netBackupNoticeTitle(r.server.title), onCancel: () => cancelled = true);
     try {
       result = await runBackup(
         r,
@@ -82,17 +84,18 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
         knownHosts: AppState.instance.knownHosts,
         onProgress: (done, total, name) {
           if (cancelled) throw const JobCancelled(); // interrompe antes do próximo arquivo
-          notice.progress('$done de $total • $name', fraction: total == 0 ? null : done / total);
-          if (mounted) setState(() => _running[r.id] = '$done de $total • $name');
+          final text = l10n.netProgressOf(done, total, name);
+          notice.progress(text, fraction: total == 0 ? null : done / total);
+          if (mounted) setState(() => _running[r.id] = text);
         },
       );
       await ServerPasswords.save(r.server, password);
       notice.finish(ok: true, text: result);
     } on JobCancelled {
-      result = 'Cancelado';
+      result = l10n.netCancelled;
       notice.finish(ok: null);
     } on Object catch (e) {
-      result = 'Falhou: $e';
+      result = l10n.netFailedWith('$e');
       notice.finish(ok: false, text: '$e');
     }
     final updated = r.withResult(DateTime.now(), result);
@@ -105,21 +108,19 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
   Widget build(BuildContext context) {
     final rules = _rules;
     return Scaffold(
-      appBar: AppBar(title: const Text('Backup automático')),
+      appBar: AppBar(title: Text(context.l10n.netAutoBackupTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Novo backup'),
+        label: Text(context.l10n.netNewBackup),
       ),
       body: rules == null
           ? const Center(child: CircularProgressIndicator())
           : rules.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.cloud_upload_rounded,
-              title: 'Nenhum backup ainda',
-              message:
-                  'Envie fotos, vídeos ou documentos sozinho para um servidor seu. '
-                  'Só manda o que ainda não está lá e nunca apaga nada.',
+              title: context.l10n.netNoBackups,
+              message: context.l10n.netNoBackupsMessage,
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -136,7 +137,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                             title: Text(AppState.instance.friendlyPath(r.localDir)),
                             subtitle: Text(
                               '→ ${r.server.title}${r.remoteDir}\n'
-                              '${_every(r.everyHours)}${r.wifiOnly ? ' • só no Wi-Fi' : ''}',
+                              '${_every(context.l10n, r.everyHours)}${r.wifiOnly ? context.l10n.netWifiOnlySuffix : ''}',
                             ),
                             isThreeLine: true,
                           ),
@@ -145,18 +146,18 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
                             child: Text(
                               _running[r.id] ??
                                   (r.lastRun == null
-                                      ? 'Ainda não rodou'
-                                      : 'Última: ${formatDate(r.lastRun!)} • ${r.lastResult ?? ''}'),
+                                      ? context.l10n.netNeverRun
+                                      : context.l10n.netLastRun(formatDate(r.lastRun!), r.lastResult ?? '')),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),
                           OverflowBar(
                             alignment: MainAxisAlignment.end,
                             children: [
-                              TextButton(onPressed: () => _remove(r), child: const Text('Remover')),
+                              TextButton(onPressed: () => _remove(r), child: Text(context.l10n.remove)),
                               FilledButton.tonal(
                                 onPressed: _running.containsKey(r.id) ? null : () => _runNow(r),
-                                child: const Text('Fazer agora'),
+                                child: Text(context.l10n.netRunNow),
                               ),
                               const SizedBox(width: 8),
                             ],
@@ -170,10 +171,10 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
     );
   }
 
-  static String _every(int h) => switch (h) {
-    24 => 'Diário',
-    168 => 'Semanal',
-    _ => 'A cada $h h',
+  static String _every(AppLocalizations l10n, int h) => switch (h) {
+    24 => l10n.netDaily,
+    168 => l10n.netWeekly,
+    _ => l10n.netEveryHours(h),
   };
 }
 
@@ -195,7 +196,7 @@ class _RuleDialogState extends State<_RuleDialog> {
   Widget build(BuildContext context) {
     final servers = AppState.instance.servers;
     return AlertDialog(
-      title: const Text('Novo backup'),
+      title: Text(context.l10n.netNewBackup),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -205,7 +206,7 @@ class _RuleDialogState extends State<_RuleDialog> {
             const SizedBox(height: 16),
             DropdownButtonFormField<RemoteServer>(
               initialValue: _server,
-              decoration: const InputDecoration(labelText: 'Servidor'),
+              decoration: InputDecoration(labelText: context.l10n.netServer),
               isExpanded: true,
               items: [
                 for (final s in servers)
@@ -219,14 +220,14 @@ class _RuleDialogState extends State<_RuleDialog> {
             const SizedBox(height: 12),
             TextField(
               controller: _remote,
-              decoration: const InputDecoration(labelText: 'Pasta no servidor'),
+              decoration: InputDecoration(labelText: context.l10n.netServerFolder),
             ),
             const SizedBox(height: 16),
             SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 6, label: Text('6 h')),
-                ButtonSegment(value: 24, label: Text('Diário')),
-                ButtonSegment(value: 168, label: Text('Semanal')),
+              segments: [
+                const ButtonSegment(value: 6, label: Text('6 h')),
+                ButtonSegment(value: 24, label: Text(context.l10n.netDaily)),
+                ButtonSegment(value: 168, label: Text(context.l10n.netWeekly)),
               ],
               selected: {_every},
               showSelectedIcon: false,
@@ -234,7 +235,7 @@ class _RuleDialogState extends State<_RuleDialog> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Só no Wi-Fi'),
+              title: Text(context.l10n.netWifiOnly),
               value: _wifi,
               onChanged: (v) => setState(() => _wifi = v),
             ),
@@ -242,7 +243,7 @@ class _RuleDialogState extends State<_RuleDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
         FilledButton(
           onPressed: () {
             final remote = _remote.text.trim();
@@ -258,7 +259,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               ),
             );
           },
-          child: const Text('Salvar'),
+          child: Text(context.l10n.save),
         ),
       ],
     );

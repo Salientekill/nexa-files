@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
+import '../../l10n/l10n.dart';
 import '../../network/drive_fs.dart';
 import '../../network/google_auth.dart';
 import '../../network/remote_fs.dart';
@@ -27,15 +28,16 @@ bool _noLockWarned = false;
 /// "Pedir desbloqueio para abrir servidores": false = a pessoa não se autenticou.
 Future<bool> _unlockServers(BuildContext context) async {
   if (!AppState.instance.settings.lockServers) return true;
+  final l10n = context.l10n;
   if (await deviceLockAvailable() == false) {
     if (!_noLockWarned && context.mounted) {
       _noLockWarned = true;
-      showSnack(context, 'O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.');
+      showSnack(context, l10n.netNoScreenLock);
     }
     return true;
   }
-  if (await authenticateDevice('Desbloquear para abrir o servidor')) return true;
-  if (context.mounted) showSnack(context, 'Desbloqueio cancelado');
+  if (await authenticateDevice(l10n.netUnlockReason)) return true;
+  if (context.mounted) showSnack(context, l10n.netUnlockCancelled);
   return false;
 }
 
@@ -51,8 +53,10 @@ class NetworkPage extends StatelessWidget {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Row(children: [CircularProgressIndicator(), SizedBox(width: 20), Text('Conectando…')]),
+      builder: (ctx) => AlertDialog(
+        content: Row(
+          children: [const CircularProgressIndicator(), const SizedBox(width: 20), Text(ctx.l10n.netConnecting)],
+        ),
       ),
     );
     try {
@@ -75,7 +79,7 @@ class NetworkPage extends StatelessWidget {
         await ServerPasswords.forget(server);
         if (!context.mounted) return;
       }
-      showSnack(context, 'Falha ao conectar: $e');
+      showSnack(context, context.l10n.netConnectFailed('$e'));
     }
   }
 
@@ -89,50 +93,50 @@ class NetworkPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: const Text('Rede')),
+        appBar: AppBar(title: Text(context.l10n.netTitle)),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => editServer(context),
           icon: const Icon(Icons.add_rounded),
-          label: const Text('Adicionar servidor'),
+          label: Text(context.l10n.netAddServer),
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           children: [
             _WifiHero(onTap: () => _push(context, WifiSharePage(root: folder))),
-            const SectionHeader('Transferir e fazer backup'),
+            SectionHeader(context.l10n.netSectionTransfer),
             Card(
               child: Column(
                 children: [
                   _NavTile(
                     icon: Icons.send_to_mobile_rounded,
                     color: toolColor('send'),
-                    title: 'Enviar para aparelho',
-                    subtitle: 'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.',
+                    title: context.l10n.netNearbyTitle,
+                    subtitle: context.l10n.netNearbySubtitle,
                     onTap: () => _push(context, const NearbyPage()),
                   ),
                   _NavTile(
                     icon: Icons.cloud_upload_rounded,
                     color: toolColor('backup'),
-                    title: 'Backup automático',
-                    subtitle: 'Envia fotos e pastas sozinho para um servidor seu.',
+                    title: context.l10n.netAutoBackupTitle,
+                    subtitle: context.l10n.netAutoBackupSubtitle,
                     onTap: () => _push(context, const AutoBackupPage()),
                   ),
                   _NavTile(
                     icon: Icons.dns_rounded,
                     color: const Color(0xFF546E7A),
-                    title: 'Servidor FTP',
-                    subtitle: 'Abra a pasta no Explorador do Windows ou no FileZilla.',
+                    title: context.l10n.netFtpTitle,
+                    subtitle: context.l10n.netFtpSubtitle,
                     onTap: () => _push(context, FtpServerPage(root: folder)),
                   ),
                 ],
               ),
             ),
             SectionHeader(
-              'Servidores e nuvens',
+              context.l10n.netSectionServers,
               trailing: TextButton.icon(
                 onPressed: () => _push(context, const LanScanPage()),
                 icon: const Icon(Icons.radar_rounded),
-                label: const Text('Procurar na rede'),
+                label: Text(context.l10n.netScanTitle),
               ),
             ),
             if (app.servers.isEmpty)
@@ -143,10 +147,10 @@ class NetworkPage extends StatelessWidget {
                     children: [
                       Icon(Icons.cloud_queue_rounded, size: 40, color: scheme.outline),
                       const SizedBox(height: 12),
-                      Text('Nenhum servidor salvo', style: Theme.of(context).textTheme.titleMedium),
+                      Text(context.l10n.netNoServers, style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        'Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.',
+                        context.l10n.netNoServersHint,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: scheme.onSurfaceVariant),
                       ),
@@ -181,24 +185,24 @@ class NetworkPage extends StatelessWidget {
                         ),
                         onTap: () => _connect(context, s),
                         trailing: PopupMenuButton<String>(
-                          tooltip: 'Opções do servidor',
+                          tooltip: context.l10n.netServerOptions,
                           onSelected: (v) async {
                             switch (v) {
                               case 'edit':
                                 editServer(context, existing: s);
                               case 'forget':
                                 await ServerPasswords.forget(s);
-                                if (context.mounted) showSnack(context, 'Senha esquecida');
+                                if (context.mounted) showSnack(context, context.l10n.netPasswordForgotten);
                               default:
                                 await ServerPasswords.forget(s);
                                 await ServerPasswords.forgetKey(s);
                                 app.removeServer(s);
                             }
                           },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'edit', child: Text('Editar')),
-                            PopupMenuItem(value: 'forget', child: Text('Esquecer senha')),
-                            PopupMenuItem(value: 'delete', child: Text('Remover')),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'edit', child: Text(context.l10n.netEdit)),
+                            PopupMenuItem(value: 'forget', child: Text(context.l10n.netForgetPassword)),
+                            PopupMenuItem(value: 'delete', child: Text(context.l10n.remove)),
                           ],
                         ),
                       ),
@@ -207,11 +211,7 @@ class NetworkPage extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-              child: Text(
-                'A senha fica no cofre criptografado do sistema depois da primeira conexão; use "Esquecer senha" '
-                'para apagá-la. O suporte a SMB ainda é experimental.',
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-              ),
+              child: Text(context.l10n.netPasswordNote, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
             ),
           ],
         ),
@@ -242,14 +242,11 @@ class _WifiHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Transferir por Wi-Fi',
+                      context.l10n.netWifiTitle,
                       style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: fg),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Abra a pasta atual de Arquivos no navegador do PC, sem cabo.',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
+                    Text(context.l10n.netWifiSubtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
                   ],
                 ),
               ),
@@ -299,39 +296,35 @@ Future<bool> _checkHostKey(BuildContext context, RemoteServer server, String fin
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(Icons.gpp_bad_rounded, color: Theme.of(ctx).colorScheme.error),
-        title: const Text('A identidade do servidor mudou'),
-        content: Text(
-          'A conexão foi bloqueada. Isso acontece quando o servidor é reinstalado, mas também pode '
-          'ser alguém se passando por ele.\n\nEsperado: $known\nRecebido: $fingerprint\n\n'
-          'Se a mudança for legítima, remova e adicione o servidor de novo.',
-        ),
-        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('Entendi'))],
+        title: Text(ctx.l10n.netHostChangedTitle),
+        content: Text(ctx.l10n.netHostChangedMessage(known, fingerprint)),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.netGotIt))],
       ),
     );
     return false;
   }
   final trust = await confirm(
     context,
-    'Primeira conexão com ${server.host}',
-    'Confira se a impressão digital abaixo é a do seu servidor:\n\n$fingerprint',
-    ok: 'Confiar e conectar',
+    context.l10n.netFirstConnection(server.host),
+    context.l10n.netCheckFingerprint(fingerprint),
+    ok: context.l10n.netTrustConnect,
   );
   if (trust) app.trustHost(key, fingerprint);
   return trust;
 }
 
 /// Endereços prontos dos serviços mais comuns (o usuário só completa conta/bucket).
-const _presets = <RemoteKind, List<(String, String)>>{
+Map<RemoteKind, List<(String, String)>> _presets(AppLocalizations l10n) => {
   RemoteKind.webdav: [
     ('Yandex Disk', 'https://webdav.yandex.com'),
     ('pCloud', 'https://webdav.pcloud.com'),
     ('Koofr', 'https://app.koofr.net/dav/Koofr'),
-    ('Nextcloud', 'https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/'),
+    ('Nextcloud', l10n.netPresetNextcloud),
     ('4shared', 'https://webdav.4shared.com'),
   ],
   RemoteKind.s3: [
     ('Amazon S3', 's3.us-east-1.amazonaws.com'),
-    ('Cloudflare R2', 'https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET'),
+    ('Cloudflare R2', l10n.netPresetR2),
     ('Backblaze B2', 's3.us-west-004.backblazeb2.com'),
     ('Wasabi', 's3.us-east-1.wasabisys.com'),
   ],
@@ -355,7 +348,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
-        title: Text(existing == null ? 'Novo servidor' : 'Editar servidor'),
+        title: Text(existing == null ? ctx.l10n.netNewServer : ctx.l10n.netEditServer),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -371,17 +364,14 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
               ),
               const SizedBox(height: 8),
               Text(switch (kind) {
-                RemoteKind.sftp => 'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.',
-                RemoteKind.webdav => 'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.',
-                RemoteKind.smb => 'Pastas compartilhadas do Windows (experimental).',
-                RemoteKind.ftp =>
-                  ftpSecurity == 'ftp'
-                      ? 'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.'
-                      : 'FTP com TLS: criptografado, mas o certificado do servidor não é conferido.',
-                RemoteKind.s3 => 'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.',
-                RemoteKind.gdrive => 'Ao salvar, abre o login da sua conta Google.',
+                RemoteKind.sftp => ctx.l10n.netSftpHint,
+                RemoteKind.webdav => ctx.l10n.netWebdavHint,
+                RemoteKind.smb => ctx.l10n.netSmbHint,
+                RemoteKind.ftp => ftpSecurity == 'ftp' ? ctx.l10n.netFtpPlainHint : ctx.l10n.netFtpTlsHint,
+                RemoteKind.s3 => ctx.l10n.netS3Hint,
+                RemoteKind.gdrive => ctx.l10n.netGdriveHint,
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
-              if (_presets[kind] case final presets?) ...[
+              if (_presets(ctx.l10n)[kind] case final presets?) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -407,9 +397,9 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                       : TextInputType.text,
                   decoration: InputDecoration(
                     labelText: switch (kind) {
-                      RemoteKind.webdav => 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)',
-                      RemoteKind.s3 => 'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)',
-                      _ => 'Endereço (ex.: 192.168.0.10)',
+                      RemoteKind.webdav => ctx.l10n.netAddressWebdav,
+                      RemoteKind.s3 => ctx.l10n.netAddressS3,
+                      _ => ctx.l10n.netAddressExample,
                     },
                   ),
                 ),
@@ -419,8 +409,9 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                     controller: port,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText:
-                          'Porta (padrão ${kind == RemoteKind.ftp && ftpSecurity == 'ftps' ? 990 : kind.defaultPort})',
+                      labelText: ctx.l10n.netPortDefault(
+                        '${kind == RemoteKind.ftp && ftpSecurity == 'ftps' ? 990 : kind.defaultPort}',
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -428,7 +419,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 TextField(
                   controller: user,
                   decoration: InputDecoration(
-                    labelText: kind == RemoteKind.s3 ? 'Chave de acesso (Access Key ID)' : 'Usuário',
+                    labelText: kind == RemoteKind.s3 ? ctx.l10n.netAccessKey : ctx.l10n.netUser,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -436,19 +427,19 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
               if (kind == RemoteKind.ftp) ...[
                 DropdownButtonFormField<String>(
                   initialValue: ftpSecurity,
-                  decoration: const InputDecoration(labelText: 'Criptografia'),
+                  decoration: InputDecoration(labelText: ctx.l10n.netEncryption),
                   isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: 'ftp', child: Text('Nenhuma')),
-                    DropdownMenuItem(value: 'ftpes', child: Text('TLS explícito (FTPES)')),
-                    DropdownMenuItem(value: 'ftps', child: Text('TLS implícito (FTPS)')),
+                  items: [
+                    DropdownMenuItem(value: 'ftp', child: Text(ctx.l10n.netEncryptionNone)),
+                    DropdownMenuItem(value: 'ftpes', child: Text(ctx.l10n.netTlsExplicit)),
+                    DropdownMenuItem(value: 'ftps', child: Text(ctx.l10n.netTlsImplicit)),
                   ],
                   onChanged: (v) => setState(() => ftpSecurity = v ?? 'ftp'),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Modo ativo'),
-                  subtitle: const Text('Use só se o modo passivo (padrão) não listar as pastas.'),
+                  title: Text(ctx.l10n.netActiveMode),
+                  subtitle: Text(ctx.l10n.netActiveModeHint),
                   value: ftpActive,
                   onChanged: (v) => setState(() => ftpActive = v),
                 ),
@@ -456,15 +447,15 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
               if (kind == RemoteKind.smb) ...[
                 TextField(
                   controller: domain,
-                  decoration: const InputDecoration(labelText: 'Domínio ou grupo de trabalho (opcional)'),
+                  decoration: InputDecoration(labelText: ctx.l10n.netDomain),
                 ),
                 const SizedBox(height: 12),
               ],
               if (kind == RemoteKind.sftp) ...[
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Entrar com chave privada'),
-                  subtitle: const Text('Arquivo PEM ou OpenSSH (id_rsa, id_ed25519…).'),
+                  title: Text(ctx.l10n.netKeyLogin),
+                  subtitle: Text(ctx.l10n.netKeyLoginHint),
                   value: keyAuth,
                   onChanged: (v) => setState(() => keyAuth = v),
                 ),
@@ -474,35 +465,35 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                     leading: const Icon(Icons.key_rounded),
                     title: Text(
                       keyPem != null
-                          ? 'Chave escolhida'
+                          ? ctx.l10n.netKeyChosen
                           : hadKey
-                          ? 'Chave salva no cofre'
-                          : 'Nenhuma chave escolhida',
+                          ? ctx.l10n.netKeySaved
+                          : ctx.l10n.netKeyNone,
                     ),
                     trailing: TextButton(
                       onPressed: () async {
                         final pem = await _pickKey(ctx);
                         if (pem != null) setState(() => keyPem = pem);
                       },
-                      child: const Text('Escolher…'),
+                      child: Text(ctx.l10n.netChoose),
                     ),
                   ),
               ],
               TextField(
                 controller: label,
-                decoration: const InputDecoration(labelText: 'Apelido (opcional)'),
+                decoration: InputDecoration(labelText: ctx.l10n.netNickname),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(ctx.l10n.cancel)),
           FilledButton(
             // Login por chave sem chave nenhuma não teria como conectar.
             onPressed: kind == RemoteKind.sftp && keyAuth && keyPem == null && !hadKey
                 ? null
                 : () => Navigator.pop(ctx, true),
-            child: const Text('Salvar'),
+            child: Text(ctx.l10n.save),
           ),
         ],
       ),
@@ -536,7 +527,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     }
     if (server.keyAuth && pem != null) await ServerPasswords.saveKey(server, pem);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível guardar a chave no cofre: $e');
+    if (context.mounted) showSnack(context, context.l10n.netKeySaveFailed('$e'));
     return;
   }
   AppState.instance.saveServer(server, replacing: existing);
@@ -544,10 +535,11 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
 
 /// Lê a chave privada escolhida no aparelho; null (com aviso) se não for uma chave SSH.
 Future<String?> _pickKey(BuildContext context) async {
+  final l10n = context.l10n;
   final ssh = joinPath(AppState.instance.home, '.ssh');
   final picked = await pickFilesInFolders(
     context,
-    title: 'Arquivo da chave privada',
+    title: l10n.netKeyFileTitle,
     accept: (_) => true, // id_rsa, id_ed25519 e afins não têm extensão
     start: Directory(ssh).existsSync() ? ssh : null,
   );
@@ -555,12 +547,12 @@ Future<String?> _pickKey(BuildContext context) async {
   if (path == null) return null;
   try {
     final file = File(path);
-    if (await file.length() > 64 * 1024) throw const FormatException('grande demais para uma chave');
+    if (await file.length() > 64 * 1024) throw FormatException(l10n.netKeyTooLarge);
     final pem = await file.readAsString();
     SSHKeyPair.isEncryptedPem(pem); // só confere o formato; decifrar fica para a conexão
     return pem;
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, 'Esse arquivo não é uma chave privada SSH (PEM ou OpenSSH): $e');
+    if (context.mounted) showSnack(context, l10n.netKeyInvalid('$e'));
     return null;
   }
 }
@@ -570,7 +562,7 @@ Future<String?> _googleLogin(BuildContext context) async {
   try {
     return await googleSignIn();
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, 'Não foi possível entrar no Google: $e');
+    if (context.mounted) showSnack(context, context.l10n.netGoogleLoginFailed('$e'));
     return null;
   }
 }
@@ -580,7 +572,7 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
   // cadastradas abririam sempre a mesma.
   final others = AppState.instance.servers.where((s) => s.kind == RemoteKind.gdrive && s != existing);
   if (Platform.isAndroid && others.isNotEmpty) {
-    showSnack(context, 'No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.');
+    showSnack(context, context.l10n.netGoogleOneAccount);
     return;
   }
   final credential = await _googleLogin(context);
@@ -597,7 +589,7 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, 'Falha ao acessar o Google Drive: $e');
+    if (context.mounted) showSnack(context, context.l10n.netDriveFailed('$e'));
   } finally {
     await fs.close();
   }
@@ -610,14 +602,24 @@ Future<String?> _askCredential(BuildContext context, RemoteServer server) async 
     final pem = await ServerPasswords.readKey(server);
     if (pem != null && !_encrypted(pem)) return ''; // chave sem senha: nada a perguntar
     if (!context.mounted) return null;
-    return promptText(context, 'Senha da chave privada', label: 'Senha da chave', obscure: true, ok: 'Conectar');
+    return promptText(
+      context,
+      context.l10n.netKeyPasswordTitle,
+      label: context.l10n.netKeyPassword,
+      obscure: true,
+      ok: context.l10n.netConnect,
+    );
   }
   return promptText(
     context,
-    server.kind == RemoteKind.s3 ? 'Chave secreta' : 'Senha de ${server.user.isEmpty ? 'acesso' : server.user}',
-    label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : 'Senha (deixe vazio se não houver)',
+    server.kind == RemoteKind.s3
+        ? context.l10n.netSecretKey
+        : server.user.isEmpty
+        ? context.l10n.netAccessPassword
+        : context.l10n.netPasswordFor(server.user),
+    label: server.kind == RemoteKind.s3 ? 'Secret Access Key' : context.l10n.netPasswordOptional,
     obscure: true,
-    ok: 'Conectar',
+    ok: context.l10n.netConnect,
   );
 }
 

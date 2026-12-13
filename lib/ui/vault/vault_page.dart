@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/vault.dart';
+import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
@@ -49,7 +50,7 @@ Future<void> _clearOpened() async {
 }
 
 // Quem copiar o vault.json pode testar senhas offline à vontade: senha curta cai em minutos.
-String? _passwordRule(String p) => p.length < 8 ? 'Use pelo menos 8 caracteres (não há como recuperar)' : null;
+String? _passwordRule(String p) => p.length < 8 ? currentL10n.vaultPasswordTooShort : null;
 
 /// Garante o cofre criado e destrancado (pedindo a senha). Retorna a chave, ou null se cancelou.
 Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
@@ -66,11 +67,12 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
     if (!context.mounted) return null; // cancelou a digital: segue para a senha
   }
   if (!context.mounted) return null;
+  final l10n = context.l10n;
   final password = await promptText(
     context,
-    creating ? 'Criar senha do cofre' : 'Senha do cofre',
-    label: 'Senha',
-    ok: creating ? 'Continuar' : 'Abrir',
+    creating ? l10n.vaultCreatePasswordTitle : l10n.vaultPasswordTitle,
+    label: l10n.vaultPasswordLabel,
+    ok: creating ? l10n.vaultContinue : l10n.open,
     obscure: true,
     validate: creating ? _passwordRule : null,
   );
@@ -78,18 +80,18 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   if (creating) {
     final again = await promptText(
       context,
-      'Repita a senha',
-      label: 'Senha',
-      ok: 'Criar cofre',
+      l10n.vaultRepeatPassword,
+      label: l10n.vaultPasswordLabel,
+      ok: l10n.vaultCreateVault,
       obscure: true,
-      validate: (p) => p == password ? null : 'As senhas não coincidem',
+      validate: (p) => p == password ? null : l10n.vaultPasswordsDontMatch,
     );
     if (again == null || !context.mounted) return null;
   }
   final job = creating ? createVaultJob(dir, password) : unlockVaultJob(dir, password);
   final ok = await runJobDialog(
     context,
-    creating ? 'Criando cofre…' : 'Abrindo cofre…',
+    creating ? l10n.vaultCreating : l10n.vaultOpening,
     job,
     onError: (e) => context.mounted ? showSnack(context, '$e') : null,
   );
@@ -100,10 +102,10 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   if (context.mounted && await VaultBiometric.available() && !await VaultBiometric.enabled() && context.mounted) {
     final use = await confirm(
       context,
-      'Usar digital?',
-      'Destrancar o cofre com a digital nas próximas vezes. A senha continua valendo.',
-      ok: 'Usar digital',
-      cancel: 'Agora não',
+      l10n.vaultUseFingerprintTitle,
+      l10n.vaultUseFingerprintMessage,
+      ok: l10n.vaultUseFingerprint,
+      cancel: l10n.vaultNotNow,
     );
     if (use) await VaultBiometric.enable(dir, key);
   }
@@ -114,25 +116,23 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
 Future<void> hideFlow(BuildContext context, List<String> paths) async {
   final key = await ensureVaultUnlocked(context);
   if (key == null || !context.mounted) return;
-  final what = paths.length == 1 ? '"${baseName(paths.first)}"' : '${formatCount(paths.length)} itens';
+  final l10n = context.l10n;
   final go = await confirm(
     context,
-    'Mover para o cofre?',
-    paths.length == 1
-        ? '$what será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.'
-        : '$what serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
-    ok: 'Mover',
+    l10n.vaultMoveTitle,
+    paths.length == 1 ? l10n.vaultMoveOneMessage(baseName(paths.first)) : l10n.vaultMoveManyMessage(paths.length),
+    ok: l10n.vaultMove,
   );
   if (!go || !context.mounted) return;
   var removed = <String>[];
   final job = hideJob(key, paths, VaultSession.dir, (_) {});
-  final ok = await runJobDialog(context, 'Criptografando…', job);
+  final ok = await runJobDialog(context, l10n.vaultEncrypting, job);
   if (ok) removed = await job.result;
   await scanMedia(paths); // some da galeria (inclui o que entrou antes de um erro)
   BrowserController.instance
     ..clearSelection()
     ..refresh();
-  if (context.mounted && ok) showSnack(context, '${plural(removed.length, 'arquivo', 'arquivos')} no cofre');
+  if (context.mounted && ok) showSnack(context, l10n.vaultFilesInVault(removed.length));
 }
 
 class VaultPage extends StatefulWidget {
@@ -176,7 +176,7 @@ class _VaultPageState extends State<VaultPage> {
     await dir.create(recursive: true);
     final out = joinPath(dir.path, item.name);
     if (!mounted) return;
-    final ok = await runJobDialog(context, 'Abrindo…', decryptJob(key, item.path, out));
+    final ok = await runJobDialog(context, context.l10n.vaultOpeningFile, decryptJob(key, item.path, out));
     if (ok && mounted) {
       await openEntry(context, FsEntry(path: out, isDir: false, size: item.size, modified: item.modified));
     }
@@ -186,10 +186,10 @@ class _VaultPageState extends State<VaultPage> {
     final key = VaultSession.key;
     if (key == null) return;
     final job = restoreJob(key, [item.path], null);
-    if (await runJobDialog(context, 'Restaurando…', job)) {
+    if (await runJobDialog(context, context.l10n.vaultRestoring, job)) {
       final paths = await job.result;
       await scanMedia(paths);
-      if (mounted) showSnack(context, 'Restaurado em ${parentOf(paths.first)}');
+      if (mounted) showSnack(context, context.l10n.vaultRestoredIn(parentOf(paths.first)));
     }
     await _reload();
   }
@@ -197,9 +197,9 @@ class _VaultPageState extends State<VaultPage> {
   Future<void> _delete(VaultItem item) async {
     final ok = await confirm(
       context,
-      'Apagar do cofre?',
-      '"${item.name}" será apagado para sempre.',
-      ok: 'Apagar',
+      context.l10n.vaultDeleteTitle,
+      context.l10n.vaultDeleteMessage(item.name),
+      ok: context.l10n.vaultDeleteAction,
       destructive: true,
     );
     if (!ok) return;
@@ -218,7 +218,7 @@ class _VaultPageState extends State<VaultPage> {
           ),
           ListTile(
             leading: const Icon(Icons.lock_open_rounded),
-            title: const Text('Restaurar ao local original'),
+            title: Text(context.l10n.vaultRestoreOriginal),
             subtitle: Text(parentOf(item.origin), maxLines: 1, overflow: TextOverflow.ellipsis),
             onTap: () {
               Navigator.pop(ctx);
@@ -227,7 +227,7 @@ class _VaultPageState extends State<VaultPage> {
           ),
           ListTile(
             leading: Icon(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
-            title: const Text('Apagar do cofre'),
+            title: Text(context.l10n.vaultDeleteFromVault),
             onTap: () {
               Navigator.pop(ctx);
               _delete(item);
@@ -243,10 +243,14 @@ class _VaultPageState extends State<VaultPage> {
     final locked = VaultSession.key == null;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cofre'),
+        title: Text(context.l10n.vaultTitle),
         actions: [
           if (!locked) _BiometricToggle(),
-          IconButton(tooltip: 'Trancar', icon: const Icon(Icons.lock_rounded), onPressed: VaultSession.lock),
+          IconButton(
+            tooltip: context.l10n.vaultLock,
+            icon: const Icon(Icons.lock_rounded),
+            onPressed: VaultSession.lock,
+          ),
         ],
       ),
       body: locked ? _lockedView() : _listView(),
@@ -257,15 +261,12 @@ class _VaultPageState extends State<VaultPage> {
     final exists = vaultExists(VaultSession.dir);
     return EmptyState(
       icon: Icons.lock_rounded,
-      title: exists ? 'Cofre trancado' : 'Cofre criptografado',
-      message: exists
-          ? 'Digite a senha para ver seus arquivos protegidos.'
-          : 'Guarde fotos e documentos com criptografia AES-256. '
-                'Atenção: se esquecer a senha, não há como recuperar os arquivos.',
+      title: exists ? context.l10n.vaultLocked : context.l10n.vaultEncrypted,
+      message: exists ? context.l10n.vaultLockedMessage : context.l10n.vaultIntroMessage,
       action: FilledButton.icon(
         onPressed: () => ensureVaultUnlocked(context),
         icon: Icon(exists ? Icons.lock_open_rounded : Icons.add_moderator_rounded),
-        label: Text(exists ? 'Destrancar' : 'Criar cofre'),
+        label: Text(exists ? context.l10n.vaultUnlock : context.l10n.vaultCreateVault),
       ),
     );
   }
@@ -274,10 +275,10 @@ class _VaultPageState extends State<VaultPage> {
     final items = _items;
     if (items == null) return const Center(child: CircularProgressIndicator());
     if (items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.shield_rounded,
-        title: 'Cofre vazio',
-        message: 'Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.',
+        title: context.l10n.vaultEmpty,
+        message: context.l10n.vaultEmptyMessage,
       );
     }
     final b = Theme.of(context).brightness;
@@ -333,14 +334,15 @@ class _BiometricToggleState extends State<_BiometricToggle> {
       await VaultBiometric.enable(VaultSession.dir, key);
     }
     await _refresh();
-    if (mounted) showSnack(context, _enabled == true ? 'Digital ativada para o cofre' : 'Digital desativada');
+    if (!mounted) return;
+    showSnack(context, _enabled == true ? context.l10n.vaultFingerprintOn : context.l10n.vaultFingerprintOff);
   }
 
   @override
   Widget build(BuildContext context) {
     if (_available != true) return const SizedBox.shrink();
     return IconButton(
-      tooltip: _enabled == true ? 'Desativar digital' : 'Destrancar com digital',
+      tooltip: _enabled == true ? context.l10n.vaultDisableFingerprint : context.l10n.vaultUnlockWithFingerprint,
       icon: Icon(_enabled == true ? Icons.fingerprint_rounded : Icons.fingerprint_outlined),
       isSelected: _enabled == true,
       onPressed: _toggle,

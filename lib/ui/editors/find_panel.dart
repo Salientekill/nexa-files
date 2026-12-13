@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../../core/text_encoding.dart' show expandReplacement, regexReplaceAll;
+import '../../l10n/l10n.dart';
 
 /// Barra de localizar/substituir do editor (o re_editor só traz o controlador, não a interface).
 class FindPanel extends StatelessWidget implements PreferredSizeWidget {
@@ -47,6 +48,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
     final value = controller.value;
     if (value == null) return const SizedBox.shrink();
     final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final result = value.result;
     final count = result == null || result.matches.isEmpty
         ? (controller.findInputController.text.isEmpty ? '' : '0')
@@ -80,41 +82,41 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                     child: TextField(
                       controller: controller.findInputController,
                       focusNode: controller.findInputFocusNode,
-                      decoration: deco(value.option.regex ? 'Localizar (regex)' : 'Localizar')
+                      decoration: deco(value.option.regex ? l10n.editorFindRegex : l10n.editorFind)
                           .copyWith(suffixText: count.isEmpty ? null : ' $count'),
                       onSubmitted: (_) => controller.nextMatch(),
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Diferenciar maiúsculas',
+                    tooltip: l10n.editorMatchCase,
                     isSelected: value.option.caseSensitive,
                     icon: const Icon(Icons.text_fields_rounded),
                     onPressed: controller.toggleCaseSensitive,
                   ),
                   IconButton(
-                    tooltip: 'Expressão regular',
+                    tooltip: l10n.editorRegex,
                     isSelected: value.option.regex,
                     icon: const Icon(Icons.data_object_rounded),
                     onPressed: controller.toggleRegex,
                   ),
                   IconButton(
-                    tooltip: 'Anterior',
+                    tooltip: l10n.editorPrevious,
                     icon: const Icon(Icons.keyboard_arrow_up_rounded),
                     onPressed: controller.previousMatch,
                   ),
                   IconButton(
-                    tooltip: 'Próximo',
+                    tooltip: l10n.editorNext,
                     icon: const Icon(Icons.keyboard_arrow_down_rounded),
                     onPressed: controller.nextMatch,
                   ),
                   if (!readOnly)
                     IconButton(
-                      tooltip: 'Substituir',
+                      tooltip: l10n.replace,
                       isSelected: value.replaceMode,
                       icon: const Icon(Icons.find_replace_rounded),
                       onPressed: controller.toggleMode,
                     ),
-                  IconButton(tooltip: 'Fechar', icon: const Icon(Icons.close_rounded), onPressed: controller.close),
+                  IconButton(tooltip: l10n.close, icon: const Icon(Icons.close_rounded), onPressed: controller.close),
                 ],
               ),
             ),
@@ -126,11 +128,11 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                     child: TextField(
                       controller: controller.replaceInputController,
                       focusNode: controller.replaceInputFocusNode,
-                      decoration: deco(value.option.regex ? r'Substituir por ($1, $&)' : 'Substituir por'),
+                      decoration: deco(value.option.regex ? l10n.editorReplaceWithRegex : l10n.editorReplaceWith),
                     ),
                   ),
-                  TextButton(onPressed: _replaceOne, child: const Text('Substituir')),
-                  TextButton(onPressed: _replaceAll, child: const Text('Todos')),
+                  TextButton(onPressed: _replaceOne, child: Text(l10n.replace)),
+                  TextButton(onPressed: _replaceAll, child: Text(l10n.editorReplaceAll)),
                 ],
               ),
             ],

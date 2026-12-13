@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
-import '../../core/format.dart';
+import '../../l10n/l10n.dart';
 import '../../network/folder_sync.dart';
 import '../../network/remote_fs.dart';
 import '../browser/browser_controller.dart';
-import '../widgets/common.dart';
 
 /// Sincroniza a pasta aberta em Arquivos com [remoteDir]: compara, mostra o plano e copia o que falta.
 Future<void> syncFlow(BuildContext context, RemoteFs fs, String remoteDir) async {
@@ -38,7 +37,7 @@ class _ModeDialogState extends State<_ModeDialog> {
   Widget build(BuildContext context) {
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return AlertDialog(
-      title: const Text('Sincronizar pastas'),
+      title: Text(context.l10n.netSyncTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,13 +46,13 @@ class _ModeDialogState extends State<_ModeDialog> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.phone_android_rounded),
             title: Text(AppState.instance.friendlyPath(widget.localDir)),
-            subtitle: const Text('Pasta aberta em Arquivos'),
+            subtitle: Text(context.l10n.netSyncLocalHint),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.dns_rounded),
             title: Text(widget.remoteDir),
-            subtitle: const Text('Pasta atual do servidor'),
+            subtitle: Text(context.l10n.netSyncRemoteHint),
           ),
           RadioGroup<SyncMode>(
             groupValue: _mode,
@@ -65,12 +64,12 @@ class _ModeDialogState extends State<_ModeDialog> {
               ],
             ),
           ),
-          Text('Copia só o que falta do outro lado. Nada é apagado nem sobrescrito.', style: muted),
+          Text(context.l10n.netSyncNote, style: muted),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: () => Navigator.pop(context, _mode), child: const Text('Comparar')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(context, _mode), child: Text(context.l10n.netCompare)),
       ],
     );
   }
@@ -87,7 +86,7 @@ class _SyncProgress extends StatefulWidget {
 }
 
 class _SyncProgressState extends State<_SyncProgress> {
-  String _status = 'Comparando as pastas…';
+  String _status = currentL10n.netSyncComparing;
   SyncPlan? _plan;
   Set<String> _remoteDirs = const {};
   double? _progress;
@@ -105,24 +104,25 @@ class _SyncProgressState extends State<_SyncProgress> {
       final (remote, dirs) = await listRemoteTree(widget.fs, widget.remoteDir);
       final plan = planSync(local, remote, widget.mode);
       if (!mounted) return;
+      final l10n = context.l10n;
       setState(() {
         _plan = plan;
         _remoteDirs = dirs;
         _status = plan.isEmpty
-            ? 'Tudo em dia: nada a copiar.'
+            ? l10n.netSyncUpToDate
             : [
-                if (plan.upload.isNotEmpty) '${formatCount(plan.upload.length)} para enviar',
-                if (plan.download.isNotEmpty) '${formatCount(plan.download.length)} para baixar',
-              ].join(' e ');
+                if (plan.upload.isNotEmpty) l10n.netSyncToUpload(plan.upload.length),
+                if (plan.download.isNotEmpty) l10n.netSyncToDownload(plan.download.length),
+              ].join(l10n.netAndSeparator);
         if (plan.conflicts.isNotEmpty) {
-          _status += '\n${formatCount(plan.conflicts.length)} com tamanho diferente nos dois lados (mantidos).';
+          _status += '\n${l10n.netSyncConflicts(plan.conflicts.length)}';
         }
         _finished = plan.isEmpty;
       });
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
-        _status = 'Falha ao comparar: $e';
+        _status = context.l10n.netSyncCompareFailed('$e');
         _finished = true;
       });
     }
@@ -142,8 +142,8 @@ class _SyncProgressState extends State<_SyncProgress> {
       _running = false;
       _finished = true;
       _status = failed.isEmpty
-          ? 'Sincronização concluída.'
-          : 'Concluída com ${plural(failed.length, 'falha', 'falhas')}: ${failed.take(3).join(', ')}';
+          ? context.l10n.netSyncDone
+          : context.l10n.netSyncDoneWithFailures(failed.length, failed.take(3).join(', '));
     });
   }
 
@@ -151,7 +151,7 @@ class _SyncProgressState extends State<_SyncProgress> {
   Widget build(BuildContext context) {
     final waiting = _plan == null && !_finished;
     return AlertDialog(
-      title: const Text('Sincronizar pastas'),
+      title: Text(context.l10n.netSyncTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,8 +162,11 @@ class _SyncProgressState extends State<_SyncProgress> {
       ),
       actions: [
         if (!_running)
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(_finished ? 'Fechar' : 'Cancelar')),
-        if (!_running && !_finished && _plan != null) FilledButton(onPressed: _run, child: const Text('Sincronizar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(_finished ? context.l10n.close : context.l10n.cancel),
+          ),
+        if (!_running && !_finished && _plan != null) FilledButton(onPressed: _run, child: Text(context.l10n.netSync)),
       ],
     );
   }

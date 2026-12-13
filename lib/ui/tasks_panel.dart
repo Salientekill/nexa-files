@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/transfer.dart';
+import '../l10n/l10n.dart';
 
 /// Cartões flutuantes com o progresso de cópias/movimentações em andamento.
 class TasksPanel extends StatelessWidget {
@@ -38,15 +39,18 @@ class _TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final (icon, title) = switch (task.state) {
-      TransferState.measuring => (Icons.hourglass_top_rounded, 'Preparando…'),
+      TransferState.measuring => (Icons.hourglass_top_rounded, context.l10n.uiTaskPreparing),
       TransferState.running => (task.move ? Icons.drive_file_move_rounded : Icons.copy_rounded, task.title),
-      TransferState.done => (Icons.check_circle_rounded, task.move ? 'Movido' : 'Copiado'),
-      TransferState.failed => (Icons.error_rounded, 'Falhou'),
-      TransferState.cancelled => (Icons.cancel_rounded, 'Cancelado'),
+      TransferState.done => (
+        Icons.check_circle_rounded,
+        task.move ? context.l10n.uiTaskMoved : context.l10n.uiTaskCopied,
+      ),
+      TransferState.failed => (Icons.error_rounded, context.l10n.uiTaskFailed),
+      TransferState.cancelled => (Icons.cancel_rounded, context.l10n.uiTaskCancelled),
     };
     final subtitle = task.errors.isNotEmpty
         ? task.errors.first
-        : '${formatBytes(task.doneBytes)} de ${formatBytes(task.totalBytes)}'
+        : '${context.l10n.uiProgress(formatBytes(task.doneBytes), formatBytes(task.totalBytes))}'
               '${task.current.isNotEmpty && !task.finished ? ' • ${task.current}' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -82,7 +86,10 @@ class _TaskCard extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
-                    child: Text(task.finished ? 'OK' : 'Cancelar', style: TextStyle(color: scheme.inversePrimary)),
+                    child: Text(
+                      task.finished ? context.l10n.ok : context.l10n.cancel,
+                      style: TextStyle(color: scheme.inversePrimary),
+                    ),
                   ),
                 ],
               ),

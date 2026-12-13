@@ -11,6 +11,7 @@ import '../home/hub_tools.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import '../../l10n/l10n.dart';
 
 /// Pasta de downloads das configurações (padrão: Download/ do armazenamento principal).
 String downloadDir() => configuredDir(AppState.instance.settings.downloadDir, joinPath(primaryRoot(), 'Download'));
@@ -58,7 +59,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
 
   void _start() {
     final uri = DownloadTask.parse(_url.text);
-    if (uri == null) return setState(() => _error = 'Digite um link http:// ou https://');
+    if (uri == null) return setState(() => _error = context.l10n.toolsUrlInvalid);
     final name = _name.text.trim();
     final nameError = name.isEmpty ? null : validateName(name);
     if (nameError != null) return setState(() => _error = nameError);
@@ -71,7 +72,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
   }
 
   Future<void> _pickDir() async {
-    final dir = await pickFolder(context, title: 'Salvar downloads em', start: _dir);
+    final dir = await pickFolder(context, title: context.l10n.toolsSaveDownloadsTo, start: _dir);
     if (dir != null && mounted) setState(() => _dir = dir);
   }
 
@@ -85,7 +86,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
           controller: _url,
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
-            hintText: 'https://exemplo.com/arquivo.zip',
+            hintText: context.l10n.toolsUrlHint,
             prefixIcon: const Icon(Icons.link_rounded),
             errorText: _error,
           ),
@@ -94,9 +95,9 @@ class _DownloaderPageState extends State<DownloaderPage> {
         const SizedBox(height: 12),
         TextField(
           controller: _name,
-          decoration: const InputDecoration(
-            hintText: 'Nome do arquivo (opcional, senão vem do link)',
-            prefixIcon: Icon(Icons.drive_file_rename_outline_rounded),
+          decoration: InputDecoration(
+            hintText: context.l10n.toolsFileNameHint,
+            prefixIcon: const Icon(Icons.drive_file_rename_outline_rounded),
           ),
           onSubmitted: (_) => _start(),
         ),
@@ -104,9 +105,9 @@ class _DownloaderPageState extends State<DownloaderPage> {
         Card(
           child: ListTile(
             leading: FileIcon(path: _dir, isDir: true, size: 36),
-            title: const Text('Destino'),
+            title: Text(context.l10n.toolsDestination),
             subtitle: Text(AppState.instance.friendlyPath(_dir), maxLines: 2, overflow: TextOverflow.ellipsis),
-            trailing: TextButton(onPressed: _pickDir, child: const Text('Alterar')),
+            trailing: TextButton(onPressed: _pickDir, child: Text(context.l10n.toolsChange)),
           ),
         ),
         const SizedBox(height: 12),
@@ -115,15 +116,15 @@ class _DownloaderPageState extends State<DownloaderPage> {
           icon: const Icon(Icons.download_rounded),
           label: Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('Baixar para ${AppState.instance.displayName(_dir)}'),
+            child: Text(context.l10n.toolsDownloadTo(AppState.instance.displayName(_dir))),
           ),
         ),
         const SectionHeader('Downloads'),
         ValueListenableBuilder<List<DownloadTask>>(
           valueListenable: downloads,
           builder: (context, list, _) => list.isEmpty
-              ? const Card(
-                  child: ListTile(leading: Icon(Icons.inbox_rounded), title: Text('Nenhum download ainda')),
+              ? Card(
+                  child: ListTile(leading: const Icon(Icons.inbox_rounded), title: Text(context.l10n.toolsNoDownloads)),
                 )
               : Column(children: [for (final t in list) _DownloadTile(task: t)]),
         ),
@@ -144,7 +145,7 @@ class _DownloadTile extends StatelessWidget {
         _enqueue(task.again());
       case 'url':
         await Clipboard.setData(ClipboardData(text: task.url.toString()));
-        if (context.mounted) showSnack(context, 'Link copiado');
+        if (context.mounted) showSnack(context, context.l10n.toolsLinkCopied);
       case 'folder':
         Navigator.of(context).popUntil((r) => r.isFirst);
         Nav.instance.openFolder(task.dir);
@@ -156,12 +157,15 @@ class _DownloadTile extends StatelessWidget {
     listenable: task,
     builder: (context, _) {
       final name = task.name.isEmpty ? task.url.host : task.name;
+      final l10n = context.l10n;
       final status = switch (task.state) {
         DownloadState.running =>
-          '${formatBytes(task.received)}${task.total != null ? ' de ${formatBytes(task.total!)}' : ''}',
-        DownloadState.done => 'Concluído • ${formatBytes(task.received)}',
-        DownloadState.failed => 'Falhou: ${task.error}',
-        DownloadState.cancelled => 'Cancelado',
+          task.total == null
+              ? formatBytes(task.received)
+              : l10n.toolsDownloadProgress(formatBytes(task.received), formatBytes(task.total!)),
+        DownloadState.done => l10n.toolsDownloadDone(formatBytes(task.received)),
+        DownloadState.failed => l10n.toolsDownloadFailed('${task.error}'),
+        DownloadState.cancelled => l10n.toolsDownloadCanceled,
       };
       return Card(
         margin: const EdgeInsets.only(bottom: 8),
@@ -180,15 +184,15 @@ class _DownloadTile extends StatelessWidget {
           ),
           onTap: task.state == DownloadState.done ? () => openExternally(context, task.path!) : null,
           trailing: task.state == DownloadState.running
-              ? IconButton(tooltip: 'Cancelar', icon: const Icon(Icons.close_rounded), onPressed: task.cancel)
+              ? IconButton(tooltip: l10n.cancel, icon: const Icon(Icons.close_rounded), onPressed: task.cancel)
               : PopupMenuButton<String>(
-                  tooltip: 'Opções do download',
+                  tooltip: l10n.toolsDownloadOptions,
                   onSelected: (v) => _menu(context, v),
                   itemBuilder: (_) => [
-                    if (task.state == DownloadState.done) const PopupMenuItem(value: 'open', child: Text('Abrir')),
-                    const PopupMenuItem(value: 'again', child: Text('Baixar de novo')),
-                    const PopupMenuItem(value: 'url', child: Text('Copiar o link')),
-                    const PopupMenuItem(value: 'folder', child: Text('Abrir a pasta')),
+                    if (task.state == DownloadState.done) PopupMenuItem(value: 'open', child: Text(l10n.open)),
+                    PopupMenuItem(value: 'again', child: Text(l10n.toolsDownloadAgain)),
+                    PopupMenuItem(value: 'url', child: Text(l10n.toolsCopyLink)),
+                    PopupMenuItem(value: 'folder', child: Text(l10n.openFolder)),
                   ],
                 ),
         ),

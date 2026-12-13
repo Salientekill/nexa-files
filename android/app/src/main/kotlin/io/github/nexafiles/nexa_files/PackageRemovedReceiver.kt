@@ -32,7 +32,7 @@ class PackageRemovedReceiver : BroadcastReceiver() {
         if (!nm.areNotificationsEnabled()) return // sem aviso: o Dart pergunta na próxima abertura igual
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(CH_CLEAN, "Limpeza", NotificationManager.IMPORTANCE_LOW))
+                .createNotificationChannel(NotificationChannel(CH_CLEAN, context.getString(R.string.channel_cleanup), NotificationManager.IMPORTANCE_LOW))
         }
         // Explícito + imutável: só abre a MainActivity; ninguém consegue trocar o destino.
         val open = PendingIntent.getActivity(
@@ -42,8 +42,8 @@ class PackageRemovedReceiver : BroadcastReceiver() {
         )
         val n = NotificationCompat.Builder(context, CH_CLEAN)
             .setSmallIcon(R.drawable.ic_stat_nexa)
-            .setContentTitle("App removido deixou pastas")
-            .setContentText("$pkg • toque para limpar os restos")
+            .setContentTitle(context.getString(R.string.leftovers_title))
+            .setContentText(context.getString(R.string.leftovers_text, pkg))
             .setAutoCancel(true)
             .setContentIntent(open)
             .build()

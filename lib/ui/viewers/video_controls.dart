@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../l10n/l10n.dart';
+
 String formatClock(Duration d) {
   final s = d.inSeconds.abs();
   String two(int v) => v.toString().padLeft(2, '0');
@@ -10,14 +12,19 @@ String formatClock(Duration d) {
 
 /// Modos de tela do vídeo, na ordem em que o botão alterna.
 enum VideoFit {
-  fit('Ajustar', BoxFit.contain, Icons.fit_screen_rounded),
-  crop('Preencher (cortar)', BoxFit.cover, Icons.crop_rounded),
-  stretch('Esticar', BoxFit.fill, Icons.aspect_ratio_rounded);
+  fit(BoxFit.contain, Icons.fit_screen_rounded),
+  crop(BoxFit.cover, Icons.crop_rounded),
+  stretch(BoxFit.fill, Icons.aspect_ratio_rounded);
 
-  const VideoFit(this.label, this.box, this.icon);
-  final String label;
+  const VideoFit(this.box, this.icon);
   final BoxFit box;
   final IconData icon;
+
+  String label(AppLocalizations l) => switch (this) {
+    fit => l.viewerFitFit,
+    crop => l.viewerFitCrop,
+    stretch => l.viewerFitStretch,
+  };
 
   VideoFit get next => VideoFit.values[(index + 1) % VideoFit.values.length];
 }
@@ -86,12 +93,12 @@ class VideoControls extends StatelessWidget {
                   ),
                   if (hasSubtitles)
                     IconButton(
-                      tooltip: 'Áudio e legendas',
+                      tooltip: context.l10n.viewerAudioSubtitles,
                       icon: Icon(subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_rounded),
                       onPressed: onSubtitles,
                     ),
                   PopupMenuButton<double>(
-                    tooltip: 'Velocidade',
+                    tooltip: context.l10n.viewerSpeed,
                     initialValue: speed,
                     onSelected: onSpeed,
                     itemBuilder: (_) => [for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x'))],
@@ -100,21 +107,29 @@ class VideoControls extends StatelessWidget {
                       child: Text('${speed}x', style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
-                  IconButton(tooltip: fit.label, icon: Icon(fit.icon), onPressed: onFit),
+                  IconButton(tooltip: fit.label(context.l10n), icon: Icon(fit.icon), onPressed: onFit),
                   if (onEdit != null)
-                    IconButton(tooltip: 'Editar vídeo', icon: const Icon(Icons.movie_edit), onPressed: onEdit),
+                    IconButton(
+                      tooltip: context.l10n.viewerEditVideo,
+                      icon: const Icon(Icons.movie_edit),
+                      onPressed: onEdit,
+                    ),
                   IconButton(
-                    tooltip: 'Girar tela',
+                    tooltip: context.l10n.viewerRotateScreen,
                     icon: const Icon(Icons.screen_rotation_rounded),
                     onPressed: onRotate,
                   ),
                   IconButton(
-                    tooltip: 'Janela flutuante',
+                    tooltip: context.l10n.viewerPip,
                     icon: const Icon(Icons.picture_in_picture_alt_rounded),
                     onPressed: onPip,
                   ),
                   if (onMore != null)
-                    IconButton(tooltip: 'Mais', icon: const Icon(Icons.more_vert_rounded), onPressed: onMore),
+                    IconButton(
+                      tooltip: context.l10n.viewerMore,
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onPressed: onMore,
+                    ),
                 ],
               ),
             ),
@@ -124,7 +139,7 @@ class VideoControls extends StatelessWidget {
                 children: [
                   IconButton(
                     iconSize: 40,
-                    tooltip: 'Vídeo anterior',
+                    tooltip: context.l10n.viewerPrevVideo,
                     icon: const Icon(Icons.skip_previous_rounded),
                     onPressed: hasPrevious ? onPrevious : null,
                   ),
@@ -132,14 +147,14 @@ class VideoControls extends StatelessWidget {
                   IconButton.filled(
                     iconSize: 48,
                     style: IconButton.styleFrom(backgroundColor: Colors.white24),
-                    tooltip: value.isPlaying ? 'Pausar' : 'Tocar',
+                    tooltip: value.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
                     icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: fg),
                     onPressed: onPlayPause,
                   ),
                   const SizedBox(width: 28),
                   IconButton(
                     iconSize: 40,
-                    tooltip: 'Próximo vídeo',
+                    tooltip: context.l10n.viewerNextVideo,
                     icon: const Icon(Icons.skip_next_rounded),
                     onPressed: hasNext ? onNext : null,
                   ),
@@ -150,7 +165,11 @@ class VideoControls extends StatelessWidget {
               top: false,
               child: Row(
                 children: [
-                  IconButton(tooltip: 'Travar controles', icon: const Icon(Icons.lock_open_rounded), onPressed: onLock),
+                  IconButton(
+                    tooltip: context.l10n.viewerLockControls,
+                    icon: const Icon(Icons.lock_open_rounded),
+                    onPressed: onLock,
+                  ),
                   Text(formatClock(value.position)),
                   Expanded(
                     child: Slider(

@@ -1,0 +1,9244 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_pt.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('pt'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nexa Files'**
+  String get appTitle;
+
+  /// No description provided for @ok.
+  ///
+  /// In pt, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @cancel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar'**
+  String get cancel;
+
+  /// No description provided for @close.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar'**
+  String get close;
+
+  /// No description provided for @save.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir'**
+  String get delete;
+
+  /// No description provided for @remove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover'**
+  String get remove;
+
+  /// No description provided for @rename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear'**
+  String get rename;
+
+  /// No description provided for @replace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir'**
+  String get replace;
+
+  /// No description provided for @details.
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhes'**
+  String get details;
+
+  /// No description provided for @clear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get clear;
+
+  /// No description provided for @share.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar'**
+  String get share;
+
+  /// No description provided for @open.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get open;
+
+  /// No description provided for @openFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir a pasta'**
+  String get openFolder;
+
+  /// No description provided for @refresh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizar'**
+  String get refresh;
+
+  /// No description provided for @settings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações'**
+  String get settings;
+
+  /// No description provided for @copy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar'**
+  String get copy;
+
+  /// No description provided for @copyTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar para…'**
+  String get copyTo;
+
+  /// No description provided for @moveTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para…'**
+  String get moveTo;
+
+  /// No description provided for @compress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactar'**
+  String get compress;
+
+  /// No description provided for @retry.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tentar de novo'**
+  String get retry;
+
+  /// No description provided for @back.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar'**
+  String get back;
+
+  /// No description provided for @size.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho'**
+  String get size;
+
+  /// No description provided for @name.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get name;
+
+  /// No description provided for @no.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não'**
+  String get no;
+
+  /// No description provided for @done.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluído'**
+  String get done;
+
+  /// No description provided for @error.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro'**
+  String get error;
+
+  /// No description provided for @today.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje {time}'**
+  String today(String time);
+
+  /// No description provided for @yesterday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ontem'**
+  String get yesterday;
+
+  /// No description provided for @nFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos} =1{{count} arquivo} other{{count} arquivos}}'**
+  String nFiles(int count);
+
+  /// No description provided for @nItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens} =1{{count} item} other{{count} itens}}'**
+  String nItems(int count);
+
+  /// No description provided for @nFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} pastas} =1{{count} pasta} other{{count} pastas}}'**
+  String nFolders(int count);
+
+  /// No description provided for @nSubfolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} subpastas} =1{{count} subpasta} other{{count} subpastas}}'**
+  String nSubfolders(int count);
+
+  /// No description provided for @nSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} selecionados} =1{{count} selecionado} other{{count} selecionados}}'**
+  String nSelected(int count);
+
+  /// No description provided for @nApps.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} apps} =1{{count} app} other{{count} apps}}'**
+  String nApps(int count);
+
+  /// No description provided for @nImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} imagens} =1{{count} imagem} other{{count} imagens}}'**
+  String nImages(int count);
+
+  /// No description provided for @nVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} vídeos} =1{{count} vídeo} other{{count} vídeos}}'**
+  String nVideos(int count);
+
+  /// No description provided for @nTracks.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} faixas} =1{{count} faixa} other{{count} faixas}}'**
+  String nTracks(int count);
+
+  /// No description provided for @nDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} dias} =1{{count} dia} other{{count} dias}}'**
+  String nDays(int count);
+
+  /// No description provided for @nGroups.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} grupos} =1{{count} grupo} other{{count} grupos}}'**
+  String nGroups(int count);
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Idioma'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguageAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automático'**
+  String get settingsLanguageAuto;
+
+  /// No description provided for @settingsLanguageAutoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segue o idioma do sistema'**
+  String get settingsLanguageAutoHint;
+
+  /// No description provided for @analysisAlbumsImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbuns de imagens'**
+  String get analysisAlbumsImages;
+
+  /// No description provided for @analysisAlbumsVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbuns de vídeos'**
+  String get analysisAlbumsVideos;
+
+  /// No description provided for @analysisAlbumsFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao montar os álbuns'**
+  String get analysisAlbumsFailed;
+
+  /// No description provided for @analysisAlbumsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum álbum encontrado'**
+  String get analysisAlbumsEmpty;
+
+  /// No description provided for @analysisTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Análise'**
+  String get analysisTitle;
+
+  /// No description provided for @analysisFreeableHeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que dá para liberar'**
+  String get analysisFreeableHeader;
+
+  /// No description provided for @analysisAppStorageHeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaço por app'**
+  String get analysisAppStorageHeader;
+
+  /// No description provided for @analysisHistoryHeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico'**
+  String get analysisHistoryHeader;
+
+  /// No description provided for @analysisToolsHeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramentas'**
+  String get analysisToolsHeader;
+
+  /// No description provided for @analysisByKindHeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por tipo de arquivo'**
+  String get analysisByKindHeader;
+
+  /// No description provided for @analysisToolMap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mapa de espaço'**
+  String get analysisToolMap;
+
+  /// No description provided for @analysisToolMapHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que ocupa mais'**
+  String get analysisToolMapHint;
+
+  /// No description provided for @analysisToolCleaner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza'**
+  String get analysisToolCleaner;
+
+  /// No description provided for @analysisToolCleanerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixo e temporários'**
+  String get analysisToolCleanerHint;
+
+  /// No description provided for @analysisToolDuplicates.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duplicados'**
+  String get analysisToolDuplicates;
+
+  /// No description provided for @analysisToolDuplicatesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópias idênticas'**
+  String get analysisToolDuplicatesHint;
+
+  /// No description provided for @analysisToolSimilar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens semelhantes'**
+  String get analysisToolSimilar;
+
+  /// No description provided for @analysisToolSimilarHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos quase iguais'**
+  String get analysisToolSimilarHint;
+
+  /// No description provided for @analysisToolLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos grandes'**
+  String get analysisToolLarge;
+
+  /// No description provided for @analysisToolLargeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acima de 100 MB'**
+  String get analysisToolLargeHint;
+
+  /// No description provided for @analysisToolTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira'**
+  String get analysisToolTrash;
+
+  /// No description provided for @analysisToolTrashHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar ou esvaziar'**
+  String get analysisToolTrashHint;
+
+  /// No description provided for @analysisAppStorageSee.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver espaço por app'**
+  String get analysisAppStorageSee;
+
+  /// No description provided for @analysisLoading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carregando…'**
+  String get analysisLoading;
+
+  /// No description provided for @analysisAppStorageInvite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quanto cada app ocupa com app, dados e cache'**
+  String get analysisAppStorageInvite;
+
+  /// No description provided for @analysisAppsUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apps ocupam {size}'**
+  String analysisAppsUse(String size);
+
+  /// No description provided for @analysisTheLargest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os maiores'**
+  String get analysisTheLargest;
+
+  /// No description provided for @analysisAnalyzedNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'analisado agora'**
+  String get analysisAnalyzedNow;
+
+  /// No description provided for @analysisAnalyzedMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'analisado há {minutes} min'**
+  String analysisAnalyzedMinutes(int minutes);
+
+  /// No description provided for @analysisAnalyzedHours.
+  ///
+  /// In pt, this message translates to:
+  /// **'analisado há {hours} h'**
+  String analysisAnalyzedHours(int hours);
+
+  /// No description provided for @analysisAnalyzedDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =0{analisado há {days} dias} =1{analisado há {days} dia} other{analisado há {days} dias}}'**
+  String analysisAnalyzedDays(int days);
+
+  /// No description provided for @analysisScanFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha na análise: {error}'**
+  String analysisScanFailed(String error);
+
+  /// No description provided for @analysisRefreshIncrementalHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só as pastas que mudaram'**
+  String get analysisRefreshIncrementalHint;
+
+  /// No description provided for @analysisRescanAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisar tudo de novo'**
+  String get analysisRescanAll;
+
+  /// No description provided for @analysisRescanAllHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Varredura completa'**
+  String get analysisRescanAllHint;
+
+  /// No description provided for @analysisPartApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'App'**
+  String get analysisPartApp;
+
+  /// No description provided for @analysisPartData.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dados'**
+  String get analysisPartData;
+
+  /// No description provided for @analysisPartCache.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cache'**
+  String get analysisPartCache;
+
+  /// No description provided for @analysisPartTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Total'**
+  String get analysisPartTotal;
+
+  /// No description provided for @analysisOpenSettingsFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir as configurações: {error}'**
+  String analysisOpenSettingsFailed(String error);
+
+  /// No description provided for @analysisUnavailableDevice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indisponível neste aparelho'**
+  String get analysisUnavailableDevice;
+
+  /// No description provided for @analysisAppStorageNeedsAndroid8.
+  ///
+  /// In pt, this message translates to:
+  /// **'O espaço por app precisa do Android 8 ou mais novo.'**
+  String get analysisAppStorageNeedsAndroid8;
+
+  /// No description provided for @analysisAppStorageReadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o espaço dos apps'**
+  String get analysisAppStorageReadFailed;
+
+  /// No description provided for @analysisShowSystemApps.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar apps do sistema'**
+  String get analysisShowSystemApps;
+
+  /// No description provided for @analysisNoAppsToShow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum app para mostrar'**
+  String get analysisNoAppsToShow;
+
+  /// No description provided for @analysisExternalCache.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cache externo'**
+  String get analysisExternalCache;
+
+  /// No description provided for @analysisOpenAppInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir informações do app'**
+  String get analysisOpenAppInfo;
+
+  /// No description provided for @analysisOpenFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir: {error}'**
+  String analysisOpenFailed(String error);
+
+  /// No description provided for @analysisClearCacheHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar cache: abra as informações do app'**
+  String get analysisClearCacheHint;
+
+  /// No description provided for @analysisClearCacheExplain.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android não deixa outros apps limparem o cache de um app.'**
+  String get analysisClearCacheExplain;
+
+  /// No description provided for @analysisUsageAccessExplain.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android só mostra o espaço de cada app com a permissão Acesso ao uso. O Nexa usa só os tamanhos; nada sai do aparelho.'**
+  String get analysisUsageAccessExplain;
+
+  /// No description provided for @analysisGrantAccess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liberar acesso'**
+  String get analysisGrantAccess;
+
+  /// No description provided for @analysisNAppsUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} apps ocupam} =1{{count} app ocupa} other{{count} apps ocupam}}'**
+  String analysisNAppsUse(int count);
+
+  /// No description provided for @analysisAppParts.
+  ///
+  /// In pt, this message translates to:
+  /// **'App {app} • Dados {data} • Cache {cache}'**
+  String analysisAppParts(String app, String data, String cache);
+
+  /// No description provided for @analysisCleanConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar {size}?'**
+  String analysisCleanConfirmTitle(String size);
+
+  /// No description provided for @analysisCleanConfirmMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos serão apagados permanentemente.} =1{{count} arquivo será apagado permanentemente.} other{{count} arquivos serão apagados permanentemente.}}'**
+  String analysisCleanConfirmMessage(int count);
+
+  /// No description provided for @analysisFreed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} liberados'**
+  String analysisFreed(String size);
+
+  /// No description provided for @analysisInUseSkipped.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} em uso foram ignorados} =1{{count} em uso foi ignorado} other{{count} em uso foram ignorados}}'**
+  String analysisInUseSkipped(int count);
+
+  /// No description provided for @analysisCleanButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar {size}'**
+  String analysisCleanButton(String size);
+
+  /// No description provided for @analysisSearchingJunk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando lixo…'**
+  String get analysisSearchingJunk;
+
+  /// No description provided for @analysisNFilesChecked.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos verificados} =1{{count} arquivo verificado} other{{count} arquivos verificados}}'**
+  String analysisNFilesChecked(int count);
+
+  /// No description provided for @analysisAllClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo limpo!'**
+  String get analysisAllClean;
+
+  /// No description provided for @analysisNoJunk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum lixo encontrado.'**
+  String get analysisNoJunk;
+
+  /// No description provided for @analysisSelectRangeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione o primeiro e o último item do intervalo'**
+  String get analysisSelectRangeHint;
+
+  /// No description provided for @analysisAllFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos os arquivos'**
+  String get analysisAllFiles;
+
+  /// No description provided for @analysisSelectRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar intervalo'**
+  String get analysisSelectRange;
+
+  /// No description provided for @analysisSelectAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar tudo'**
+  String get analysisSelectAll;
+
+  /// No description provided for @analysisCouldNotAnalyze.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível analisar'**
+  String get analysisCouldNotAnalyze;
+
+  /// No description provided for @analysisMeasuringFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Medindo pastas…'**
+  String get analysisMeasuringFolders;
+
+  /// No description provided for @analysisEmptyFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta vazia'**
+  String get analysisEmptyFolder;
+
+  /// No description provided for @analysisPercentOfTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'% do total'**
+  String get analysisPercentOfTotal;
+
+  /// No description provided for @analysisFilesFoldersColumn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arq./pastas'**
+  String get analysisFilesFoldersColumn;
+
+  /// No description provided for @analysisMoveTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para'**
+  String get analysisMoveTo;
+
+  /// No description provided for @analysisMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais'**
+  String get analysisMore;
+
+  /// No description provided for @analysisUsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usado'**
+  String get analysisUsed;
+
+  /// No description provided for @analysisFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livre'**
+  String get analysisFree;
+
+  /// No description provided for @analysisHistoryStartsToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'O histórico começa hoje. Volte em alguns dias para ver como o uso muda.'**
+  String get analysisHistoryStartsToday;
+
+  /// No description provided for @analysisGrewLast30.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cresceu {size} nos últimos 30 dias'**
+  String analysisGrewLast30(String size);
+
+  /// No description provided for @analysisShrankLast30.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diminuiu {size} nos últimos 30 dias'**
+  String analysisShrankLast30(String size);
+
+  /// No description provided for @analysisGrowthTopFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'{summary}; o que mais cresceu: {folder} ({delta}).'**
+  String analysisGrowthTopFolder(String summary, String folder, String delta);
+
+  /// No description provided for @analysisOneYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'1 ano'**
+  String get analysisOneYear;
+
+  /// No description provided for @analysisDayUsed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{day}: {size} usados'**
+  String analysisDayUsed(String day, String size);
+
+  /// No description provided for @analysisNoRecordsPeriod.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem registros neste período'**
+  String get analysisNoRecordsPeriod;
+
+  /// No description provided for @analysisUsedSpaceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaço usado • toque e segure para ver um dia'**
+  String get analysisUsedSpaceHint;
+
+  /// No description provided for @analysisHistoryChartLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
+  String analysisHistoryChartLabel(
+    String fromSize,
+    String fromDay,
+    String toSize,
+    String toDay,
+  );
+
+  /// No description provided for @analysisSeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver tudo'**
+  String get analysisSeeAll;
+
+  /// No description provided for @analysisAllFilesWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas e arquivos pelo espaço que ocupam. Entre nas pastas para ver o que pesa.'**
+  String get analysisAllFilesWhy;
+
+  /// No description provided for @analysisShareOfStorage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{share} do armazenamento'**
+  String analysisShareOfStorage(String share);
+
+  /// No description provided for @analysisRecentlyCreated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criados recentemente'**
+  String get analysisRecentlyCreated;
+
+  /// No description provided for @analysisRecentWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos novos ou alterados nos últimos {days} dias.} =1{{count} arquivo novo ou alterado nos últimos {days} dias.} other{{count} arquivos novos ou alterados nos últimos {days} dias.}}'**
+  String analysisRecentWhy(int count, int days);
+
+  /// No description provided for @analysisAppFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas de apps'**
+  String get analysisAppFolders;
+
+  /// No description provided for @analysisAppFoldersWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas criadas pelos seus apps. Confira e apague o que não usa mais.'**
+  String get analysisAppFoldersWhy;
+
+  /// No description provided for @analysisRecJunk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixo e cache'**
+  String get analysisRecJunk;
+
+  /// No description provided for @analysisRecJunkWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Miniaturas, temporários, logs e restos de apps desinstalados.'**
+  String get analysisRecJunkWhy;
+
+  /// No description provided for @analysisRecDuplicatesEstimateWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.'**
+  String get analysisRecDuplicatesEstimateWhy;
+
+  /// No description provided for @analysisRecDuplicatesWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópias idênticas; a mais antiga de cada grupo é mantida.'**
+  String get analysisRecDuplicatesWhy;
+
+  /// No description provided for @analysisCheck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conferir'**
+  String get analysisCheck;
+
+  /// No description provided for @analysisRecLargeWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos com {size} ou mais.'**
+  String analysisRecLargeWhy(String size);
+
+  /// No description provided for @analysisRecVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos grandes'**
+  String get analysisRecVideos;
+
+  /// No description provided for @analysisRecVideosWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos com {size} ou mais.'**
+  String analysisRecVideosWhy(String size);
+
+  /// No description provided for @analysisRecOldDownloads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Downloads antigos'**
+  String get analysisRecOldDownloads;
+
+  /// No description provided for @analysisRecOldDownloadsWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na pasta Download e sem alteração há mais de {days} dias.'**
+  String analysisRecOldDownloadsWhy(int days);
+
+  /// No description provided for @analysisRecInstalledApks.
+  ///
+  /// In pt, this message translates to:
+  /// **'APKs já instalados'**
+  String get analysisRecInstalledApks;
+
+  /// No description provided for @analysisRecInstalledApksWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O app já está no aparelho; o instalador não é mais necessário.'**
+  String get analysisRecInstalledApksWhy;
+
+  /// No description provided for @analysisRecScreenshots.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capturas de tela'**
+  String get analysisRecScreenshots;
+
+  /// No description provided for @analysisRecScreenshotsWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prints e gravações de tela acumulados.'**
+  String get analysisRecScreenshotsWhy;
+
+  /// No description provided for @analysisRecMessengers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mídias do WhatsApp e Telegram'**
+  String get analysisRecMessengers;
+
+  /// No description provided for @analysisRecMessengersWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos, vídeos, áudios e documentos recebidos e enviados.'**
+  String get analysisRecMessengersWhy;
+
+  /// No description provided for @analysisRecOldFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos antigos'**
+  String get analysisRecOldFiles;
+
+  /// No description provided for @analysisRecOldFilesWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com mais de {size} e sem alteração há mais de um ano.'**
+  String analysisRecOldFilesWhy(String size);
+
+  /// No description provided for @analysisRecTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira do Nexa'**
+  String get analysisRecTrash;
+
+  /// No description provided for @analysisRecTrashWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itens excluídos ainda ocupam espaço até a lixeira ser esvaziada.'**
+  String get analysisRecTrashWhy;
+
+  /// No description provided for @analysisUpTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'até {size}'**
+  String analysisUpTo(String size);
+
+  /// No description provided for @analysisDeletedAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluído {when}'**
+  String analysisDeletedAgo(String when);
+
+  /// No description provided for @analysisSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} enviados'**
+  String analysisSent(String size);
+
+  /// No description provided for @analysisSentByYou.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} enviados por você'**
+  String analysisSentByYou(String size);
+
+  /// No description provided for @analysisReceived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebidos'**
+  String get analysisReceived;
+
+  /// No description provided for @analysisSearchTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Busca: \"{query}\"'**
+  String analysisSearchTitle(String query);
+
+  /// No description provided for @analysisNewestFirst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais recentes primeiro'**
+  String get analysisNewestFirst;
+
+  /// No description provided for @analysisContentTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conteúdo: \"{query}\"'**
+  String analysisContentTitle(String query);
+
+  /// No description provided for @analysisTextFilesIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos de texto em {folder}'**
+  String analysisTextFilesIn(String folder);
+
+  /// No description provided for @analysisRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recentes'**
+  String get analysisRecent;
+
+  /// No description provided for @analysisChangedInDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =0{Alterados nos últimos {days} dias} =1{Alterados no último {days} dia} other{Alterados nos últimos {days} dias}}'**
+  String analysisChangedInDays(int days);
+
+  /// No description provided for @analysisSizeOrMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com {size} ou mais'**
+  String analysisSizeOrMore(String size);
+
+  /// No description provided for @analysisIdenticalContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conteúdo idêntico (SHA-256)'**
+  String get analysisIdenticalContent;
+
+  /// No description provided for @analysisSimilarSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos quase iguais (até {count} mais recentes)'**
+  String analysisSimilarSubtitle(int count);
+
+  /// No description provided for @analysisKeepCopiesInFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter as cópias desta pasta'**
+  String get analysisKeepCopiesInFolder;
+
+  /// No description provided for @analysisLoadMoreFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao carregar mais: {error}'**
+  String analysisLoadMoreFailed(String error);
+
+  /// No description provided for @analysisNothingToRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.'**
+  String get analysisNothingToRemove;
+
+  /// No description provided for @analysisTrashCopiesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Mover {count} cópias para a lixeira?} =1{Mover {count} cópia para a lixeira?} other{Mover {count} cópias para a lixeira?}}'**
+  String analysisTrashCopiesTitle(int count);
+
+  /// No description provided for @analysisTrashCopiesMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libera {size}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.'**
+  String analysisTrashCopiesMessage(String size);
+
+  /// No description provided for @analysisMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover'**
+  String get analysisMove;
+
+  /// No description provided for @analysisCopiesTrashed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} cópias na lixeira} =1{{count} cópia na lixeira} other{{count} cópias na lixeira}}'**
+  String analysisCopiesTrashed(int count);
+
+  /// No description provided for @analysisCopiesSkipped.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} ignoradas porque mudaram desde a análise} =1{{count} ignorada porque mudou desde a análise} other{{count} ignoradas porque mudaram desde a análise}}'**
+  String analysisCopiesSkipped(int count);
+
+  /// No description provided for @analysisAlbums.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbuns'**
+  String get analysisAlbums;
+
+  /// No description provided for @analysisWhichCopyToKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qual cópia manter'**
+  String get analysisWhichCopyToKeep;
+
+  /// No description provided for @analysisKeepInEachGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter em cada grupo'**
+  String get analysisKeepInEachGroup;
+
+  /// No description provided for @analysisClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção'**
+  String get analysisClearSelection;
+
+  /// No description provided for @analysisRemoveSelectedCopies.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover cópias selecionadas'**
+  String get analysisRemoveSelectedCopies;
+
+  /// No description provided for @analysisRemoveExtraCopies.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover cópias extras'**
+  String get analysisRemoveExtraCopies;
+
+  /// No description provided for @analysisFailedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha na análise'**
+  String get analysisFailedTitle;
+
+  /// No description provided for @analysisAnalyzing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisando…'**
+  String get analysisAnalyzing;
+
+  /// No description provided for @analysisNothingFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada encontrado'**
+  String get analysisNothingFound;
+
+  /// No description provided for @analysisLargeSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos com {minSize} ou mais • {total} no total} =1{{count} arquivo com {minSize} ou mais • {total} no total} other{{count} arquivos com {minSize} ou mais • {total} no total}}'**
+  String analysisLargeSummary(int count, String minSize, String total);
+
+  /// No description provided for @analysisCanBeFreed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} podem ser liberados'**
+  String analysisCanBeFreed(String size);
+
+  /// No description provided for @analysisOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Original'**
+  String get analysisOriginal;
+
+  /// No description provided for @analysisSimilarGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Grupo {group} • {count} imagens parecidas} =1{Grupo {group} • {count} imagem parecida} other{Grupo {group} • {count} imagens parecidas}}'**
+  String analysisSimilarGroup(int count, String group);
+
+  /// No description provided for @analysisDuplicateGroup.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Grupo {group} • {count} cópias de {size}} =1{Grupo {group} • {count} cópia de {size}} other{Grupo {group} • {count} cópias de {size}}}'**
+  String analysisDuplicateGroup(int count, String group, String size);
+
+  /// No description provided for @analysisType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipo'**
+  String get analysisType;
+
+  /// No description provided for @analysisModified.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modificado'**
+  String get analysisModified;
+
+  /// No description provided for @analysisAnyType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qualquer tipo'**
+  String get analysisAnyType;
+
+  /// No description provided for @analysisMinMb.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mínimo (MB)'**
+  String get analysisMinMb;
+
+  /// No description provided for @analysisNoMin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem mínimo'**
+  String get analysisNoMin;
+
+  /// No description provided for @analysisMaxMb.
+  ///
+  /// In pt, this message translates to:
+  /// **'Máximo (MB)'**
+  String get analysisMaxMb;
+
+  /// No description provided for @analysisNoMax.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem máximo'**
+  String get analysisNoMax;
+
+  /// No description provided for @analysisApply.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplicar'**
+  String get analysisApply;
+
+  /// No description provided for @analysisUsedOfTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'{used} de {total} usados'**
+  String analysisUsedOfTotal(String used, String total);
+
+  /// No description provided for @analysisAnalyzingStorage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisando o armazenamento…'**
+  String get analysisAnalyzingStorage;
+
+  /// No description provided for @analysisNotAnalyzedYet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não analisado. Toque em atualizar para começar.'**
+  String get analysisNotAnalyzedYet;
+
+  /// No description provided for @analysisFirstScanProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Primeira análise: {count} arquivos} =1{Primeira análise: {count} arquivo} other{Primeira análise: {count} arquivos}}'**
+  String analysisFirstScanProgress(int count);
+
+  /// No description provided for @analysisUpdatingProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Atualizando: {count} arquivos} =1{Atualizando: {count} arquivo} other{Atualizando: {count} arquivos}}'**
+  String analysisUpdatingProgress(int count);
+
+  /// No description provided for @analysisCalculatingFreeable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Calculando o que dá para liberar…'**
+  String get analysisCalculatingFreeable;
+
+  /// No description provided for @analysisNothingToFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para liberar agora. Tudo em ordem!'**
+  String get analysisNothingToFree;
+
+  /// No description provided for @analysisYouCanFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você pode liberar'**
+  String get analysisYouCanFree;
+
+  /// No description provided for @analysisReview.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisar'**
+  String get analysisReview;
+
+  /// No description provided for @analysisCurrentFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta atual'**
+  String get analysisCurrentFolder;
+
+  /// No description provided for @analysisCurrentFolderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisar a pasta aberta na aba Arquivos'**
+  String get analysisCurrentFolderHint;
+
+  /// No description provided for @analysisDonutLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'{share} usado. {breakdown}'**
+  String analysisDonutLabel(String share, String breakdown);
+
+  /// No description provided for @analysisUsedLower.
+  ///
+  /// In pt, this message translates to:
+  /// **'usado'**
+  String get analysisUsedLower;
+
+  /// No description provided for @analysisSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sistema'**
+  String get analysisSystem;
+
+  /// No description provided for @analysisStorageAnalysis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Análise do armazenamento'**
+  String get analysisStorageAnalysis;
+
+  /// No description provided for @analysisNFilesAnalyzed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos analisados…} =1{{count} arquivo analisado…} other{{count} arquivos analisados…}}'**
+  String analysisNFilesAnalyzed(int count);
+
+  /// No description provided for @analysisRecentFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos criados recentemente'**
+  String get analysisRecentFiles;
+
+  /// No description provided for @analysisRecentSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} nos últimos {days} dias • {size}'**
+  String analysisRecentSummary(int count, int days, String size);
+
+  /// No description provided for @analysisJunkFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos de lixo'**
+  String get analysisJunkFiles;
+
+  /// No description provided for @analysisJunkSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'Miniaturas em cache e temporários • {size}'**
+  String analysisJunkSummary(String size);
+
+  /// No description provided for @analysisCleanNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar agora'**
+  String get analysisCleanNow;
+
+  /// No description provided for @analysisDuplicateFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos duplicados'**
+  String get analysisDuplicateFiles;
+
+  /// No description provided for @analysisDuplicateFilesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compara o conteúdo dos arquivos (pode demorar)'**
+  String get analysisDuplicateFilesHint;
+
+  /// No description provided for @analysisLargeCardSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} com {minSize} ou mais • {total}'**
+  String analysisLargeCardSummary(int count, String minSize, String total);
+
+  /// No description provided for @analysisRedundantFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos redundantes'**
+  String get analysisRedundantFiles;
+
+  /// No description provided for @analysisRedundantSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) • {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}}}'**
+  String analysisRedundantSummary(int count, String size);
+
+  /// No description provided for @analysisRedundantHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Temporários, logs, arquivos e pastas vazios'**
+  String get analysisRedundantHint;
+
+  /// No description provided for @analysisAppLinkedFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas associadas a aplicativos'**
+  String get analysisAppLinkedFolders;
+
+  /// No description provided for @analysisIdentifying.
+  ///
+  /// In pt, this message translates to:
+  /// **'Identificando…'**
+  String get analysisIdentifying;
+
+  /// No description provided for @analysisAppFoldersTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas de aplicativos'**
+  String get analysisAppFoldersTitle;
+
+  /// No description provided for @analysisShowInFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar na pasta'**
+  String get analysisShowInFolder;
+
+  /// No description provided for @analysisSizeInItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{size} em {count} itens} =1{{size} em {count} item} other{{size} em {count} itens}}'**
+  String analysisSizeInItems(int count, String size);
+
+  /// No description provided for @analysisViewList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver lista'**
+  String get analysisViewList;
+
+  /// No description provided for @analysisOpenInBrowser.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir no navegador'**
+  String get analysisOpenInBrowser;
+
+  /// No description provided for @analysisSmallerItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'+{count} menores'**
+  String analysisSmallerItems(int count);
+
+  /// No description provided for @analysisFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas'**
+  String get analysisFolders;
+
+  /// No description provided for @viewerMoreOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais opções'**
+  String get viewerMoreOptions;
+
+  /// No description provided for @viewerUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get viewerUndo;
+
+  /// No description provided for @viewerEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get viewerEdit;
+
+  /// No description provided for @viewerPlay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar'**
+  String get viewerPlay;
+
+  /// No description provided for @viewerPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get viewerPause;
+
+  /// No description provided for @viewerPrevious.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anterior'**
+  String get viewerPrevious;
+
+  /// No description provided for @viewerPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha'**
+  String get viewerPassword;
+
+  /// No description provided for @viewerEnterNumberRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite um número de 1 a {max}'**
+  String viewerEnterNumberRange(int max);
+
+  /// No description provided for @viewerApkTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar app'**
+  String get viewerApkTitle;
+
+  /// No description provided for @viewerApkUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler este APK (pode estar corrompido).'**
+  String get viewerApkUnreadable;
+
+  /// No description provided for @viewerApkVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão'**
+  String get viewerApkVersion;
+
+  /// No description provided for @viewerApkPackage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pacote'**
+  String get viewerApkPackage;
+
+  /// No description provided for @viewerApkInstalled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalada'**
+  String get viewerApkInstalled;
+
+  /// No description provided for @viewerApkNotInstalled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não instalado'**
+  String get viewerApkNotInstalled;
+
+  /// No description provided for @viewerApkInstallerError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o instalador: {error}'**
+  String viewerApkInstallerError(String error);
+
+  /// No description provided for @viewerApkReinstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizar / reinstalar'**
+  String get viewerApkReinstall;
+
+  /// No description provided for @viewerApkInstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar'**
+  String get viewerApkInstall;
+
+  /// No description provided for @viewerApkViewContents.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver conteúdo'**
+  String get viewerApkViewContents;
+
+  /// No description provided for @viewerImageRotateError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível girar: {error}'**
+  String viewerImageRotateError(String error);
+
+  /// No description provided for @viewerImageDeleteError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível excluir: {error}'**
+  String viewerImageDeleteError(String error);
+
+  /// No description provided for @viewerImageMovedToTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\" movido para a lixeira'**
+  String viewerImageMovedToTrash(String name);
+
+  /// No description provided for @viewerSlideshow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Slideshow'**
+  String get viewerSlideshow;
+
+  /// No description provided for @viewerSlideshowEvery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Slideshow a cada {seconds} s'**
+  String viewerSlideshowEvery(int seconds);
+
+  /// No description provided for @viewerImageRotateSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Girar 90° e salvar'**
+  String get viewerImageRotateSave;
+
+  /// No description provided for @viewerSetAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir como…'**
+  String get viewerSetAs;
+
+  /// No description provided for @viewerTrackOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faixa {current} de {total}'**
+  String viewerTrackOf(int current, int total);
+
+  /// No description provided for @viewerUnsupportedFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato não suportado pelo player embutido.'**
+  String get viewerUnsupportedFormat;
+
+  /// No description provided for @viewerNowPlaying.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocando agora'**
+  String get viewerNowPlaying;
+
+  /// No description provided for @viewerQueue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fila'**
+  String get viewerQueue;
+
+  /// No description provided for @viewerPlaylists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Playlists'**
+  String get viewerPlaylists;
+
+  /// No description provided for @viewerAddToPlaylist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar à playlist'**
+  String get viewerAddToPlaylist;
+
+  /// No description provided for @viewerSetAsRingtone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir como toque'**
+  String get viewerSetAsRingtone;
+
+  /// No description provided for @viewerShuffleOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aleatório: ligado'**
+  String get viewerShuffleOn;
+
+  /// No description provided for @viewerShuffleOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aleatório: desligado'**
+  String get viewerShuffleOff;
+
+  /// No description provided for @viewerSeekBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar {seconds} s'**
+  String viewerSeekBack(int seconds);
+
+  /// No description provided for @viewerSeekForward.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avançar {seconds} s'**
+  String viewerSeekForward(int seconds);
+
+  /// No description provided for @viewerNextTrack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próxima'**
+  String get viewerNextTrack;
+
+  /// No description provided for @viewerRepeatOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir: desligado'**
+  String get viewerRepeatOff;
+
+  /// No description provided for @viewerRepeatAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir: todas'**
+  String get viewerRepeatAll;
+
+  /// No description provided for @viewerRepeatOne.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir: esta faixa'**
+  String get viewerRepeatOne;
+
+  /// No description provided for @viewerPlaylistEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma música de \"{name}\" foi encontrada.'**
+  String viewerPlaylistEmpty(String name);
+
+  /// No description provided for @viewerQueueTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fila • {tracks}'**
+  String viewerQueueTitle(String tracks);
+
+  /// No description provided for @viewerEnterName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite um nome'**
+  String get viewerEnterName;
+
+  /// No description provided for @viewerNewPlaylistItem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova playlist…'**
+  String get viewerNewPlaylistItem;
+
+  /// No description provided for @viewerNewPlaylist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova playlist'**
+  String get viewerNewPlaylist;
+
+  /// No description provided for @viewerAddedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionado a {name}'**
+  String viewerAddedTo(String name);
+
+  /// No description provided for @viewerPlaylistSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar a playlist: {error}'**
+  String viewerPlaylistSaveError(String error);
+
+  /// No description provided for @viewerNoPlaylists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma playlist ainda'**
+  String get viewerNoPlaylists;
+
+  /// No description provided for @viewerNoPlaylistsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use \"Adicionar à playlist\" no menu de uma música ou salve a fila do player.'**
+  String get viewerNoPlaylistsHint;
+
+  /// No description provided for @viewerOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções'**
+  String get viewerOptions;
+
+  /// No description provided for @viewerRenamePlaylist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear playlist'**
+  String get viewerRenamePlaylist;
+
+  /// No description provided for @viewerDeleteNamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir \"{name}\"?'**
+  String viewerDeleteNamed(String name);
+
+  /// No description provided for @viewerSongsStay.
+  ///
+  /// In pt, this message translates to:
+  /// **'As músicas continuam no aparelho.'**
+  String get viewerSongsStay;
+
+  /// No description provided for @viewerAndroidOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Disponível só no Android.'**
+  String get viewerAndroidOnly;
+
+  /// No description provided for @viewerSetNamedAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir \"{name}\" como'**
+  String viewerSetNamedAs(String name);
+
+  /// No description provided for @viewerRingtonePhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque do telefone'**
+  String get viewerRingtonePhone;
+
+  /// No description provided for @viewerRingtoneNotification.
+  ///
+  /// In pt, this message translates to:
+  /// **'Som de notificação'**
+  String get viewerRingtoneNotification;
+
+  /// No description provided for @viewerRingtoneAlarm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alarme'**
+  String get viewerRingtoneAlarm;
+
+  /// No description provided for @viewerRingtonePermTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir alterar o toque'**
+  String get viewerRingtonePermTitle;
+
+  /// No description provided for @viewerRingtonePermBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android exige que você libere \"Modificar configurações do sistema\" para o Nexa Files. Ative a opção na próxima tela, volte e toque em \"Definir como toque\" de novo.'**
+  String get viewerRingtonePermBody;
+
+  /// No description provided for @viewerOpenSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir configurações'**
+  String get viewerOpenSettings;
+
+  /// No description provided for @viewerRingtoneSetNotification.
+  ///
+  /// In pt, this message translates to:
+  /// **'Som de notificação definido'**
+  String get viewerRingtoneSetNotification;
+
+  /// No description provided for @viewerRingtoneSetAlarm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alarme definido'**
+  String get viewerRingtoneSetAlarm;
+
+  /// No description provided for @viewerRingtoneSetPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque do telefone definido'**
+  String get viewerRingtoneSetPhone;
+
+  /// No description provided for @viewerSetError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível definir: {error}'**
+  String viewerSetError(String error);
+
+  /// No description provided for @viewerPdfProtected.
+  ///
+  /// In pt, this message translates to:
+  /// **'PDF protegido'**
+  String get viewerPdfProtected;
+
+  /// No description provided for @viewerGoToPage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para a página'**
+  String get viewerGoToPage;
+
+  /// No description provided for @viewerRangeLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'1 a {max}'**
+  String viewerRangeLabel(int max);
+
+  /// No description provided for @viewerGo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir'**
+  String get viewerGo;
+
+  /// No description provided for @viewerCloseSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar busca'**
+  String get viewerCloseSearch;
+
+  /// No description provided for @viewerSearchPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar no PDF'**
+  String get viewerSearchPdf;
+
+  /// No description provided for @viewerNextMatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo'**
+  String get viewerNextMatch;
+
+  /// No description provided for @viewerPageOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Página {current} de {total}'**
+  String viewerPageOf(int current, int total);
+
+  /// No description provided for @viewerSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get viewerSearch;
+
+  /// No description provided for @viewerNormalMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo normal'**
+  String get viewerNormalMode;
+
+  /// No description provided for @viewerNightMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo noturno'**
+  String get viewerNightMode;
+
+  /// No description provided for @viewerExtractPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair páginas'**
+  String get viewerExtractPages;
+
+  /// No description provided for @viewerPdfOpenError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o PDF'**
+  String get viewerPdfOpenError;
+
+  /// No description provided for @viewerPdfOpenErrorHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo pode estar corrompido ou protegido por senha.'**
+  String get viewerPdfOpenErrorHint;
+
+  /// No description provided for @viewerReset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Zerar'**
+  String get viewerReset;
+
+  /// No description provided for @viewerSubtitleStyle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo da legenda'**
+  String get viewerSubtitleStyle;
+
+  /// No description provided for @viewerSubtitleSample.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exemplo de legenda'**
+  String get viewerSubtitleSample;
+
+  /// No description provided for @viewerSizePercent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho: {percent}%'**
+  String viewerSizePercent(int percent);
+
+  /// No description provided for @viewerSubtitleBox.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundo escuro atrás do texto'**
+  String get viewerSubtitleBox;
+
+  /// No description provided for @viewerEqualizer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equalizador'**
+  String get viewerEqualizer;
+
+  /// No description provided for @viewerVolumePercent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Volume: {percent}%'**
+  String viewerVolumePercent(int percent);
+
+  /// No description provided for @viewerVolumeBoosted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Volume: {percent}% (reforçado)'**
+  String viewerVolumeBoosted(int percent);
+
+  /// No description provided for @viewerVideoColors.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cores do vídeo'**
+  String get viewerVideoColors;
+
+  /// No description provided for @viewerBrightness.
+  ///
+  /// In pt, this message translates to:
+  /// **'Brilho'**
+  String get viewerBrightness;
+
+  /// No description provided for @viewerContrast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contraste'**
+  String get viewerContrast;
+
+  /// No description provided for @viewerSaturation.
+  ///
+  /// In pt, this message translates to:
+  /// **'Saturação'**
+  String get viewerSaturation;
+
+  /// No description provided for @viewerRestore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar'**
+  String get viewerRestore;
+
+  /// No description provided for @viewerNMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} minutos} =1{{count} minuto} other{{count} minutos}}'**
+  String viewerNMinutes(int count);
+
+  /// No description provided for @viewerSleepEndOfThisVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim deste vídeo'**
+  String get viewerSleepEndOfThisVideo;
+
+  /// No description provided for @viewerSleepTurnOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligar timer'**
+  String get viewerSleepTurnOff;
+
+  /// No description provided for @viewerFileTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo grande demais para o editor (máximo 5 MB).'**
+  String get viewerFileTooLarge;
+
+  /// No description provided for @viewerOpenError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir: {error}'**
+  String viewerOpenError(String error);
+
+  /// No description provided for @viewerEncoding.
+  ///
+  /// In pt, this message translates to:
+  /// **'Codificação'**
+  String get viewerEncoding;
+
+  /// No description provided for @viewerWillSaveAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Será salvo em {encoding}'**
+  String viewerWillSaveAs(String encoding);
+
+  /// No description provided for @viewerGoToLine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para a linha'**
+  String get viewerGoToLine;
+
+  /// No description provided for @viewerLineRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Linha (1 a {max})'**
+  String viewerLineRange(int max);
+
+  /// No description provided for @viewerNoRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum outro arquivo aberto recentemente'**
+  String get viewerNoRecent;
+
+  /// No description provided for @viewerRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abertos recentemente'**
+  String get viewerRecent;
+
+  /// No description provided for @viewerCopySaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cópia salva em {path}'**
+  String viewerCopySaved(String path);
+
+  /// No description provided for @viewerSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao salvar: {error}'**
+  String viewerSaveFailed(String error);
+
+  /// No description provided for @viewerSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo'**
+  String get viewerSaved;
+
+  /// No description provided for @viewerNotSavedEncoding.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não salvo: {error}. Escolha UTF-8 em Codificação.'**
+  String viewerNotSavedEncoding(String error);
+
+  /// No description provided for @viewerDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar alterações?'**
+  String get viewerDiscardTitle;
+
+  /// No description provided for @viewerDiscardBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As mudanças não salvas serão perdidas.'**
+  String get viewerDiscardBody;
+
+  /// No description provided for @viewerDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get viewerDiscard;
+
+  /// No description provided for @viewerPlainText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get viewerPlainText;
+
+  /// No description provided for @viewerReadOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'somente leitura'**
+  String get viewerReadOnly;
+
+  /// No description provided for @viewerWebImageBlocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'imagem da internet (bloqueada)'**
+  String get viewerWebImageBlocked;
+
+  /// No description provided for @viewerRedo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refazer'**
+  String get viewerRedo;
+
+  /// No description provided for @viewerPreview.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pré-visualizar'**
+  String get viewerPreview;
+
+  /// No description provided for @viewerSaveCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar cópia'**
+  String get viewerSaveCopy;
+
+  /// No description provided for @viewerFind.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localizar'**
+  String get viewerFind;
+
+  /// No description provided for @viewerUseLf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar fim de linha LF'**
+  String get viewerUseLf;
+
+  /// No description provided for @viewerUseCrlf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar fim de linha CRLF'**
+  String get viewerUseCrlf;
+
+  /// No description provided for @viewerNowCrlf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora: CRLF (Windows)'**
+  String get viewerNowCrlf;
+
+  /// No description provided for @viewerNowLf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora: LF (Linux, Android)'**
+  String get viewerNowLf;
+
+  /// No description provided for @viewerNoWrap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem quebra de linha'**
+  String get viewerNoWrap;
+
+  /// No description provided for @viewerWrap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quebrar linhas'**
+  String get viewerWrap;
+
+  /// No description provided for @viewerFontBigger.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aumentar fonte'**
+  String get viewerFontBigger;
+
+  /// No description provided for @viewerFontSmaller.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diminuir fonte'**
+  String get viewerFontSmaller;
+
+  /// No description provided for @viewerFitFit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ajustar'**
+  String get viewerFitFit;
+
+  /// No description provided for @viewerFitCrop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preencher (cortar)'**
+  String get viewerFitCrop;
+
+  /// No description provided for @viewerFitStretch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esticar'**
+  String get viewerFitStretch;
+
+  /// No description provided for @viewerAudioSubtitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio e legendas'**
+  String get viewerAudioSubtitles;
+
+  /// No description provided for @viewerSpeed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Velocidade'**
+  String get viewerSpeed;
+
+  /// No description provided for @viewerEditVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar vídeo'**
+  String get viewerEditVideo;
+
+  /// No description provided for @viewerRotateScreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Girar tela'**
+  String get viewerRotateScreen;
+
+  /// No description provided for @viewerPip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janela flutuante'**
+  String get viewerPip;
+
+  /// No description provided for @viewerMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais'**
+  String get viewerMore;
+
+  /// No description provided for @viewerPrevVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo anterior'**
+  String get viewerPrevVideo;
+
+  /// No description provided for @viewerNextVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo vídeo'**
+  String get viewerNextVideo;
+
+  /// No description provided for @viewerLockControls.
+  ///
+  /// In pt, this message translates to:
+  /// **'Travar controles'**
+  String get viewerLockControls;
+
+  /// No description provided for @viewerLangPortuguese.
+  ///
+  /// In pt, this message translates to:
+  /// **'Português'**
+  String get viewerLangPortuguese;
+
+  /// No description provided for @viewerLangEnglish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inglês'**
+  String get viewerLangEnglish;
+
+  /// No description provided for @viewerLangSpanish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espanhol'**
+  String get viewerLangSpanish;
+
+  /// No description provided for @viewerLangFrench.
+  ///
+  /// In pt, this message translates to:
+  /// **'Francês'**
+  String get viewerLangFrench;
+
+  /// No description provided for @viewerLangGerman.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alemão'**
+  String get viewerLangGerman;
+
+  /// No description provided for @viewerLangItalian.
+  ///
+  /// In pt, this message translates to:
+  /// **'Italiano'**
+  String get viewerLangItalian;
+
+  /// No description provided for @viewerLangJapanese.
+  ///
+  /// In pt, this message translates to:
+  /// **'Japonês'**
+  String get viewerLangJapanese;
+
+  /// No description provided for @viewerLangKorean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Coreano'**
+  String get viewerLangKorean;
+
+  /// No description provided for @viewerLangChinese.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chinês'**
+  String get viewerLangChinese;
+
+  /// No description provided for @viewerLangRussian.
+  ///
+  /// In pt, this message translates to:
+  /// **'Russo'**
+  String get viewerLangRussian;
+
+  /// No description provided for @viewerTrackN.
+  ///
+  /// In pt, this message translates to:
+  /// **'Faixa {n}'**
+  String viewerTrackN(int n);
+
+  /// No description provided for @viewerMono.
+  ///
+  /// In pt, this message translates to:
+  /// **'mono'**
+  String get viewerMono;
+
+  /// No description provided for @viewerStereo.
+  ///
+  /// In pt, this message translates to:
+  /// **'estéreo'**
+  String get viewerStereo;
+
+  /// No description provided for @viewerAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio'**
+  String get viewerAudio;
+
+  /// No description provided for @viewerSubtitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legendas'**
+  String get viewerSubtitles;
+
+  /// No description provided for @viewerSubtitlesOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligadas'**
+  String get viewerSubtitlesOff;
+
+  /// No description provided for @viewerImportSubtitleItem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar legenda…'**
+  String get viewerImportSubtitleItem;
+
+  /// No description provided for @viewerImportSubtitleHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo .srt ou .vtt de qualquer pasta'**
+  String get viewerImportSubtitleHint;
+
+  /// No description provided for @viewerVideoOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo {current} de {total}'**
+  String viewerVideoOf(int current, int total);
+
+  /// No description provided for @viewerImportSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importar legenda'**
+  String get viewerImportSubtitle;
+
+  /// No description provided for @viewerStreamError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o stream. Confira o link e a conexão.'**
+  String get viewerStreamError;
+
+  /// No description provided for @viewerResumingFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuando de {time}'**
+  String viewerResumingFrom(String time);
+
+  /// No description provided for @viewerFromStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Do início'**
+  String get viewerFromStart;
+
+  /// No description provided for @viewerTimerEndReached.
+  ///
+  /// In pt, this message translates to:
+  /// **'Timer: fim do vídeo'**
+  String get viewerTimerEndReached;
+
+  /// No description provided for @viewerZoomPercent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Zoom {percent}%'**
+  String viewerZoomPercent(int percent);
+
+  /// No description provided for @viewerBrightnessPercent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Brilho {percent}%'**
+  String viewerBrightnessPercent(int percent);
+
+  /// No description provided for @viewerVolumeLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Volume {current}/{total}'**
+  String viewerVolumeLevel(int current, int total);
+
+  /// No description provided for @viewerPipUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janela flutuante indisponível'**
+  String get viewerPipUnavailable;
+
+  /// No description provided for @viewerUnlock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destravar'**
+  String get viewerUnlock;
+
+  /// No description provided for @viewerControlsLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Controles travados'**
+  String get viewerControlsLocked;
+
+  /// No description provided for @viewerAbMarkA.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir trecho A-B: marcar A'**
+  String get viewerAbMarkA;
+
+  /// No description provided for @viewerAbMarkB.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir trecho A-B: marcar B'**
+  String get viewerAbMarkB;
+
+  /// No description provided for @viewerAbStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar repetição A-B'**
+  String get viewerAbStop;
+
+  /// No description provided for @viewerSyncSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar legenda'**
+  String get viewerSyncSubtitle;
+
+  /// No description provided for @viewerSyncAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar áudio'**
+  String get viewerSyncAudio;
+
+  /// No description provided for @viewerEqAndVolume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Equalizador e volume'**
+  String get viewerEqAndVolume;
+
+  /// No description provided for @viewerSleepTimer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Timer para parar'**
+  String get viewerSleepTimer;
+
+  /// No description provided for @viewerSleepAtEnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim do vídeo'**
+  String get viewerSleepAtEnd;
+
+  /// No description provided for @viewerActive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativo'**
+  String get viewerActive;
+
+  /// No description provided for @viewerOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligado'**
+  String get viewerOff;
+
+  /// No description provided for @viewerLoopOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir este vídeo: ligado'**
+  String get viewerLoopOn;
+
+  /// No description provided for @viewerLoop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir este vídeo'**
+  String get viewerLoop;
+
+  /// No description provided for @viewerCast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmitir para TV'**
+  String get viewerCast;
+
+  /// No description provided for @viewerSnapshot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Capturar quadro'**
+  String get viewerSnapshot;
+
+  /// No description provided for @viewerSnapshotHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salva em Imagens/Nexa Player'**
+  String get viewerSnapshotHint;
+
+  /// No description provided for @viewerFrameStep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avançar um quadro'**
+  String get viewerFrameStep;
+
+  /// No description provided for @viewerBackgroundOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar em segundo plano: ligado'**
+  String get viewerBackgroundOn;
+
+  /// No description provided for @viewerBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar em segundo plano'**
+  String get viewerBackground;
+
+  /// No description provided for @viewerBackgroundHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continua o som com a tela desligada ou em outro app'**
+  String get viewerBackgroundHint;
+
+  /// No description provided for @viewerDecoderSw.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decodificador: software (SW)'**
+  String get viewerDecoderSw;
+
+  /// No description provided for @viewerDecoderHw.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decodificador: hardware (HW)'**
+  String get viewerDecoderHw;
+
+  /// No description provided for @viewerDecoderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Troque se o vídeo travar ou a imagem ficar errada'**
+  String get viewerDecoderHint;
+
+  /// No description provided for @viewerSubDelayHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Positivo: a legenda aparece mais tarde. Negativo: mais cedo.'**
+  String get viewerSubDelayHint;
+
+  /// No description provided for @viewerAudioDelayHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atrasa o som quando ele chega antes da imagem.'**
+  String get viewerAudioDelayHint;
+
+  /// No description provided for @viewerTimerPaused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Timer: pausado'**
+  String get viewerTimerPaused;
+
+  /// No description provided for @viewerTimerOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Timer desligado'**
+  String get viewerTimerOff;
+
+  /// No description provided for @viewerStopAtEnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para no fim do vídeo'**
+  String get viewerStopAtEnd;
+
+  /// No description provided for @viewerStopInMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para em {minutes} min'**
+  String viewerStopInMinutes(int minutes);
+
+  /// No description provided for @viewerLooping.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetindo este vídeo'**
+  String get viewerLooping;
+
+  /// No description provided for @viewerLoopOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetição desligada'**
+  String get viewerLoopOff;
+
+  /// No description provided for @viewerBgPlays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toca em segundo plano'**
+  String get viewerBgPlays;
+
+  /// No description provided for @viewerBgPauses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausa ao sair do app'**
+  String get viewerBgPauses;
+
+  /// No description provided for @viewerDecoderSoftware.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decodificador: software'**
+  String get viewerDecoderSoftware;
+
+  /// No description provided for @viewerDecoderHardware.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decodificador: hardware'**
+  String get viewerDecoderHardware;
+
+  /// No description provided for @viewerAbRepeating.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetindo {from} → {to}'**
+  String viewerAbRepeating(String from, String to);
+
+  /// No description provided for @viewerAbOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetição A-B desligada'**
+  String get viewerAbOff;
+
+  /// No description provided for @viewerSnapshotFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível capturar'**
+  String get viewerSnapshotFailed;
+
+  /// No description provided for @viewerFrameSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quadro salvo'**
+  String get viewerFrameSaved;
+
+  /// No description provided for @viewerOpenStreamTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir link de vídeo ou áudio'**
+  String get viewerOpenStreamTitle;
+
+  /// No description provided for @viewerStreamLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'https://… (MP4, M3U8, rádio)'**
+  String get viewerStreamLabel;
+
+  /// No description provided for @viewerPlayAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reproduzir'**
+  String get viewerPlayAction;
+
+  /// No description provided for @viewerStreamInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use um link http:// ou https://'**
+  String get viewerStreamInvalid;
+
+  /// No description provided for @viewerArchiveProtected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo protegido'**
+  String get viewerArchiveProtected;
+
+  /// No description provided for @viewerExtractError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível extrair: {error}'**
+  String viewerExtractError(String error);
+
+  /// No description provided for @viewerArchivePasswordProtected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo protegido por senha'**
+  String get viewerArchivePasswordProtected;
+
+  /// No description provided for @viewerWrongPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha incorreta'**
+  String get viewerWrongPassword;
+
+  /// No description provided for @viewerExtract.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair'**
+  String get viewerExtract;
+
+  /// No description provided for @viewerOpening.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrindo…'**
+  String get viewerOpening;
+
+  /// No description provided for @viewerExtractSelectedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair selecionados para'**
+  String get viewerExtractSelectedTitle;
+
+  /// No description provided for @viewerExtractHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair aqui'**
+  String get viewerExtractHere;
+
+  /// No description provided for @viewerExtracting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extraindo…'**
+  String get viewerExtracting;
+
+  /// No description provided for @viewerExtractingIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extraindo em {path}'**
+  String viewerExtractingIn(String path);
+
+  /// No description provided for @viewerClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção'**
+  String get viewerClearSelection;
+
+  /// No description provided for @viewerExtractSelectedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair selecionados para…'**
+  String get viewerExtractSelectedTo;
+
+  /// No description provided for @viewerExtractAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair tudo'**
+  String get viewerExtractAll;
+
+  /// No description provided for @viewerPasswordProtected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Protegido por senha'**
+  String get viewerPasswordProtected;
+
+  /// No description provided for @viewerArchiveInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo inválido, corrompido ou formato não suportado'**
+  String get viewerArchiveInvalid;
+
+  /// No description provided for @viewerEnterPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digitar senha'**
+  String get viewerEnterPassword;
+
+  /// No description provided for @viewerParentFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta acima'**
+  String get viewerParentFolder;
+
+  /// No description provided for @viewerArchiveSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{files} • {size} descompactado'**
+  String viewerArchiveSummary(String files, String size);
+
+  /// No description provided for @viewerArchiveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para abrir; toque longo para selecionar'**
+  String get viewerArchiveHint;
+
+  /// No description provided for @vaultPasswordTooShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use pelo menos 8 caracteres (não há como recuperar)'**
+  String get vaultPasswordTooShort;
+
+  /// No description provided for @vaultCreatePasswordTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar senha do cofre'**
+  String get vaultCreatePasswordTitle;
+
+  /// No description provided for @vaultPasswordTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha do cofre'**
+  String get vaultPasswordTitle;
+
+  /// No description provided for @vaultPasswordLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha'**
+  String get vaultPasswordLabel;
+
+  /// No description provided for @vaultContinue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get vaultContinue;
+
+  /// No description provided for @vaultRepeatPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repita a senha'**
+  String get vaultRepeatPassword;
+
+  /// No description provided for @vaultCreateVault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar cofre'**
+  String get vaultCreateVault;
+
+  /// No description provided for @vaultPasswordsDontMatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'As senhas não coincidem'**
+  String get vaultPasswordsDontMatch;
+
+  /// No description provided for @vaultCreating.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criando cofre…'**
+  String get vaultCreating;
+
+  /// No description provided for @vaultOpening.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrindo cofre…'**
+  String get vaultOpening;
+
+  /// No description provided for @vaultUseFingerprintTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar digital?'**
+  String get vaultUseFingerprintTitle;
+
+  /// No description provided for @vaultUseFingerprintMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destrancar o cofre com a digital nas próximas vezes. A senha continua valendo.'**
+  String get vaultUseFingerprintMessage;
+
+  /// No description provided for @vaultUseFingerprint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar digital'**
+  String get vaultUseFingerprint;
+
+  /// No description provided for @vaultNotNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não'**
+  String get vaultNotNow;
+
+  /// No description provided for @vaultMoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o cofre?'**
+  String get vaultMoveTitle;
+
+  /// No description provided for @vaultMoveOneMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\" será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.'**
+  String vaultMoveOneMessage(String name);
+
+  /// No description provided for @vaultMoveManyMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.} =1{{count} item será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.} other{{count} itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.}}'**
+  String vaultMoveManyMessage(int count);
+
+  /// No description provided for @vaultMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover'**
+  String get vaultMove;
+
+  /// No description provided for @vaultEncrypting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criptografando…'**
+  String get vaultEncrypting;
+
+  /// No description provided for @vaultFilesInVault.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos no cofre} =1{{count} arquivo no cofre} other{{count} arquivos no cofre}}'**
+  String vaultFilesInVault(int count);
+
+  /// No description provided for @vaultOpeningFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrindo…'**
+  String get vaultOpeningFile;
+
+  /// No description provided for @vaultRestoring.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurando…'**
+  String get vaultRestoring;
+
+  /// No description provided for @vaultRestoredIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurado em {path}'**
+  String vaultRestoredIn(String path);
+
+  /// No description provided for @vaultDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar do cofre?'**
+  String get vaultDeleteTitle;
+
+  /// No description provided for @vaultDeleteMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\" será apagado para sempre.'**
+  String vaultDeleteMessage(String name);
+
+  /// No description provided for @vaultDeleteAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get vaultDeleteAction;
+
+  /// No description provided for @vaultRestoreOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar ao local original'**
+  String get vaultRestoreOriginal;
+
+  /// No description provided for @vaultDeleteFromVault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar do cofre'**
+  String get vaultDeleteFromVault;
+
+  /// No description provided for @vaultTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cofre'**
+  String get vaultTitle;
+
+  /// No description provided for @vaultLock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trancar'**
+  String get vaultLock;
+
+  /// No description provided for @vaultLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cofre trancado'**
+  String get vaultLocked;
+
+  /// No description provided for @vaultEncrypted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cofre criptografado'**
+  String get vaultEncrypted;
+
+  /// No description provided for @vaultLockedMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite a senha para ver seus arquivos protegidos.'**
+  String get vaultLockedMessage;
+
+  /// No description provided for @vaultIntroMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guarde fotos e documentos com criptografia AES-256. Atenção: se esquecer a senha, não há como recuperar os arquivos.'**
+  String get vaultIntroMessage;
+
+  /// No description provided for @vaultUnlock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destrancar'**
+  String get vaultUnlock;
+
+  /// No description provided for @vaultEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cofre vazio'**
+  String get vaultEmpty;
+
+  /// No description provided for @vaultEmptyMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.'**
+  String get vaultEmptyMessage;
+
+  /// No description provided for @vaultFingerprintOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digital ativada para o cofre'**
+  String get vaultFingerprintOn;
+
+  /// No description provided for @vaultFingerprintOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digital desativada'**
+  String get vaultFingerprintOff;
+
+  /// No description provided for @vaultDisableFingerprint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativar digital'**
+  String get vaultDisableFingerprint;
+
+  /// No description provided for @vaultUnlockWithFingerprint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destrancar com digital'**
+  String get vaultUnlockWithFingerprint;
+
+  /// No description provided for @vaultBiometricReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destrancar o cofre do Nexa Files'**
+  String get vaultBiometricReason;
+
+  /// No description provided for @netBackupNeedServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cadastre um servidor em Rede primeiro (SFTP, WebDAV, S3…).'**
+  String get netBackupNeedServer;
+
+  /// No description provided for @netBackupPickFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta para fazer backup'**
+  String get netBackupPickFolder;
+
+  /// No description provided for @netBackupScheduled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup agendado'**
+  String get netBackupScheduled;
+
+  /// No description provided for @netBackupRemoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover este backup?'**
+  String get netBackupRemoveTitle;
+
+  /// No description provided for @netBackupRemoveMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os arquivos já enviados continuam no servidor.'**
+  String get netBackupRemoveMessage;
+
+  /// No description provided for @netPasswordFor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha de {server}'**
+  String netPasswordFor(String server);
+
+  /// No description provided for @netPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha'**
+  String get netPassword;
+
+  /// No description provided for @netConnecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectando…'**
+  String get netConnecting;
+
+  /// No description provided for @netBackupNoticeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup: {server}'**
+  String netBackupNoticeTitle(String server);
+
+  /// No description provided for @netProgressOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} • {name}'**
+  String netProgressOf(int done, int total, String name);
+
+  /// No description provided for @netCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelado'**
+  String get netCancelled;
+
+  /// No description provided for @netFailedWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falhou: {error}'**
+  String netFailedWith(String error);
+
+  /// No description provided for @netAutoBackupTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup automático'**
+  String get netAutoBackupTitle;
+
+  /// No description provided for @netNewBackup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo backup'**
+  String get netNewBackup;
+
+  /// No description provided for @netNoBackups.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum backup ainda'**
+  String get netNoBackups;
+
+  /// No description provided for @netNoBackupsMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envie fotos, vídeos ou documentos sozinho para um servidor seu. Só manda o que ainda não está lá e nunca apaga nada.'**
+  String get netNoBackupsMessage;
+
+  /// No description provided for @netWifiOnlySuffix.
+  ///
+  /// In pt, this message translates to:
+  /// **' • só no Wi-Fi'**
+  String get netWifiOnlySuffix;
+
+  /// No description provided for @netNeverRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não rodou'**
+  String get netNeverRun;
+
+  /// No description provided for @netLastRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'Última: {date} • {result}'**
+  String netLastRun(String date, String result);
+
+  /// No description provided for @netRunNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fazer agora'**
+  String get netRunNow;
+
+  /// No description provided for @netDaily.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diário'**
+  String get netDaily;
+
+  /// No description provided for @netWeekly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Semanal'**
+  String get netWeekly;
+
+  /// No description provided for @netEveryHours.
+  ///
+  /// In pt, this message translates to:
+  /// **'A cada {hours} h'**
+  String netEveryHours(int hours);
+
+  /// No description provided for @netServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor'**
+  String get netServer;
+
+  /// No description provided for @netServerFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta no servidor'**
+  String get netServerFolder;
+
+  /// No description provided for @netWifiOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só no Wi-Fi'**
+  String get netWifiOnly;
+
+  /// No description provided for @netCastSearchFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao procurar: {error}'**
+  String netCastSearchFailed(String error);
+
+  /// No description provided for @netCastTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmitir para TV'**
+  String get netCastTitle;
+
+  /// No description provided for @netSearchAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar de novo'**
+  String get netSearchAgain;
+
+  /// No description provided for @netCastConnecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectando à TV…'**
+  String get netCastConnecting;
+
+  /// No description provided for @netCastSearching.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando TVs na rede…'**
+  String get netCastSearching;
+
+  /// No description provided for @netCastNoTv.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma TV encontrada'**
+  String get netCastNoTv;
+
+  /// No description provided for @netCastNoTvMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A TV precisa estar ligada, na mesma rede Wi-Fi e com o compartilhamento DLNA/\"Espelhamento de mídia\" ativo.'**
+  String get netCastNoTvMessage;
+
+  /// No description provided for @netBack10.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar 10 s'**
+  String get netBack10;
+
+  /// No description provided for @netPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get netPause;
+
+  /// No description provided for @netPlay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar'**
+  String get netPlay;
+
+  /// No description provided for @netForward30.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avançar 30 s'**
+  String get netForward30;
+
+  /// No description provided for @netStopCasting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar transmissão'**
+  String get netStopCasting;
+
+  /// No description provided for @netFtpNoticeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor FTP ligado'**
+  String get netFtpNoticeTitle;
+
+  /// No description provided for @netStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar'**
+  String get netStop;
+
+  /// No description provided for @netFtpNeedWifi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conecte-se a uma rede Wi-Fi para usar o FTP.'**
+  String get netFtpNeedWifi;
+
+  /// No description provided for @netCouldNotStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível iniciar: {error}'**
+  String netCouldNotStart(String error);
+
+  /// No description provided for @netFtpPortBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'A porta {port} está ocupada ou indisponível. Escolha outra em Configurações > Servidor FTP.'**
+  String netFtpPortBusy(String port);
+
+  /// No description provided for @netFtpPickRoot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta do servidor FTP'**
+  String get netFtpPickRoot;
+
+  /// No description provided for @netUseThisFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar esta pasta'**
+  String get netUseThisFolder;
+
+  /// No description provided for @netCopiedLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'{label} copiado'**
+  String netCopiedLabel(String label);
+
+  /// No description provided for @netFtpTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor FTP'**
+  String get netFtpTitle;
+
+  /// No description provided for @netFtpIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acesse \"{folder}\" pelo Explorador de Arquivos do Windows, FileZilla ou outro cliente FTP na mesma rede.'**
+  String netFtpIntro(String folder);
+
+  /// No description provided for @netAddress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Endereço'**
+  String get netAddress;
+
+  /// No description provided for @netUser.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usuário'**
+  String get netUser;
+
+  /// No description provided for @netStopServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar servidor'**
+  String get netStopServer;
+
+  /// No description provided for @netStartServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciar servidor'**
+  String get netStartServer;
+
+  /// No description provided for @netSharedFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta compartilhada'**
+  String get netSharedFolder;
+
+  /// No description provided for @netChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar'**
+  String get netChange;
+
+  /// No description provided for @netTrustedOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use só em rede confiável'**
+  String get netTrustedOnly;
+
+  /// No description provided for @netFtpWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'FTP não é criptografado. Sem senha fixa nas Configurações, a senha muda a cada início. O servidor desliga ao sair desta tela.'**
+  String get netFtpWarning;
+
+  /// No description provided for @netScanTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar na rede'**
+  String get netScanTitle;
+
+  /// No description provided for @netSearching.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando…'**
+  String get netSearching;
+
+  /// No description provided for @netNothingFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada encontrado'**
+  String get netNothingFound;
+
+  /// No description provided for @netScanTesting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Testando os aparelhos da sua rede Wi-Fi.'**
+  String get netScanTesting;
+
+  /// No description provided for @netScanNothingHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o PC tem pastas compartilhadas ou um servidor SFTP/FTP ligado.'**
+  String get netScanNothingHint;
+
+  /// No description provided for @netTapServiceToAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no serviço para cadastrar'**
+  String get netTapServiceToAdd;
+
+  /// No description provided for @netFolderGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'A pasta não existe mais'**
+  String get netFolderGone;
+
+  /// No description provided for @netHistoryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico de envios'**
+  String get netHistoryTitle;
+
+  /// No description provided for @netHistoryEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada enviado ou recebido ainda'**
+  String get netHistoryEmpty;
+
+  /// No description provided for @netSentTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviado para {peer}'**
+  String netSentTo(String peer);
+
+  /// No description provided for @netReceivedFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebido de {peer}'**
+  String netReceivedFrom(String peer);
+
+  /// No description provided for @netMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais'**
+  String get netMore;
+
+  /// No description provided for @netDeleteRecord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar registro'**
+  String get netDeleteRecord;
+
+  /// No description provided for @netSyncTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar pastas'**
+  String get netSyncTitle;
+
+  /// No description provided for @netSyncLocalHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta aberta em Arquivos'**
+  String get netSyncLocalHint;
+
+  /// No description provided for @netSyncRemoteHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta atual do servidor'**
+  String get netSyncRemoteHint;
+
+  /// No description provided for @netSyncNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copia só o que falta do outro lado. Nada é apagado nem sobrescrito.'**
+  String get netSyncNote;
+
+  /// No description provided for @netCompare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar'**
+  String get netCompare;
+
+  /// No description provided for @netSyncComparing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparando as pastas…'**
+  String get netSyncComparing;
+
+  /// No description provided for @netSyncUpToDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo em dia: nada a copiar.'**
+  String get netSyncUpToDate;
+
+  /// No description provided for @netSyncToUpload.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} para enviar'**
+  String netSyncToUpload(int count);
+
+  /// No description provided for @netSyncToDownload.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} para baixar'**
+  String netSyncToDownload(int count);
+
+  /// No description provided for @netAndSeparator.
+  ///
+  /// In pt, this message translates to:
+  /// **' e '**
+  String get netAndSeparator;
+
+  /// No description provided for @netSyncConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} com tamanho diferente nos dois lados (mantidos).} =1{{count} com tamanho diferente nos dois lados (mantidos).} other{{count} com tamanho diferente nos dois lados (mantidos).}}'**
+  String netSyncConflicts(int count);
+
+  /// No description provided for @netSyncCompareFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao comparar: {error}'**
+  String netSyncCompareFailed(String error);
+
+  /// No description provided for @netSyncDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização concluída.'**
+  String get netSyncDone;
+
+  /// No description provided for @netSyncDoneWithFailures.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Concluída com {count} falhas: {names}} =1{Concluída com {count} falha: {names}} other{Concluída com {count} falhas: {names}}}'**
+  String netSyncDoneWithFailures(int count, String names);
+
+  /// No description provided for @netSync.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar'**
+  String get netSync;
+
+  /// No description provided for @netNearbyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para aparelho'**
+  String get netNearbyTitle;
+
+  /// No description provided for @netShareNexa.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar o Nexa'**
+  String get netShareNexa;
+
+  /// No description provided for @netHistory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico'**
+  String get netHistory;
+
+  /// No description provided for @netSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get netSend;
+
+  /// No description provided for @netReceive.
+  ///
+  /// In pt, this message translates to:
+  /// **'Receber'**
+  String get netReceive;
+
+  /// No description provided for @netWaitingAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aguardando {peer} aceitar…'**
+  String netWaitingAccept(String peer);
+
+  /// No description provided for @netSendingTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviando para {peer}'**
+  String netSendingTo(String peer);
+
+  /// No description provided for @netTransferProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} • {done} de {total}'**
+  String netTransferProgress(String name, String done, String total);
+
+  /// No description provided for @netSendCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envio cancelado'**
+  String get netSendCancelled;
+
+  /// No description provided for @netSendFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha no envio: {error}'**
+  String netSendFailed(String error);
+
+  /// No description provided for @netNearbyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho precisa abrir o Nexa em Enviar para aparelho → Receber, na mesma rede Wi-Fi.'**
+  String get netNearbyHint;
+
+  /// No description provided for @netNoFilesChosen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum arquivo escolhido'**
+  String get netNoFilesChosen;
+
+  /// No description provided for @netNoFilesChosenHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque nos tipos acima ou selecione itens em Arquivos e use Mais → Enviar para aparelho.'**
+  String get netNoFilesChosenHint;
+
+  /// No description provided for @netAndMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'e mais {count}…'**
+  String netAndMore(int count);
+
+  /// No description provided for @netFindDevices.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar aparelhos'**
+  String get netFindDevices;
+
+  /// No description provided for @netNoDevices.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum aparelho encontrado. Confira se o outro está em Receber e na mesma rede.'**
+  String get netNoDevices;
+
+  /// No description provided for @netReceivingFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebendo arquivos'**
+  String get netReceivingFiles;
+
+  /// No description provided for @netReceivedCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebidos {count} de {peer}'**
+  String netReceivedCount(int count, String peer);
+
+  /// No description provided for @netNotVisible.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ficar visível na rede: {error}'**
+  String netNotVisible(String error);
+
+  /// No description provided for @netReceiveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Receber de {peer}?'**
+  String netReceiveTitle(String peer);
+
+  /// No description provided for @netAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar'**
+  String get netAccept;
+
+  /// No description provided for @netDecline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get netDecline;
+
+  /// No description provided for @netReceivingFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebendo de {peer}…'**
+  String netReceivingFrom(String peer);
+
+  /// No description provided for @netPreparing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando…'**
+  String get netPreparing;
+
+  /// No description provided for @netVisibleAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Visível como \"{name}\"'**
+  String netVisibleAs(String name);
+
+  /// No description provided for @netReceiveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mantenha esta tela aberta. Você confirma cada envio antes de receber.\nOs arquivos vão para {folder}.'**
+  String netReceiveHint(String folder);
+
+  /// No description provided for @netWifiNoticeApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhando o Nexa por Wi-Fi'**
+  String get netWifiNoticeApp;
+
+  /// No description provided for @netWifiNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhamento por Wi-Fi ligado'**
+  String get netWifiNotice;
+
+  /// No description provided for @netApkNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'APK do app não encontrado'**
+  String get netApkNotFound;
+
+  /// No description provided for @netWifiNeeded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conecte-se a uma rede Wi-Fi para compartilhar.'**
+  String get netWifiNeeded;
+
+  /// No description provided for @netWifiTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transferir por Wi-Fi'**
+  String get netWifiTitle;
+
+  /// No description provided for @netWifiIntroApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envie o instalador do Nexa para um celular que ainda não tem o app. Ele lê o QR na mesma rede Wi-Fi, baixa o APK e instala.'**
+  String get netWifiIntroApp;
+
+  /// No description provided for @netWifiIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhe \"{folder}\" com qualquer computador ou celular na mesma rede.'**
+  String netWifiIntro(String folder);
+
+  /// No description provided for @netWifiScanQr.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leia o QR ou abra no navegador do outro celular:'**
+  String get netWifiScanQr;
+
+  /// No description provided for @netWifiOpenBrowser.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra no navegador do outro aparelho:'**
+  String get netWifiOpenBrowser;
+
+  /// No description provided for @netAddressCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Endereço copiado'**
+  String get netAddressCopied;
+
+  /// No description provided for @netCopyAddress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar endereço'**
+  String get netCopyAddress;
+
+  /// No description provided for @netStopSharing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar compartilhamento'**
+  String get netStopSharing;
+
+  /// No description provided for @netStartSharing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciar compartilhamento'**
+  String get netStartSharing;
+
+  /// No description provided for @netPrivate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Privado por padrão'**
+  String get netPrivate;
+
+  /// No description provided for @netPrivateHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O endereço tem um código aleatório novo a cada início, só funciona na sua rede e o servidor desliga ao sair desta tela.'**
+  String get netPrivateHint;
+
+  /// No description provided for @netNoScreenLock.
+  ///
+  /// In pt, this message translates to:
+  /// **'O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.'**
+  String get netNoScreenLock;
+
+  /// No description provided for @netUnlockReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear para abrir o servidor'**
+  String get netUnlockReason;
+
+  /// No description provided for @netUnlockCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloqueio cancelado'**
+  String get netUnlockCancelled;
+
+  /// No description provided for @netConnectFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao conectar: {error}'**
+  String netConnectFailed(String error);
+
+  /// No description provided for @netTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede'**
+  String get netTitle;
+
+  /// No description provided for @netAddServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar servidor'**
+  String get netAddServer;
+
+  /// No description provided for @netSectionTransfer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transferir e fazer backup'**
+  String get netSectionTransfer;
+
+  /// No description provided for @netNearbySubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.'**
+  String get netNearbySubtitle;
+
+  /// No description provided for @netAutoBackupSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envia fotos e pastas sozinho para um servidor seu.'**
+  String get netAutoBackupSubtitle;
+
+  /// No description provided for @netFtpSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra a pasta no Explorador do Windows ou no FileZilla.'**
+  String get netFtpSubtitle;
+
+  /// No description provided for @netSectionServers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidores e nuvens'**
+  String get netSectionServers;
+
+  /// No description provided for @netNoServers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum servidor salvo'**
+  String get netNoServers;
+
+  /// No description provided for @netNoServersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.'**
+  String get netNoServersHint;
+
+  /// No description provided for @netServerOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções do servidor'**
+  String get netServerOptions;
+
+  /// No description provided for @netPasswordForgotten.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha esquecida'**
+  String get netPasswordForgotten;
+
+  /// No description provided for @netEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get netEdit;
+
+  /// No description provided for @netForgetPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquecer senha'**
+  String get netForgetPassword;
+
+  /// No description provided for @netPasswordNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'A senha fica no cofre criptografado do sistema depois da primeira conexão; use \"Esquecer senha\" para apagá-la. O suporte a SMB ainda é experimental.'**
+  String get netPasswordNote;
+
+  /// No description provided for @netWifiSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra a pasta atual de Arquivos no navegador do PC, sem cabo.'**
+  String get netWifiSubtitle;
+
+  /// No description provided for @netHostChangedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'A identidade do servidor mudou'**
+  String get netHostChangedTitle;
+
+  /// No description provided for @netHostChangedMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão foi bloqueada. Isso acontece quando o servidor é reinstalado, mas também pode ser alguém se passando por ele.\n\nEsperado: {expected}\nRecebido: {received}\n\nSe a mudança for legítima, remova e adicione o servidor de novo.'**
+  String netHostChangedMessage(String expected, String received);
+
+  /// No description provided for @netGotIt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entendi'**
+  String get netGotIt;
+
+  /// No description provided for @netFirstConnection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Primeira conexão com {host}'**
+  String netFirstConnection(String host);
+
+  /// No description provided for @netCheckFingerprint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se a impressão digital abaixo é a do seu servidor:\n\n{fingerprint}'**
+  String netCheckFingerprint(String fingerprint);
+
+  /// No description provided for @netTrustConnect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confiar e conectar'**
+  String get netTrustConnect;
+
+  /// No description provided for @netPresetNextcloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/'**
+  String get netPresetNextcloud;
+
+  /// No description provided for @netPresetR2.
+  ///
+  /// In pt, this message translates to:
+  /// **'https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET'**
+  String get netPresetR2;
+
+  /// No description provided for @netNewServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo servidor'**
+  String get netNewServer;
+
+  /// No description provided for @netEditServer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar servidor'**
+  String get netEditServer;
+
+  /// No description provided for @netSftpHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.'**
+  String get netSftpHint;
+
+  /// No description provided for @netWebdavHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.'**
+  String get netWebdavHint;
+
+  /// No description provided for @netSmbHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas compartilhadas do Windows (experimental).'**
+  String get netSmbHint;
+
+  /// No description provided for @netFtpPlainHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.'**
+  String get netFtpPlainHint;
+
+  /// No description provided for @netFtpTlsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'FTP com TLS: criptografado, mas o certificado do servidor não é conferido.'**
+  String get netFtpTlsHint;
+
+  /// No description provided for @netS3Hint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.'**
+  String get netS3Hint;
+
+  /// No description provided for @netGdriveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao salvar, abre o login da sua conta Google.'**
+  String get netGdriveHint;
+
+  /// No description provided for @netAddressWebdav.
+  ///
+  /// In pt, this message translates to:
+  /// **'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)'**
+  String get netAddressWebdav;
+
+  /// No description provided for @netAddressS3.
+  ///
+  /// In pt, this message translates to:
+  /// **'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)'**
+  String get netAddressS3;
+
+  /// No description provided for @netAddressExample.
+  ///
+  /// In pt, this message translates to:
+  /// **'Endereço (ex.: 192.168.0.10)'**
+  String get netAddressExample;
+
+  /// No description provided for @netPortDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Porta (padrão {port})'**
+  String netPortDefault(String port);
+
+  /// No description provided for @netAccessKey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave de acesso (Access Key ID)'**
+  String get netAccessKey;
+
+  /// No description provided for @netEncryption.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criptografia'**
+  String get netEncryption;
+
+  /// No description provided for @netEncryptionNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma'**
+  String get netEncryptionNone;
+
+  /// No description provided for @netTlsExplicit.
+  ///
+  /// In pt, this message translates to:
+  /// **'TLS explícito (FTPES)'**
+  String get netTlsExplicit;
+
+  /// No description provided for @netTlsImplicit.
+  ///
+  /// In pt, this message translates to:
+  /// **'TLS implícito (FTPS)'**
+  String get netTlsImplicit;
+
+  /// No description provided for @netActiveMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo ativo'**
+  String get netActiveMode;
+
+  /// No description provided for @netActiveModeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use só se o modo passivo (padrão) não listar as pastas.'**
+  String get netActiveModeHint;
+
+  /// No description provided for @netDomain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Domínio ou grupo de trabalho (opcional)'**
+  String get netDomain;
+
+  /// No description provided for @netKeyLogin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entrar com chave privada'**
+  String get netKeyLogin;
+
+  /// No description provided for @netKeyLoginHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo PEM ou OpenSSH (id_rsa, id_ed25519…).'**
+  String get netKeyLoginHint;
+
+  /// No description provided for @netKeyChosen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave escolhida'**
+  String get netKeyChosen;
+
+  /// No description provided for @netKeySaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave salva no cofre'**
+  String get netKeySaved;
+
+  /// No description provided for @netKeyNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma chave escolhida'**
+  String get netKeyNone;
+
+  /// No description provided for @netChoose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher…'**
+  String get netChoose;
+
+  /// No description provided for @netNickname.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apelido (opcional)'**
+  String get netNickname;
+
+  /// No description provided for @netKeySaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível guardar a chave no cofre: {error}'**
+  String netKeySaveFailed(String error);
+
+  /// No description provided for @netKeyFileTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo da chave privada'**
+  String get netKeyFileTitle;
+
+  /// No description provided for @netKeyTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'grande demais para uma chave'**
+  String get netKeyTooLarge;
+
+  /// No description provided for @netKeyInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esse arquivo não é uma chave privada SSH (PEM ou OpenSSH): {error}'**
+  String netKeyInvalid(String error);
+
+  /// No description provided for @netGoogleLoginFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entrar no Google: {error}'**
+  String netGoogleLoginFailed(String error);
+
+  /// No description provided for @netGoogleOneAccount.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.'**
+  String get netGoogleOneAccount;
+
+  /// No description provided for @netDriveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao acessar o Google Drive: {error}'**
+  String netDriveFailed(String error);
+
+  /// No description provided for @netKeyPasswordTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha da chave privada'**
+  String get netKeyPasswordTitle;
+
+  /// No description provided for @netKeyPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha da chave'**
+  String get netKeyPassword;
+
+  /// No description provided for @netConnect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectar'**
+  String get netConnect;
+
+  /// No description provided for @netSecretKey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave secreta'**
+  String get netSecretKey;
+
+  /// No description provided for @netAccessPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha de acesso'**
+  String get netAccessPassword;
+
+  /// No description provided for @netPasswordOptional.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha (deixe vazio se não houver)'**
+  String get netPasswordOptional;
+
+  /// No description provided for @netErrorWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro: {error}'**
+  String netErrorWith(String error);
+
+  /// No description provided for @netDownloadedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixado em {folder}'**
+  String netDownloadedTo(String folder);
+
+  /// No description provided for @netOpeningName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrindo {name}'**
+  String netOpeningName(String name);
+
+  /// No description provided for @netFileChangedTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo foi alterado. Enviar a nova versão para o servidor?'**
+  String get netFileChangedTitle;
+
+  /// No description provided for @netFileChangedMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} será substituído em {folder}.'**
+  String netFileChangedMessage(String name, String folder);
+
+  /// No description provided for @netUpload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get netUpload;
+
+  /// No description provided for @netNewVersionSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova versão enviada'**
+  String get netNewVersionSent;
+
+  /// No description provided for @netCopyFirst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copie arquivos na aba Arquivos e volte aqui para enviar.'**
+  String get netCopyFirst;
+
+  /// No description provided for @netFilesUploaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos enviados} =1{{count} arquivo enviado} other{{count} arquivos enviados}}'**
+  String netFilesUploaded(int count);
+
+  /// No description provided for @netNewRemoteFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova pasta remota'**
+  String get netNewRemoteFolder;
+
+  /// No description provided for @netCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get netCreate;
+
+  /// No description provided for @netFolderCreated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta criada'**
+  String get netFolderCreated;
+
+  /// No description provided for @netRenamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomeado'**
+  String get netRenamed;
+
+  /// No description provided for @netDeleteRemoteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir no servidor?'**
+  String get netDeleteRemoteTitle;
+
+  /// No description provided for @netDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluído'**
+  String get netDeleted;
+
+  /// No description provided for @netUploadCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar copiados'**
+  String get netUploadCopied;
+
+  /// No description provided for @netSyncWithOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronizar com a pasta aberta em Arquivos'**
+  String get netSyncWithOpen;
+
+  /// No description provided for @netServerError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro no servidor'**
+  String get netServerError;
+
+  /// No description provided for @netOpenInOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir em outro app'**
+  String get netOpenInOther;
+
+  /// No description provided for @netDownload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar'**
+  String get netDownload;
+
+  /// No description provided for @browserNoPermission.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem permissão para abrir esta pasta.'**
+  String get browserNoPermission;
+
+  /// No description provided for @browserCannotOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir: {message}'**
+  String browserCannotOpen(String message);
+
+  /// No description provided for @browserCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get browserCreate;
+
+  /// No description provided for @browserFilterHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar nesta pasta…'**
+  String get browserFilterHint;
+
+  /// No description provided for @browserSearchSubfolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar o nome nas subpastas'**
+  String get browserSearchSubfolders;
+
+  /// No description provided for @browserSearchContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar dentro dos arquivos de texto'**
+  String get browserSearchContent;
+
+  /// No description provided for @browserSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get browserSearch;
+
+  /// No description provided for @browserViewMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo de exibição'**
+  String get browserViewMode;
+
+  /// No description provided for @browserMoreOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais opções'**
+  String get browserMoreOptions;
+
+  /// No description provided for @browserForward.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avançar'**
+  String get browserForward;
+
+  /// No description provided for @browserRecentFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas recentes'**
+  String get browserRecentFolders;
+
+  /// No description provided for @browserNewWindow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova janela'**
+  String get browserNewWindow;
+
+  /// No description provided for @browserWindowsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janelas ({count})'**
+  String browserWindowsCount(int count);
+
+  /// No description provided for @browserRemoveBookmark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover dos favoritos'**
+  String get browserRemoveBookmark;
+
+  /// No description provided for @browserAddBookmark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar aos favoritos'**
+  String get browserAddBookmark;
+
+  /// No description provided for @browserShowHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar ocultos'**
+  String get browserShowHidden;
+
+  /// No description provided for @browserClipboard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Área de transferência'**
+  String get browserClipboard;
+
+  /// No description provided for @browserSelectAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar tudo'**
+  String get browserSelectAll;
+
+  /// No description provided for @browserInvertSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Inverter seleção'**
+  String get browserInvertSelection;
+
+  /// No description provided for @browserNoRecentFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma pasta visitada ainda'**
+  String get browserNoRecentFolders;
+
+  /// No description provided for @browserNewFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova pasta'**
+  String get browserNewFolder;
+
+  /// No description provided for @browserNewTextFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo arquivo de texto'**
+  String get browserNewTextFile;
+
+  /// No description provided for @browserNewWordDoc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo documento do Word (.docx)'**
+  String get browserNewWordDoc;
+
+  /// No description provided for @browserNewDocument.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo documento'**
+  String get browserNewDocument;
+
+  /// No description provided for @browserNewDocumentFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento.docx'**
+  String get browserNewDocumentFileName;
+
+  /// No description provided for @browserGoToParent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar para a pasta acima'**
+  String get browserGoToParent;
+
+  /// No description provided for @browserEmptyFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta vazia'**
+  String get browserEmptyFolder;
+
+  /// No description provided for @browserNothingFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada encontrado nesta pasta'**
+  String get browserNothingFound;
+
+  /// No description provided for @browserNothingFoundHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque em 🔍 para buscar também nas subpastas.'**
+  String get browserNothingFoundHint;
+
+  /// No description provided for @browserWindows.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janelas'**
+  String get browserWindows;
+
+  /// No description provided for @browserPasteToMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens para mover} =1{{count} item para mover} other{{count} itens para mover}}'**
+  String browserPasteToMove(int count);
+
+  /// No description provided for @browserPasteToCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens para copiar} =1{{count} item para copiar} other{{count} itens para copiar}}'**
+  String browserPasteToCopy(int count);
+
+  /// No description provided for @browserPasteHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar aqui'**
+  String get browserPasteHere;
+
+  /// No description provided for @browserSortDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get browserSortDate;
+
+  /// No description provided for @browserSortType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipo'**
+  String get browserSortType;
+
+  /// No description provided for @browserSort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordenar'**
+  String get browserSort;
+
+  /// No description provided for @browserSortDescending.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordem decrescente'**
+  String get browserSortDescending;
+
+  /// No description provided for @browserCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recortar'**
+  String get browserCut;
+
+  /// No description provided for @browserSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get browserSend;
+
+  /// No description provided for @browserMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais'**
+  String get browserMore;
+
+  /// No description provided for @browserSelectRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar intervalo'**
+  String get browserSelectRange;
+
+  /// No description provided for @browserSelectRangeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marca tudo entre o primeiro e o último selecionado'**
+  String get browserSelectRangeHint;
+
+  /// No description provided for @browserSendToDevice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para aparelho'**
+  String get browserSendToDevice;
+
+  /// No description provided for @browserBatchRename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Renomear em lote'**
+  String get browserBatchRename;
+
+  /// No description provided for @browserCompressZip7z.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactar (ZIP/7z)'**
+  String get browserCompressZip7z;
+
+  /// No description provided for @browserMergePdfs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar PDFs'**
+  String get browserMergePdfs;
+
+  /// No description provided for @browserMergeVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar vídeos'**
+  String get browserMergeVideos;
+
+  /// No description provided for @browserInListOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na ordem da lista'**
+  String get browserInListOrder;
+
+  /// No description provided for @browserImagesToPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar PDF com as imagens'**
+  String get browserImagesToPdf;
+
+  /// No description provided for @browserMoveToVault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o cofre'**
+  String get browserMoveToVault;
+
+  /// No description provided for @browserHideFromList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar da lista'**
+  String get browserHideFromList;
+
+  /// No description provided for @browserHideFromListHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Some do navegador sem renomear'**
+  String get browserHideFromListHint;
+
+  /// No description provided for @browserPinned.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fixado'**
+  String get browserPinned;
+
+  /// No description provided for @browserOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções'**
+  String get browserOptions;
+
+  /// No description provided for @browserFullStorageAnalysis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Análise completa do armazenamento'**
+  String get browserFullStorageAnalysis;
+
+  /// No description provided for @browserClipboardHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque num conjunto para colar nesta pasta'**
+  String get browserClipboardHint;
+
+  /// No description provided for @browserClipCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recortado'**
+  String get browserClipCut;
+
+  /// No description provided for @browserClipCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiado'**
+  String get browserClipCopied;
+
+  /// No description provided for @browserClipGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esses itens não existem mais no lugar de origem'**
+  String get browserClipGone;
+
+  /// No description provided for @browserPasteIntoItself.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não dá para colar uma pasta dentro dela mesma'**
+  String get browserPasteIntoItself;
+
+  /// No description provided for @browserMoveToTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para'**
+  String get browserMoveToTitle;
+
+  /// No description provided for @browserCopyToTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar para'**
+  String get browserCopyToTitle;
+
+  /// No description provided for @browserMoveHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover aqui'**
+  String get browserMoveHere;
+
+  /// No description provided for @browserCopyHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar aqui'**
+  String get browserCopyHere;
+
+  /// No description provided for @browserPutIntoItself.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não dá para colocar uma pasta dentro dela mesma'**
+  String get browserPutIntoItself;
+
+  /// No description provided for @browserAlreadyHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está nesta pasta'**
+  String get browserAlreadyHere;
+
+  /// No description provided for @browserHiddenMarked.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens marcados — some quando \"Mostrar ocultos\" estiver desligado} =1{{count} item marcado — some quando \"Mostrar ocultos\" estiver desligado} other{{count} itens marcados — some quando \"Mostrar ocultos\" estiver desligado}}'**
+  String browserHiddenMarked(int count);
+
+  /// No description provided for @browserHiddenFromList.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens ocultos da lista • Configurações › Itens ocultos} =1{{count} item oculto da lista • Configurações › Itens ocultos} other{{count} itens ocultos da lista • Configurações › Itens ocultos}}'**
+  String browserHiddenFromList(int count);
+
+  /// No description provided for @browserPathCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caminho copiado'**
+  String get browserPathCopied;
+
+  /// No description provided for @browserExtractTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair para'**
+  String get browserExtractTo;
+
+  /// No description provided for @browserExtractHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair aqui'**
+  String get browserExtractHere;
+
+  /// No description provided for @browserSetAsFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o \"Usar como\": {message}'**
+  String browserSetAsFailed(String message);
+
+  /// No description provided for @browserNoShortcuts.
+  ///
+  /// In pt, this message translates to:
+  /// **'O launcher deste aparelho não aceita atalhos'**
+  String get browserNoShortcuts;
+
+  /// No description provided for @browserOpenAsText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get browserOpenAsText;
+
+  /// No description provided for @browserOpenAsImage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem'**
+  String get browserOpenAsImage;
+
+  /// No description provided for @browserOpenAsVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get browserOpenAsVideo;
+
+  /// No description provided for @browserOpenAsAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio'**
+  String get browserOpenAsAudio;
+
+  /// No description provided for @browserOpenAsOtherApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro app…'**
+  String get browserOpenAsOtherApp;
+
+  /// No description provided for @browserApkNotInstalled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não instalado'**
+  String get browserApkNotInstalled;
+
+  /// No description provided for @browserApkInstalled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalado'**
+  String get browserApkInstalled;
+
+  /// No description provided for @browserApkInstalledVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalado ({version})'**
+  String browserApkInstalledVersion(String version);
+
+  /// No description provided for @browserCloseOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar as outras'**
+  String get browserCloseOthers;
+
+  /// No description provided for @browserStartupWindows.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janelas ao iniciar'**
+  String get browserStartupWindows;
+
+  /// No description provided for @browserStartupKeepSnack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estas janelas abrem ao iniciar o app'**
+  String get browserStartupKeepSnack;
+
+  /// No description provided for @browserStartupLastSnack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao iniciar, reabre as janelas da última vez'**
+  String get browserStartupLastSnack;
+
+  /// No description provided for @browserStartupKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir estas janelas ao iniciar'**
+  String get browserStartupKeep;
+
+  /// No description provided for @browserStartupLast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabrir as da última vez ao iniciar'**
+  String get browserStartupLast;
+
+  /// No description provided for @browserCloseWindow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar janela'**
+  String get browserCloseWindow;
+
+  /// No description provided for @browserDetailType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tipo'**
+  String get browserDetailType;
+
+  /// No description provided for @browserDetailFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta'**
+  String get browserDetailFolder;
+
+  /// No description provided for @browserDetailContains.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contém'**
+  String get browserDetailContains;
+
+  /// No description provided for @browserAndJoin.
+  ///
+  /// In pt, this message translates to:
+  /// **'{first} e {second}'**
+  String browserAndJoin(String first, String second);
+
+  /// No description provided for @browserFilesInSubfolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'{files} em {subfolders}'**
+  String browserFilesInSubfolders(String files, String subfolders);
+
+  /// No description provided for @browserDetailModified.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modificado'**
+  String get browserDetailModified;
+
+  /// No description provided for @browserAnalyzeFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisar pasta'**
+  String get browserAnalyzeFolder;
+
+  /// No description provided for @browserDetailSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionados'**
+  String get browserDetailSelected;
+
+  /// No description provided for @browserDetailTotalSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho total'**
+  String get browserDetailTotalSize;
+
+  /// No description provided for @browserDetailInTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao todo'**
+  String get browserDetailInTotal;
+
+  /// No description provided for @browserDetailPath.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caminho'**
+  String get browserDetailPath;
+
+  /// No description provided for @browserCalculating.
+  ///
+  /// In pt, this message translates to:
+  /// **'Calculando…'**
+  String get browserCalculating;
+
+  /// No description provided for @browserUnavailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indisponível'**
+  String get browserUnavailable;
+
+  /// No description provided for @browserDetailCreated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criado'**
+  String get browserDetailCreated;
+
+  /// No description provided for @browserDetailAccessed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Último acesso'**
+  String get browserDetailAccessed;
+
+  /// No description provided for @browserPermRead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leitura'**
+  String get browserPermRead;
+
+  /// No description provided for @browserPermNoRead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem leitura'**
+  String get browserPermNoRead;
+
+  /// No description provided for @browserPermWrite.
+  ///
+  /// In pt, this message translates to:
+  /// **'gravação'**
+  String get browserPermWrite;
+
+  /// No description provided for @browserPermReadOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'somente leitura'**
+  String get browserPermReadOnly;
+
+  /// No description provided for @browserPermHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'oculto'**
+  String get browserPermHidden;
+
+  /// No description provided for @browserDetailPermissions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permissões'**
+  String get browserDetailPermissions;
+
+  /// No description provided for @browserChecking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificando…'**
+  String get browserChecking;
+
+  /// No description provided for @browserDetailPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto'**
+  String get browserDetailPhoto;
+
+  /// No description provided for @browserDetailResolution.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resolução'**
+  String get browserDetailResolution;
+
+  /// No description provided for @browserDetailPhotoDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data da foto'**
+  String get browserDetailPhotoDate;
+
+  /// No description provided for @browserDetailMake.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fabricante'**
+  String get browserDetailMake;
+
+  /// No description provided for @browserDetailModel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modelo'**
+  String get browserDetailModel;
+
+  /// No description provided for @browserDetailLocation.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localização'**
+  String get browserDetailLocation;
+
+  /// No description provided for @browserPhotoLocationWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta foto carrega o local onde foi tirada. Quem receber o arquivo pode ver.'**
+  String get browserPhotoLocationWarning;
+
+  /// No description provided for @browserDetailDuration.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duração'**
+  String get browserDetailDuration;
+
+  /// No description provided for @browserDetailVideoCodec.
+  ///
+  /// In pt, this message translates to:
+  /// **'Codec de vídeo'**
+  String get browserDetailVideoCodec;
+
+  /// No description provided for @browserDetailAudioCodec.
+  ///
+  /// In pt, this message translates to:
+  /// **'Codec de áudio'**
+  String get browserDetailAudioCodec;
+
+  /// No description provided for @browserDetailApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aplicativo'**
+  String get browserDetailApp;
+
+  /// No description provided for @browserDetailVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão'**
+  String get browserDetailVersion;
+
+  /// No description provided for @browserDetailPackage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pacote'**
+  String get browserDetailPackage;
+
+  /// No description provided for @browserDetailYesVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sim (versão {version})'**
+  String browserDetailYesVersion(String version);
+
+  /// No description provided for @browserNoAppToOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum app instalado abre este tipo de arquivo'**
+  String get browserNoAppToOpen;
+
+  /// No description provided for @browserCannotReadFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler a pasta: {message}'**
+  String browserCannotReadFolder(String message);
+
+  /// No description provided for @browserNothingToShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para compartilhar: a pasta está vazia'**
+  String get browserNothingToShare;
+
+  /// No description provided for @browserTooManyToShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais de {limit} arquivos é demais para compartilhar de uma vez. Compacte a pasta ou use \"Enviar para aparelho\".'**
+  String browserTooManyToShare(int limit);
+
+  /// No description provided for @browserNewNoteFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'nota.txt'**
+  String get browserNewNoteFileName;
+
+  /// No description provided for @browserQuotedName.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\"'**
+  String browserQuotedName(String name);
+
+  /// No description provided for @browserTrashConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para a lixeira?'**
+  String get browserTrashConfirmTitle;
+
+  /// No description provided for @browserDeleteConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir permanentemente?'**
+  String get browserDeleteConfirmTitle;
+
+  /// No description provided for @browserTrashConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{what} poderá ser restaurado pela Lixeira.'**
+  String browserTrashConfirmBody(String what);
+
+  /// No description provided for @browserDeleteConfirmBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{what} será apagado para sempre.'**
+  String browserDeleteConfirmBody(String what);
+
+  /// No description provided for @browserMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover'**
+  String get browserMove;
+
+  /// No description provided for @browserMovedToTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens movidos para a lixeira} =1{{count} item movido para a lixeira} other{{count} itens movidos para a lixeira}}'**
+  String browserMovedToTrash(int count);
+
+  /// No description provided for @browserDeletedCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens excluídos} =1{{count} item excluído} other{{count} itens excluídos}}'**
+  String browserDeletedCount(int count);
+
+  /// No description provided for @browserDoneWithFailures.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Concluído com {count} falhas — verifique as permissões} =1{Concluído com {count} falha — verifique as permissões} other{Concluído com {count} falhas — verifique as permissões}}'**
+  String browserDoneWithFailures(int count);
+
+  /// No description provided for @browserConflicts.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens já existem aqui} =1{{count} item já existe aqui} other{{count} itens já existem aqui}}'**
+  String browserConflicts(int count);
+
+  /// No description provided for @browserKeepBoth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter os dois'**
+  String get browserKeepBoth;
+
+  /// No description provided for @browserKeepBothHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os novos recebem \" (1)\" no nome'**
+  String get browserKeepBothHint;
+
+  /// No description provided for @browserSkipDuplicates.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pular os repetidos'**
+  String get browserSkipDuplicates;
+
+  /// No description provided for @browserArchiveDefaultName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos'**
+  String get browserArchiveDefaultName;
+
+  /// No description provided for @browserCompressing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactando…'**
+  String get browserCompressing;
+
+  /// No description provided for @browserPasswordArchiveCreated.
+  ///
+  /// In pt, this message translates to:
+  /// **'{format} protegido com senha (AES-256) criado'**
+  String browserPasswordArchiveCreated(String format);
+
+  /// No description provided for @browserPasswordTooShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'A senha precisa de pelo menos 4 caracteres'**
+  String get browserPasswordTooShort;
+
+  /// No description provided for @browserPasswordsMismatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'As senhas não conferem'**
+  String get browserPasswordsMismatch;
+
+  /// No description provided for @browserZipHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre em qualquer aparelho, sem app extra.'**
+  String get browserZipHint;
+
+  /// No description provided for @browser7zHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.'**
+  String get browser7zHint;
+
+  /// No description provided for @browserTarHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Junta sem comprimir; comum em Linux e backups.'**
+  String get browserTarHint;
+
+  /// No description provided for @browserCompression.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compressão'**
+  String get browserCompression;
+
+  /// No description provided for @browserProtectWithPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Proteger com senha'**
+  String get browserProtectWithPassword;
+
+  /// No description provided for @browserAesEncryption.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criptografia AES-256'**
+  String get browserAesEncryption;
+
+  /// No description provided for @browserPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha'**
+  String get browserPassword;
+
+  /// No description provided for @browserRepeatPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repita a senha'**
+  String get browserRepeatPassword;
+
+  /// No description provided for @browserExtracting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extraindo…'**
+  String get browserExtracting;
+
+  /// No description provided for @browserExtractedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extraído em {path}'**
+  String browserExtractedTo(String path);
+
+  /// No description provided for @browserCannotExtract.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível extrair: {error}'**
+  String browserCannotExtract(String error);
+
+  /// No description provided for @browserPasswordProtected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo protegido por senha'**
+  String get browserPasswordProtected;
+
+  /// No description provided for @browserWrongPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha incorreta'**
+  String get browserWrongPassword;
+
+  /// No description provided for @browserExtract.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair'**
+  String get browserExtract;
+
+  /// No description provided for @browserInProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em andamento…'**
+  String get browserInProgress;
+
+  /// No description provided for @browserErrorWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro: {error}'**
+  String browserErrorWith(String error);
+
+  /// No description provided for @browserOpenInNewTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir em nova aba'**
+  String get browserOpenInNewTab;
+
+  /// No description provided for @browserOpenWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir com…'**
+  String get browserOpenWith;
+
+  /// No description provided for @browserCopyPath.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar caminho'**
+  String get browserCopyPath;
+
+  /// No description provided for @browserOpenAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir como…'**
+  String get browserOpenAs;
+
+  /// No description provided for @browserAddToPlaylist.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar à playlist'**
+  String get browserAddToPlaylist;
+
+  /// No description provided for @browserSetAsRingtone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir como toque'**
+  String get browserSetAsRingtone;
+
+  /// No description provided for @browserAddToHomeScreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar à tela inicial'**
+  String get browserAddToHomeScreen;
+
+  /// No description provided for @browserSearchWeb.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pesquisar na web'**
+  String get browserSearchWeb;
+
+  /// No description provided for @browserEditImage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar imagem'**
+  String get browserEditImage;
+
+  /// No description provided for @browserSetAs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definir como…'**
+  String get browserSetAs;
+
+  /// No description provided for @browserSetAsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Papel de parede, foto do contato'**
+  String get browserSetAsHint;
+
+  /// No description provided for @browserEditVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar vídeo'**
+  String get browserEditVideo;
+
+  /// No description provided for @browserCastToTv.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmitir para TV'**
+  String get browserCastToTv;
+
+  /// No description provided for @browserViewContents.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver conteúdo'**
+  String get browserViewContents;
+
+  /// No description provided for @browserExtractToEllipsis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair para…'**
+  String get browserExtractToEllipsis;
+
+  /// No description provided for @browserUnpinFromTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desafixar do topo'**
+  String get browserUnpinFromTop;
+
+  /// No description provided for @browserPinToTop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fixar no topo'**
+  String get browserPinToTop;
+
+  /// No description provided for @browserNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontrado: {path}'**
+  String browserNotFound(String path);
+
+  /// No description provided for @appsCannotInstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível instalar: {error}'**
+  String appsCannotInstall(String error);
+
+  /// No description provided for @appsNoBackups.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum backup'**
+  String get appsNoBackups;
+
+  /// No description provided for @appsNoBackupsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os APKs salvos ficam em {path}'**
+  String appsNoBackupsHint(String path);
+
+  /// No description provided for @appsBackupsIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} backups em {path}} =1{{count} backup em {path}} other{{count} backups em {path}}}'**
+  String appsBackupsIn(int count, String path);
+
+  /// No description provided for @appsInstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalar'**
+  String get appsInstall;
+
+  /// No description provided for @appsLeftoverTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar as pastas de {name}?'**
+  String appsLeftoverTitle(String name);
+
+  /// No description provided for @appsLeftoverBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O app foi removido, mas deixou:\n{folders}'**
+  String appsLeftoverBody(String folders);
+
+  /// No description provided for @appsErase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get appsErase;
+
+  /// No description provided for @appsFoldersDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} pastas apagadas} =1{{count} pasta apagada} other{{count} pastas apagadas}}'**
+  String appsFoldersDeleted(int count);
+
+  /// No description provided for @appsFoldersDeletedPartial.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} pastas apagadas; o Android não deixou apagar {failed}} =1{{count} pasta apagada; o Android não deixou apagar {failed}} other{{count} pastas apagadas; o Android não deixou apagar {failed}}}'**
+  String appsFoldersDeletedPartial(int count, int failed);
+
+  /// No description provided for @appsRemovedApps.
+  ///
+  /// In pt, this message translates to:
+  /// **'apps removidos'**
+  String get appsRemovedApps;
+
+  /// No description provided for @appsSaving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvando {name}…'**
+  String appsSaving(String name);
+
+  /// No description provided for @appsBackupSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup salvo em {path}'**
+  String appsBackupSavedTo(String path);
+
+  /// No description provided for @appsOpenFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir pasta'**
+  String get appsOpenFolder;
+
+  /// No description provided for @appsCannotSaveApk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar o APK: {error}'**
+  String appsCannotSaveApk(String error);
+
+  /// No description provided for @appsCannotUninstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível desinstalar: {error}'**
+  String appsCannotUninstall(String error);
+
+  /// No description provided for @appsBackupsSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} backups salvos em {path}} =1{{count} backup salvo em {path}} other{{count} backups salvos em {path}}}'**
+  String appsBackupsSavedTo(int count, String path);
+
+  /// No description provided for @appsSystemCannotUninstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apps do sistema não podem ser desinstalados.'**
+  String get appsSystemCannotUninstall;
+
+  /// No description provided for @appsUninstallTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Desinstalar {count} apps?} =1{Desinstalar {count} app?} other{Desinstalar {count} apps?}}'**
+  String appsUninstallTitle(int count);
+
+  /// No description provided for @appsUninstallBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android vai pedir confirmação de cada um.'**
+  String get appsUninstallBody;
+
+  /// No description provided for @appsUninstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desinstalar'**
+  String get appsUninstall;
+
+  /// No description provided for @appsVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão {version}'**
+  String appsVersion(String version);
+
+  /// No description provided for @appsParts.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} partes} =1{{count} parte} other{{count} partes}}'**
+  String appsParts(int count);
+
+  /// No description provided for @appsBackupApk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup do APK'**
+  String get appsBackupApk;
+
+  /// No description provided for @appsSavesTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salva em {path}'**
+  String appsSavesTo(String path);
+
+  /// No description provided for @appsSplitHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'App em partes: salva um .apks'**
+  String get appsSplitHint;
+
+  /// No description provided for @appsShareApk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar APK'**
+  String get appsShareApk;
+
+  /// No description provided for @appsSystemDetails.
+  ///
+  /// In pt, this message translates to:
+  /// **'Detalhes no sistema'**
+  String get appsSystemDetails;
+
+  /// No description provided for @appsSystemDetailsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permissões, armazenamento, forçar parada'**
+  String get appsSystemDetailsHint;
+
+  /// No description provided for @appsClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção'**
+  String get appsClearSelection;
+
+  /// No description provided for @appsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apps'**
+  String get appsTitle;
+
+  /// No description provided for @appsBackupApks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup dos APKs'**
+  String get appsBackupApks;
+
+  /// No description provided for @appsSortFilter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ordenar e filtrar'**
+  String get appsSortFilter;
+
+  /// No description provided for @appsRecentlyUpdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizados recentemente'**
+  String get appsRecentlyUpdated;
+
+  /// No description provided for @appsShowSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar apps do sistema'**
+  String get appsShowSystem;
+
+  /// No description provided for @appsTabInstalled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instalados'**
+  String get appsTabInstalled;
+
+  /// No description provided for @appsTabBackups.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backups'**
+  String get appsTabBackups;
+
+  /// No description provided for @appsSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar apps'**
+  String get appsSearch;
+
+  /// No description provided for @appsCannotList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível listar os apps'**
+  String get appsCannotList;
+
+  /// No description provided for @appsSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} apps • {size} em APKs} =1{{count} app • {size} em APKs} other{{count} apps • {size} em APKs}}'**
+  String appsSummary(int count, String size);
+
+  /// No description provided for @appsSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sistema'**
+  String get appsSystem;
+
+  /// No description provided for @editorCut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recortar'**
+  String get editorCut;
+
+  /// No description provided for @editorPaste.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colar'**
+  String get editorPaste;
+
+  /// No description provided for @editorSelectAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar tudo'**
+  String get editorSelectAll;
+
+  /// No description provided for @editorFind.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localizar'**
+  String get editorFind;
+
+  /// No description provided for @editorFindRegex.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localizar (regex)'**
+  String get editorFindRegex;
+
+  /// No description provided for @editorMatchCase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diferenciar maiúsculas'**
+  String get editorMatchCase;
+
+  /// No description provided for @editorRegex.
+  ///
+  /// In pt, this message translates to:
+  /// **'Expressão regular'**
+  String get editorRegex;
+
+  /// No description provided for @editorPrevious.
+  ///
+  /// In pt, this message translates to:
+  /// **'Anterior'**
+  String get editorPrevious;
+
+  /// No description provided for @editorNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo'**
+  String get editorNext;
+
+  /// No description provided for @editorReplaceWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir por'**
+  String get editorReplaceWith;
+
+  /// No description provided for @editorReplaceWithRegex.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir por (\$1, \$&)'**
+  String get editorReplaceWithRegex;
+
+  /// No description provided for @editorReplaceAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos'**
+  String get editorReplaceAll;
+
+  /// No description provided for @editorOpenDocFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o documento: {error}'**
+  String editorOpenDocFailed(String error);
+
+  /// No description provided for @editorSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo em {path}'**
+  String editorSavedTo(String path);
+
+  /// No description provided for @editorSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao salvar: {error}'**
+  String editorSaveFailed(String error);
+
+  /// No description provided for @editorDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar alterações?'**
+  String get editorDiscardTitle;
+
+  /// No description provided for @editorDiscardMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'As mudanças não salvas serão perdidas.'**
+  String get editorDiscardMessage;
+
+  /// No description provided for @editorDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get editorDiscard;
+
+  /// No description provided for @editorDocxLossy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este documento tem tabelas ou imagens, que este editor não preserva. Ao salvar, será criada uma cópia — o original fica intacto.'**
+  String get editorDocxLossy;
+
+  /// No description provided for @editorStartWriting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comece a escrever…'**
+  String get editorStartWriting;
+
+  /// No description provided for @editorSaveEditTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar edição'**
+  String get editorSaveEditTitle;
+
+  /// No description provided for @editorSaveEditMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir o original ou salvar como uma cópia nova?'**
+  String get editorSaveEditMessage;
+
+  /// No description provided for @editorReplaceOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir original'**
+  String get editorReplaceOriginal;
+
+  /// No description provided for @editorSaveCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar cópia'**
+  String get editorSaveCopy;
+
+  /// No description provided for @editorWholeVideoMarked.
+  ///
+  /// In pt, this message translates to:
+  /// **'O trecho marcado é o vídeo inteiro: não sobraria nada'**
+  String get editorWholeVideoMarked;
+
+  /// No description provided for @editorVideoSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo salvo em {path}'**
+  String editorVideoSavedTo(String path);
+
+  /// No description provided for @editorExportVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar vídeo'**
+  String get editorExportVideo;
+
+  /// No description provided for @editorKeepSegment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter o trecho'**
+  String get editorKeepSegment;
+
+  /// No description provided for @editorRemoveSegment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover o trecho'**
+  String get editorRemoveSegment;
+
+  /// No description provided for @editorRemoveSegmentHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Junta o início e o fim, sem o trecho marcado'**
+  String get editorRemoveSegmentHint;
+
+  /// No description provided for @editorKeepSegmentHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exporta só o trecho marcado'**
+  String get editorKeepSegmentHint;
+
+  /// No description provided for @editorSpeed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Velocidade'**
+  String get editorSpeed;
+
+  /// No description provided for @editorSpeedNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Normal'**
+  String get editorSpeedNormal;
+
+  /// No description provided for @editorBackgroundMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Música de fundo'**
+  String get editorBackgroundMusic;
+
+  /// No description provided for @editorNoMusicHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma — toque para escolher'**
+  String get editorNoMusicHint;
+
+  /// No description provided for @editorTapToChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para trocar'**
+  String get editorTapToChange;
+
+  /// No description provided for @editorRemoveMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover música'**
+  String get editorRemoveMusic;
+
+  /// No description provided for @editorKeepOriginalAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter o som original'**
+  String get editorKeepOriginalAudio;
+
+  /// No description provided for @editorKeepOriginalAudioHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais baixo, por baixo da música'**
+  String get editorKeepOriginalAudioHint;
+
+  /// No description provided for @editorExport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar'**
+  String get editorExport;
+
+  /// No description provided for @editorMergeVideosTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Juntar {count} vídeos} =1{Juntar {count} vídeo} other{Juntar {count} vídeos}}'**
+  String editorMergeVideosTitle(int count);
+
+  /// No description provided for @editorMergedVideosName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos juntos.mp4'**
+  String get editorMergedVideosName;
+
+  /// No description provided for @editorMerge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar'**
+  String get editorMerge;
+
+  /// No description provided for @editorExportingVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportando vídeo…'**
+  String get editorExportingVideo;
+
+  /// No description provided for @editorExportFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível exportar: {error}'**
+  String editorExportFailed(String error);
+
+  /// No description provided for @editorVideoOpenFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir este vídeo no editor.'**
+  String get editorVideoOpenFailed;
+
+  /// No description provided for @homeCategoryFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerenciar arquivos'**
+  String get homeCategoryFiles;
+
+  /// No description provided for @homeCategoryClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza e análise'**
+  String get homeCategoryClean;
+
+  /// No description provided for @homeCategoryNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede e nuvem'**
+  String get homeCategoryNetwork;
+
+  /// No description provided for @homeCategoryTransfer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transferência'**
+  String get homeCategoryTransfer;
+
+  /// No description provided for @homeCategoryMedia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mídia e documentos'**
+  String get homeCategoryMedia;
+
+  /// No description provided for @homeCategorySystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sistema'**
+  String get homeCategorySystem;
+
+  /// No description provided for @homeToolRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recentes'**
+  String get homeToolRecent;
+
+  /// No description provided for @homeToolTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira'**
+  String get homeToolTrash;
+
+  /// No description provided for @homeToolVault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cofre'**
+  String get homeToolVault;
+
+  /// No description provided for @homeToolEditor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor'**
+  String get homeToolEditor;
+
+  /// No description provided for @homeToolWindows.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janelas'**
+  String get homeToolWindows;
+
+  /// No description provided for @homeToolClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza'**
+  String get homeToolClean;
+
+  /// No description provided for @homeToolReport.
+  ///
+  /// In pt, this message translates to:
+  /// **'Análise'**
+  String get homeToolReport;
+
+  /// No description provided for @homeToolMap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mapa'**
+  String get homeToolMap;
+
+  /// No description provided for @homeToolDupes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duplicados'**
+  String get homeToolDupes;
+
+  /// No description provided for @homeToolLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grandes'**
+  String get homeToolLarge;
+
+  /// No description provided for @homeToolCloud.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nuvem'**
+  String get homeToolCloud;
+
+  /// No description provided for @homeToolScan.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar rede'**
+  String get homeToolScan;
+
+  /// No description provided for @homeToolCast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmitir'**
+  String get homeToolCast;
+
+  /// No description provided for @homeToolSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get homeToolSend;
+
+  /// No description provided for @homeToolPc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver no PC'**
+  String get homeToolPc;
+
+  /// No description provided for @homeToolGif.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo p/ GIF'**
+  String get homeToolGif;
+
+  /// No description provided for @homeToolMergeVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar vídeos'**
+  String get homeToolMergeVideos;
+
+  /// No description provided for @homeToolEditVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar vídeo'**
+  String get homeToolEditVideo;
+
+  /// No description provided for @homeToolEditImage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar imagem'**
+  String get homeToolEditImage;
+
+  /// No description provided for @homeToolImagesToPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens p/ PDF'**
+  String get homeToolImagesToPdf;
+
+  /// No description provided for @homeToolMergePdfs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar PDFs'**
+  String get homeToolMergePdfs;
+
+  /// No description provided for @homePickVideoForTv.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo para a TV'**
+  String get homePickVideoForTv;
+
+  /// No description provided for @homePickVideoForGif.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo para GIF'**
+  String get homePickVideoForGif;
+
+  /// No description provided for @homePickVideosInOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha os vídeos na ordem'**
+  String get homePickVideosInOrder;
+
+  /// No description provided for @homePickImagesInOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha as imagens na ordem'**
+  String get homePickImagesInOrder;
+
+  /// No description provided for @homePickPdfsInOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha os PDFs na ordem'**
+  String get homePickPdfsInOrder;
+
+  /// No description provided for @homeNoteFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nota {date}.txt'**
+  String homeNoteFileName(String date);
+
+  /// No description provided for @homeNoteCreateFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível criar a nota: {error}'**
+  String homeNoteCreateFailed(String error);
+
+  /// No description provided for @homeToolbox.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caixa de ferramentas'**
+  String get homeToolbox;
+
+  /// No description provided for @homeToolsDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Padrão'**
+  String get homeToolsDefault;
+
+  /// No description provided for @homeToolsDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir'**
+  String get homeToolsDone;
+
+  /// No description provided for @homeToolsEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get homeToolsEdit;
+
+  /// No description provided for @homeMyTools.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minhas ferramentas'**
+  String get homeMyTools;
+
+  /// No description provided for @homeMyToolsEditing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Minhas ferramentas (toque para tirar do início)'**
+  String get homeMyToolsEditing;
+
+  /// No description provided for @homeSectionPlaces.
+  ///
+  /// In pt, this message translates to:
+  /// **'Locais'**
+  String get homeSectionPlaces;
+
+  /// No description provided for @homeSectionBookmarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos'**
+  String get homeSectionBookmarks;
+
+  /// No description provided for @homeSectionLibrary.
+  ///
+  /// In pt, this message translates to:
+  /// **'Biblioteca'**
+  String get homeSectionLibrary;
+
+  /// No description provided for @homeSectionNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede'**
+  String get homeSectionNetwork;
+
+  /// No description provided for @homeSectionTools.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ferramentas'**
+  String get homeSectionTools;
+
+  /// No description provided for @homeServers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidores (SFTP, WebDAV, SMB, FTP)'**
+  String get homeServers;
+
+  /// No description provided for @homeMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Menu'**
+  String get homeMenu;
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Página inicial'**
+  String get homeTitle;
+
+  /// No description provided for @homeSearchAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar em todo o armazenamento'**
+  String get homeSearchAll;
+
+  /// No description provided for @homeSearchFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar arquivos'**
+  String get homeSearchFiles;
+
+  /// No description provided for @homeNameContains.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome contém…'**
+  String get homeNameContains;
+
+  /// No description provided for @homeSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar'**
+  String get homeSearch;
+
+  /// No description provided for @homeAllTools.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as ferramentas'**
+  String get homeAllTools;
+
+  /// No description provided for @homeCheckUpdate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar atualização'**
+  String get homeCheckUpdate;
+
+  /// No description provided for @homeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas'**
+  String get homeAll;
+
+  /// No description provided for @homeLibPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos'**
+  String get homeLibPhotos;
+
+  /// No description provided for @homeLibVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos'**
+  String get homeLibVideos;
+
+  /// No description provided for @homeLibDocuments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documentos'**
+  String get homeLibDocuments;
+
+  /// No description provided for @homeLibMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Música'**
+  String get homeLibMusic;
+
+  /// No description provided for @homeLibPrograms.
+  ///
+  /// In pt, this message translates to:
+  /// **'Programas'**
+  String get homeLibPrograms;
+
+  /// No description provided for @homeStorage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armazenamento'**
+  String get homeStorage;
+
+  /// No description provided for @homeLowSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pouco espaço'**
+  String get homeLowSpace;
+
+  /// No description provided for @homeAnalyzeSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Analisar espaço'**
+  String get homeAnalyzeSpace;
+
+  /// No description provided for @homeLowSpaceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'veja o que limpar'**
+  String get homeLowSpaceHint;
+
+  /// No description provided for @homeAnalyzeSpaceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'o que ocupa mais'**
+  String get homeAnalyzeSpaceHint;
+
+  /// No description provided for @homeMinutesAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {minutes} min'**
+  String homeMinutesAgo(int minutes);
+
+  /// No description provided for @homeHoursAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'há {hours} h'**
+  String homeHoursAgo(int hours);
+
+  /// No description provided for @homeRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recentes'**
+  String get homeRecent;
+
+  /// No description provided for @homeHide.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar'**
+  String get homeHide;
+
+  /// No description provided for @homeShow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar'**
+  String get homeShow;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver todos'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeNothingRecent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada alterado nos últimos 3 dias.'**
+  String get homeNothingRecent;
+
+  /// No description provided for @homeRecentImagesIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} imagens de {folder}} =1{{count} imagem de {folder}} other{{count} imagens de {folder}}}'**
+  String homeRecentImagesIn(int count, String folder);
+
+  /// No description provided for @homeRecentFilesIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos de {folder}} =1{{count} arquivo de {folder}} other{{count} arquivos de {folder}}}'**
+  String homeRecentFilesIn(int count, String folder);
+
+  /// No description provided for @homeBookmarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos'**
+  String get homeBookmarks;
+
+  /// No description provided for @homeBookmarksEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'No menu ⋮ de uma pasta ou arquivo, toque em \"Adicionar aos favoritos\".'**
+  String get homeBookmarksEmpty;
+
+  /// No description provided for @toolsDefaultBaseName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo'**
+  String get toolsDefaultBaseName;
+
+  /// No description provided for @toolsItemsRenamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens renomeados} =1{{count} item renomeado} other{{count} itens renomeados}}'**
+  String toolsItemsRenamed(int count);
+
+  /// No description provided for @toolsRenameFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível renomear: {error}'**
+  String toolsRenameFailed(String error);
+
+  /// No description provided for @toolsTemplateLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modelo do nome'**
+  String get toolsTemplateLabel;
+
+  /// No description provided for @toolsTokenName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome original'**
+  String get toolsTokenName;
+
+  /// No description provided for @toolsTokenCounter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contador'**
+  String get toolsTokenCounter;
+
+  /// No description provided for @toolsTokenDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get toolsTokenDate;
+
+  /// No description provided for @toolsTokenExt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extensão'**
+  String get toolsTokenExt;
+
+  /// No description provided for @toolsStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início'**
+  String get toolsStart;
+
+  /// No description provided for @toolsDigits.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dígitos (0 = auto)'**
+  String get toolsDigits;
+
+  /// No description provided for @toolsLetterCase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Letras'**
+  String get toolsLetterCase;
+
+  /// No description provided for @toolsChangeExt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar extensão'**
+  String get toolsChangeExt;
+
+  /// No description provided for @toolsExtHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'ex.: jpg (vazio tira)'**
+  String get toolsExtHint;
+
+  /// No description provided for @toolsModeNumber.
+  ///
+  /// In pt, this message translates to:
+  /// **'Numerar'**
+  String get toolsModeNumber;
+
+  /// No description provided for @toolsModeTemplate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modelo'**
+  String get toolsModeTemplate;
+
+  /// No description provided for @toolsBaseName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome base'**
+  String get toolsBaseName;
+
+  /// No description provided for @toolsFind.
+  ///
+  /// In pt, this message translates to:
+  /// **'Localizar'**
+  String get toolsFind;
+
+  /// No description provided for @toolsReplaceWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Substituir por'**
+  String get toolsReplaceWith;
+
+  /// No description provided for @toolsFixNames.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Corrija {count} nomes} =1{Corrija {count} nome} other{Corrija {count} nomes}}'**
+  String toolsFixNames(int count);
+
+  /// No description provided for @toolsRenameItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Renomear {count} itens} =1{Renomear {count} item} other{Renomear {count} itens}}'**
+  String toolsRenameItems(int count);
+
+  /// No description provided for @toolsUrlInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite um link http:// ou https://'**
+  String get toolsUrlInvalid;
+
+  /// No description provided for @toolsSaveDownloadsTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar downloads em'**
+  String get toolsSaveDownloadsTo;
+
+  /// No description provided for @toolsUrlHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'https://exemplo.com/arquivo.zip'**
+  String get toolsUrlHint;
+
+  /// No description provided for @toolsFileNameHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome do arquivo (opcional, senão vem do link)'**
+  String get toolsFileNameHint;
+
+  /// No description provided for @toolsDestination.
+  ///
+  /// In pt, this message translates to:
+  /// **'Destino'**
+  String get toolsDestination;
+
+  /// No description provided for @toolsChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alterar'**
+  String get toolsChange;
+
+  /// No description provided for @toolsDownloadTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar para {folder}'**
+  String toolsDownloadTo(String folder);
+
+  /// No description provided for @toolsNoDownloads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum download ainda'**
+  String get toolsNoDownloads;
+
+  /// No description provided for @toolsLinkCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Link copiado'**
+  String get toolsLinkCopied;
+
+  /// No description provided for @toolsDownloadProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{received} de {total}'**
+  String toolsDownloadProgress(String received, String total);
+
+  /// No description provided for @toolsDownloadDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluído • {size}'**
+  String toolsDownloadDone(String size);
+
+  /// No description provided for @toolsDownloadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falhou: {error}'**
+  String toolsDownloadFailed(String error);
+
+  /// No description provided for @toolsDownloadCanceled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelado'**
+  String get toolsDownloadCanceled;
+
+  /// No description provided for @toolsDownloadOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções do download'**
+  String get toolsDownloadOptions;
+
+  /// No description provided for @toolsDownloadAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar de novo'**
+  String get toolsDownloadAgain;
+
+  /// No description provided for @toolsCopyLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o link'**
+  String get toolsCopyLink;
+
+  /// No description provided for @toolsPdfFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível concluir: {error}'**
+  String toolsPdfFailed(String error);
+
+  /// No description provided for @toolsPdfSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'PDF salvo em {path}'**
+  String toolsPdfSavedTo(String path);
+
+  /// No description provided for @toolsMergePdfsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Juntar {count} PDFs} =1{Juntar {count} PDF} other{Juntar {count} PDFs}}'**
+  String toolsMergePdfsTitle(int count);
+
+  /// No description provided for @toolsMergedPdfName.
+  ///
+  /// In pt, this message translates to:
+  /// **'PDFs juntos.pdf'**
+  String get toolsMergedPdfName;
+
+  /// No description provided for @toolsMerge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntar'**
+  String get toolsMerge;
+
+  /// No description provided for @toolsMergingPdfs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Juntando PDFs…'**
+  String get toolsMergingPdfs;
+
+  /// No description provided for @toolsCreatePdfTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Criar PDF com {count} imagens} =1{Criar PDF com {count} imagem} other{Criar PDF com {count} imagens}}'**
+  String toolsCreatePdfTitle(int count);
+
+  /// No description provided for @toolsNewPdfName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento.pdf'**
+  String get toolsNewPdfName;
+
+  /// No description provided for @toolsCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get toolsCreate;
+
+  /// No description provided for @toolsPreparingImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando imagens…'**
+  String get toolsPreparingImages;
+
+  /// No description provided for @toolsCreatingPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criando PDF…'**
+  String get toolsCreatingPdf;
+
+  /// No description provided for @toolsExtractTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair páginas ({count} no total)'**
+  String toolsExtractTitle(int count);
+
+  /// No description provided for @toolsPagesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Páginas, ex.: 1-3, 5, 8-'**
+  String get toolsPagesLabel;
+
+  /// No description provided for @toolsExtract.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extrair'**
+  String get toolsExtract;
+
+  /// No description provided for @toolsPagesFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} (páginas).pdf'**
+  String toolsPagesFileName(String name);
+
+  /// No description provided for @toolsExtractingPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Extraindo páginas…'**
+  String get toolsExtractingPages;
+
+  /// No description provided for @toolsVideoReadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o vídeo'**
+  String get toolsVideoReadFailed;
+
+  /// No description provided for @toolsCreatingGif.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criando o GIF…'**
+  String get toolsCreatingGif;
+
+  /// No description provided for @toolsGifSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'GIF salvo: {name}'**
+  String toolsGifSaved(String name);
+
+  /// No description provided for @toolsGifFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao criar o GIF: {error}'**
+  String toolsGifFailed(String error);
+
+  /// No description provided for @toolsGifTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo para GIF'**
+  String get toolsGifTitle;
+
+  /// No description provided for @toolsGifStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início: {time}'**
+  String toolsGifStart(String time);
+
+  /// No description provided for @toolsGifDuration.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duração: {seconds} s'**
+  String toolsGifDuration(int seconds);
+
+  /// No description provided for @toolsGifSmoothness.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fluidez'**
+  String get toolsGifSmoothness;
+
+  /// No description provided for @toolsGifFps.
+  ///
+  /// In pt, this message translates to:
+  /// **'{fps} qps'**
+  String toolsGifFps(int fps);
+
+  /// No description provided for @toolsGifWidth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Largura'**
+  String get toolsGifWidth;
+
+  /// No description provided for @toolsGifCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar GIF'**
+  String get toolsGifCreate;
+
+  /// No description provided for @editorEditedFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} (editado)'**
+  String editorEditedFileName(String name);
+
+  /// No description provided for @editorEditedImageName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} (editada)'**
+  String editorEditedImageName(String name);
+
+  /// No description provided for @settingsSectionAppearance.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparência'**
+  String get settingsSectionAppearance;
+
+  /// No description provided for @settingsSectionDisplay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exibição'**
+  String get settingsSectionDisplay;
+
+  /// No description provided for @settingsSectionFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas'**
+  String get settingsSectionFolders;
+
+  /// No description provided for @settingsSectionVideoPlayer.
+  ///
+  /// In pt, this message translates to:
+  /// **'Player de vídeo'**
+  String get settingsSectionVideoPlayer;
+
+  /// No description provided for @settingsSectionArchives.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactação'**
+  String get settingsSectionArchives;
+
+  /// No description provided for @settingsSectionTextEditor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor de texto'**
+  String get settingsSectionTextEditor;
+
+  /// No description provided for @settingsSectionNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede'**
+  String get settingsSectionNetwork;
+
+  /// No description provided for @settingsSectionApps.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apps'**
+  String get settingsSectionApps;
+
+  /// No description provided for @settingsSectionSecurity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segurança'**
+  String get settingsSectionSecurity;
+
+  /// No description provided for @settingsSectionCleanup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza'**
+  String get settingsSectionCleanup;
+
+  /// No description provided for @settingsSectionBackup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup das configurações'**
+  String get settingsSectionBackup;
+
+  /// No description provided for @settingsSectionAbout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sobre'**
+  String get settingsSectionAbout;
+
+  /// No description provided for @settingsUseTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar a lixeira'**
+  String get settingsUseTrash;
+
+  /// No description provided for @settingsUseTrashHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar'**
+  String get settingsUseTrashHint;
+
+  /// No description provided for @settingsAppLock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bloquear o app'**
+  String get settingsAppLock;
+
+  /// No description provided for @settingsAppLockHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files'**
+  String get settingsAppLockHint;
+
+  /// No description provided for @settingsAppLockConfirmReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar o bloqueio do Nexa Files'**
+  String get settingsAppLockConfirmReason;
+
+  /// No description provided for @settingsAppLockNoCredential.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configure uma digital ou PIN no aparelho antes.'**
+  String get settingsAppLockNoCredential;
+
+  /// No description provided for @settingsLockServers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedir desbloqueio para abrir servidores'**
+  String get settingsLockServers;
+
+  /// No description provided for @settingsLockServersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digital, rosto ou PIN antes de conectar a um servidor salvo'**
+  String get settingsLockServersHint;
+
+  /// No description provided for @settingsExportSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar configurações'**
+  String get settingsExportSettings;
+
+  /// No description provided for @settingsExportSettingsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos, servidores e preferências (senhas não vão junto)'**
+  String get settingsExportSettingsHint;
+
+  /// No description provided for @settingsImportSettings.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar configurações'**
+  String get settingsImportSettings;
+
+  /// No description provided for @settingsRestoreDefaults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar configurações padrão'**
+  String get settingsRestoreDefaults;
+
+  /// No description provided for @settingsRestoreDefaultsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mantém favoritos, servidores, senhas e o bloqueio do app'**
+  String get settingsRestoreDefaultsHint;
+
+  /// No description provided for @settingsAboutVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nexa Files {version}'**
+  String settingsAboutVersion(String version);
+
+  /// No description provided for @settingsAboutLegal.
+  ///
+  /// In pt, this message translates to:
+  /// **'© 2026 Salientekill. Sem anúncios nem rastreamento; uso comercial proibido. Nada sai do aparelho sem você pedir.'**
+  String get settingsAboutLegal;
+
+  /// No description provided for @settingsCheckUpdates.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar atualizações ao abrir'**
+  String get settingsCheckUpdates;
+
+  /// No description provided for @settingsCheckUpdatesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Consulta o GitHub do Nexa no máximo a cada 12 horas'**
+  String get settingsCheckUpdatesHint;
+
+  /// No description provided for @settingsCheckUpdatesNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurar atualização agora'**
+  String get settingsCheckUpdatesNow;
+
+  /// No description provided for @settingsExportDiagnostics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar diagnóstico'**
+  String get settingsExportDiagnostics;
+
+  /// No description provided for @settingsExportDiagnosticsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)'**
+  String get settingsExportDiagnosticsHint;
+
+  /// No description provided for @settingsDiagnosticsSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diagnóstico salvo em {path}'**
+  String settingsDiagnosticsSaved(String path);
+
+  /// No description provided for @settingsDiagnosticsFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível exportar o diagnóstico: {error}'**
+  String settingsDiagnosticsFailed(String error);
+
+  /// No description provided for @settingsAutoCleanScheduleFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível agendar: {error}'**
+  String settingsAutoCleanScheduleFailed(String error);
+
+  /// No description provided for @settingsAutoCleanHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'{days, plural, =0{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.} =1{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.} other{Apaga sozinho miniaturas em cache, arquivos temporários e o que está há mais de {days} dias na lixeira.}}'**
+  String settingsAutoCleanHint(int days);
+
+  /// No description provided for @settingsAutoCleanOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desligada'**
+  String get settingsAutoCleanOff;
+
+  /// No description provided for @settingsAutoCleanDaily.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diária'**
+  String get settingsAutoCleanDaily;
+
+  /// No description provided for @settingsAutoCleanWeekly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Semanal'**
+  String get settingsAutoCleanWeekly;
+
+  /// No description provided for @settingsAutoCleanMonthly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mensal'**
+  String get settingsAutoCleanMonthly;
+
+  /// No description provided for @settingsAutoCleanLast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Última: {date} • {freed} liberados ({items})'**
+  String settingsAutoCleanLast(String date, String freed, String items);
+
+  /// No description provided for @settingsAutoCleanWindowsNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'No Windows, roda ao abrir o app.'**
+  String get settingsAutoCleanWindowsNote;
+
+  /// No description provided for @settingsSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo em {path}'**
+  String settingsSavedTo(String path);
+
+  /// No description provided for @settingsSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar: {error}'**
+  String settingsSaveFailed(String error);
+
+  /// No description provided for @settingsPickBackup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o backup (.json)'**
+  String get settingsPickBackup;
+
+  /// No description provided for @settingsRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações restauradas'**
+  String get settingsRestored;
+
+  /// No description provided for @settingsInvalidFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo inválido'**
+  String get settingsInvalidFile;
+
+  /// No description provided for @settingsDynamicColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cores do papel de parede'**
+  String get settingsDynamicColor;
+
+  /// No description provided for @settingsDynamicColorHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Material You (Android 12+)'**
+  String get settingsDynamicColorHint;
+
+  /// No description provided for @settingsShowHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar arquivos ocultos'**
+  String get settingsShowHidden;
+
+  /// No description provided for @settingsShowHiddenHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itens que começam com \".\"'**
+  String get settingsShowHiddenHint;
+
+  /// No description provided for @settingsHiddenItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itens ocultos'**
+  String get settingsHiddenItems;
+
+  /// No description provided for @settingsHiddenItemsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escondidos com \"Ocultar da lista\"'**
+  String get settingsHiddenItemsEmpty;
+
+  /// No description provided for @settingsHiddenItemsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens fora da lista do navegador} =1{{count} item fora da lista do navegador} other{{count} itens fora da lista do navegador}}'**
+  String settingsHiddenItemsCount(int count);
+
+  /// No description provided for @settingsHiddenItemsAuthReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir os itens ocultos'**
+  String get settingsHiddenItemsAuthReason;
+
+  /// No description provided for @settingsThumbnails.
+  ///
+  /// In pt, this message translates to:
+  /// **'Miniaturas de fotos, vídeos e APKs'**
+  String get settingsThumbnails;
+
+  /// No description provided for @settingsThumbnailsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostra a prévia no lugar do ícone'**
+  String get settingsThumbnailsHint;
+
+  /// No description provided for @settingsFolderAppIcons.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ícone do app nas pastas'**
+  String get settingsFolderAppIcons;
+
+  /// No description provided for @settingsFolderAppIconsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'WhatsApp, Telegram e outras pastas criadas por apps'**
+  String get settingsFolderAppIconsHint;
+
+  /// No description provided for @settingsFolderCounts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quantidade de itens nas pastas'**
+  String get settingsFolderCounts;
+
+  /// No description provided for @settingsFolderCountsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostra \"12 itens\" embaixo do nome'**
+  String get settingsFolderCountsHint;
+
+  /// No description provided for @settingsVolumeAlerts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aviso ao conectar pendrive ou cartão'**
+  String get settingsVolumeAlerts;
+
+  /// No description provided for @settingsVolumeAlertsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com atalho para abrir'**
+  String get settingsVolumeAlertsHint;
+
+  /// No description provided for @settingsRespectNomedia.
+  ///
+  /// In pt, this message translates to:
+  /// **'Respeitar .nomedia'**
+  String get settingsRespectNomedia;
+
+  /// No description provided for @settingsRespectNomediaHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias'**
+  String get settingsRespectNomediaHint;
+
+  /// No description provided for @settingsHomeDir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta inicial'**
+  String get settingsHomeDir;
+
+  /// No description provided for @settingsDownloadDir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta de downloads'**
+  String get settingsDownloadDir;
+
+  /// No description provided for @settingsReceiveDir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta para arquivos recebidos'**
+  String get settingsReceiveDir;
+
+  /// No description provided for @settingsFolderDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'{path} (padrão)'**
+  String settingsFolderDefault(String path);
+
+  /// No description provided for @settingsResetToDefault.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao padrão'**
+  String get settingsResetToDefault;
+
+  /// No description provided for @settingsUseThisFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar esta pasta'**
+  String get settingsUseThisFolder;
+
+  /// No description provided for @settingsResumePlayback.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar de onde parou'**
+  String get settingsResumePlayback;
+
+  /// No description provided for @settingsResumePlaybackHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reabre o vídeo no ponto em que você saiu'**
+  String get settingsResumePlaybackHint;
+
+  /// No description provided for @settingsHwDecoder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decodificação por hardware'**
+  String get settingsHwDecoder;
+
+  /// No description provided for @settingsHwDecoderHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais leve na bateria; desligue se o vídeo travar'**
+  String get settingsHwDecoderHint;
+
+  /// No description provided for @settingsPlayInBackground.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar em segundo plano'**
+  String get settingsPlayInBackground;
+
+  /// No description provided for @settingsPlayInBackgroundHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O áudio continua ao sair do app'**
+  String get settingsPlayInBackgroundHint;
+
+  /// No description provided for @settingsSubtitles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legendas'**
+  String get settingsSubtitles;
+
+  /// No description provided for @settingsSubtitlesSummary.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho {percent}%'**
+  String settingsSubtitlesSummary(int percent);
+
+  /// No description provided for @settingsSubtitlesSummaryBox.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho {percent}%, com fundo escuro'**
+  String settingsSubtitlesSummaryBox(int percent);
+
+  /// No description provided for @settingsDefaultSpeed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Velocidade padrão'**
+  String get settingsDefaultSpeed;
+
+  /// No description provided for @settingsDefaultSpeedHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No player, o menu de velocidade muda só o vídeo aberto'**
+  String get settingsDefaultSpeedHint;
+
+  /// No description provided for @settingsDoubleTapSeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avanço do toque duplo'**
+  String get settingsDoubleTapSeek;
+
+  /// No description provided for @settingsDoubleTapSeekHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque duas vezes nas laterais do vídeo'**
+  String get settingsDoubleTapSeekHint;
+
+  /// No description provided for @settingsVideoEnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao terminar o vídeo'**
+  String get settingsVideoEnd;
+
+  /// No description provided for @settingsPlayerGestures.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gestos de brilho e volume'**
+  String get settingsPlayerGestures;
+
+  /// No description provided for @settingsPlayerGesturesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arrastar na vertical: esquerda brilho, direita volume'**
+  String get settingsPlayerGesturesHint;
+
+  /// No description provided for @settingsOpenLandscape.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir na horizontal'**
+  String get settingsOpenLandscape;
+
+  /// No description provided for @settingsOpenLandscapeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gira a tela conforme o vídeo; desligado, abre em pé'**
+  String get settingsOpenLandscapeHint;
+
+  /// No description provided for @settingsPauseOnNoisy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar ao desconectar o fone'**
+  String get settingsPauseOnNoisy;
+
+  /// No description provided for @settingsPauseOnNoisyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vale para fone com fio e Bluetooth'**
+  String get settingsPauseOnNoisyHint;
+
+  /// No description provided for @settingsDefaultPackFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato padrão ao compactar'**
+  String get settingsDefaultPackFormat;
+
+  /// No description provided for @settingsDefaultZipLevel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compressão padrão do ZIP'**
+  String get settingsDefaultZipLevel;
+
+  /// No description provided for @settingsBackupBeforeUninstall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o APK antes de desinstalar'**
+  String get settingsBackupBeforeUninstall;
+
+  /// No description provided for @settingsBackupBeforeUninstallHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dá para reinstalar depois, mesmo sem a loja'**
+  String get settingsBackupBeforeUninstallHint;
+
+  /// No description provided for @settingsAppBackupDir.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta de backup de apps'**
+  String get settingsAppBackupDir;
+
+  /// No description provided for @settingsOfferCleanAppFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Oferecer limpar as pastas do app ao desinstalar'**
+  String get settingsOfferCleanAppFolders;
+
+  /// No description provided for @settingsOfferCleanAppFoldersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Android/data, media e obb que o app deixou para trás'**
+  String get settingsOfferCleanAppFoldersHint;
+
+  /// No description provided for @settingsEditorFontSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da fonte do editor'**
+  String get settingsEditorFontSize;
+
+  /// No description provided for @settingsEditorWrap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quebrar linhas'**
+  String get settingsEditorWrap;
+
+  /// No description provided for @settingsEditorWrapHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Linhas longas continuam embaixo, sem rolar para o lado'**
+  String get settingsEditorWrapHint;
+
+  /// No description provided for @settingsEditorLineNumbers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Números de linha'**
+  String get settingsEditorLineNumbers;
+
+  /// No description provided for @settingsEditorAutoSave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar automaticamente'**
+  String get settingsEditorAutoSave;
+
+  /// No description provided for @settingsEditorAutoSaveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grava o arquivo alguns segundos depois de cada mudança'**
+  String get settingsEditorAutoSaveHint;
+
+  /// No description provided for @settingsFtpPort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Porta do servidor FTP'**
+  String get settingsFtpPort;
+
+  /// No description provided for @settingsFtpPortLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Porta (vazio = automática)'**
+  String get settingsFtpPortLabel;
+
+  /// No description provided for @settingsFtpPortInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use um número de 1025 a 65534'**
+  String get settingsFtpPortInvalid;
+
+  /// No description provided for @settingsFtpPortAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automática (2121 ou outra livre)'**
+  String get settingsFtpPortAuto;
+
+  /// No description provided for @settingsFtpPortReset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar à automática'**
+  String get settingsFtpPortReset;
+
+  /// No description provided for @settingsSyncEdited.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar de volta arquivos editados'**
+  String get settingsSyncEdited;
+
+  /// No description provided for @settingsSyncEditedHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado'**
+  String get settingsSyncEditedHint;
+
+  /// No description provided for @settingsFtpPasswordRandom.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha aleatória a cada início'**
+  String get settingsFtpPasswordRandom;
+
+  /// No description provided for @settingsFtpPasswordSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha fixa salva'**
+  String get settingsFtpPasswordSaved;
+
+  /// No description provided for @settingsFtpPasswordSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível salvar a senha: {error}'**
+  String settingsFtpPasswordSaveFailed(String error);
+
+  /// No description provided for @settingsFtpPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha fixa do FTP'**
+  String get settingsFtpPassword;
+
+  /// No description provided for @settingsFtpPasswordLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha (vazio = aleatória)'**
+  String get settingsFtpPasswordLabel;
+
+  /// No description provided for @settingsFtpPasswordTooShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use pelo menos 4 caracteres'**
+  String get settingsFtpPasswordTooShort;
+
+  /// No description provided for @settingsFtpPasswordSet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Definida (o usuário continua \"nexa\")'**
+  String get settingsFtpPasswordSet;
+
+  /// No description provided for @settingsFtpPasswordNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma: muda a cada início'**
+  String get settingsFtpPasswordNone;
+
+  /// No description provided for @settingsFtpPasswordReset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar à senha aleatória'**
+  String get settingsFtpPasswordReset;
+
+  /// No description provided for @settingsCleaning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpando…'**
+  String get settingsCleaning;
+
+  /// No description provided for @settingsFreed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} liberados'**
+  String settingsFreed(String size);
+
+  /// No description provided for @settingsCleanFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível limpar: {error}'**
+  String settingsCleanFailed(String error);
+
+  /// No description provided for @settingsRescheduleFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível reagendar: {error}'**
+  String settingsRescheduleFailed(String error);
+
+  /// No description provided for @settingsClearCache.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar cache agora'**
+  String get settingsClearCache;
+
+  /// No description provided for @settingsClearCacheHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Miniaturas e arquivos temporários'**
+  String get settingsClearCacheHint;
+
+  /// No description provided for @settingsTrashDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dias na lixeira'**
+  String get settingsTrashDays;
+
+  /// No description provided for @settingsTrashDaysHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Depois disso, a limpeza automática apaga de vez'**
+  String get settingsTrashDaysHint;
+
+  /// No description provided for @settingsClearHistory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar histórico de reprodução'**
+  String get settingsClearHistory;
+
+  /// No description provided for @settingsClearHistoryHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquece onde você parou em cada vídeo'**
+  String get settingsClearHistoryHint;
+
+  /// No description provided for @settingsHistoryAlreadyEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'O histórico já estava vazio'**
+  String get settingsHistoryAlreadyEmpty;
+
+  /// No description provided for @settingsHistoryCleared.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Histórico limpo: {count} vídeos} =1{Histórico limpo: {count} vídeo} other{Histórico limpo: {count} vídeos}}'**
+  String settingsHistoryCleared(int count);
+
+  /// No description provided for @settingsRestoreDefaultsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar configurações padrão?'**
+  String get settingsRestoreDefaultsTitle;
+
+  /// No description provided for @settingsRestoreDefaultsBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema, exibição, player e limpeza voltam ao original. Favoritos, servidores, senhas e o bloqueio do app continuam como estão.'**
+  String get settingsRestoreDefaultsBody;
+
+  /// No description provided for @settingsRestore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurar'**
+  String get settingsRestore;
+
+  /// No description provided for @settingsUnscheduleFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível desagendar a limpeza: {error}'**
+  String settingsUnscheduleFailed(String error);
+
+  /// No description provided for @settingsRestoredDefaults.
+  ///
+  /// In pt, this message translates to:
+  /// **'Configurações restauradas ao padrão'**
+  String get settingsRestoredDefaults;
+
+  /// No description provided for @commonConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirmar'**
+  String get commonConfirm;
+
+  /// No description provided for @commonChecksumReadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler o arquivo: {error}'**
+  String commonChecksumReadFailed(String error);
+
+  /// No description provided for @commonChecksumCompareTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar com hash'**
+  String get commonChecksumCompareTitle;
+
+  /// No description provided for @commonChecksumCompareLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'MD5, SHA-1 ou SHA-256'**
+  String get commonChecksumCompareLabel;
+
+  /// No description provided for @commonChecksumMatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'✓ Confere ({algorithm}): arquivo íntegro'**
+  String commonChecksumMatch(String algorithm);
+
+  /// No description provided for @commonChecksumMismatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'✗ Não confere: arquivo diferente ou corrompido'**
+  String get commonChecksumMismatch;
+
+  /// No description provided for @commonChecksumVerify.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar integridade (MD5/SHA)'**
+  String get commonChecksumVerify;
+
+  /// No description provided for @commonChecksumComputing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Calculando hashes…'**
+  String get commonChecksumComputing;
+
+  /// No description provided for @commonChecksumCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'{algorithm} copiado'**
+  String commonChecksumCopied(String algorithm);
+
+  /// No description provided for @commonChecksumCompareButton.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar com um hash'**
+  String get commonChecksumCompareButton;
+
+  /// No description provided for @commonPickKind.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher {kind}'**
+  String commonPickKind(String kind);
+
+  /// No description provided for @commonFilterByName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtrar por nome'**
+  String get commonFilterByName;
+
+  /// No description provided for @commonUseCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar {count}'**
+  String commonUseCount(int count);
+
+  /// No description provided for @commonNothingFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada encontrado'**
+  String get commonNothingFound;
+
+  /// No description provided for @commonChoose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher'**
+  String get commonChoose;
+
+  /// No description provided for @commonUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar'**
+  String get commonUse;
+
+  /// No description provided for @commonLabelWithCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{label} {count}'**
+  String commonLabelWithCount(int count, String label);
+
+  /// No description provided for @commonNoFolderPermission.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem permissão para abrir esta pasta.'**
+  String get commonNoFolderPermission;
+
+  /// No description provided for @commonNewFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova pasta'**
+  String get commonNewFolder;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar'**
+  String get commonCreate;
+
+  /// No description provided for @commonEmptyFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta vazia'**
+  String get commonEmptyFolder;
+
+  /// No description provided for @commonNoSubfolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma subpasta'**
+  String get commonNoSubfolders;
+
+  /// No description provided for @commonThemeSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sistema'**
+  String get commonThemeSystem;
+
+  /// No description provided for @commonThemeLight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Claro'**
+  String get commonThemeLight;
+
+  /// No description provided for @commonThemeDark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escuro'**
+  String get commonThemeDark;
+
+  /// No description provided for @commonThemeOled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preto OLED'**
+  String get commonThemeOled;
+
+  /// No description provided for @commonTheme.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema'**
+  String get commonTheme;
+
+  /// No description provided for @commonThemeOledHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em telas OLED/AMOLED, pixel preto fica apagado e gasta menos bateria.'**
+  String get commonThemeOledHint;
+
+  /// No description provided for @commonThemeSystemHintOled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segue o aparelho; no modo escuro usa preto OLED.'**
+  String get commonThemeSystemHintOled;
+
+  /// No description provided for @commonThemeSystemHintGray.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segue o aparelho; no modo escuro usa cinza escuro.'**
+  String get commonThemeSystemHintGray;
+
+  /// No description provided for @commonAppColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor do app'**
+  String get commonAppColor;
+
+  /// No description provided for @commonAppColorSemantics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor {name}'**
+  String commonAppColorSemantics(String name);
+
+  /// No description provided for @commonThemeSemantics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema {name}'**
+  String commonThemeSemantics(String name);
+
+  /// No description provided for @commonSeedIndigo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Indigo'**
+  String get commonSeedIndigo;
+
+  /// No description provided for @commonSeedBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get commonSeedBlue;
+
+  /// No description provided for @commonSeedTeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verde-água'**
+  String get commonSeedTeal;
+
+  /// No description provided for @commonSeedGreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verde'**
+  String get commonSeedGreen;
+
+  /// No description provided for @commonSeedAmber.
+  ///
+  /// In pt, this message translates to:
+  /// **'Âmbar'**
+  String get commonSeedAmber;
+
+  /// No description provided for @commonSeedOrange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Laranja'**
+  String get commonSeedOrange;
+
+  /// No description provided for @commonSeedPink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rosa'**
+  String get commonSeedPink;
+
+  /// No description provided for @commonSeedPurple.
+  ///
+  /// In pt, this message translates to:
+  /// **'Roxo'**
+  String get commonSeedPurple;
+
+  /// No description provided for @settingsNoDownloadFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'pasta Download não encontrada'**
+  String get settingsNoDownloadFolder;
+
+  /// No description provided for @uiUnlockReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear o Nexa Files'**
+  String get uiUnlockReason;
+
+  /// No description provided for @uiLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nexa Files está bloqueado'**
+  String get uiLocked;
+
+  /// No description provided for @uiUnlock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desbloquear'**
+  String get uiUnlock;
+
+  /// No description provided for @uiHiddenNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só somem da lista do Nexa. Não é proteção: para isso use o Cofre.'**
+  String get uiHiddenNotice;
+
+  /// No description provided for @uiHiddenEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum item oculto'**
+  String get uiHiddenEmpty;
+
+  /// No description provided for @uiHiddenEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Use \"Ocultar da lista\" no menu de um arquivo ou pasta.'**
+  String get uiHiddenEmptyHint;
+
+  /// No description provided for @uiOptions.
+  ///
+  /// In pt, this message translates to:
+  /// **'Opções'**
+  String get uiOptions;
+
+  /// No description provided for @uiShowAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar de novo'**
+  String get uiShowAgain;
+
+  /// No description provided for @uiOpenLocation.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir local'**
+  String get uiOpenLocation;
+
+  /// No description provided for @uiUnhidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{name}\" voltou para a lista'**
+  String uiUnhidden(String name);
+
+  /// No description provided for @uiUnnamedFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'arquivo'**
+  String get uiUnnamedFile;
+
+  /// No description provided for @uiReceiving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebendo {what}…'**
+  String uiReceiving(String what);
+
+  /// No description provided for @uiReceivingSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebendo {what} ({size})…'**
+  String uiReceivingSize(String size, String what);
+
+  /// No description provided for @uiReadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler: {error}'**
+  String uiReadFailed(String error);
+
+  /// No description provided for @uiSaveIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar em'**
+  String get uiSaveIn;
+
+  /// No description provided for @uiSaveHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar aqui'**
+  String get uiSaveHere;
+
+  /// No description provided for @uiSavingTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvando em {path}'**
+  String uiSavingTo(String path);
+
+  /// No description provided for @uiNothingShared.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada que dê para salvar foi compartilhado'**
+  String get uiNothingShared;
+
+  /// No description provided for @uiReceivedText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto recebido'**
+  String get uiReceivedText;
+
+  /// No description provided for @uiReceivedFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos recebidos} =1{{count} arquivo recebido} other{{count} arquivos recebidos}}'**
+  String uiReceivedFiles(int count);
+
+  /// No description provided for @uiAndMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'e mais {count}…'**
+  String uiAndMore(int count);
+
+  /// No description provided for @uiSaveToNexa.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar no Nexa'**
+  String get uiSaveToNexa;
+
+  /// No description provided for @uiLastFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Última pasta: {path}'**
+  String uiLastFolder(String path);
+
+  /// No description provided for @uiSendToDevice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para aparelho'**
+  String get uiSendToDevice;
+
+  /// No description provided for @uiSaveAsText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar como texto (.txt)'**
+  String get uiSaveAsText;
+
+  /// No description provided for @uiDownloadWithDownloader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar com o Downloader'**
+  String get uiDownloadWithDownloader;
+
+  /// No description provided for @uiPickFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher arquivos'**
+  String get uiPickFiles;
+
+  /// No description provided for @uiPickFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher arquivo'**
+  String get uiPickFile;
+
+  /// No description provided for @uiWelcome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bem-vindo ao Nexa Files'**
+  String get uiWelcome;
+
+  /// No description provided for @uiPermissionBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para navegar, copiar, analisar e limpar seus arquivos, o Nexa Files precisa de acesso ao armazenamento. Nada sai do seu aparelho sem você pedir.'**
+  String get uiPermissionBody;
+
+  /// No description provided for @uiAllowAccess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir acesso'**
+  String get uiAllowAccess;
+
+  /// No description provided for @uiTabHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Início'**
+  String get uiTabHome;
+
+  /// No description provided for @uiTabFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos'**
+  String get uiTabFiles;
+
+  /// No description provided for @uiTabAnalysis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Análise'**
+  String get uiTabAnalysis;
+
+  /// No description provided for @uiTabNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede'**
+  String get uiTabNetwork;
+
+  /// No description provided for @uiTaskPreparing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando…'**
+  String get uiTaskPreparing;
+
+  /// No description provided for @uiTaskMoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Movido'**
+  String get uiTaskMoved;
+
+  /// No description provided for @uiTaskCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiado'**
+  String get uiTaskCopied;
+
+  /// No description provided for @uiTaskFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falhou'**
+  String get uiTaskFailed;
+
+  /// No description provided for @uiTaskCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelado'**
+  String get uiTaskCancelled;
+
+  /// No description provided for @uiProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total}'**
+  String uiProgress(String done, String total);
+
+  /// No description provided for @uiErrorWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro: {error}'**
+  String uiErrorWith(String error);
+
+  /// No description provided for @uiTrashEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esvaziar a lixeira?'**
+  String get uiTrashEmptyTitle;
+
+  /// No description provided for @uiTrashEmptyBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens serão apagados para sempre.} =1{{count} item será apagado para sempre.} other{{count} itens serão apagados para sempre.}}'**
+  String uiTrashEmptyBody(int count);
+
+  /// No description provided for @uiTrashEmptyAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esvaziar'**
+  String get uiTrashEmptyAction;
+
+  /// No description provided for @uiTrashEmptied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira esvaziada'**
+  String get uiTrashEmptied;
+
+  /// No description provided for @uiTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira'**
+  String get uiTrash;
+
+  /// No description provided for @uiTrashIsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira vazia'**
+  String get uiTrashIsEmpty;
+
+  /// No description provided for @uiTrashIsEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itens excluídos ficam aqui até você restaurar ou esvaziar.'**
+  String get uiTrashIsEmptyHint;
+
+  /// No description provided for @uiTrashDeletedAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} • excluído {date}'**
+  String uiTrashDeletedAt(String date, String size);
+
+  /// No description provided for @uiTrashRestored.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurado'**
+  String get uiTrashRestored;
+
+  /// No description provided for @uiTrashDeleteForever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar para sempre'**
+  String get uiTrashDeleteForever;
+
+  /// No description provided for @uiTrashDeleteForeverTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar para sempre?'**
+  String get uiTrashDeleteForeverTitle;
+
+  /// No description provided for @uiTrashDeleteAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get uiTrashDeleteAction;
+
+  /// No description provided for @uiTrashDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagado'**
+  String get uiTrashDeleted;
+
+  /// No description provided for @uiUpdateCheckFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível verificar: {error}'**
+  String uiUpdateCheckFailed(String error);
+
+  /// No description provided for @uiUpdateNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você já está na versão mais recente.'**
+  String get uiUpdateNone;
+
+  /// No description provided for @uiUpdateAvailable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nexa Files {version} disponível'**
+  String uiUpdateAvailable(String version);
+
+  /// No description provided for @uiUpdateNoNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Há uma nova versão no GitHub.'**
+  String get uiUpdateNoNotes;
+
+  /// No description provided for @uiUpdateSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ignorar esta versão'**
+  String get uiUpdateSkip;
+
+  /// No description provided for @uiUpdateLater.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não'**
+  String get uiUpdateLater;
+
+  /// No description provided for @uiUpdateNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atualizar'**
+  String get uiUpdateNow;
+
+  /// No description provided for @uiUpdateDownloading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixando {version}'**
+  String uiUpdateDownloading(String version);
+
+  /// No description provided for @uiUpdateInstallerFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o instalador: {error}'**
+  String uiUpdateInstallerFailed(String error);
+
+  /// No description provided for @uiUpdateDownloadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao baixar a atualização: {error}'**
+  String uiUpdateDownloadFailed(String error);
+
+  /// No description provided for @uiVolumeConnected.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} conectado'**
+  String uiVolumeConnected(String name);
+
+  /// No description provided for @coreViewList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista'**
+  String get coreViewList;
+
+  /// No description provided for @coreViewCompact.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista compacta'**
+  String get coreViewCompact;
+
+  /// No description provided for @coreViewGrid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grade'**
+  String get coreViewGrid;
+
+  /// No description provided for @coreViewGallery.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grade grande'**
+  String get coreViewGallery;
+
+  /// No description provided for @coreVideoEndNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Próximo da pasta'**
+  String get coreVideoEndNext;
+
+  /// No description provided for @coreVideoEndStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar'**
+  String get coreVideoEndStop;
+
+  /// No description provided for @coreVideoEndClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar o player'**
+  String get coreVideoEndClose;
+
+  /// No description provided for @coreVideoEndRepeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir'**
+  String get coreVideoEndRepeat;
+
+  /// No description provided for @coreNotSettingsBackup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é um backup de configurações do Nexa Files'**
+  String get coreNotSettingsBackup;
+
+  /// No description provided for @coreKeepOldest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais antiga'**
+  String get coreKeepOldest;
+
+  /// No description provided for @coreKeepNewest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais nova'**
+  String get coreKeepNewest;
+
+  /// No description provided for @coreKeepShortestPath.
+  ///
+  /// In pt, this message translates to:
+  /// **'Caminho mais curto'**
+  String get coreKeepShortestPath;
+
+  /// No description provided for @coreKeepInFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Numa pasta…'**
+  String get coreKeepInFolder;
+
+  /// No description provided for @coreJunkLeftoversTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restos de apps desinstalados'**
+  String get coreJunkLeftoversTitle;
+
+  /// No description provided for @coreJunkLeftoversDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.'**
+  String get coreJunkLeftoversDesc;
+
+  /// No description provided for @coreJunkThumbsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Miniaturas em cache'**
+  String get coreJunkThumbsTitle;
+
+  /// No description provided for @coreJunkThumbsDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prévias geradas pela galeria; são recriadas quando necessário.'**
+  String get coreJunkThumbsDesc;
+
+  /// No description provided for @coreJunkCacheTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cache temporário'**
+  String get coreJunkCacheTitle;
+
+  /// No description provided for @coreJunkCacheDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas temporárias do sistema e deste app. Arquivos em uso são ignorados.'**
+  String get coreJunkCacheDesc;
+
+  /// No description provided for @coreJunkLooseTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Logs e temporários soltos'**
+  String get coreJunkLooseTitle;
+
+  /// No description provided for @coreJunkLooseDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos .tmp e .log fora das pastas de apps. Revise antes de marcar.'**
+  String get coreJunkLooseDesc;
+
+  /// No description provided for @coreJunkApksTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instaladores APK'**
+  String get coreJunkApksTitle;
+
+  /// No description provided for @coreJunkApksDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.'**
+  String get coreJunkApksDesc;
+
+  /// No description provided for @coreArchiveTooManyItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo com itens demais'**
+  String get coreArchiveTooManyItems;
+
+  /// No description provided for @coreArchiveNoSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'O conteúdo não cabe no espaço livre'**
+  String get coreArchiveNoSpace;
+
+  /// No description provided for @corePackLevelFast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rápida'**
+  String get corePackLevelFast;
+
+  /// No description provided for @corePackLevelNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Normal'**
+  String get corePackLevelNormal;
+
+  /// No description provided for @corePackLevelMax.
+  ///
+  /// In pt, this message translates to:
+  /// **'Máxima'**
+  String get corePackLevelMax;
+
+  /// No description provided for @coreZipNoEntries.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma entrada ZIP encontrada'**
+  String get coreZipNoEntries;
+
+  /// No description provided for @coreEqNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Normal'**
+  String get coreEqNormal;
+
+  /// No description provided for @coreEqBass.
+  ///
+  /// In pt, this message translates to:
+  /// **'Graves'**
+  String get coreEqBass;
+
+  /// No description provided for @coreEqVocal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vocal'**
+  String get coreEqVocal;
+
+  /// No description provided for @coreEqTreble.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agudos'**
+  String get coreEqTreble;
+
+  /// No description provided for @coreEqRock.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rock'**
+  String get coreEqRock;
+
+  /// No description provided for @coreEqPop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pop'**
+  String get coreEqPop;
+
+  /// No description provided for @coreEqClassical.
+  ///
+  /// In pt, this message translates to:
+  /// **'Clássico'**
+  String get coreEqClassical;
+
+  /// No description provided for @coreEqNight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Noite (menos graves)'**
+  String get coreEqNight;
+
+  /// No description provided for @coreCaseKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter'**
+  String get coreCaseKeep;
+
+  /// No description provided for @coreCaseLower.
+  ///
+  /// In pt, this message translates to:
+  /// **'minúsculas'**
+  String get coreCaseLower;
+
+  /// No description provided for @coreCaseUpper.
+  ///
+  /// In pt, this message translates to:
+  /// **'MAIÚSCULAS'**
+  String get coreCaseUpper;
+
+  /// No description provided for @coreCaseTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Iniciais Maiúsculas'**
+  String get coreCaseTitle;
+
+  /// No description provided for @coreRenameDuplicate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome repetido'**
+  String get coreRenameDuplicate;
+
+  /// No description provided for @coreRenameExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe \"{name}\" na pasta'**
+  String coreRenameExists(String name);
+
+  /// No description provided for @coreDocxTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento grande demais para abrir'**
+  String get coreDocxTooLarge;
+
+  /// No description provided for @coreDocxNotWord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é um documento do Word (.docx)'**
+  String get coreDocxNotWord;
+
+  /// No description provided for @coreDocxNoBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento sem corpo'**
+  String get coreDocxNoBody;
+
+  /// No description provided for @coreServerResponded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor respondeu {code}'**
+  String coreServerResponded(String code);
+
+  /// No description provided for @coreKindImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens'**
+  String get coreKindImages;
+
+  /// No description provided for @coreKindVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos'**
+  String get coreKindVideos;
+
+  /// No description provided for @coreKindAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio'**
+  String get coreKindAudio;
+
+  /// No description provided for @coreKindDocuments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documentos'**
+  String get coreKindDocuments;
+
+  /// No description provided for @coreKindArchives.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactados'**
+  String get coreKindArchives;
+
+  /// No description provided for @coreKindApps.
+  ///
+  /// In pt, this message translates to:
+  /// **'APKs e programas'**
+  String get coreKindApps;
+
+  /// No description provided for @coreKindCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código e dados'**
+  String get coreKindCode;
+
+  /// No description provided for @coreKindOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outros'**
+  String get coreKindOther;
+
+  /// No description provided for @coreNameEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite um nome'**
+  String get coreNameEmpty;
+
+  /// No description provided for @coreNameInvalid.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome inválido'**
+  String get coreNameInvalid;
+
+  /// No description provided for @coreNameTrailing.
+  ///
+  /// In pt, this message translates to:
+  /// **'O nome não pode terminar com ponto ou espaço'**
+  String get coreNameTrailing;
+
+  /// No description provided for @coreNameReserved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome reservado pelo sistema'**
+  String get coreNameReserved;
+
+  /// No description provided for @coreNameTooLong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome muito longo'**
+  String get coreNameTooLong;
+
+  /// No description provided for @coreNameExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe um item com esse nome'**
+  String get coreNameExists;
+
+  /// No description provided for @coreGifNoFrames.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum quadro válido para o GIF'**
+  String get coreGifNoFrames;
+
+  /// No description provided for @coreImageUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem ilegível'**
+  String get coreImageUnreadable;
+
+  /// No description provided for @corePagesEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite as páginas, ex.: 1-3, 5'**
+  String get corePagesEmpty;
+
+  /// No description provided for @corePageNotNumber.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{text}\" não é um número de página'**
+  String corePageNotNumber(String text);
+
+  /// No description provided for @corePageMissing.
+  ///
+  /// In pt, this message translates to:
+  /// **'A página {page} não existe (o PDF tem {total})'**
+  String corePageMissing(String page, String total);
+
+  /// No description provided for @corePageRangeReversed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Intervalo invertido: {range}'**
+  String corePageRangeReversed(String range);
+
+  /// No description provided for @corePdfImageUnsupported.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagem não suportada: {name}'**
+  String corePdfImageUnsupported(String name);
+
+  /// No description provided for @coreVolumeSystem.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sistema'**
+  String get coreVolumeSystem;
+
+  /// No description provided for @coreVolumeInternal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Armazenamento interno'**
+  String get coreVolumeInternal;
+
+  /// No description provided for @coreVolumeSdCard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cartão SD'**
+  String get coreVolumeSdCard;
+
+  /// No description provided for @coreVolumeDisk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Disco {root}'**
+  String coreVolumeDisk(String root);
+
+  /// No description provided for @coreModifiedAny.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qualquer data'**
+  String get coreModifiedAny;
+
+  /// No description provided for @coreModifiedToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje'**
+  String get coreModifiedToday;
+
+  /// No description provided for @coreModifiedWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'Últimos 7 dias'**
+  String get coreModifiedWeek;
+
+  /// No description provided for @coreModifiedMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Últimos 30 dias'**
+  String get coreModifiedMonth;
+
+  /// No description provided for @coreModifiedYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Último ano'**
+  String get coreModifiedYear;
+
+  /// No description provided for @coreSharedTextName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto {date}'**
+  String coreSharedTextName(String date);
+
+  /// No description provided for @coreEncodingNoChar.
+  ///
+  /// In pt, this message translates to:
+  /// **'\"{char}\" não existe em {encoding}'**
+  String coreEncodingNoChar(String char, String encoding);
+
+  /// No description provided for @coreMoving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Movendo'**
+  String get coreMoving;
+
+  /// No description provided for @coreCopying.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiando'**
+  String get coreCopying;
+
+  /// No description provided for @coreCopyIntoItself.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é possível copiar uma pasta para dentro dela mesma'**
+  String get coreCopyIntoItself;
+
+  /// No description provided for @coreAlreadyInTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'O item já está na lixeira'**
+  String get coreAlreadyInTrash;
+
+  /// No description provided for @coreGithubResponded.
+  ///
+  /// In pt, this message translates to:
+  /// **'GitHub respondeu {code}'**
+  String coreGithubResponded(String code);
+
+  /// No description provided for @coreUpdateNoSums.
+  ///
+  /// In pt, this message translates to:
+  /// **'A release não traz as somas SHA-256'**
+  String get coreUpdateNoSums;
+
+  /// No description provided for @coreUpdateNoSumFor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem soma SHA-256 para {name}'**
+  String coreUpdateNoSumFor(String name);
+
+  /// No description provided for @coreDownloadCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Download cancelado'**
+  String get coreDownloadCancelled;
+
+  /// No description provided for @coreUpdateSumMismatch.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo baixado não confere com a soma SHA-256 da release'**
+  String get coreUpdateSumMismatch;
+
+  /// No description provided for @coreVaultCorrupt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo do cofre corrompido ou alterado'**
+  String get coreVaultCorrupt;
+
+  /// No description provided for @coreVaultExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'O cofre já existe'**
+  String get coreVaultExists;
+
+  /// No description provided for @coreVaultKeyDamaged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo de chave do cofre danificado'**
+  String get coreVaultKeyDamaged;
+
+  /// No description provided for @coreVaultWrongPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha incorreta'**
+  String get coreVaultWrongPassword;
+
+  /// No description provided for @coreVaultNotVaultFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não é um arquivo do cofre'**
+  String get coreVaultNotVaultFile;
+
+  /// No description provided for @coreVaultIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo do cofre incompleto'**
+  String get coreVaultIncomplete;
+
+  /// No description provided for @coreVaultOwnItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Itens do próprio cofre não podem ir para o cofre'**
+  String get coreVaultOwnItems;
+
+  /// No description provided for @coreVaultVerifyFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao conferir \"{name}\"'**
+  String coreVaultVerifyFailed(String name);
+
+  /// No description provided for @coreTaskDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title}: concluído'**
+  String coreTaskDone(String title);
+
+  /// No description provided for @coreTaskFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{title}: falhou'**
+  String coreTaskFailed(String title);
+
+  /// No description provided for @coreBytesOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total}'**
+  String coreBytesOf(String done, String total);
+
+  /// No description provided for @coreDownloadingName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixando {name}'**
+  String coreDownloadingName(String name);
+
+  /// No description provided for @coreNameBadChars.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não use < > : \" / \\ | ? *'**
+  String get coreNameBadChars;
+
+  /// No description provided for @coreIndexStopped.
+  ///
+  /// In pt, this message translates to:
+  /// **'O isolate do índice terminou'**
+  String get coreIndexStopped;
+
+  /// No description provided for @coreIndexClosed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encerrado'**
+  String get coreIndexClosed;
+
+  /// No description provided for @coreCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelado'**
+  String get coreCancelled;
+
+  /// No description provided for @networkBackupNothingNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada novo para enviar'**
+  String get networkBackupNothingNew;
+
+  /// No description provided for @networkBackupSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} arquivos enviados} =1{{count} arquivo enviado} other{{count} arquivos enviados}}'**
+  String networkBackupSent(int count);
+
+  /// No description provided for @networkBackupWithFailures.
+  ///
+  /// In pt, this message translates to:
+  /// **'{sent}, {failed} com falha'**
+  String networkBackupWithFailures(String sent, int failed);
+
+  /// No description provided for @networkBackupFailedNoPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falhou: abra o servidor uma vez no app para salvar a senha'**
+  String get networkBackupFailedNoPassword;
+
+  /// No description provided for @networkBackupFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falhou: {error}'**
+  String networkBackupFailed(String error);
+
+  /// No description provided for @networkSyncUpload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar ao servidor'**
+  String get networkSyncUpload;
+
+  /// No description provided for @networkSyncDownload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar do servidor'**
+  String get networkSyncDownload;
+
+  /// No description provided for @networkSyncBoth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nos dois sentidos'**
+  String get networkSyncBoth;
+
+  /// No description provided for @networkResponseTooLarge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resposta grande demais'**
+  String get networkResponseTooLarge;
+
+  /// No description provided for @networkDriveNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não encontrado no Drive'**
+  String get networkDriveNotFound;
+
+  /// No description provided for @networkDriveCannotDownload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este tipo de item do Google não pode ser baixado'**
+  String get networkDriveCannotDownload;
+
+  /// No description provided for @networkDriveUploadNotStarted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Google Drive não abriu o envio'**
+  String get networkDriveUploadNotStarted;
+
+  /// No description provided for @networkGoogleNoKey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Build sem a chave do Google Drive'**
+  String get networkGoogleNoKey;
+
+  /// No description provided for @networkGoogleLoginIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'O login no Google não foi concluído'**
+  String get networkGoogleLoginIncomplete;
+
+  /// No description provided for @networkGoogleNoAuthorization.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Google não devolveu a autorização'**
+  String get networkGoogleNoAuthorization;
+
+  /// No description provided for @networkGoogleLoginDonePage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto! Pode fechar esta janela e voltar ao Nexa Files.'**
+  String get networkGoogleLoginDonePage;
+
+  /// No description provided for @networkGoogleLoginCanceledPage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Login cancelado.'**
+  String get networkGoogleLoginCanceledPage;
+
+  /// No description provided for @networkGoogleLoginCanceled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Login cancelado ({error})'**
+  String networkGoogleLoginCanceled(String error);
+
+  /// No description provided for @networkGoogleNoCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'sem código'**
+  String get networkGoogleNoCode;
+
+  /// No description provided for @networkGoogleSignInAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre de novo na conta Google'**
+  String get networkGoogleSignInAgain;
+
+  /// No description provided for @networkNearbyDefaultSender.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparelho'**
+  String get networkNearbyDefaultSender;
+
+  /// No description provided for @networkNearbyNothingToSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para enviar'**
+  String get networkNearbyNothingToSend;
+
+  /// No description provided for @networkNearbyDeclined.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho recusou'**
+  String get networkNearbyDeclined;
+
+  /// No description provided for @networkNearbyBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho está ocupado'**
+  String get networkNearbyBusy;
+
+  /// No description provided for @networkNearbyFailedCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ({code})'**
+  String networkNearbyFailedCode(String code);
+
+  /// No description provided for @networkNearbySendFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao enviar {name}'**
+  String networkNearbySendFailed(String name);
+
+  /// No description provided for @networkPrivateKeyNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chave privada não encontrada. Edite o servidor e escolha a chave.'**
+  String get networkPrivateKeyNotFound;
+
+  /// No description provided for @networkFtpLoginFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entrar no servidor FTP'**
+  String get networkFtpLoginFailed;
+
+  /// No description provided for @networkFolderInaccessible.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta inacessível'**
+  String get networkFolderInaccessible;
+
+  /// No description provided for @networkDownloadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao baixar'**
+  String get networkDownloadFailed;
+
+  /// No description provided for @networkUploadFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao enviar'**
+  String get networkUploadFailed;
+
+  /// No description provided for @networkMkdirFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao criar pasta'**
+  String get networkMkdirFailed;
+
+  /// No description provided for @networkDeleteFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao excluir'**
+  String get networkDeleteFailed;
+
+  /// No description provided for @networkRenameFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao renomear'**
+  String get networkRenameFailed;
+
+  /// No description provided for @networkS3OpenBucket.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra um bucket para enviar arquivos'**
+  String get networkS3OpenBucket;
+
+  /// No description provided for @networkS3RenameFilesOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'No S3 só é possível renomear arquivos'**
+  String get networkS3RenameFilesOnly;
+
+  /// No description provided for @networkS3CopyFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'S3: falha ao copiar'**
+  String get networkS3CopyFailed;
+
+  /// No description provided for @networkWrongCredentials.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usuário ou senha incorretos'**
+  String get networkWrongCredentials;
+
+  /// No description provided for @networkServerResponded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor respondeu {code}'**
+  String networkServerResponded(String code);
+
+  /// No description provided for @networkWebFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta'**
+  String get networkWebFolder;
+
+  /// No description provided for @networkWebUpload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar para esta pasta'**
+  String get networkWebUpload;
+
+  /// No description provided for @networkWebError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Erro ao processar o pedido.'**
+  String get networkWebError;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'pt'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'pt':
+      return AppLocalizationsPt();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

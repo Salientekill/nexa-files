@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../../core/transfer.dart';
+import '../../l10n/l10n.dart';
 
 class BrowserTab {
   BrowserTab(this.path);
@@ -90,8 +91,8 @@ class BrowserController extends ChangeNotifier {
     } on FileSystemException catch (e) {
       t.entries = const [];
       t.error = e.osError?.errorCode == 13 || e.osError?.errorCode == 5
-          ? 'Sem permissão para abrir esta pasta.'
-          : 'Não foi possível abrir: ${e.message}';
+          ? currentL10n.browserNoPermission
+          : currentL10n.browserCannotOpen(e.message);
     }
     t.loading = false;
     notifyListeners();

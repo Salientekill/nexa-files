@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'net_util.dart';
 
 // "Remetente" (como no ES): envia arquivos para outro aparelho com o Nexa na mesma rede Wi-Fi
@@ -143,7 +144,10 @@ class NearbyReceiver {
     if (files.isEmpty || files.length > _maxFiles || files.any((f) => !isSafeRelativeName(f.name) || f.size < 0)) {
       throw const FormatException('oferta inválida');
     }
-    final sender = (j['sender'] as String? ?? 'Aparelho').replaceAll(RegExp(r'[\x00-\x1f]'), '');
+    final sender = (j['sender'] as String? ?? currentL10n.networkNearbyDefaultSender).replaceAll(
+      RegExp(r'[\x00-\x1f]'),
+      '',
+    );
     final offer = NearbyOffer(sender.length > 60 ? sender.substring(0, 60) : sender, files);
     _asking = true;
     final ok = await accept(offer).whenComplete(() => _asking = false);
@@ -280,7 +284,7 @@ Future<void> sendToPeer(
   void Function(int sent, int total, String current)? onProgress,
 }) async {
   final items = await expandForSending(paths);
-  if (items.isEmpty) throw const NearbyRejected('Nada para enviar');
+  if (items.isEmpty) throw NearbyRejected(currentL10n.networkNearbyNothingToSend);
   final total = items.fold<int>(0, (s, i) => s + i.$2.size);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   final base = Uri(scheme: 'http', host: peer.host, port: peer.port);
@@ -297,9 +301,11 @@ Future<void> sendToPeer(
     );
     final offerRes = await offerReq.close();
     final body = await utf8.decoder.bind(offerRes).join();
-    if (offerRes.statusCode == HttpStatus.forbidden) throw const NearbyRejected('O outro aparelho recusou');
-    if (offerRes.statusCode == HttpStatus.conflict) throw const NearbyRejected('O outro aparelho está ocupado');
-    if (offerRes.statusCode != HttpStatus.ok) throw NearbyRejected('Falha (${offerRes.statusCode})');
+    if (offerRes.statusCode == HttpStatus.forbidden) throw NearbyRejected(currentL10n.networkNearbyDeclined);
+    if (offerRes.statusCode == HttpStatus.conflict) throw NearbyRejected(currentL10n.networkNearbyBusy);
+    if (offerRes.statusCode != HttpStatus.ok) {
+      throw NearbyRejected(currentL10n.networkNearbyFailedCode('${offerRes.statusCode}'));
+    }
     final token = (jsonDecode(body) as Map<String, dynamic>)['token'] as String;
     var sent = 0;
     for (final (path, f) in items) {
@@ -314,7 +320,7 @@ Future<void> sendToPeer(
       );
       final res = await req.close();
       await res.drain<void>();
-      if (res.statusCode != HttpStatus.ok) throw NearbyRejected('Falha ao enviar ${f.name}');
+      if (res.statusCode != HttpStatus.ok) throw NearbyRejected(currentL10n.networkNearbySendFailed(f.name));
     }
     final done = await client.postUrl(base.replace(path: '/done', queryParameters: {'token': token}));
     await (await done.close()).drain<void>();

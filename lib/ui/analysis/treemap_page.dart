@@ -9,6 +9,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/overview.dart';
 import '../../core/storage_index_service.dart';
+import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
@@ -138,7 +139,7 @@ class _TreemapPageState extends State<TreemapPage> {
             ),
             ListTile(
               leading: const Icon(Icons.open_in_new_rounded),
-              title: const Text('Abrir'),
+              title: Text(ctx.l10n.open),
               onTap: () {
                 Navigator.pop(ctx);
                 openEntry(context, entry);
@@ -146,7 +147,7 @@ class _TreemapPageState extends State<TreemapPage> {
             ),
             ListTile(
               leading: const Icon(Icons.folder_open_rounded),
-              title: const Text('Mostrar na pasta'),
+              title: Text(ctx.l10n.analysisShowInFolder),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pop(context);
@@ -155,7 +156,7 @@ class _TreemapPageState extends State<TreemapPage> {
             ),
             ListTile(
               leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
-              title: const Text('Excluir'),
+              title: Text(ctx.l10n.delete),
               onTap: () async {
                 Navigator.pop(ctx);
                 if (await deleteFlow(context, [item.path])) setState(() => _removed.add(item.path));
@@ -223,7 +224,7 @@ class _TreemapPageState extends State<TreemapPage> {
               ),
               if (items != null)
                 Text(
-                  '${formatBytes(total)} em ${plural(items.length + more.$1, 'item', 'itens')} • ${analyzedAgo(idx!.scannedAt)}',
+                  '${context.l10n.analysisSizeInItems(items.length + more.$1, formatBytes(total))} • ${analyzedAgo(idx!.scannedAt)}',
                   style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
             ],
@@ -232,7 +233,7 @@ class _TreemapPageState extends State<TreemapPage> {
           actions: [
             IndexRefreshButton(path: widget.root),
             IconButton(
-              tooltip: 'Ver lista',
+              tooltip: context.l10n.analysisViewList,
               icon: const Icon(Icons.view_list_rounded),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -241,7 +242,7 @@ class _TreemapPageState extends State<TreemapPage> {
               ),
             ),
             IconButton(
-              tooltip: 'Abrir no navegador',
+              tooltip: context.l10n.analysisOpenInBrowser,
               icon: const Icon(Icons.folder_open_rounded),
               onPressed: () {
                 Navigator.pop(context);
@@ -251,16 +252,20 @@ class _TreemapPageState extends State<TreemapPage> {
           ],
         ),
         body: _error != null
-            ? EmptyState(icon: Icons.error_outline_rounded, title: 'Não foi possível analisar', message: _error)
+            ? EmptyState(
+                icon: Icons.error_outline_rounded,
+                title: context.l10n.analysisCouldNotAnalyze,
+                message: _error,
+              )
             : items == null
             ? EmptyState(
                 icon: Icons.donut_large_rounded,
-                title: 'Medindo pastas…',
-                message: plural(_index.scanned, 'arquivo', 'arquivos'),
+                title: context.l10n.analysisMeasuringFolders,
+                message: context.l10n.nFiles(_index.scanned),
                 action: const SizedBox(width: 200, child: LinearProgressIndicator()),
               )
             : items.isEmpty
-            ? const EmptyState(icon: Icons.folder_open_rounded, title: 'Pasta vazia')
+            ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.analysisEmptyFolder)
             : AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 260),
                 switchInCurve: Curves.easeOutCubic,
@@ -366,7 +371,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = item?.name ?? '+${formatCount(rest)} menores';
+    final name = item?.name ?? context.l10n.analysisSmallerItems(rest);
     // Texto escuro em blocos claros (ex.: amarelo no tema claro), branco nos demais.
     final ink = color.computeLuminance() > .38 ? const Color(0xDD000000) : Colors.white;
     return Padding(
@@ -430,7 +435,7 @@ class _Legend extends StatelessWidget {
     final entries = <String, Color>{};
     for (final i in items.take(_maxBlocks)) {
       if (i.isDir) {
-        entries['Pastas'] = Theme.of(context).colorScheme.surfaceContainerHighest;
+        entries[context.l10n.analysisFolders] = Theme.of(context).colorScheme.surfaceContainerHighest;
       } else {
         final k = FileKind.of(i.path);
         entries[k.label] = k.color(b);

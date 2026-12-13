@@ -53,9 +53,9 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
     init {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val sys = activity.getSystemService(NotificationManager::class.java)
-            sys.createNotificationChannel(NotificationChannel(CH_TASKS, "Tarefas", NotificationManager.IMPORTANCE_LOW))
-            sys.createNotificationChannel(NotificationChannel(CH_SERVERS, "Servidores", NotificationManager.IMPORTANCE_LOW))
-            sys.createNotificationChannel(NotificationChannel(CH_MEDIA, "Reprodução", NotificationManager.IMPORTANCE_LOW))
+            sys.createNotificationChannel(NotificationChannel(CH_TASKS, activity.getString(R.string.channel_tasks), NotificationManager.IMPORTANCE_LOW))
+            sys.createNotificationChannel(NotificationChannel(CH_SERVERS, activity.getString(R.string.channel_servers), NotificationManager.IMPORTANCE_LOW))
+            sys.createNotificationChannel(NotificationChannel(CH_MEDIA, activity.getString(R.string.channel_media), NotificationManager.IMPORTANCE_LOW))
         }
         val filter = IntentFilter().apply {
             addAction(ACTION_TASK)
@@ -208,13 +208,13 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp())
             .setDeleteIntent(pending(ACTION_MEDIA, MEDIA_ID, "stop"))
-            .addAction(android.R.drawable.ic_media_previous, "Anterior", pending(ACTION_MEDIA, MEDIA_ID, "previous"))
+            .addAction(android.R.drawable.ic_media_previous, activity.getString(R.string.media_previous), pending(ACTION_MEDIA, MEDIA_ID, "previous"))
             .addAction(
                 if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (playing) "Pausar" else "Tocar",
+                activity.getString(if (playing) R.string.media_pause else R.string.media_play),
                 pending(ACTION_MEDIA, MEDIA_ID, if (playing) "pause" else "play"),
             )
-            .addAction(android.R.drawable.ic_media_next, "Próxima", pending(ACTION_MEDIA, MEDIA_ID, "next"))
+            .addAction(android.R.drawable.ic_media_next, activity.getString(R.string.media_next), pending(ACTION_MEDIA, MEDIA_ID, "next"))
             .setStyle(MediaNotificationCompat.MediaStyle().setMediaSession(s.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
         nm.notify(MEDIA_ID, n)

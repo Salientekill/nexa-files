@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Inglês; o padrão (values/) é português do Brasil. -->
+<resources>
+    <string name="shortcut_analysis">Analysis</string>
+    <string name="shortcut_clean">Cleanup</string>
+    <string name="shortcut_downloads">Downloads</string>
+    <string name="shortcut_send">Send</string>
+    <!-- Canais e ações de notificação (o Android segue o idioma do sistema, não o escolhido no app). -->
+    <string name="channel_tasks">Tasks</string>
+    <string name="channel_servers">Servers</string>
+    <string name="channel_media">Playback</string>
+    <string name="channel_cleanup">Cleanup</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_next">Next</string>
+    <string name="leftovers_title">Removed app left folders behind</string>
+    <string name="leftovers_text">%1$s • tap to clean up the leftovers</string>
+    <string name="use_as">Use as</string>
+    <string name="save_to_nexa">Save to Nexa</string>
+</resources>

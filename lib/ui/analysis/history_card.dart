@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../l10n/l10n.dart';
 import '../../core/storage_history.dart';
 import '../home/hub_tools.dart';
 
@@ -23,18 +24,22 @@ class _HistoryCardState extends State<HistoryCard> {
     StorageHistory.instance.load();
   }
 
-  String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
+  String _day(DateTime d) {
+    final (dd, mm) = (d.day.toString().padLeft(2, '0'), d.month.toString().padLeft(2, '0'));
+    return isPortuguese ? '$dd/$mm' : '$mm/$dd';
+  }
 
   String _signed(int bytes) => '${bytes < 0 ? '−' : '+'}${formatBytes(bytes.abs())}';
 
   String _summary(List<StorageSnapshot> all) {
     final g = growthOver(all, days: 30, now: DateTime.now());
-    if (g == null) return 'O histórico começa hoje. Volte em alguns dias para ver como o uso muda.';
+    final l = context.l10n;
+    if (g == null) return l.analysisHistoryStartsToday;
     final head = g.delta >= 0
-        ? 'Cresceu ${formatBytes(g.delta)} nos últimos 30 dias'
-        : 'Diminuiu ${formatBytes(-g.delta)} nos últimos 30 dias';
+        ? l.analysisGrewLast30(formatBytes(g.delta))
+        : l.analysisShrankLast30(formatBytes(-g.delta));
     if (g.folder == null) return '$head.';
-    return '$head; o que mais cresceu: ${g.folder} (${_signed(g.folderDelta)}).';
+    return l.analysisGrowthTopFolder(head, g.folder!, _signed(g.folderDelta));
   }
 
   @override
@@ -59,10 +64,10 @@ class _HistoryCardState extends State<HistoryCard> {
                 const SizedBox(height: 12),
                 SegmentedButton<int>(
                   showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: 30, label: Text('30 dias')),
-                    ButtonSegment(value: 90, label: Text('90 dias')),
-                    ButtonSegment(value: 365, label: Text('1 ano')),
+                  segments: [
+                    ButtonSegment(value: 30, label: Text(context.l10n.nDays(30))),
+                    ButtonSegment(value: 90, label: Text(context.l10n.nDays(90))),
+                    ButtonSegment(value: 365, label: Text(context.l10n.analysisOneYear)),
                   ],
                   selected: {_days},
                   onSelectionChanged: (s) => setState(() {
@@ -73,18 +78,21 @@ class _HistoryCardState extends State<HistoryCard> {
                 const SizedBox(height: 12),
                 Text(
                   sel != null
-                      ? '${_day(sel.date)}: ${formatBytes(sel.used)} usados'
+                      ? context.l10n.analysisDayUsed(_day(sel.date), formatBytes(sel.used))
                       : points.isEmpty
-                      ? 'Sem registros neste período'
-                      : 'Espaço usado • toque e segure para ver um dia',
+                      ? context.l10n.analysisNoRecordsPeriod
+                      : context.l10n.analysisUsedSpaceHint,
                   style: muted,
                 ),
                 const SizedBox(height: 8),
                 if (points.length >= 2)
                   Semantics(
-                    label:
-                        'Gráfico do espaço usado: de ${formatBytes(points.first.used)} em ${_day(points.first.date)} '
-                        'para ${formatBytes(points.last.used)} em ${_day(points.last.date)}',
+                    label: context.l10n.analysisHistoryChartLabel(
+                      formatBytes(points.first.used),
+                      _day(points.first.date),
+                      formatBytes(points.last.used),
+                      _day(points.last.date),
+                    ),
                     child: ExcludeSemantics(child: _chart(context, points)),
                   ),
               ],

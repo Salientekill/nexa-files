@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'fs.dart';
+import '../l10n/l10n.dart';
 
 /// Como gerar os novos nomes. A extensão é preservada, salvo em [TemplateRule.newExt].
 sealed class RenameRule {
@@ -22,13 +23,17 @@ class NumberRule extends RenameRule {
 }
 
 enum NameCase {
-  keep('Manter'),
-  lower('minúsculas'),
-  upper('MAIÚSCULAS'),
-  title('Iniciais Maiúsculas');
+  keep,
+  lower,
+  upper,
+  title;
 
-  const NameCase(this.label);
-  final String label;
+  String get label => switch (this) {
+    keep => currentL10n.coreCaseKeep,
+    lower => currentL10n.coreCaseLower,
+    upper => currentL10n.coreCaseUpper,
+    title => currentL10n.coreCaseTitle,
+  };
 
   String apply(String s) => switch (this) {
     keep => s,
@@ -105,7 +110,7 @@ List<(String newName, String? error)> planRename(List<String> names, RenameRule 
   for (final (n, _) in out) {
     counts[n.toLowerCase()] = (counts[n.toLowerCase()] ?? 0) + 1;
   }
-  return [for (final (n, e) in out) (n, e ?? (counts[n.toLowerCase()]! > 1 ? 'Nome repetido' : null))];
+  return [for (final (n, e) in out) (n, e ?? (counts[n.toLowerCase()]! > 1 ? currentL10n.coreRenameDuplicate : null))];
 }
 
 /// Aplica a renomeação na pasta [dir]. Passa por nomes temporários para permitir trocas (A→B, B→A)
@@ -118,7 +123,7 @@ Future<int> applyRename(String dir, List<String> oldNames, List<String> newNames
   final selected = {for (final n in oldNames) n.toLowerCase()};
   for (final (_, to) in changes) {
     final exists = await FileSystemEntity.type(joinPath(dir, to)) != FileSystemEntityType.notFound;
-    if (exists && !selected.contains(to.toLowerCase())) throw FileSystemException('Já existe "$to" na pasta');
+    if (exists && !selected.contains(to.toLowerCase())) throw FileSystemException(currentL10n.coreRenameExists(to));
   }
   final temps = <(String, String)>[];
   try {
