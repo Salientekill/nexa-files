@@ -6255,4 +6255,120 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkDownloadIncomplete => 'The download ended incomplete';
+
+  @override
+  String get timelineAdd => 'Add';
+
+  @override
+  String get timelineAddVideos => 'Videos';
+
+  @override
+  String get timelineAddPhotos => 'Photos';
+
+  @override
+  String get timelineUndo => 'Undo';
+
+  @override
+  String get timelineRedo => 'Redo';
+
+  @override
+  String get timelinePlay => 'Play';
+
+  @override
+  String get timelinePause => 'Pause';
+
+  @override
+  String get timelineZoomIn => 'Zoom in';
+
+  @override
+  String get timelineZoomOut => 'Zoom out';
+
+  @override
+  String get timelineSplit => 'Split';
+
+  @override
+  String get timelineSplitHint =>
+      'Place the line in the middle of a clip to split it';
+
+  @override
+  String get timelineVolume => 'Volume';
+
+  @override
+  String get timelineDuplicate => 'Duplicate';
+
+  @override
+  String get timelineText => 'Text';
+
+  @override
+  String get timelineMusic => 'Music';
+
+  @override
+  String get timelineFormat => 'Format';
+
+  @override
+  String get timelineFormatOriginal => 'Original';
+
+  @override
+  String get timelineDuck => 'Lower during video sound';
+
+  @override
+  String get timelineDuckHint =>
+      'The music dips when someone talks and comes back after. Only in the exported video.';
+
+  @override
+  String get timelineTransition => 'Transition';
+
+  @override
+  String get timelineTransitionNone => 'None';
+
+  @override
+  String get timelineTransitionDissolve => 'Dissolve';
+
+  @override
+  String get timelineTransitionBlack => 'Fade to black';
+
+  @override
+  String get timelineTransitionWhite => 'Fade to white';
+
+  @override
+  String get timelineTransitionSlide => 'Slide';
+
+  @override
+  String get timelineTransitionPush => 'Push';
+
+  @override
+  String get timelineTransitionWipe => 'Wipe';
+
+  @override
+  String get timelineTransitionZoomIn => 'Zoom in';
+
+  @override
+  String get timelineTransitionZoomOut => 'Zoom out';
+
+  @override
+  String get timelineTransitionSpin => 'Spin';
+
+  @override
+  String get timelineTransitionBlur => 'Blur';
+
+  @override
+  String get timelineTransitionCircle => 'Circle';
+
+  @override
+  String get timelineTransitionLength => 'Duration';
+
+  @override
+  String get timelineTransitionHint =>
+      'The transition appears in the exported video; the preview shows a plain cut.';
+
+  @override
+  String get timelineTool => 'Make video';
+
+  @override
+  String get timelineToolHint => 'Cuts, transitions, text and music';
+
+  @override
+  String timelineOpenFailed(String name) {
+    return 'Couldn\'t open: $name';
+  }
 }

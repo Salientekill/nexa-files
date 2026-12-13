@@ -3924,5 +3924,49 @@
   "netUploadCopiedItems": "Enviar os itens copiados",
   "coreJobKilled": "A tarefa foi interrompida pelo sistema",
   "coreVolumeHome": "Pasta pessoal",
-  "networkDownloadIncomplete": "O download terminou incompleto"
+  "networkDownloadIncomplete": "O download terminou incompleto",
+  "timelineAdd": "Adicionar",
+  "timelineAddVideos": "Vídeos",
+  "timelineAddPhotos": "Fotos",
+  "timelineUndo": "Desfazer",
+  "timelineRedo": "Refazer",
+  "timelinePlay": "Reproduzir",
+  "timelinePause": "Pausar",
+  "timelineZoomIn": "Aproximar",
+  "timelineZoomOut": "Afastar",
+  "timelineSplit": "Dividir",
+  "timelineSplitHint": "Coloque a linha no meio de um trecho para dividir",
+  "timelineVolume": "Volume",
+  "timelineDuplicate": "Duplicar",
+  "timelineText": "Texto",
+  "timelineMusic": "Música",
+  "timelineFormat": "Formato",
+  "timelineFormatOriginal": "Original",
+  "timelineDuck": "Abaixar durante os sons do vídeo",
+  "timelineDuckHint": "A música diminui quando alguém fala e volta depois. Só no vídeo exportado.",
+  "timelineTransition": "Transição",
+  "timelineTransitionNone": "Nenhuma",
+  "timelineTransitionDissolve": "Dissolver",
+  "timelineTransitionBlack": "Escurecer",
+  "timelineTransitionWhite": "Clarear",
+  "timelineTransitionSlide": "Deslizar",
+  "timelineTransitionPush": "Empurrar",
+  "timelineTransitionWipe": "Cortina",
+  "timelineTransitionZoomIn": "Aproximar",
+  "timelineTransitionZoomOut": "Afastar",
+  "timelineTransitionSpin": "Girar",
+  "timelineTransitionBlur": "Desfocar",
+  "timelineTransitionCircle": "Círculo",
+  "timelineTransitionLength": "Duração",
+  "timelineTransitionHint": "A transição aparece no vídeo exportado; a prévia mostra um corte simples.",
+  "timelineTool": "Criar vídeo",
+  "timelineToolHint": "Cortes, transições, textos e música",
+  "timelineOpenFailed": "Não foi possível abrir: {name}",
+  "@timelineOpenFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

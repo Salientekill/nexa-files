@@ -9291,6 +9291,228 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O download terminou incompleto'**
   String get networkDownloadIncomplete;
+
+  /// No description provided for @timelineAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar'**
+  String get timelineAdd;
+
+  /// No description provided for @timelineAddVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos'**
+  String get timelineAddVideos;
+
+  /// No description provided for @timelineAddPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos'**
+  String get timelineAddPhotos;
+
+  /// No description provided for @timelineUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get timelineUndo;
+
+  /// No description provided for @timelineRedo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refazer'**
+  String get timelineRedo;
+
+  /// No description provided for @timelinePlay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reproduzir'**
+  String get timelinePlay;
+
+  /// No description provided for @timelinePause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get timelinePause;
+
+  /// No description provided for @timelineZoomIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aproximar'**
+  String get timelineZoomIn;
+
+  /// No description provided for @timelineZoomOut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Afastar'**
+  String get timelineZoomOut;
+
+  /// No description provided for @timelineSplit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dividir'**
+  String get timelineSplit;
+
+  /// No description provided for @timelineSplitHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Coloque a linha no meio de um trecho para dividir'**
+  String get timelineSplitHint;
+
+  /// No description provided for @timelineVolume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Volume'**
+  String get timelineVolume;
+
+  /// No description provided for @timelineDuplicate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duplicar'**
+  String get timelineDuplicate;
+
+  /// No description provided for @timelineText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get timelineText;
+
+  /// No description provided for @timelineMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Música'**
+  String get timelineMusic;
+
+  /// No description provided for @timelineFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato'**
+  String get timelineFormat;
+
+  /// No description provided for @timelineFormatOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Original'**
+  String get timelineFormatOriginal;
+
+  /// No description provided for @timelineDuck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abaixar durante os sons do vídeo'**
+  String get timelineDuck;
+
+  /// No description provided for @timelineDuckHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'A música diminui quando alguém fala e volta depois. Só no vídeo exportado.'**
+  String get timelineDuckHint;
+
+  /// No description provided for @timelineTransition.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transição'**
+  String get timelineTransition;
+
+  /// No description provided for @timelineTransitionNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma'**
+  String get timelineTransitionNone;
+
+  /// No description provided for @timelineTransitionDissolve.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dissolver'**
+  String get timelineTransitionDissolve;
+
+  /// No description provided for @timelineTransitionBlack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escurecer'**
+  String get timelineTransitionBlack;
+
+  /// No description provided for @timelineTransitionWhite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Clarear'**
+  String get timelineTransitionWhite;
+
+  /// No description provided for @timelineTransitionSlide.
+  ///
+  /// In pt, this message translates to:
+  /// **'Deslizar'**
+  String get timelineTransitionSlide;
+
+  /// No description provided for @timelineTransitionPush.
+  ///
+  /// In pt, this message translates to:
+  /// **'Empurrar'**
+  String get timelineTransitionPush;
+
+  /// No description provided for @timelineTransitionWipe.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cortina'**
+  String get timelineTransitionWipe;
+
+  /// No description provided for @timelineTransitionZoomIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aproximar'**
+  String get timelineTransitionZoomIn;
+
+  /// No description provided for @timelineTransitionZoomOut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Afastar'**
+  String get timelineTransitionZoomOut;
+
+  /// No description provided for @timelineTransitionSpin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Girar'**
+  String get timelineTransitionSpin;
+
+  /// No description provided for @timelineTransitionBlur.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfocar'**
+  String get timelineTransitionBlur;
+
+  /// No description provided for @timelineTransitionCircle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Círculo'**
+  String get timelineTransitionCircle;
+
+  /// No description provided for @timelineTransitionLength.
+  ///
+  /// In pt, this message translates to:
+  /// **'Duração'**
+  String get timelineTransitionLength;
+
+  /// No description provided for @timelineTransitionHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'A transição aparece no vídeo exportado; a prévia mostra um corte simples.'**
+  String get timelineTransitionHint;
+
+  /// No description provided for @timelineTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar vídeo'**
+  String get timelineTool;
+
+  /// No description provided for @timelineToolHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cortes, transições, textos e música'**
+  String get timelineToolHint;
+
+  /// No description provided for @timelineOpenFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir: {name}'**
+  String timelineOpenFailed(String name);
 }
 
 class _AppLocalizationsDelegate

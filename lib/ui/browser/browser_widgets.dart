@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
 import '../../l10n/l10n.dart';
+import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
@@ -366,6 +367,20 @@ class SelectionActions extends StatelessWidget {
                     Navigator.pop(ctx);
                     controller.clearSelection();
                     mergePdfsFlow(outer, [for (final e in entries) e.path], dir);
+                  },
+                ),
+              if (Platform.isAndroid &&
+                  entries.every((e) => !e.isDir && (e.kind == FileKind.video || e.kind == FileKind.image)))
+                ListTile(
+                  leading: const Icon(Icons.movie_filter_rounded),
+                  title: Text(context.l10n.timelineTool),
+                  subtitle: Text(context.l10n.timelineToolHint),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    Navigator.of(outer).push(
+                      MaterialPageRoute<void>(builder: (_) => TimelinePage(paths: [for (final e in entries) e.path])),
+                    );
                   },
                 ),
               if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)

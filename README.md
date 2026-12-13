@@ -55,6 +55,7 @@
 - **Editor de código**: destaque de sintaxe (~30 linguagens), números de linha, localizar/substituir, desfazer/refazer
 - **Markdown** com pré-visualização
 - **Editor de imagem**: cortar, girar, ajustes, filtros, desfoque, desenho, texto e emojis
+- **Criar vídeo com linha do tempo** (Android): vários vídeos e fotos, dividir, aparar, reordenar arrastando, velocidade, volume, 11 transições, texto/desenho/emoji por trecho, músicas que abaixam quando há som no vídeo, formatos 9:16, 16:9, 1:1 e 4:5, desfazer/refazer
 - **Editor de vídeo**: cortar trecho, silenciar, cortar/girar, ajustes, filtros, texto/desenho por cima, velocidade 0,5×–2× na exportação
 - **PDF**: leitor com busca e modo noturno; juntar PDFs, extrair páginas e criar PDF a partir de fotos
 - **Player com motor próprio (fvp/FFmpeg)**: MKV, AVI, áudio AC3/DTS, escolha de **faixa de áudio e de legenda embutida**; vídeo também no Windows

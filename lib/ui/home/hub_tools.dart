@@ -12,6 +12,7 @@ import '../analysis/folder_sizes_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/windows_page.dart';
 import '../editors/image_editor_page.dart';
+import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
 import '../network/auto_backup_page.dart';
 import '../network/cast_page.dart';
@@ -275,6 +276,19 @@ List<HubTool> hubTools() {
         const Color(0xFFD81B60),
         ToolCategory.media,
         _withFiles(FileKind.video, (c, p) => videoToGifFlow(c, p.first), title: l.homePickVideoForGif),
+      ),
+      HubTool(
+        'timeline',
+        Icons.movie_filter_rounded,
+        l.timelineTool,
+        const Color(0xFF3949AB),
+        ToolCategory.media,
+        _withFiles(
+          FileKind.video,
+          (c, p) => _push(c, TimelinePage(paths: p)),
+          multiple: true,
+          title: l.homePickVideosInOrder,
+        ),
       ),
       HubTool(
         'merge',

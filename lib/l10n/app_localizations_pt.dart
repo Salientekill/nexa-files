@@ -6280,4 +6280,120 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get networkDownloadIncomplete => 'O download terminou incompleto';
+
+  @override
+  String get timelineAdd => 'Adicionar';
+
+  @override
+  String get timelineAddVideos => 'Vídeos';
+
+  @override
+  String get timelineAddPhotos => 'Fotos';
+
+  @override
+  String get timelineUndo => 'Desfazer';
+
+  @override
+  String get timelineRedo => 'Refazer';
+
+  @override
+  String get timelinePlay => 'Reproduzir';
+
+  @override
+  String get timelinePause => 'Pausar';
+
+  @override
+  String get timelineZoomIn => 'Aproximar';
+
+  @override
+  String get timelineZoomOut => 'Afastar';
+
+  @override
+  String get timelineSplit => 'Dividir';
+
+  @override
+  String get timelineSplitHint =>
+      'Coloque a linha no meio de um trecho para dividir';
+
+  @override
+  String get timelineVolume => 'Volume';
+
+  @override
+  String get timelineDuplicate => 'Duplicar';
+
+  @override
+  String get timelineText => 'Texto';
+
+  @override
+  String get timelineMusic => 'Música';
+
+  @override
+  String get timelineFormat => 'Formato';
+
+  @override
+  String get timelineFormatOriginal => 'Original';
+
+  @override
+  String get timelineDuck => 'Abaixar durante os sons do vídeo';
+
+  @override
+  String get timelineDuckHint =>
+      'A música diminui quando alguém fala e volta depois. Só no vídeo exportado.';
+
+  @override
+  String get timelineTransition => 'Transição';
+
+  @override
+  String get timelineTransitionNone => 'Nenhuma';
+
+  @override
+  String get timelineTransitionDissolve => 'Dissolver';
+
+  @override
+  String get timelineTransitionBlack => 'Escurecer';
+
+  @override
+  String get timelineTransitionWhite => 'Clarear';
+
+  @override
+  String get timelineTransitionSlide => 'Deslizar';
+
+  @override
+  String get timelineTransitionPush => 'Empurrar';
+
+  @override
+  String get timelineTransitionWipe => 'Cortina';
+
+  @override
+  String get timelineTransitionZoomIn => 'Aproximar';
+
+  @override
+  String get timelineTransitionZoomOut => 'Afastar';
+
+  @override
+  String get timelineTransitionSpin => 'Girar';
+
+  @override
+  String get timelineTransitionBlur => 'Desfocar';
+
+  @override
+  String get timelineTransitionCircle => 'Círculo';
+
+  @override
+  String get timelineTransitionLength => 'Duração';
+
+  @override
+  String get timelineTransitionHint =>
+      'A transição aparece no vídeo exportado; a prévia mostra um corte simples.';
+
+  @override
+  String get timelineTool => 'Criar vídeo';
+
+  @override
+  String get timelineToolHint => 'Cortes, transições, textos e música';
+
+  @override
+  String timelineOpenFailed(String name) {
+    return 'Não foi possível abrir: $name';
+  }
 }
