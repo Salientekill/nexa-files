@@ -1607,5 +1607,14 @@
 "linkAskBack": "Also see the files on {name}",
   "@linkAskBack": {"placeholders": {"name": {"type": "String"}}},
   "linkAskBackHint": "The other device will be asked for permission.",
-  "linkSeeTheirs": "See their files too"
+  "linkSeeTheirs": "See their files too",
+"linkRadarTap": "Tap to open files",
+  "linkRadarNone": "No devices nearby",
+  "linkRadarHint": "Open Nexa on your PC or another phone on the same Wi-Fi. It will show up here.",
+  "linkVisibleAs": "Visible as {name}",
+  "@linkVisibleAs": {"placeholders": {"name": {"type": "String"}}},
+  "linkHidden": "Hidden from other devices",
+  "netAddShort": "Add",
+  "netInBrowser": "In browser",
+  "netBackupShort": "Backup"
 }

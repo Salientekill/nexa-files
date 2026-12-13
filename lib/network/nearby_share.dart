@@ -15,9 +15,10 @@ const _probe = 'NEXA-NEARBY?';
 const _maxFiles = 20000;
 
 class NearbyPeer {
-  const NearbyPeer(this.name, this.host, this.port);
+  const NearbyPeer(this.name, this.host, this.port, {this.desktop = false});
   final String name, host;
   final int port;
+  final bool desktop; // para o ícone
 
   @override
   bool operator ==(Object other) => other is NearbyPeer && other.host == host && other.port == port;
@@ -61,7 +62,7 @@ Future<RawDatagramSocket> answerProbes(String probe, String name, int httpPort, 
     if (event != RawSocketEvent.read) return;
     final d = udp.receive();
     if (d == null || utf8.decode(d.data, allowMalformed: true) != probe) return;
-    udp.send(utf8.encode(jsonEncode({'name': name, 'port': httpPort})), d.address, d.port);
+    udp.send(utf8.encode(jsonEncode({'name': name, 'port': httpPort, 'pc': !Platform.isAndroid})), d.address, d.port);
   }, onError: (_) {});
   return udp;
 }
@@ -235,7 +236,7 @@ Future<List<NearbyPeer>> discoverPeers({
     try {
       final j = jsonDecode(utf8.decode(d.data)) as Map<String, dynamic>;
       final name = cleanPeerName(j['name'] as String? ?? d.address.address);
-      found.add(NearbyPeer(name, d.address.address, (j['port'] as num).toInt()));
+      found.add(NearbyPeer(name, d.address.address, (j['port'] as num).toInt(), desktop: j['pc'] == true));
     } on Object {
       // resposta que não é do Nexa
     }
@@ -252,7 +253,16 @@ Future<List<NearbyPeer>> discoverPeers({
   } finally {
     sock.close();
   }
-  return [...found.where((p) => !mine.contains(p.host))];
+  return uniquePeers(found.where((p) => !mine.contains(p.host)));
+}
+
+/// Um aparelho no Wi-Fi e no cabo responde pelos dois endereços: fica o primeiro que respondeu.
+List<NearbyPeer> uniquePeers(Iterable<NearbyPeer> found) {
+  final seen = <(String, int)>{}; // a porta é sorteada a cada abertura: nome e porta iguais = mesmo app
+  return [
+    for (final p in found)
+      if (seen.add((p.name, p.port))) p,
+  ];
 }
 
 /// O broadcast geral e o de cada rede /24; e, como muitos roteadores não repassam broadcast entre aparelhos do

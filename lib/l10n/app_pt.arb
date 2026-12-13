@@ -4000,5 +4000,14 @@
 "linkAskBack": "Ver também os arquivos de {name}",
   "@linkAskBack": {"placeholders": {"name": {"type": "String"}}},
   "linkAskBackHint": "A permissão aparece na tela do outro aparelho.",
-  "linkSeeTheirs": "Ver os arquivos dele também"
+  "linkSeeTheirs": "Ver os arquivos dele também",
+"linkRadarTap": "Toque para abrir os arquivos",
+  "linkRadarNone": "Nenhum aparelho por perto",
+  "linkRadarHint": "Abra o Nexa no PC ou em outro celular, no mesmo Wi-Fi. Ele aparece aqui sozinho.",
+  "linkVisibleAs": "Visível como {name}",
+  "@linkVisibleAs": {"placeholders": {"name": {"type": "String"}}},
+  "linkHidden": "Invisível para outros aparelhos",
+  "netAddShort": "Adicionar",
+  "netInBrowser": "No navegador",
+  "netBackupShort": "Backup"
 }

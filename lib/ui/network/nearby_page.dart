@@ -21,13 +21,14 @@ import 'wifi_share_page.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
-  const NearbyPage({super.key, this.paths = const []});
+  const NearbyPage({super.key, this.paths = const [], this.send = false});
+  final bool send; // abre em "Enviar" mesmo sem arquivos escolhidos
   final List<String> paths; // já escolhidos (ex.: "Enviar para aparelho" na seleção)
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: 2,
-    initialIndex: paths.isEmpty ? 1 : 0,
+    initialIndex: paths.isEmpty && !send ? 1 : 0,
     child: Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.netNearbyTitle),

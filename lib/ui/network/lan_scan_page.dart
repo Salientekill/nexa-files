@@ -115,7 +115,10 @@ class _LanScanPageState extends State<LanScanPage> {
               children: [
                 for (final p in _peers)
                   ListTile(
-                    leading: IconBadge(Icons.devices_rounded, toolColor('send')),
+                    leading: IconBadge(
+                      p.desktop ? Icons.computer_rounded : Icons.smartphone_rounded,
+                      toolColor(p.desktop ? 'pc' : 'send'),
+                    ),
                     title: Text(p.name),
                     subtitle: Text(l10n.linkTapToConnect),
                     trailing: const Icon(Icons.chevron_right_rounded),

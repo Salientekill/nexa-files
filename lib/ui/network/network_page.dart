@@ -20,7 +20,9 @@ import 'device_link_gate.dart';
 import 'ftp_server_page.dart';
 import 'lan_scan_page.dart';
 import 'nearby_page.dart';
+import 'nearby_radar.dart';
 import 'remote_browser_page.dart';
+import 'transfer_history_page.dart';
 import 'wifi_share_page.dart';
 
 /// O aviso "aparelho sem bloqueio" aparece uma vez por execução do app, não a cada servidor.
@@ -89,150 +91,105 @@ class NetworkPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
-    final scheme = Theme.of(context).colorScheme;
     final folder = BrowserController.instance.tab.path;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(context.l10n.netTitle)),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => editServer(context),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(context.l10n.netAddServer),
-        ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-          children: [
-            const _GuestBanner(),
-            _Hero(
-              icon: Icons.phonelink_rounded,
-              color: toolColor('send'),
-              title: context.l10n.linkTitle,
-              subtitle: context.l10n.linkSubtitle,
-              onTap: () => _push(context, const LanScanPage()),
-            ),
-            const SizedBox(height: 12),
-            _Hero(
-              icon: Icons.wifi_rounded,
-              color: toolColor('pc'),
-              title: context.l10n.netWifiTitle,
-              subtitle: context.l10n.netWifiSubtitle,
-              onTap: () => _push(context, WifiSharePage(root: folder)),
-            ),
-            SectionHeader(context.l10n.netSectionTransfer),
-            Card(
-              child: Column(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            const around = [_GuestBanner(), NearbyRadar()];
+            final rest = [const SizedBox(height: 12), _Shortcuts(folder: folder), ..._servers(context)];
+            const padding = EdgeInsets.fromLTRB(16, 0, 16, 32);
+            if (box.maxWidth < 900) return ListView(padding: padding, children: [...around, ...rest]);
+            return SingleChildScrollView(
+              padding: padding,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _NavTile(
-                    icon: Icons.send_to_mobile_rounded,
-                    color: toolColor('send'),
-                    title: context.l10n.netNearbyTitle,
-                    subtitle: context.l10n.netNearbySubtitle,
-                    onTap: () => _push(context, const NearbyPage()),
-                  ),
-                  _NavTile(
-                    icon: Icons.cloud_upload_rounded,
-                    color: toolColor('backup'),
-                    title: context.l10n.netAutoBackupTitle,
-                    subtitle: context.l10n.netAutoBackupSubtitle,
-                    onTap: () => _push(context, const AutoBackupPage()),
-                  ),
-                  _NavTile(
-                    icon: Icons.dns_rounded,
-                    color: const Color(0xFF546E7A),
-                    title: context.l10n.netFtpTitle,
-                    subtitle: context.l10n.netFtpSubtitle,
-                    onTap: () => _push(context, FtpServerPage(root: folder)),
+                  const Expanded(child: Column(children: around)),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: rest.sublist(1)),
                   ),
                 ],
               ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _servers(BuildContext context) {
+    final app = AppState.instance;
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      SectionHeader(
+        context.l10n.netSectionServers,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: context.l10n.netScanTitle,
+              onPressed: () => _push(context, const LanScanPage()),
+              icon: const Icon(Icons.radar_rounded),
             ),
-            SectionHeader(
-              context.l10n.netSectionServers,
-              trailing: TextButton.icon(
-                onPressed: () => _push(context, const LanScanPage()),
-                icon: const Icon(Icons.radar_rounded),
-                label: Text(context.l10n.netScanTitle),
-              ),
-            ),
-            if (app.servers.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-                  child: Column(
-                    children: [
-                      Icon(Icons.cloud_queue_rounded, size: 40, color: scheme.outline),
-                      const SizedBox(height: 12),
-                      Text(context.l10n.netNoServers, style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.netNoServersHint,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              Card(
-                child: Column(
-                  children: [
-                    for (final s in app.servers)
-                      ListTile(
-                        leading: switch (s.kind) {
-                          RemoteKind.sftp => const IconBadge(Icons.terminal_rounded, Color(0xFF455A64)),
-                          RemoteKind.smb => const IconBadge(Icons.computer_rounded, Color(0xFF0277BD)),
-                          RemoteKind.webdav => const IconBadge(Icons.cloud_rounded, Color(0xFF1BAF7A)),
-                          RemoteKind.ftp => const IconBadge(Icons.dns_rounded, Color(0xFF6D4C41)),
-                          RemoteKind.s3 => const IconBadge(Icons.inventory_2_rounded, Color(0xFFEF6C00)),
-                          RemoteKind.gdrive => const IconBadge(Icons.add_to_drive_rounded, Color(0xFF1E88E5)),
-                        },
-                        // Sem apelido, o título já é o endereço: o subtítulo não o repete.
-                        title: Text(
-                          s.label.isNotEmpty ? s.label : s.host,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          [s.kind.label, if (s.label.isNotEmpty) s.host, if (s.user.isNotEmpty) s.user].join(' • '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: () => _connect(context, s),
-                        trailing: PopupMenuButton<String>(
-                          tooltip: context.l10n.netServerOptions,
-                          onSelected: (v) async {
-                            switch (v) {
-                              case 'edit':
-                                editServer(context, existing: s);
-                              case 'forget':
-                                await ServerPasswords.forget(s);
-                                if (context.mounted) showSnack(context, context.l10n.netPasswordForgotten);
-                              default:
-                                await ServerPasswords.forget(s);
-                                await ServerPasswords.forgetKey(s);
-                                app.removeServer(s);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(value: 'edit', child: Text(context.l10n.netEdit)),
-                            PopupMenuItem(value: 'forget', child: Text(context.l10n.netForgetPassword)),
-                            PopupMenuItem(value: 'delete', child: Text(context.l10n.remove)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-              child: Text(context.l10n.netPasswordNote, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+            TextButton.icon(
+              onPressed: () => editServer(context),
+              icon: const Icon(Icons.add_rounded),
+              label: Text(context.l10n.netAddShort),
             ),
           ],
         ),
       ),
-    );
+      if (app.servers.isEmpty)
+        const _AddFirstServer()
+      else
+        Card(
+          child: Column(
+            children: [
+              for (final s in app.servers)
+                ListTile(
+                  leading: IconBadge(_kindLook(s.kind).$1, _kindLook(s.kind).$2),
+                  // Sem apelido, o título já é o endereço: o subtítulo não o repete.
+                  title: Text(s.label.isNotEmpty ? s.label : s.host, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    [s.kind.label, if (s.label.isNotEmpty) s.host, if (s.user.isNotEmpty) s.user].join(' • '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _connect(context, s),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: context.l10n.netServerOptions,
+                    onSelected: (v) async {
+                      switch (v) {
+                        case 'edit':
+                          editServer(context, existing: s);
+                        case 'forget':
+                          await ServerPasswords.forget(s);
+                          if (context.mounted) showSnack(context, context.l10n.netPasswordForgotten);
+                        default:
+                          await ServerPasswords.forget(s);
+                          await ServerPasswords.forgetKey(s);
+                          app.removeServer(s);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'edit', child: Text(context.l10n.netEdit)),
+                      PopupMenuItem(value: 'forget', child: Text(context.l10n.netForgetPassword)),
+                      PopupMenuItem(value: 'delete', child: Text(context.l10n.remove)),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+        child: Text(context.l10n.netPasswordNote, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+      ),
+    ];
   }
 }
 
@@ -267,77 +224,103 @@ class _GuestBanner extends StatelessWidget {
   );
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final Color color;
-  final String title, subtitle;
-  final VoidCallback onTap;
+/// Atalhos da rede, na mesma grade do Início.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.folder});
+  final String folder;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fg = scheme.onSurface;
+    final l10n = context.l10n;
+    HubTool tool(String id, IconData icon, String label, Color color, Widget page) => HubTool(
+      id,
+      icon,
+      label,
+      color,
+      ToolCategory.network,
+      (c) => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => page)),
+    );
     return Card(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              IconBadge(icon, color, size: 56),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: fg),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
-                  ],
-                ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: GridView(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisExtent: 92),
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final t in [
+              tool('send', Icons.upload_rounded, l10n.netSend, toolColor('send'), const NearbyPage(send: true)),
+              tool('receive', Icons.download_rounded, l10n.netReceive, const Color(0xFF3D8BFF), const NearbyPage()),
+              tool('pc', Icons.language_rounded, l10n.netInBrowser, toolColor('pc'), WifiSharePage(root: folder)),
+              tool('ftp', Icons.dns_rounded, l10n.netFtpTitle, const Color(0xFF546E7A), FtpServerPage(root: folder)),
+              tool(
+                'backup',
+                Icons.cloud_upload_rounded,
+                l10n.netBackupShort,
+                toolColor('backup'),
+                const AutoBackupPage(),
               ),
-              Icon(Icons.chevron_right_rounded, color: scheme.onSurfaceVariant),
-            ],
-          ),
+              tool(
+                'history',
+                Icons.history_rounded,
+                l10n.netHistory,
+                const Color(0xFF8E7CF0),
+                const TransferHistoryPage(),
+              ),
+            ])
+              ToolTile(t),
+          ],
         ),
       ),
     );
   }
 }
 
-class _NavTile extends StatelessWidget {
-  const _NavTile({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
+/// Sem servidores: escolher o tipo já abre o cadastro certo.
+class _AddFirstServer extends StatelessWidget {
+  const _AddFirstServer();
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: IconBadge(icon, color),
-    title: Text(title),
-    subtitle: Text(subtitle),
-    trailing: const Icon(Icons.chevron_right_rounded),
-    onTap: onTap,
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.l10n.netNoServers, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(context.l10n.netNoServersHint, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in RemoteKind.values)
+                ActionChip(
+                  avatar: Icon(_kindLook(k).$1, size: 18, color: _kindLook(k).$2),
+                  label: Text(k.label),
+                  onPressed: () => editServer(
+                    context,
+                    draft: RemoteServer(kind: k, host: ''),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
   );
 }
+
+(IconData, Color) _kindLook(RemoteKind kind) => switch (kind) {
+  RemoteKind.sftp => (Icons.terminal_rounded, const Color(0xFF607D8B)),
+  RemoteKind.smb => (Icons.computer_rounded, const Color(0xFF0288D1)),
+  RemoteKind.webdav => (Icons.cloud_rounded, const Color(0xFF1BAF7A)),
+  RemoteKind.ftp => (Icons.dns_rounded, const Color(0xFF8D6E63)),
+  RemoteKind.s3 => (Icons.inventory_2_rounded, const Color(0xFFEF6C00)),
+  RemoteKind.gdrive => (Icons.add_to_drive_rounded, const Color(0xFF1E88E5)),
+};
 
 /// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa
 /// (pode ser outro computador se passando pelo servidor) — como o OpenSSH faz.
