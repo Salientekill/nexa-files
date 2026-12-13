@@ -21,7 +21,6 @@ import 'items_page.dart';
 import 'overview_cards.dart';
 import 'recommendation_cards.dart';
 import 'storage_hero.dart';
-import 'treemap_page.dart';
 
 /// Aba Análise: o centro do app. Uso do volume, o que dá para liberar, histórico e ferramentas,
 /// tudo lido do índice de armazenamento.
@@ -151,13 +150,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
     final scheme = Theme.of(context).colorScheme;
     final l = context.l10n;
     final tools = [
-      (
-        Icons.dashboard_rounded,
-        toolColor('map'),
-        l.analysisToolMap,
-        l.analysisToolMapHint,
-        () => TreemapPage(root: root),
-      ),
       (
         Icons.cleaning_services_rounded,
         toolColor('clean'),

@@ -413,18 +413,6 @@ abstract class AppLocalizations {
   /// **'Por tipo de arquivo'**
   String get analysisByKindHeader;
 
-  /// No description provided for @analysisToolMap.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mapa de espaço'**
-  String get analysisToolMap;
-
-  /// No description provided for @analysisToolMapHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'O que ocupa mais'**
-  String get analysisToolMapHint;
-
   /// No description provided for @analysisToolCleaner.
   ///
   /// In pt, this message translates to:
@@ -1486,29 +1474,23 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{{size} em {count} itens} =1{{size} em {count} item} other{{size} em {count} itens}}'**
   String analysisSizeInItems(int count, String size);
 
+  /// No description provided for @analysisViewBlocks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver em blocos'**
+  String get analysisViewBlocks;
+
   /// No description provided for @analysisViewList.
   ///
   /// In pt, this message translates to:
   /// **'Ver lista'**
   String get analysisViewList;
 
-  /// No description provided for @analysisOpenInBrowser.
-  ///
-  /// In pt, this message translates to:
-  /// **'Abrir no navegador'**
-  String get analysisOpenInBrowser;
-
   /// No description provided for @analysisSmallerItems.
   ///
   /// In pt, this message translates to:
   /// **'+{count} menores'**
   String analysisSmallerItems(int count);
-
-  /// No description provided for @analysisFolders.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pastas'**
-  String get analysisFolders;
 
   /// No description provided for @viewerMoreOptions.
   ///
@@ -6093,12 +6075,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Análise'**
   String get homeToolReport;
-
-  /// No description provided for @homeToolMap.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mapa'**
-  String get homeToolMap;
 
   /// No description provided for @homeToolDupes.
   ///

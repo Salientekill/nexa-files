@@ -148,8 +148,6 @@
   "analysisHistoryHeader": "Histórico",
   "analysisToolsHeader": "Ferramentas",
   "analysisByKindHeader": "Por tipo de arquivo",
-  "analysisToolMap": "Mapa de espaço",
-  "analysisToolMapHint": "O que ocupa mais",
   "analysisToolCleaner": "Limpeza",
   "analysisToolCleanerHint": "Lixo e temporários",
   "analysisToolDuplicates": "Duplicados",
@@ -803,8 +801,8 @@
       }
     }
   },
+  "analysisViewBlocks": "Ver em blocos",
   "analysisViewList": "Ver lista",
-  "analysisOpenInBrowser": "Abrir no navegador",
   "analysisSmallerItems": "+{count} menores",
   "@analysisSmallerItems": {
     "placeholders": {
@@ -814,7 +812,6 @@
       }
     }
   },
-  "analysisFolders": "Pastas",
   "viewerMoreOptions": "Mais opções",
   "viewerUndo": "Desfazer",
   "viewerEdit": "Editar",
@@ -2643,7 +2640,6 @@
   "homeToolWindows": "Janelas",
   "homeToolClean": "Limpeza",
   "homeToolReport": "Análise",
-  "homeToolMap": "Mapa",
   "homeToolDupes": "Duplicados",
   "homeToolLarge": "Grandes",
   "homeToolCloud": "Nuvem",

@@ -7,14 +7,14 @@ import 'package:nexa_files/ui/shell.dart';
 import 'package:nexa_files/ui/widgets/swipe_switcher.dart';
 
 void main() {
-  testWidgets('arrastar chama a direção certa; toque curto e lista horizontal não trocam', (tester) async {
+  testWidgets('arrastar chama a direção certa; arraste curto e lista horizontal não trocam', (tester) async {
     final calls = <int>[];
     await tester.pumpWidget(
       MaterialApp(
         home: SwipeSwitcher(
           onSwipe: (d) {
             calls.add(d);
-            return true;
+            return () => calls.add(0);
           },
           child: Column(
             children: [
@@ -39,10 +39,14 @@ void main() {
     await tester.fling(find.byKey(const Key('corpo')), const Offset(200, 0), 1000);
     await tester.pumpAndSettle();
     expect(calls, [1, -1]);
-    await tester.timedDrag(find.byKey(const Key('corpo')), const Offset(-60, 0), const Duration(seconds: 1));
+    calls.clear();
+    await tester.timedDrag(find.byKey(const Key('corpo')), const Offset(-80, 0), const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(calls, [1, 0]); // desistiu: foi e desfez
+    calls.clear();
     await tester.fling(find.byKey(const Key('faixa')), const Offset(-200, 0), 1000);
     await tester.pumpAndSettle();
-    expect(calls, [1, -1]);
+    expect(calls, isEmpty);
   });
 
   test('a fila passa por todas as janelas antes da próxima aba', () {
@@ -50,7 +54,7 @@ void main() {
     browser.tabs.addAll([BrowserTab(Directory.systemTemp.path), BrowserTab(Directory.systemTemp.path)]);
     final nav = Nav.instance..value = Nav.home;
     final seen = <(int, int)>[];
-    while (nav.step(1)) {
+    while (nav.step(1) != null) {
       seen.add((nav.value, browser.index));
     }
     expect(seen, [(Nav.files, 0), (Nav.files, 1), (Nav.analysis, 1), (Nav.network, 1)]);
@@ -58,6 +62,10 @@ void main() {
     nav.step(-1);
     expect((nav.value, browser.index), (Nav.files, 1));
     nav.value = Nav.home;
-    expect(nav.step(-1), isFalse);
+    expect(nav.step(-1), isNull);
+    final undo = nav.step(1)!;
+    expect((nav.value, browser.index), (Nav.files, 0));
+    undo();
+    expect((nav.value, browser.index), (Nav.home, 1));
   });
 }

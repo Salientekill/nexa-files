@@ -23,24 +23,31 @@ class Nav extends ValueNotifier<int> {
     value = files;
   }
 
-  /// Tela vizinha na ordem Início, cada janela de Arquivos, Análise, Rede (como no ES).
-  bool step(int direction) {
+  /// Vai para a tela vizinha na ordem Início, cada janela de Arquivos, Análise, Rede (como no ES) e devolve como
+  /// voltar; null = não há vizinha desse lado.
+  VoidCallback? step(int direction) {
     final browser = BrowserController.instance;
+    final from = value, fromTab = browser.index;
+    void undo() {
+      if (browser.index != fromTab && fromTab < browser.tabs.length) browser.switchTab(fromTab);
+      value = from;
+    }
+
     if (value == files) {
       final i = browser.index + direction;
       if (i >= 0 && i < browser.tabs.length) {
         browser.switchTab(i);
-        return true;
+        return undo;
       }
     }
     final next = value + direction;
-    if (next < home || next > network) return false;
+    if (next < home || next > network) return null;
     if (next == files) {
       browser.tab; // reabre as janelas da última vez, se ainda não abriu
       browser.switchTab(direction > 0 ? 0 : browser.tabs.length - 1);
     }
     value = next;
-    return true;
+    return undo;
   }
 }
 

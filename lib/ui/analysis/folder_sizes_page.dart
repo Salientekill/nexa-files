@@ -15,11 +15,13 @@ import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
+import 'treemap.dart';
 
 // Colunas da linha (tamanho, % do armazenamento, arquivos/pastas), iguais no cabeçalho fixo.
 const _flex = (4, 4, 3);
 const _iconGap = 52.0; // ícone 40 + 12
 const _checkWidth = 48.0;
+const _listPadding = EdgeInsets.fromLTRB(8, 6, 8, 16);
 
 /// Itens por página pedidos ao índice.
 const _pageSize = 500;
@@ -43,6 +45,10 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   final Set<String> _selected = {};
   final Set<String> _removed = {}; // excluídos aqui, até o índice se atualizar
   String? _error;
+  static bool _blocks = false; // vale enquanto o app estiver aberto
+  final _scroll = ScrollController();
+  Alignment _origin = Alignment.center; // onde se tocou: a pasta nova cresce dali
+  bool _deeper = true;
 
   @override
   void initState() {
@@ -57,13 +63,33 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
         );
   }
 
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Do bloco dos menores para a lista, já na altura do primeiro deles.
+  void _showRest(int index) {
+    setState(() => _blocks = false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final at = _scroll.position, count = _entries?.length ?? 0;
+      if (count == 0) return;
+      final row = (at.maxScrollExtent + at.viewportDimension - _listPadding.vertical) / count; // linhas iguais
+      _scroll.jumpTo(min(index * row, at.maxScrollExtent));
+    });
+  }
+
   void _enter(String path) => setState(() {
+    _deeper = path.length > _path.length;
     _history.add(_path);
     _path = path;
     _selected.clear();
   });
 
   void _back() => setState(() {
+    _deeper = false;
     _path = _history.removeLast();
     _selected.clear();
   });
@@ -165,9 +191,11 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
     final vol = AppState.instance.volumeOf(widget.root);
     final whole = vol != null && vol.total > 0 ? vol.total : _index.summaryOf(widget.root)?.size ?? 0;
     _fetch(idx, whole);
+    // A pasta anterior fica na tela até a nova chegar (milissegundos), em vez de piscar um "carregando".
     final here = _shown?.$1 == _path;
-    final entries = here ? _entries?.where((e) => !_removed.contains(e.item.path)).toList() : null;
-    final parent = here ? _bytes : 0;
+    final entries = _entries?.where((e) => !_removed.contains(e.item.path)).toList();
+    final parent = _bytes;
+    final picked = entries?.where((e) => _selected.contains(e.item.path)).fold<int>(0, (s, e) => s + e.item.size) ?? 0;
     final selecting = _selected.isNotEmpty;
     return PopScope(
       canPop: _history.isEmpty && !selecting,
@@ -177,7 +205,11 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(selecting ? context.l10n.nSelected(_selected.length) : context.l10n.analysisAllFiles),
+          title: Text(
+            selecting
+                ? '${context.l10n.nSelected(_selected.length)} • ${formatBytes(picked)}'
+                : context.l10n.analysisAllFiles,
+          ),
           actions: [
             if (selecting && entries != null) ...[
               IconButton(
@@ -190,8 +222,14 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
                 icon: const Icon(Icons.select_all_rounded),
                 onPressed: () => setState(() => _selected.addAll(entries.map((e) => e.item.path))),
               ),
-            ] else
+            ] else ...[
+              IconButton(
+                tooltip: _blocks ? context.l10n.analysisViewList : context.l10n.analysisViewBlocks,
+                icon: Icon(_blocks ? Icons.view_list_rounded : Icons.dashboard_rounded),
+                onPressed: () => setState(() => _blocks = !_blocks),
+              ),
               IndexRefreshButton(path: widget.root),
+            ],
           ],
           bottom: _header(context, idx != null && _index.isBusy(widget.root)),
         ),
@@ -217,22 +255,82 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
               )
             : entries.isEmpty
             ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.analysisEmptyFolder)
-            : ListView.builder(
-                key: PageStorageKey(_path),
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 16),
-                itemCount: entries.length,
-                itemBuilder: (context, i) {
-                  if (i >= entries.length - 50) _loadMore();
-                  return _Row(
-                    entry: entries[i],
-                    ofParent: parent > 0 ? entries[i].item.size / parent : 0,
-                    selected: _selected.contains(entries[i].item.path),
-                    onTap: () => _tap(entries[i].item),
-                    onToggle: () => _toggle(entries[i].item.path),
-                  );
-                },
+            : Listener(
+                onPointerDown: (e) => _origin = _alignmentOf(e.position),
+                child: IgnorePointer(
+                  ignoring: !here,
+                  child: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 260),
+                    reverseDuration: Duration.zero,
+                    switchInCurve: Curves.easeOutCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: ScaleTransition(
+                        alignment: _deeper ? _origin : Alignment.center,
+                        scale: Tween<double>(begin: _deeper ? .7 : 1.1, end: 1).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey((_shown?.$1, _blocks)),
+                      child: _blocks ? _treemap(entries) : _list(entries, parent),
+                    ),
+                  ),
+                ),
               ),
       ),
+    );
+  }
+
+  Alignment _alignmentOf(Offset global) {
+    final size = MediaQuery.sizeOf(context);
+    return Alignment(global.dx / size.width * 2 - 1, global.dy / size.height * 2 - 1);
+  }
+
+  Widget _treemap(List<SizedEntry> entries) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+    child: Column(
+      children: [
+        Expanded(
+          child: Treemap(
+            entries: entries,
+            total: _total - (_entries!.length - entries.length),
+            bytes: max(0, _bytes - _removedBytes),
+            selected: _selected,
+            onTap: _tap,
+            onLongPress: (i) => _toggle(i.path),
+            onRest: _showRest,
+          ),
+        ),
+        const SizedBox(height: 10),
+        TreemapLegend(entries: entries),
+      ],
+    ),
+  );
+
+  int get _removedBytes =>
+      _entries!.where((e) => _removed.contains(e.item.path)).fold<int>(0, (s, e) => s + e.item.size);
+
+  Widget _list(List<SizedEntry> entries, int parent) {
+    Widget row(SizedEntry e) => _Row(
+      entry: e,
+      ofParent: parent > 0 ? e.item.size / parent : 0,
+      selected: _selected.contains(e.item.path),
+      onTap: () => _tap(e.item),
+      onToggle: () => _toggle(e.item.path),
+    );
+    return ListView.builder(
+      controller: _scroll,
+      key: PageStorageKey(_shown?.$1),
+      padding: _listPadding,
+      itemCount: entries.length,
+      prototypeItem: row(entries.first), // linhas da mesma altura: rolar longe não mede tudo no caminho
+      itemBuilder: (context, i) {
+        if (i >= entries.length - 50) _loadMore();
+        return row(entries[i]);
+      },
     );
   }
 
@@ -242,7 +340,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
     final crumbs = _crumbs();
     final label = TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600);
     return PreferredSize(
-      preferredSize: const Size.fromHeight(68),
+      preferredSize: Size.fromHeight(_blocks ? 42 : 68),
       child: Column(
         children: [
           SizedBox(
@@ -270,25 +368,26 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8 + 12 + _iconGap, 4, 8 + _checkWidth, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: _flex.$1,
-                  child: Text(context.l10n.size, style: label),
-                ),
-                Expanded(
-                  flex: _flex.$2,
-                  child: Text(context.l10n.analysisPercentOfTotal, style: label),
-                ),
-                Expanded(
-                  flex: _flex.$3,
-                  child: Text(context.l10n.analysisFilesFoldersColumn, textAlign: TextAlign.end, style: label),
-                ),
-              ],
+          if (!_blocks)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8 + 12 + _iconGap, 4, 8 + _checkWidth, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: _flex.$1,
+                    child: Text(context.l10n.size, style: label),
+                  ),
+                  Expanded(
+                    flex: _flex.$2,
+                    child: Text(context.l10n.analysisPercentOfTotal, style: label),
+                  ),
+                  Expanded(
+                    flex: _flex.$3,
+                    child: Text(context.l10n.analysisFilesFoldersColumn, textAlign: TextAlign.end, style: label),
+                  ),
+                ],
+              ),
             ),
-          ),
           SizedBox(height: 2, child: busy ? const LinearProgressIndicator(minHeight: 2) : null),
         ],
       ),

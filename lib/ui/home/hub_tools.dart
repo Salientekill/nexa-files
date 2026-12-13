@@ -8,7 +8,7 @@ import '../../core/fs.dart';
 import '../analysis/cleaner_page.dart';
 import '../analysis/items_page.dart';
 import '../analysis/analysis_page.dart';
-import '../analysis/treemap_page.dart';
+import '../analysis/folder_sizes_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/windows_page.dart';
 import '../editors/image_editor_page.dart';
@@ -175,11 +175,11 @@ List<HubTool> hubTools() {
     ),
     HubTool(
       'map',
-      Icons.dashboard_rounded,
-      l.homeToolMap,
+      Icons.folder_copy_rounded,
+      l.analysisAllFiles,
       const Color(0xFFE87BA4),
       ToolCategory.clean,
-      (c) => _push(c, TreemapPage(root: primaryRoot())),
+      (c) => _push(c, FolderSizesPage(root: primaryRoot())),
     ),
     HubTool(
       'dupes',

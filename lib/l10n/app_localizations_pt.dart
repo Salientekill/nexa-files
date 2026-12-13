@@ -314,12 +314,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisByKindHeader => 'Por tipo de arquivo';
 
   @override
-  String get analysisToolMap => 'Mapa de espaço';
-
-  @override
-  String get analysisToolMapHint => 'O que ocupa mais';
-
-  @override
   String get analysisToolCleaner => 'Limpeza';
 
   @override
@@ -1222,10 +1216,10 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisViewList => 'Ver lista';
+  String get analysisViewBlocks => 'Ver em blocos';
 
   @override
-  String get analysisOpenInBrowser => 'Abrir no navegador';
+  String get analysisViewList => 'Ver lista';
 
   @override
   String analysisSmallerItems(int count) {
@@ -1235,9 +1229,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
     return '+$countString menores';
   }
-
-  @override
-  String get analysisFolders => 'Pastas';
 
   @override
   String get viewerMoreOptions => 'Mais opções';
@@ -4231,9 +4222,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get homeToolReport => 'Análise';
-
-  @override
-  String get homeToolMap => 'Mapa';
 
   @override
   String get homeToolDupes => 'Duplicados';
