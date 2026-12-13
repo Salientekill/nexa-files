@@ -24,10 +24,25 @@ Future<List<InternetAddress>> localIPv4s() async => [
     ...i.addresses.where((a) => !a.isLoopback && !a.isLinkLocal),
 ];
 
-/// O endereço do aparelho na rede local (o privado, quando há vários).
-Future<String?> localIp() async {
-  final addrs = await localIPv4s();
-  return (addrs.where((a) => isPrivateIPv4(a.address)).firstOrNull ?? addrs.firstOrNull)?.address;
+// Placas que outro aparelho da casa não alcança: máquinas virtuais, WSL e VPNs.
+final _virtual = RegExp(
+  r'vethernet|wsl|hyper-v|virtualbox|vmware|vmnet|docker|veth|virbr|vpn|tun|tap|wg\d',
+  caseSensitive: false,
+);
+
+/// O endereço do aparelho na rede local: entre vários, o privado de uma placa de verdade.
+Future<String?> localIp() async => pickLocalIp([
+  for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4))
+    for (final a in i.addresses)
+      if (!a.isLoopback && !a.isLinkLocal) (i.name, a.address),
+]);
+
+String? pickLocalIp(List<(String name, String ip)> found) {
+  final real = found.where((f) => !_virtual.hasMatch(f.$1));
+  return (real.where((f) => isPrivateIPv4(f.$2)).firstOrNull ??
+          found.where((f) => isPrivateIPv4(f.$2)).firstOrNull ??
+          found.firstOrNull)
+      ?.$2;
 }
 
 /// "192.168.0.15" -> "192.168.0" (prefixo da rede /24).
