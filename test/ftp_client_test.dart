@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ftpconnect/ftpconnect.dart';
+import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 
 /// Servidor FTP de mentira: a pasta "alvo" lista o que [listing] disser; as outras, nada. Guarda os comandos.
@@ -72,6 +73,19 @@ void main() {
     final ftp = await _client(evil);
     await expectLater(ftp.deleteDirectory('alvo'), throwsA(isA<FTPConnectException>()));
     expect(sent.where((c) => c.startsWith('DELE') || c.startsWith('RMD')), isEmpty);
+  });
+
+  test('exclusão que falha no meio não deixa a próxima acertar outra pasta', () async {
+    final (server, got) = await _server(['type=dir; ../fora']);
+    addTearDown(server.close);
+    final fs = await RemoteFs.connect(
+      RemoteServer(kind: RemoteKind.ftp, host: '127.0.0.1', port: server.port, user: 'u'),
+      'p',
+      checkHostKey: (_) => true,
+    );
+    await expectLater(fs.delete(const RemoteEntry(path: '/alvo', isDir: true)), throwsA(anything));
+    await fs.delete(const RemoteEntry(path: '/foto.jpg', isDir: false));
+    expect(got.sublist(got.length - 2), ['CWD /', 'DELE foto.jpg']);
   });
 
   test('nome com quebra de linha não vira outro comando', () async {

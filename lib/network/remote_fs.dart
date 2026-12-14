@@ -307,6 +307,7 @@ class _Ftp implements RemoteFs, RangeReader {
   @override
   Future<void> delete(RemoteEntry entry) async {
     await _cd(remoteParent(entry.path));
+    if (entry.isDir) _cwd = null; // a exclusão anda pelas pastas; se falhar no meio, não volta para cá
     final ok = entry.isDir ? await _ftp.deleteDirectory(entry.name) : await _ftp.deleteFile(entry.name);
     if (!ok) throw FileSystemException(currentL10n.networkDeleteFailed, entry.path);
   }

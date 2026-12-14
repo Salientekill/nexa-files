@@ -173,7 +173,10 @@ class FTPConnect extends FileTransferClient {
         }
       }
     });
-    await changeDirectory(currentDir);
+    // Sem voltar, o que vem depois apagaria na pasta errada.
+    if (!await changeDirectory(currentDir)) {
+      throw FTPConnectException("Couldn't return to $currentDir");
+    }
     return await deleteEmptyDirectory(sDirectory);
   }
 
