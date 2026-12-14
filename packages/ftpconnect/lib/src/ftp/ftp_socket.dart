@@ -83,6 +83,10 @@ class FTPSocket {
   /// commands (RETR/STOR/LIST) whose reply is read later, once the data socket
   /// is ready — and resolves to an empty [FTPReply].
   Future<FTPReply> sendCommand(String cmd, {bool shouldWait = true}) {
+    // Um nome com quebra de linha viraria outro comando.
+    if (cmd.contains(RegExp(r'[\r\n\x00]'))) {
+      throw FTPConnectException('Invalid character in FTP command');
+    }
     _logCommand(cmd);
     _socket.write(utf8.encode('$cmd\r\n'));
     if (!shouldWait) return Future.value(const FTPReply(0, ''));

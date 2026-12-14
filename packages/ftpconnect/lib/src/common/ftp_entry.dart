@@ -76,8 +76,12 @@ class FTPEntry {
     int uid = -1;
     Map<String, String> additional = {};
 
-    // Split and trim line
-    responseLine.trim().split(';').forEach((property) {
+    // "fatos; nome": o nome pode ter ';' e '=', então sai antes de separar os fatos.
+    final line = responseLine.trim();
+    final space = line.indexOf('; ');
+    final facts = space < 0 ? line : line.substring(0, space);
+
+    facts.split(';').forEach((property) {
       final prop = property
           .split('=')
           .map((part) => part.trim())
@@ -133,6 +137,8 @@ class FTPEntry {
         }
       }
     });
+
+    if (space >= 0) name = line.substring(space + 2);
 
     return FTPEntry._(name, modifyTime, permission, type, size, unique, group,
         gid, mode, owner, uid, Map.unmodifiable(additional));

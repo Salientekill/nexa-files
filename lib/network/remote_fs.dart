@@ -74,8 +74,7 @@ Future<void> saveRemote(
 }
 
 /// Nome vindo do servidor que pode virar arquivo local: não escapa da pasta ("..", barras, "C:").
-bool isSafeRemoteName(String n) =>
-    n.isNotEmpty && n != '.' && n != '..' && !n.contains('/') && !n.contains(r'\') && !n.contains(':');
+bool isSafeRemoteName(String n) => n.isNotEmpty && n != '.' && n != '..' && !n.contains(RegExp(r'[/\\:\x00-\x1f]'));
 
 const partSuffix = '.nexa-part';
 

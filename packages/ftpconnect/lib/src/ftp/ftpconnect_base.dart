@@ -158,7 +158,12 @@ class FTPConnect extends FileTransferClient {
     }
     List<FTPEntry> dirContent = await listDirectoryContent();
     await Future.forEach(dirContent, (FTPEntry entry) async {
-      if (entry.type == FTPEntryType.file) {
+      if (entry.name == '.' || entry.name == '..') return;
+      if (entry.name.isEmpty || entry.name.contains('/')) {
+        throw FTPConnectException('Unexpected name in listing', entry.name);
+      }
+      // Link para pasta é apagado como arquivo: entrar nele apagaria o conteúdo de outro lugar.
+      if (entry.type != FTPEntryType.dir) {
         if (!await deleteFile(entry.name)) {
           throw FTPConnectException("Couldn't delete file ${entry.name}");
         }

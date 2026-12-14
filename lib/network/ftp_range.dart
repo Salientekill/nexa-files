@@ -17,7 +17,6 @@ Future<Stream<List<int>>> ftpRange(
   int end, {
   bool Function(X509Certificate)? onBadCertificate,
 }) async {
-  if (path.contains(RegExp(r'[\r\n]'))) throw FileSystemException(currentL10n.networkFolderInaccessible, path);
   final port = server.port ?? server.kind.defaultPort;
   Future<Socket> tls(Socket s) => SecureSocket.secure(s, host: server.host, onBadCertificate: onBadCertificate);
 
@@ -45,6 +44,10 @@ Future<Stream<List<int>>> ftpRange(
     }
 
     Future<(int, String)> send(String command) {
+      // Um nome com quebra de linha viraria outro comando.
+      if (command.contains(RegExp(r'[\r\n\x00]'))) {
+        throw FileSystemException(currentL10n.networkFolderInaccessible, path);
+      }
       ctrl.add(utf8.encode('$command\r\n'));
       return reply();
     }
