@@ -384,18 +384,9 @@ Future<(String, String?, PackFormat, PackLevel)?> _packOptions(BuildContext cont
                     onChanged: (v) => setState(() => protect = v),
                   ),
                 if (protect && format.supportsPassword) ...[
-                  TextField(
-                    controller: pass,
-                    obscureText: true,
-                    decoration: InputDecoration(labelText: ctx.l10n.browserPassword),
-                  ),
+                  PasswordField(controller: pass, label: ctx.l10n.browserPassword),
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: again,
-                    obscureText: true,
-                    decoration: InputDecoration(labelText: ctx.l10n.browserRepeatPassword),
-                    onSubmitted: (_) => submit(),
-                  ),
+                  PasswordField(controller: again, label: ctx.l10n.browserRepeatPassword, onSubmitted: submit),
                 ],
                 if (error != null) ...[
                   const SizedBox(height: 12),

@@ -1087,14 +1087,14 @@ abstract class AppLocalizations {
   /// No description provided for @analysisIdenticalContent.
   ///
   /// In pt, this message translates to:
-  /// **'Conteúdo idêntico (SHA-256)'**
+  /// **'Conteúdo idêntico'**
   String get analysisIdenticalContent;
 
   /// No description provided for @analysisSimilarSubtitle.
   ///
   /// In pt, this message translates to:
-  /// **'Fotos quase iguais (até {count} mais recentes)'**
-  String analysisSimilarSubtitle(int count);
+  /// **'Fotos quase iguais'**
+  String get analysisSimilarSubtitle;
 
   /// No description provided for @analysisKeepCopiesInFolder.
   ///
@@ -3055,7 +3055,7 @@ abstract class AppLocalizations {
   /// No description provided for @vaultIntroMessage.
   ///
   /// In pt, this message translates to:
-  /// **'Guarde fotos e documentos com criptografia AES-256. Atenção: se esquecer a senha, não há como recuperar os arquivos.'**
+  /// **'Guarde fotos e documentos com criptografia AES-256.'**
   String get vaultIntroMessage;
 
   /// No description provided for @vaultUnlock.
@@ -4027,7 +4027,7 @@ abstract class AppLocalizations {
   /// No description provided for @netFtpPlainHint.
   ///
   /// In pt, this message translates to:
-  /// **'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.'**
+  /// **'FTP comum.'**
   String get netFtpPlainHint;
 
   /// No description provided for @netFtpTlsHint.
@@ -10257,6 +10257,96 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Libera {size}. Suas fotos não mudam, e dá para baixar de novo quando quiser.'**
   String photoAiRemoveBody(String size);
+
+  /// No description provided for @coreKeepLargest.
+  ///
+  /// In pt, this message translates to:
+  /// **'A maior'**
+  String get coreKeepLargest;
+
+  /// No description provided for @coreKeepSmallest.
+  ///
+  /// In pt, this message translates to:
+  /// **'A menor'**
+  String get coreKeepSmallest;
+
+  /// No description provided for @analysisSelectExcept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em cada grupo, marcar todas menos:'**
+  String get analysisSelectExcept;
+
+  /// No description provided for @analysisStageEdges.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando arquivos parecidos'**
+  String get analysisStageEdges;
+
+  /// No description provided for @analysisStageContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparando o conteúdo inteiro'**
+  String get analysisStageContent;
+
+  /// No description provided for @analysisStagePhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparando as fotos'**
+  String get analysisStagePhotos;
+
+  /// No description provided for @analysisStageOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etapa {stage} de {stages}'**
+  String analysisStageOf(int stage, int stages);
+
+  /// No description provided for @analysisDoneOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total}'**
+  String analysisDoneOf(String done, String total);
+
+  /// No description provided for @analysisTimeLeftSeconds.
+  ///
+  /// In pt, this message translates to:
+  /// **'cerca de {count} s restantes'**
+  String analysisTimeLeftSeconds(int count);
+
+  /// No description provided for @analysisTimeLeftMinutes.
+  ///
+  /// In pt, this message translates to:
+  /// **'cerca de {count} min restantes'**
+  String analysisTimeLeftMinutes(int count);
+
+  /// No description provided for @analysisLeaveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se sair desta tela, a busca para, mas o que já foi lido fica guardado.'**
+  String get analysisLeaveHint;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar senha'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar senha'**
+  String get hidePassword;
+
+  /// No description provided for @vaultForgetWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se esquecer a senha, não há como recuperar os arquivos.'**
+  String get vaultForgetWarning;
+
+  /// No description provided for @netFtpPlainWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'A senha e os arquivos trafegam sem criptografia.'**
+  String get netFtpPlainWarning;
 }
 
 class _AppLocalizationsDelegate

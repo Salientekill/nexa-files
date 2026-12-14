@@ -62,6 +62,16 @@ ThemeData buildTheme(ColorScheme scheme) {
       backgroundColor: scheme.surfaceContainer,
       indicatorColor: scheme.secondaryContainer,
     ),
+    // Polegar largo e nunca minúsculo: dá para segurar e arrastar mesmo em listas de milhares de itens.
+    scrollbarTheme: ScrollbarThemeData(
+      thickness: const WidgetStatePropertyAll(8),
+      radius: const Radius.circular(8),
+      minThumbLength: 64,
+      crossAxisMargin: 3,
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.dragged) ? scheme.primary : scheme.onSurfaceVariant.withValues(alpha: .55),
+      ),
+    ),
     listTileTheme: const ListTileThemeData(
       contentPadding: EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),

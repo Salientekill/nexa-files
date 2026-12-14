@@ -5,7 +5,6 @@ import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
-import 'similar_images.dart';
 import 'vault.dart';
 
 // Funções síncronas de nível superior de propósito: a closure enviada ao isolate captura só
@@ -40,13 +39,6 @@ Job<List<ZipEntryInfo>> listZipJob(String path, {String? password}) => isZipPath
 
 Job<List<AnalysisItem>> contentSearchJob(String folder, String query, OnProgress p) =>
     Job.start((r) => searchContent(folder, query, r), onProgress: p);
-
-/// Hash dos [candidates] (ex.: grupos de mesmo tamanho do índice) num isolate.
-Job<List<AnalysisItem>> duplicatesJob(List<AnalysisItem> candidates, OnProgress p, {String? memoDir}) =>
-    Job.start((r) => findDuplicates(candidates, r, memoDir: memoDir), onProgress: p);
-
-Job<List<AnalysisItem>> similarImagesJob(List<AnalysisItem> images, OnProgress p, {String? memoDir}) =>
-    Job.start((r) => findSimilarImages(images, r, memoDir: memoDir), onProgress: p);
 
 Job<List<AnalysisItem>> searchJob(
   String folder,

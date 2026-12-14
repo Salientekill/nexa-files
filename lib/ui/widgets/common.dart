@@ -117,11 +117,78 @@ class UsageBar extends StatelessWidget {
   );
 }
 
+/// Aviso que a pessoa precisa ler antes de seguir: ícone e negrito, numa linha só dele.
+class WarningText extends StatelessWidget {
+  const WarningText(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Icon(Icons.warning_amber_rounded, color: Color(0xFFF5A524), size: 22),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Campo de senha com o botão de mostrar o que foi digitado.
+class PasswordField extends StatefulWidget {
+  const PasswordField({
+    super.key,
+    required this.controller,
+    required this.label,
+    this.error,
+    this.autofocus = false,
+    this.onSubmitted,
+  });
+  final TextEditingController controller;
+  final String label;
+  final String? error;
+  final bool autofocus;
+  final VoidCallback? onSubmitted;
+
+  @override
+  State<PasswordField> createState() => _PasswordFieldState();
+}
+
+class _PasswordFieldState extends State<PasswordField> {
+  var _hidden = true;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: widget.controller,
+    autofocus: widget.autofocus,
+    obscureText: _hidden,
+    // Visível, o teclado trataria a senha como texto comum: nada de corrigir nem de aprender a palavra.
+    autocorrect: false,
+    enableSuggestions: false,
+    keyboardType: TextInputType.visiblePassword,
+    decoration: InputDecoration(
+      labelText: widget.label,
+      errorText: widget.error,
+      suffixIcon: IconButton(
+        tooltip: _hidden ? context.l10n.showPassword : context.l10n.hidePassword,
+        icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+        onPressed: () => setState(() => _hidden = !_hidden),
+      ),
+    ),
+    onSubmitted: widget.onSubmitted == null ? null : (_) => widget.onSubmitted!(),
+  );
+}
+
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
+  const EmptyState({super.key, required this.icon, required this.title, this.message, this.warning, this.action});
   final IconData icon;
   final String title;
   final String? message;
+  final String? warning;
   final Widget? action;
 
   @override
@@ -155,6 +222,7 @@ class EmptyState extends StatelessWidget {
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ],
+            if (warning != null) ...[const SizedBox(height: 16), WarningText(warning!)],
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
         ),
@@ -296,7 +364,7 @@ Future<bool> confirm(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Text(message),
+      content: destructive ? WarningText(message) : Text(message),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(cancel ?? context.l10n.cancel)),
         FilledButton(
@@ -320,6 +388,7 @@ Future<String?> promptText(
   String? Function(String)? validate,
   String? ok,
   bool obscure = false,
+  String? warning,
 }) {
   final ctrl = TextEditingController(text: initial);
   final dot = initial.lastIndexOf('.');
@@ -340,13 +409,28 @@ Future<String?> promptText(
 
         return AlertDialog(
           title: Text(title),
-          content: TextField(
-            controller: ctrl,
-            autofocus: true,
-            obscureText: obscure,
-            decoration: InputDecoration(labelText: label ?? context.l10n.name, errorText: error),
-            onSubmitted: (_) => submit(),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (warning != null) ...[WarningText(warning), const SizedBox(height: 16)],
+              if (obscure)
+                PasswordField(
+                  controller: ctrl,
+                  autofocus: true,
+                  label: label ?? context.l10n.name,
+                  error: error,
+                  onSubmitted: submit,
+                )
+              else
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: label ?? context.l10n.name, errorText: error),
+                  onSubmitted: (_) => submit(),
+                ),
+            ],
           ),
+          scrollable: true,
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
             FilledButton(onPressed: submit, child: Text(ok ?? context.l10n.ok)),

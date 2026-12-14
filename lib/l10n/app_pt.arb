@@ -542,16 +542,8 @@
       }
     }
   },
-  "analysisIdenticalContent": "Conteúdo idêntico (SHA-256)",
-  "analysisSimilarSubtitle": "Fotos quase iguais (até {count} mais recentes)",
-  "@analysisSimilarSubtitle": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
+  "analysisIdenticalContent": "Conteúdo idêntico",
+  "analysisSimilarSubtitle": "Fotos quase iguais",
   "analysisKeepCopiesInFolder": "Manter as cópias desta pasta",
   "analysisLoadMoreFailed": "Falha ao carregar mais: {error}",
   "@analysisLoadMoreFailed": {
@@ -1419,7 +1411,7 @@
   "vaultLocked": "Cofre trancado",
   "vaultEncrypted": "Cofre criptografado",
   "vaultLockedMessage": "Digite a senha para ver seus arquivos protegidos.",
-  "vaultIntroMessage": "Guarde fotos e documentos com criptografia AES-256. Atenção: se esquecer a senha, não há como recuperar os arquivos.",
+  "vaultIntroMessage": "Guarde fotos e documentos com criptografia AES-256.",
   "vaultUnlock": "Destrancar",
   "vaultEmpty": "Cofre vazio",
   "vaultEmptyMessage": "Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.",
@@ -1852,7 +1844,7 @@
   "netSftpHint": "Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.",
   "netWebdavHint": "Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.",
   "netSmbHint": "Pastas compartilhadas do Windows (experimental).",
-  "netFtpPlainHint": "FTP comum. Atenção: senha e arquivos trafegam sem criptografia.",
+  "netFtpPlainHint": "FTP comum.",
   "netFtpTlsHint": "FTP com TLS: criptografado, mas o certificado do servidor não é conferido.",
   "netS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.",
   "netGdriveHint": "Ao salvar, abre o login da sua conta Google.",
@@ -4112,5 +4104,24 @@
   "photoAiRemoveTitle": "Remover o recurso baixado",
   "photoAiNothingDownloaded": "Nada foi baixado ainda.",
   "photoAiRemoveBody": "Libera {size}. Suas fotos não mudam, e dá para baixar de novo quando quiser.",
-  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}}
+  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}},
+  "coreKeepLargest": "A maior",
+  "coreKeepSmallest": "A menor",
+  "analysisSelectExcept": "Em cada grupo, marcar todas menos:",
+  "analysisStageEdges": "Procurando arquivos parecidos",
+  "analysisStageContent": "Comparando o conteúdo inteiro",
+  "analysisStagePhotos": "Comparando as fotos",
+  "analysisStageOf": "Etapa {stage} de {stages}",
+  "@analysisStageOf": {"placeholders": {"stage": {"type": "int"}, "stages": {"type": "int"}}},
+  "analysisDoneOf": "{done} de {total}",
+  "@analysisDoneOf": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "analysisTimeLeftSeconds": "cerca de {count} s restantes",
+  "@analysisTimeLeftSeconds": {"placeholders": {"count": {"type": "int"}}},
+  "analysisTimeLeftMinutes": "cerca de {count} min restantes",
+  "@analysisTimeLeftMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "analysisLeaveHint": "Se sair desta tela, a busca para, mas o que já foi lido fica guardado.",
+  "showPassword": "Mostrar senha",
+  "hidePassword": "Ocultar senha",
+  "vaultForgetWarning": "Se esquecer a senha, não há como recuperar os arquivos.",
+  "netFtpPlainWarning": "A senha e os arquivos trafegam sem criptografia."
 }

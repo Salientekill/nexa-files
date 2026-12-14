@@ -74,6 +74,7 @@ Future<String?> _askNewPassword(BuildContext context, String ok) async {
     label: l10n.vaultPasswordLabel,
     ok: l10n.vaultContinue,
     obscure: true,
+    warning: l10n.vaultForgetWarning,
     validate: _passwordRule,
   );
   if (password == null || !context.mounted) return null;
@@ -360,6 +361,7 @@ class _VaultPageState extends State<VaultPage> {
       icon: Icons.lock_rounded,
       title: exists ? context.l10n.vaultLocked : context.l10n.vaultEncrypted,
       message: exists ? context.l10n.vaultLockedMessage : context.l10n.vaultIntroMessage,
+      warning: exists ? null : context.l10n.vaultForgetWarning,
       action: FilledButton.icon(
         onPressed: () => ensureVaultUnlocked(context),
         icon: Icon(exists ? Icons.lock_open_rounded : Icons.add_moderator_rounded),

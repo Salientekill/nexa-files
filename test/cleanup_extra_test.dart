@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nexa_files/core/analysis.dart';
@@ -13,20 +15,20 @@ AnalysisItem _item(String path, {int days = 0, int size = 10, int group = 1}) =>
 );
 
 /// Gradiente horizontal (claro -> escuro, ou o contrário com [flip]) com um leve ruído em [noise].
-img.Image _gradient({bool flip = false, int noise = 0}) {
-  final im = img.Image(width: 64, height: 48);
-  for (var y = 0; y < 48; y++) {
-    for (var x = 0; x < 64; x++) {
-      final v = ((flip ? 63 - x : x) * 4 + (x * y % 7 == 0 ? noise : 0)).clamp(0, 255);
-      im.setPixelRgb(x, y, v, v, v);
+Uint8List _gradient({bool flip = false, int noise = 0}) {
+  final im = img.Image(width: 36, height: 32, numChannels: 4);
+  for (var y = 0; y < 32; y++) {
+    for (var x = 0; x < 36; x++) {
+      final v = ((flip ? 35 - x : x) * 7 + (x * y % 7 == 0 ? noise : 0)).clamp(0, 255);
+      im.setPixelRgba(x, y, v, v, v, 255);
     }
   }
-  return im;
+  return im.getBytes(order: img.ChannelOrder.rgba);
 }
 
 void main() {
   group('duplicados: qual cópia manter', () {
-    // Lista como vem de findDuplicates: a mais antiga primeiro.
+    // Lista como vem de duplicatesJob: a mais antiga primeiro.
     final group = [
       _item('/s/Fotos/antiga/a.jpg', days: 30),
       _item('/s/b.jpg', days: 10),

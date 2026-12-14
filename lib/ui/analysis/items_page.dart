@@ -13,7 +13,7 @@ import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
 import '../../core/search_filter.dart';
-import '../../core/similar_images.dart' show similarMaxImages;
+
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart' show reportFromIndex;
@@ -25,6 +25,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'albums_page.dart';
 import 'search_filter_bar.dart';
+import 'stage_view.dart';
 
 enum ItemsMode { search, kind, large, duplicates, similar, recent }
 
@@ -78,6 +79,7 @@ class ItemsPage extends StatefulWidget {
     this.filterable = false,
     this.live = false,
     this.minBytes = 0,
+    this.stage,
   });
 
   /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
@@ -139,21 +141,29 @@ class ItemsPage extends StatefulWidget {
     minBytes: minBytes,
   );
 
-  factory ItemsPage.duplicates(String root) => ItemsPage._(
-    ItemsMode.duplicates,
-    root,
-    currentL10n.analysisToolDuplicates,
-    currentL10n.analysisIdenticalContent,
-    (_, p, _) => _whole(indexDuplicatesJob(root, p)),
-  );
+  factory ItemsPage.duplicates(String root) {
+    final stage = ValueNotifier<StageProgress?>(null);
+    return ItemsPage._(
+      ItemsMode.duplicates,
+      root,
+      currentL10n.analysisToolDuplicates,
+      currentL10n.analysisIdenticalContent,
+      (_, p, _) => _whole(indexDuplicatesJob(root, p, (s) => stage.value = s)),
+      stage: stage,
+    );
+  }
 
-  factory ItemsPage.similar(String root) => ItemsPage._(
-    ItemsMode.similar,
-    root,
-    currentL10n.analysisToolSimilar,
-    currentL10n.analysisSimilarSubtitle(similarMaxImages),
-    (_, p, _) => _whole(indexSimilarImagesJob(root, p)),
-  );
+  factory ItemsPage.similar(String root) {
+    final stage = ValueNotifier<StageProgress?>(null);
+    return ItemsPage._(
+      ItemsMode.similar,
+      root,
+      currentL10n.analysisToolSimilar,
+      currentL10n.analysisSimilarSubtitle,
+      (_, p, _) => _whole(indexSimilarImagesJob(root, p, (s) => stage.value = s)),
+      stage: stage,
+    );
+  }
 
   /// Lista já calculada (ex.: lixeira, APKs instalados), com seleção e exclusão. [kind] imagem = grade.
   factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items, {FileKind? kind}) =>
@@ -229,11 +239,18 @@ class ItemsPage extends StatefulWidget {
   /// Tamanho mínimo da lista de arquivos grandes (para o resumo).
   final int minBytes;
 
+  /// Etapa atual das análises demoradas (duplicados, semelhantes).
+  final ValueNotifier<StageProgress?>? stage;
+
   @override
   State<ItemsPage> createState() => _ItemsPageState();
 }
 
 class _ItemsPageState extends State<ItemsPage> {
+  /// Último resultado das análises demoradas: quem sai da tela sem querer o encontra ao voltar, enquanto o índice
+  /// for o mesmo.
+  static final _kept = <ItemsMode, (String root, IndexInfo? index, ItemsChunk chunk)>{};
+
   Job<ItemsChunk>? _job, _moreJob;
   List<AnalysisItem>? _items; // páginas já carregadas
   int _total = 0, _bytes = 0; // da lista inteira
@@ -265,9 +282,20 @@ class _ItemsPageState extends State<ItemsPage> {
     });
   }
 
+  /// Marca, em cada grupo de semelhantes, todas menos a escolhida por [rule]. Nada é apagado: a pessoa revisa.
+  void _selectExcept(KeepRule rule) {
+    final plan = planDuplicateRemoval(_items!, rule: rule);
+    setState(() {
+      _selected
+        ..clear()
+        ..addAll(plan.map((i) => i.path));
+    });
+  }
+
   SearchFilter _filter = const SearchFilter();
 
   final _index = StorageIndexService.instance;
+  final _scroll = ScrollController();
   IndexInfo? _seen;
 
   @override
@@ -285,6 +313,7 @@ class _ItemsPageState extends State<ItemsPage> {
     _index.removeListener(_onIndex);
     _job?.cancel();
     _moreJob?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -318,9 +347,12 @@ class _ItemsPageState extends State<ItemsPage> {
     _job?.cancel();
     _moreJob?.cancel();
     _moreJob = null;
-    final job = _job = widget.fetch(0, progress, _filter);
+    final kept = _kept[widget.mode];
+    final reuse = kept != null && kept.$1 == widget.root && identical(kept.$2, _index.indexFor(widget.root));
+    final job = _job = reuse ? Job.wrap(Future.value(kept.$3)) : widget.fetch(0, progress, _filter);
     try {
       final chunk = await job.result;
+      if (_grouped) _kept[widget.mode] = (widget.root, _index.indexFor(widget.root), chunk);
       if (mounted) {
         setState(() {
           _items = chunk.items;
@@ -508,8 +540,19 @@ class _ItemsPageState extends State<ItemsPage> {
                 onSelected: _setRule,
                 itemBuilder: (_) => [
                   PopupMenuItem(enabled: false, child: Text(context.l10n.analysisKeepInEachGroup)),
-                  for (final r in KeepRule.values)
+                  for (final r in const [KeepRule.oldest, KeepRule.newest, KeepRule.shortestPath, KeepRule.inFolder])
                     CheckedPopupMenuItem(value: r, checked: r == _rule, child: Text(r.label)),
+                ],
+              ),
+            if (widget.mode == ItemsMode.similar && items != null && items.isNotEmpty)
+              PopupMenuButton<KeepRule>(
+                tooltip: context.l10n.analysisSelectExcept,
+                icon: const Icon(Icons.rule_rounded),
+                onSelected: _selectExcept,
+                itemBuilder: (_) => [
+                  PopupMenuItem(enabled: false, child: Text(context.l10n.analysisSelectExcept)),
+                  for (final r in const [KeepRule.largest, KeepRule.smallest, KeepRule.newest, KeepRule.oldest])
+                    PopupMenuItem(value: r, child: Text(r.label)),
                 ],
               ),
             if (items != null && items.isNotEmpty)
@@ -585,48 +628,82 @@ class _ItemsPageState extends State<ItemsPage> {
       return EmptyState(icon: Icons.error_outline_rounded, title: context.l10n.analysisFailedTitle, message: _error);
     }
     if (items == null) {
-      return EmptyState(
-        icon: Icons.manage_search_rounded,
-        title: context.l10n.analysisAnalyzing,
-        message: context.l10n.analysisNFilesChecked(_scanned),
-        action: const SizedBox(width: 200, child: LinearProgressIndicator()),
+      final stage = widget.stage;
+      if (stage == null) return _counting();
+      return ValueListenableBuilder(
+        valueListenable: stage,
+        builder: (_, p, _) =>
+            p == null ? _counting() : StageView(progress: p, similar: widget.mode == ItemsMode.similar),
       );
     }
     if (items.isEmpty) {
       return EmptyState(icon: Icons.check_circle_outline_rounded, title: context.l10n.analysisNothingFound);
     }
+    return _results(items);
+  }
+
+  Widget _counting() => EmptyState(
+    icon: Icons.manage_search_rounded,
+    title: context.l10n.analysisAnalyzing,
+    message: context.l10n.analysisNFilesChecked(_scanned),
+    action: const SizedBox(width: 200, child: LinearProgressIndicator()),
+  );
+
+  Widget _results(List<AnalysisItem> items) {
     final header = _summary(items);
     if (_gridMode) {
-      return CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: header),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 120,
-                crossAxisSpacing: 4,
-                mainAxisSpacing: 4,
+      return _draggable(
+        CustomScrollView(
+          controller: _scroll,
+          slivers: [
+            SliverToBoxAdapter(child: header),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
+              sliver: SliverGrid.builder(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 120,
+                  crossAxisSpacing: 4,
+                  mainAxisSpacing: 4,
+                ),
+                itemCount: items.length,
+                itemBuilder: (_, i) {
+                  if (i >= items.length - 60) _more();
+                  return _gridTile(items[i]);
+                },
               ),
-              itemCount: items.length,
-              itemBuilder: (_, i) {
-                if (i >= items.length - 60) _more();
-                return _gridTile(items[i]);
-              },
             ),
-          ),
-        ],
+          ],
+        ),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: items.length + 1,
-      itemBuilder: (_, i) {
-        if (i >= items.length - 30) _more();
-        return i == 0 ? header : _tile(items, i - 1);
-      },
+    // Alturas conhecidas: arrastar até o fim de uma lista de milhares não monta os itens do caminho.
+    final scaler = MediaQuery.textScalerOf(context);
+    final line = scaler.scale(14) * 1.5, title = scaler.scale(16) * 1.5;
+    final row = max(72.0, 18 + title + line), withSnippet = max(88.0, 18 + title + 3 * line);
+    double height(int i) => i == 0
+        ? 20 + line
+        : (items[i - 1].snippet == null ? row : withSnippet) + (_startsGroup(items, i - 1) ? 20 + line : 0);
+    return _draggable(
+      ListView.builder(
+        controller: _scroll,
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: items.length + 1,
+        itemExtentBuilder: (i, _) => i <= items.length ? height(i) : null,
+        itemBuilder: (_, i) {
+          if (i >= items.length - 30) _more();
+          return i == 0 ? header : _tile(items, i - 1);
+        },
+      ),
     );
   }
+
+  Widget _draggable(Widget list) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false), // no PC já viria uma
+    child: Scrollbar(controller: _scroll, interactive: true, thumbVisibility: true, child: list),
+  );
+
+  /// O item abre um grupo (leva o título do grupo em cima)?
+  bool _startsGroup(List<AnalysisItem> items, int i) => _grouped && (i == 0 || items[i - 1].group != items[i].group);
 
   Widget _summary(List<AnalysisItem> items) {
     final l = context.l10n;
@@ -641,7 +718,7 @@ class _ItemsPageState extends State<ItemsPage> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
     );
   }
 
@@ -649,7 +726,7 @@ class _ItemsPageState extends State<ItemsPage> {
     final i = items[index];
     final scheme = Theme.of(context).colorScheme;
     final selected = _selected.contains(i.path);
-    final dupHeader = _grouped && (index == 0 || items[index - 1].group != i.group);
+    final dupHeader = _startsGroup(items, index);
     final keep = widget.mode == ItemsMode.duplicates && _keepers[i.group] == i.path;
     final meta = [
       if (!i.isDir) formatBytes(i.size),
@@ -657,6 +734,7 @@ class _ItemsPageState extends State<ItemsPage> {
       AppState.instance.friendlyPath(parentOf(i.path)),
     ].join(' • ');
     final tile = ListTile(
+      contentPadding: const EdgeInsets.only(left: 16, right: 24), // espaço para o polegar da rolagem
       selected: selected,
       selectedTileColor: scheme.secondaryContainer,
       leading: FileIcon(path: i.path, isDir: i.isDir),
@@ -686,6 +764,8 @@ class _ItemsPageState extends State<ItemsPage> {
             widget.mode == ItemsMode.similar
                 ? context.l10n.analysisSimilarGroup(i.count, '${i.group}')
                 : context.l10n.analysisDuplicateGroup(i.count, '${i.group}', formatBytes(i.size)),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
           ),
         ),

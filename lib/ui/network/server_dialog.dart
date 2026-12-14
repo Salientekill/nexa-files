@@ -109,6 +109,10 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.s3 => ctx.l10n.netS3Hint,
                 RemoteKind.gdrive => ctx.l10n.netGdriveHint,
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+              if (kind == RemoteKind.ftp && ftpSecurity == 'ftp') ...[
+                const SizedBox(height: 8),
+                WarningText(ctx.l10n.netFtpPlainWarning),
+              ],
               if (_presets(ctx.l10n)[kind] case final presets?) ...[
                 const SizedBox(height: 8),
                 Wrap(

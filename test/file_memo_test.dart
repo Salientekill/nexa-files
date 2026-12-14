@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/analysis.dart';
+import 'package:nexa_files/core/duplicates.dart';
 import 'package:nexa_files/core/file_memo.dart';
 
 void main() {
@@ -32,23 +33,23 @@ void main() {
   });
 
   test('cache danificado começa vazio', () {
-    File('${dir.path}/memo_t.json').writeAsStringSync('{lixo');
+    File('${dir.path}/memo_t.jsonl').writeAsStringSync('{lixo');
     final f = File('${dir.path}/a.bin')..writeAsStringSync('um');
     expect(FileMemo.open(dir.path, 't').of(f.path, () => 'novo'), 'novo');
   });
 
-  test('duplicados: uma cópia que mudou deixa de ser cópia, mesmo com cache e índice antigos', () {
+  test('duplicados: uma cópia que mudou deixa de ser cópia, mesmo com cache e índice antigos', () async {
     final data = List.filled(200000, 7);
     final a = File('${dir.path}/a.bin')..writeAsBytesSync(data);
     final b = File('${dir.path}/b.bin')..writeAsBytesSync(data);
     final items = [
       for (final f in [a, b]) AnalysisItem(path: f.path, size: 200000, modified: f.lastModifiedSync()),
     ];
-    expect(findDuplicates(items, (_) {}, memoDir: dir.path), hasLength(2));
-    expect(findDuplicates(items, (_) {}, memoDir: dir.path), hasLength(2));
+    expect(await duplicatesJob(items, memoDir: dir.path).result, hasLength(2));
+    expect(await duplicatesJob(items, memoDir: dir.path).result, hasLength(2));
     b
       ..writeAsBytesSync([...data.take(199999), 8])
       ..setLastModifiedSync(DateTime(2021));
-    expect(findDuplicates(items, (_) {}, memoDir: dir.path), isEmpty);
+    expect(await duplicatesJob(items, memoDir: dir.path).result, isEmpty);
   });
 }

@@ -6,6 +6,11 @@ import '../l10n/l10n.dart';
 
 typedef Report = void Function(int scanned);
 
+/// Andamento de uma análise em etapas: [done] de [total] na etapa [stage] (a partir de 1) de [stages].
+/// [bytes]: done e total são bytes, não arquivos.
+typedef StageProgress = ({int stage, int stages, int done, int total, bool bytes});
+typedef OnStage = void Function(StageProgress p);
+
 class JobCancelled implements Exception {
   const JobCancelled();
 }

@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:nexa_files/l10n/l10n.dart';
 import 'package:nexa_files/core/analysis.dart';
+import 'package:nexa_files/core/duplicates.dart';
 import 'package:nexa_files/core/apps.dart';
 import 'package:nexa_files/core/archive_multi.dart' show PackFormat;
 import 'package:nexa_files/core/archive_ops.dart';
@@ -239,7 +240,7 @@ void main() {
   });
 
   group('análise', () {
-    test('duplicados, plano de remoção e pastas de projeto', () {
+    test('duplicados, plano de remoção e pastas de projeto', () async {
       final big = 'x' * 100000;
       write('a/1.bin', big);
       write('b/2.bin', big);
@@ -247,7 +248,7 @@ void main() {
       write('.git/objects/3.bin', big);
       write('s1.txt', 'pequeno');
       write('s2.txt', 'pequeno');
-      final dupes = findDuplicates(scanIndexSync(tmp.path).sizeGroups(tmp.path).expand((g) => g), _noReport);
+      final dupes = await duplicatesJob(scanIndexSync(tmp.path).sizeGroups(tmp.path).expand((g) => g)).result;
       final groups = <int, Set<String>>{};
       for (final d in dupes) {
         (groups[d.group] ??= {}).add(baseName(d.path));

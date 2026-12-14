@@ -839,16 +839,10 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisIdenticalContent => 'Conteúdo idêntico (SHA-256)';
+  String get analysisIdenticalContent => 'Conteúdo idêntico';
 
   @override
-  String analysisSimilarSubtitle(int count) {
-    final intl.NumberFormat countNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    return 'Fotos quase iguais (até $countString mais recentes)';
-  }
+  String get analysisSimilarSubtitle => 'Fotos quase iguais';
 
   @override
   String get analysisKeepCopiesInFolder => 'Manter as cópias desta pasta';
@@ -2222,7 +2216,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get vaultIntroMessage =>
-      'Guarde fotos e documentos com criptografia AES-256. Atenção: se esquecer a senha, não há como recuperar os arquivos.';
+      'Guarde fotos e documentos com criptografia AES-256.';
 
   @override
   String get vaultUnlock => 'Destrancar';
@@ -2850,8 +2844,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netSmbHint => 'Pastas compartilhadas do Windows (experimental).';
 
   @override
-  String get netFtpPlainHint =>
-      'FTP comum. Atenção: senha e arquivos trafegam sem criptografia.';
+  String get netFtpPlainHint => 'FTP comum.';
 
   @override
   String get netFtpTlsHint =>
@@ -6840,4 +6833,60 @@ class AppLocalizationsPt extends AppLocalizations {
   String photoAiRemoveBody(String size) {
     return 'Libera $size. Suas fotos não mudam, e dá para baixar de novo quando quiser.';
   }
+
+  @override
+  String get coreKeepLargest => 'A maior';
+
+  @override
+  String get coreKeepSmallest => 'A menor';
+
+  @override
+  String get analysisSelectExcept => 'Em cada grupo, marcar todas menos:';
+
+  @override
+  String get analysisStageEdges => 'Procurando arquivos parecidos';
+
+  @override
+  String get analysisStageContent => 'Comparando o conteúdo inteiro';
+
+  @override
+  String get analysisStagePhotos => 'Comparando as fotos';
+
+  @override
+  String analysisStageOf(int stage, int stages) {
+    return 'Etapa $stage de $stages';
+  }
+
+  @override
+  String analysisDoneOf(String done, String total) {
+    return '$done de $total';
+  }
+
+  @override
+  String analysisTimeLeftSeconds(int count) {
+    return 'cerca de $count s restantes';
+  }
+
+  @override
+  String analysisTimeLeftMinutes(int count) {
+    return 'cerca de $count min restantes';
+  }
+
+  @override
+  String get analysisLeaveHint =>
+      'Se sair desta tela, a busca para, mas o que já foi lido fica guardado.';
+
+  @override
+  String get showPassword => 'Mostrar senha';
+
+  @override
+  String get hidePassword => 'Ocultar senha';
+
+  @override
+  String get vaultForgetWarning =>
+      'Se esquecer a senha, não há como recuperar os arquivos.';
+
+  @override
+  String get netFtpPlainWarning =>
+      'A senha e os arquivos trafegam sem criptografia.';
 }

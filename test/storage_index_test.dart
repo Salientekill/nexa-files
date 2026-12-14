@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/analysis.dart';
+import 'package:nexa_files/core/duplicates.dart';
 import 'package:nexa_files/core/file_kinds.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/jobs.dart';
@@ -55,7 +56,7 @@ void main() {
     expect(idx.children(p('Nada')), isEmpty);
   });
 
-  test('tipo com e sem .nomedia, recentes, antigos, mesmo tamanho e busca', () {
+  test('tipo com e sem .nomedia, recentes, antigos, mesmo tamanho e busca', () async {
     final idx = scanIndexSync(root);
     List<String> images({required bool skip}) =>
         [for (final i in idx.filesOfKind(root, FileKind.image, skipNomedia: skip)) i.name]..sort();
@@ -67,7 +68,7 @@ void main() {
     expect(same.map((g) => g.map((i) => i.name).toSet()), [
       {'d1.bin', 'd2.bin'},
     ]);
-    expect(findDuplicates(same.expand((g) => g), (_) {}).length, 2);
+    expect(await duplicatesJob(same.expand((g) => g)).result, hasLength(2));
     expect(idx.search(root, 'photo').single.isDir, isTrue);
     expect(idx.search(root, '.jpg', filter: const SearchFilter(minBytes: 20)).map((i) => i.name).toSet(), {
       'x.jpg',

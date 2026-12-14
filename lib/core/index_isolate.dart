@@ -56,8 +56,9 @@ typedef ItemsChunk = ({int total, int bytes, List<AnalysisItem> items});
 
 /// Passado a cada consulta: progresso para a interface e um gancho de cancelamento.
 class QueryContext {
-  QueryContext._(this.report);
+  QueryContext._(this.report, this.stage);
   final Report report;
+  final OnStage stage;
   void Function()? _onCancel;
   bool cancelled = false;
 
@@ -166,7 +167,7 @@ class IndexClient {
   Future<SendPort>? _port;
   ReceivePort? _inbox;
   var _next = 0;
-  final _calls = <int, (Completer<Object?>, void Function(int, String)?)>{};
+  final _calls = <int, (Completer<Object?>, void Function(int, String)?, OnStage?)>{};
 
   Future<SendPort> _start() {
     final inbox = _inbox = ReceivePort();
@@ -177,6 +178,8 @@ class IndexClient {
           ready.complete(port);
         case (int id, int files, String dir):
           _calls[id]?.$2?.call(files, dir);
+        case (int id, StageProgress p):
+          _calls[id]?.$3?.call(p);
         case (int id, true, Object? value):
           _calls.remove(id)?.$1.complete(value);
         case (int id, false, String error, String stack):
@@ -206,21 +209,21 @@ class IndexClient {
     _inbox = null;
     final pending = [..._calls.values];
     _calls.clear();
-    for (final (c, _) in pending) {
+    for (final (c, _, _) in pending) {
       if (!c.isCompleted) c.completeError(StateError(why));
     }
   }
 
-  (int, Future<T>) _call<T>(_Op op, [void Function(int, String)? progress]) {
+  (int, Future<T>) _call<T>(_Op op, [void Function(int, String)? progress, OnStage? onStage]) {
     final id = _next++;
     final done = Completer<Object?>();
-    _calls[id] = (done, progress);
+    _calls[id] = (done, progress, onStage);
     (_port ??= _start()).then((p) => p.send((id, op, appLocale)), onError: (Object e) => _fail('$e'));
     return (id, done.future.then((v) => v as T));
   }
 
-  Job<T> _job<T>(_Op op, [void Function(int, String)? progress]) {
-    final (id, result) = _call<T>(op, progress);
+  Job<T> _job<T>(_Op op, [void Function(int, String)? progress, OnStage? onStage]) {
+    final (id, result) = _call<T>(op, progress, onStage);
     return Job.wrap(
       result,
       onCancel: () {
@@ -242,8 +245,8 @@ class IndexClient {
       _job(_Refresh(root, dirty, dir), progress);
 
   /// Roda [query] no isolate com o índice de [root]. [query] não pode capturar estado da UI: só valores.
-  Job<T> query<T>(String root, IndexQuery<T> query, {Report? onProgress}) =>
-      _job(_Query(root, query), onProgress == null ? null : (n, _) => onProgress(n));
+  Job<T> query<T>(String root, IndexQuery<T> query, {Report? onProgress, OnStage? onStage}) =>
+      _job(_Query(root, query), onProgress == null ? null : (n, _) => onProgress(n), onStage);
 
   void dispose() => _fail(currentL10n.coreIndexClosed);
 }
@@ -289,6 +292,18 @@ class _Server {
     };
   }
 
+  OnStage _stages(int id) {
+    var last = DateTime(0), stage = 0;
+    return (p) {
+      final now = DateTime.now();
+      // O começo e o fim de cada etapa sempre aparecem.
+      if (p.stage == stage && p.done < p.total && now.difference(last).inMilliseconds < 150) return;
+      last = now;
+      stage = p.stage;
+      out.send((id, p));
+    };
+  }
+
   Future<void> handle(int id, _Op op) async {
     try {
       final value = await _run(id, op);
@@ -325,7 +340,7 @@ class _Server {
         return _install(idx, dir);
       case _Query(:final root, :final query):
         final progress = _progress(id);
-        final ctx = QueryContext._((n) => progress(n, root));
+        final ctx = QueryContext._((n) => progress(n, root), _stages(id));
         cancels[id] = ctx._cancel;
         return await query(_of(root), ctx);
       case _Cancel():

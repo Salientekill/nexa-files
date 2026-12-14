@@ -2,9 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:crypto/crypto.dart';
-
-import 'file_memo.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
@@ -15,7 +12,6 @@ import '../l10n/l10n.dart';
 /// Estas funções rodam dentro de um isolate (ver [Job]); por isso usam I/O síncrono.
 
 const skipDirNames = {trashFolderName, 'System Volume Information', r'$Recycle.Bin', r'$RECYCLE.BIN'};
-const partialHashBytes = 64 * 1024;
 
 class AnalysisItem {
   const AnalysisItem({
@@ -182,97 +178,6 @@ Iterable<AnalysisItem> filterRecent(Iterable<AnalysisItem> items, SearchFilter f
   return (bytes, files, dirs);
 }
 
-String fileHash(String path, {int? limit}) {
-  final raf = File(path).openSync();
-  try {
-    final sink = _DigestSink();
-    final input = sha256.startChunkedConversion(sink);
-    var remaining = limit ?? raf.lengthSync();
-    while (remaining > 0) {
-      final chunk = raf.readSync(min(1 << 20, remaining));
-      if (chunk.isEmpty) break;
-      input.add(chunk);
-      remaining -= chunk.length;
-    }
-    input.close();
-    return sink.value.toString();
-  } finally {
-    raf.closeSync();
-  }
-}
-
-class _DigestSink implements Sink<Digest> {
-  late Digest value;
-  @override
-  void add(Digest data) => value = data;
-  @override
-  void close() {}
-}
-
-List<List<String>> _groups(Iterable<(Object, String)> keyed) {
-  final map = <Object, List<String>>{};
-  for (final (k, p) in keyed) {
-    (map[k] ??= []).add(p);
-  }
-  return [
-    for (final g in map.values)
-      if (g.length > 1) g,
-  ];
-}
-
-Iterable<(Object, String)> _hashed(
-  Iterable<String> paths,
-  Map<String, int> sizeOf,
-  int? limit,
-  Report report,
-  FileMemo memo,
-) sync* {
-  var n = 0;
-  for (final p in paths) {
-    String h;
-    try {
-      h = memo.of(p, () => fileHash(p, limit: limit), kind: '${limit ?? 'full'}');
-    } on FileSystemException {
-      continue;
-    }
-    report(++n);
-    yield ('${sizeOf[p]}:$h', p);
-  }
-}
-
-/// Grupos de arquivos com conteúdo idêntico (SHA-256), maiores primeiro, entre os [candidates]
-/// (ex.: os grupos de mesmo tamanho do índice). Em cada grupo a cópia mais antiga vem primeiro: é a
-/// que a limpeza mantém.
-/// [memoDir]: onde guardar os hashes, para a próxima vez só ler o que mudou.
-List<AnalysisItem> findDuplicates(Iterable<AnalysisItem> candidates, Report report, {String? memoDir}) {
-  final memo = FileMemo.open(memoDir, 'duplicates');
-  final sizeOf = <String, int>{}, mtime = <String, DateTime>{};
-  for (final c in candidates) {
-    if (c.size > 0 && !c.isDir) {
-      sizeOf[c.path] = c.size;
-      mtime[c.path] = c.modified ?? DateTime(0);
-    }
-  }
-  final sameSize = _groups(sizeOf.entries.map((e) => (e.value, e.key)));
-  final partial = _groups(_hashed(sameSize.expand((g) => g), sizeOf, partialHashBytes, report, memo));
-  final small = partial.where((g) => sizeOf[g.first]! <= partialHashBytes);
-  final big = partial.where((g) => sizeOf[g.first]! > partialHashBytes).expand((g) => g);
-  final full = _groups(_hashed(big, sizeOf, null, report, memo));
-  memo.save();
-  final groups = [...small, ...full]..sort((a, b) => sizeOf[b.first]!.compareTo(sizeOf[a.first]!));
-  final out = <AnalysisItem>[];
-  for (final (i, g) in groups.indexed) {
-    g.sort((a, b) {
-      final byDate = mtime[a]!.compareTo(mtime[b]!);
-      return byDate != 0 ? byDate : a.compareTo(b); // desempate estável: List.sort não é estável
-    });
-    for (final p in g) {
-      out.add(AnalysisItem(path: p, size: sizeOf[p]!, modified: mtime[p], group: i + 1, count: g.length));
-    }
-  }
-  return out;
-}
-
 /// Pastas onde cópias idênticas são esperadas; remover uma quebra o projeto/ambiente.
 /// "android" cobre Android/data|media|obb: arquivos de outros apps que eles esperam encontrar.
 const devFolderNames = {'.git', '.svn', '.hg', 'node_modules', '.venv', 'venv', 'site-packages', '.gradle', 'android'};
@@ -284,13 +189,17 @@ enum KeepRule {
   oldest,
   newest,
   shortestPath,
-  inFolder;
+  inFolder,
+  largest,
+  smallest;
 
   String get label => switch (this) {
     oldest => currentL10n.coreKeepOldest,
     newest => currentL10n.coreKeepNewest,
     shortestPath => currentL10n.coreKeepShortestPath,
     inFolder => currentL10n.coreKeepInFolder,
+    largest => currentL10n.coreKeepLargest,
+    smallest => currentL10n.coreKeepSmallest,
   };
 }
 
@@ -307,6 +216,8 @@ Map<int, String> duplicateKeepers(List<AnalysisItem> dupes, {KeepRule rule = Kee
     // reduce mantém o primeiro nos empates: a ordem de entrada desempata.
     KeepRule.newest => g.reduce((a, b) => (b.modified ?? DateTime(0)).isAfter(a.modified ?? DateTime(0)) ? b : a),
     KeepRule.shortestPath => g.reduce((a, b) => b.path.length < a.path.length ? b : a),
+    KeepRule.largest => g.reduce((a, b) => b.size > a.size ? b : a),
+    KeepRule.smallest => g.reduce((a, b) => b.size < a.size ? b : a),
     KeepRule.inFolder => g.firstWhere((d) => folder != null && isWithin(folder, d.path), orElse: () => g.first),
   };
   return {for (final e in groups.entries) e.key: pick(e.value).path};

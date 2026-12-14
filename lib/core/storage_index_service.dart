@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'analysis.dart';
+import 'duplicates.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
 import 'index_isolate.dart';
@@ -196,7 +197,7 @@ class StorageIndexService extends ChangeNotifier {
 
   /// Roda [query] no isolate do índice que cobre [path] (carrega/varre antes, se preciso).
   /// [query] não pode capturar estado da UI (State, AppState): só valores simples.
-  Job<T> queryJob<T>(String path, IndexQuery<T> query, {Report? onProgress}) {
+  Job<T> queryJob<T>(String path, IndexQuery<T> query, {Report? onProgress, OnStage? onStage}) {
     Job<T>? inner;
     var cancelled = false;
     void tick() => onProgress?.call(scanned);
@@ -205,7 +206,7 @@ class StorageIndexService extends ChangeNotifier {
     final work = ensureLoaded(path)
         .then((info) {
           if (cancelled) throw const JobCancelled();
-          return (inner = _client.query(info.root, query, onProgress: onProgress)).result;
+          return (inner = _client.query(info.root, query, onProgress: onProgress, onStage: onStage)).result;
         })
         .whenComplete(() {
           removeListener(tick);
@@ -297,28 +298,23 @@ Job<ItemsChunk> indexPageJob(
   OnProgress onProgress,
 ) => indexJob(path, (idx) => pageOf(idx, key, build, offset, limit), onProgress);
 
-/// Duplicados: candidatos de mesmo tamanho vêm do índice e o hash roda num isolate criado pelo do
-/// índice; só o resultado (grupos de cópias) chega à interface.
-Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress) => StorageIndexService.instance.queryJob(
-  path,
-  _duplicates(path, StorageIndexService.instance.storeDir),
-  onProgress: onProgress,
-);
+/// Duplicados: candidatos de mesmo tamanho vêm do índice e os hashes rodam em isolates criados pelo do índice; só o
+/// resultado (grupos de cópias) chega à interface.
+Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress, OnStage onStage) => StorageIndexService
+    .instance
+    .queryJob(path, _duplicates(path, StorageIndexService.instance.storeDir), onProgress: onProgress, onStage: onStage);
 
 IndexQuery<List<AnalysisItem>> _duplicates(String path, String? memoDir) => (idx, ctx) {
-  final job = duplicatesJob([for (final g in idx.sizeGroups(path)) ...g], ctx.report, memoDir: memoDir);
+  final job = duplicatesJob(idx.sizeGroups(path).expand((g) => g), onStage: ctx.stage, memoDir: memoDir);
   ctx.onCancel(job.cancel);
   return job.result;
 };
 
-/// Imagens semelhantes: a lista de imagens (mais novas primeiro, sem pastas .nomedia) vem do índice e o
-/// hash perceptual roda num isolate criado pelo do índice.
-Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress) => StorageIndexService.instance
-    .queryJob(path, _similar(path, StorageIndexService.instance.storeDir), onProgress: onProgress);
+/// Imagens semelhantes: a lista de imagens (mais novas primeiro, sem pastas .nomedia) vem do índice.
+Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress, OnStage onStage) {
+  final images = StorageIndexService.instance.queryJob(path, _images(path), onProgress: onProgress);
+  return similarImagesJob(images, onStage: onStage, memoDir: StorageIndexService.instance.storeDir);
+}
 
-IndexQuery<List<AnalysisItem>> _similar(String path, String? memoDir) => (idx, ctx) {
-  final images = idx.filesOfKind(path, FileKind.image, skipNomedia: true).take(similarMaxImages).toList();
-  final job = similarImagesJob(images, ctx.report, memoDir: memoDir);
-  ctx.onCancel(job.cancel);
-  return job.result;
-};
+IndexQuery<List<AnalysisItem>> _images(String path) =>
+    (idx, _) => idx.filesOfKind(path, FileKind.image, skipNomedia: true).toList();

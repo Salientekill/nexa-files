@@ -180,7 +180,7 @@ class InsightsService extends ChangeNotifier {
     if (have != null) return have.$1;
     final stat = File(path).statSync();
     final package = (await apkInfo(path))?.package;
-    if (package != null) memo.put(path, package, stat: stat);
+    if (package != null) memo.put(path, package, size: stat.size, modified: stat.modified);
     return package;
   }
 }
