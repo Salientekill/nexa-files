@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'analysis.dart';
-import 'file_kinds.dart';
+
 import 'file_memo.dart';
 import 'jobs.dart';
 
@@ -19,6 +19,7 @@ const _maxFileBytes = 60 * 1024 * 1024;
 
 /// Só JPEG é reduzido já ao abrir; nos outros formatos a imagem inteira passa pela memória.
 const _maxPixels = 40 * 1000 * 1000;
+const _maxJpegPixels = 250 * 1000 * 1000; // os celulares chegam a 200 MP
 
 /// Bits diferentes (de 64) até onde duas imagens contam como "semelhantes".
 const similarMaxDistance = 6;
@@ -100,6 +101,17 @@ List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDist
   ];
 }
 
+/// Pelo conteúdo: um PNG gigante com nome de .jpg não pode escapar do limite.
+Future<bool> _isJpeg(String path) async {
+  final raf = await File(path).open();
+  try {
+    final head = await raf.read(3);
+    return head.length == 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;
+  } finally {
+    await raf.close();
+  }
+}
+
 Future<int?> _hashOf(String path) async {
   final buffer = await ui.ImmutableBuffer.fromFilePath(path);
   ui.ImageDescriptor? descriptor;
@@ -107,8 +119,7 @@ Future<int?> _hashOf(String path) async {
   ui.Image? image;
   try {
     descriptor = await ui.ImageDescriptor.encoded(buffer);
-    final jpeg = const {'jpg', 'jpeg'}.contains(extensionOf(path));
-    if (!jpeg && descriptor.width * descriptor.height > _maxPixels) return null;
+    if (descriptor.width * descriptor.height > (await _isJpeg(path) ? _maxJpegPixels : _maxPixels)) return null;
     codec = await descriptor.instantiateCodec(targetWidth: _gridW * _cell, targetHeight: _gridH * _cell);
     image = (await codec.getNextFrame()).image;
     final rgba = await image.toByteData();

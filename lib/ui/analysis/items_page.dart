@@ -1,10 +1,12 @@
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analysis.dart';
 import '../../core/app_state.dart';
+import '../../core/content_hash.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -65,6 +67,9 @@ List<AnalysisItem> Function(StorageIndex, QueryContext) _apkList(String root) =>
     (i, _) => apkFiles(i.nodeAt(root)!, root).page(0, 300);
 
 String _filterKey(SearchFilter f) => '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}';
+
+// Nível superior: a closure vai para outro isolate.
+Future<bool> _sameContent(String a, String b) => Isolate.run(() => sameBytes(a, b));
 
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão. Listas do
 /// índice chegam em páginas; as demais, inteiras.
@@ -262,6 +267,7 @@ class _ItemsPageState extends State<ItemsPage> {
   Map<int, String> _keepers = const {};
   KeepRule _rule = KeepRule.oldest;
   String? _keepFolder;
+  bool _cleaning = false; // removendo cópias: confere os bytes de cada uma
 
   bool get _grouped => widget.mode == ItemsMode.duplicates || widget.mode == ItemsMode.similar;
 
@@ -458,12 +464,14 @@ class _ItemsPageState extends State<ItemsPage> {
     );
     if (!ok) return;
     final keepers = _keepersOf(_items!);
-    final byPath = {for (final i in _items!) i.path: i};
     final moved = <String>[];
     var skipped = 0;
+    setState(() => _cleaning = true);
     for (final victim in plan) {
-      // A análise pode estar velha: só remove se a cópia mantida e a vítima continuam iguais ao que foi medido.
-      if (!await _unchanged(byPath[keepers[victim.group]]) || !await _unchanged(victim)) {
+      // A análise pode estar velha, e ela compara resumos do conteúdo: só remove se, agora, os dois arquivos têm
+      // mesmo os mesmos bytes.
+      final keeper = keepers[victim.group];
+      if (keeper == null || !await _sameContent(keeper, victim.path)) {
         skipped++;
         continue;
       }
@@ -478,21 +486,13 @@ class _ItemsPageState extends State<ItemsPage> {
     if (!mounted) return;
     final gone = moved.toSet();
     setState(() {
+      _cleaning = false;
       _items = _dropLonelyGroups(_items!.where((i) => !gone.contains(i.path)).toList());
       _keepers = _keepersOf(_items!);
       _selected.clear();
     });
     final done = context.l10n.analysisCopiesTrashed(moved.length);
     showSnack(context, skipped > 0 ? '$done • ${context.l10n.analysisCopiesSkipped(skipped)}' : done);
-  }
-
-  Future<bool> _unchanged(AnalysisItem? item) async {
-    if (item == null) return false;
-    final st = await FileStat.stat(item.path);
-    // O índice guarda o mtime em ms: compara na mesma precisão.
-    return st.type == FileSystemEntityType.file &&
-        st.size == item.size &&
-        st.modified.millisecondsSinceEpoch == item.modified?.millisecondsSinceEpoch;
   }
 
   @override
@@ -578,8 +578,10 @@ class _ItemsPageState extends State<ItemsPage> {
         bottomNavigationBar: selecting ? _selectionBar() : null,
         floatingActionButton: widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty
             ? FloatingActionButton.extended(
-                onPressed: _cleanDuplicates,
-                icon: const Icon(Icons.auto_delete_rounded),
+                onPressed: _cleaning ? null : _cleanDuplicates,
+                icon: _cleaning
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : const Icon(Icons.auto_delete_rounded),
                 label: Text(
                   selecting ? context.l10n.analysisRemoveSelectedCopies : context.l10n.analysisRemoveExtraCopies,
                 ),

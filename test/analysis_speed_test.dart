@@ -43,6 +43,19 @@ void main() {
       }
     });
 
+    test('sameBytes só aceita arquivos idênticos', () {
+      for (final n in [1, 7, 8, 9, (1 << 20) + 3]) {
+        final bytes = random(n), a = write('a', bytes).path;
+        expect(sameBytes(a, write('b', bytes).path), isTrue);
+        for (final at in {0, n ~/ 2, n - 1}) {
+          expect(sameBytes(a, write('b', Uint8List.fromList(bytes)..[at] ^= 1).path), isFalse, reason: '$n, $at');
+        }
+        expect(sameBytes(a, write('b', [...bytes, 0]).path), isFalse);
+      }
+      expect(sameBytes('${dir.path}/a', '${dir.path}/nada'), isFalse);
+      expect(sameBytes('${dir.path}/a', '${dir.path}/a'), isFalse, reason: 'é o próprio arquivo, não uma cópia');
+    });
+
     test('arquivo cortado é erro, não um hash errado', () {
       final f = write('a', random(1000));
       expect(() => fullHash(f.path, 2000), throwsA(isA<FileSystemException>()));
@@ -161,13 +174,14 @@ void main() {
         write('b.png', img.encodePng(scene(1, light: 8))),
         write('c.jpg', img.encodeJpg(scene(2))),
         write('quebrada.jpg', random(2000)),
+        write('enorme.jpg', img.encodePng(img.Image(width: 8000, height: 6000))), // PNG com nome de JPEG
       ];
       Future<Set<String>> run() async => {
         for (final i in await similarImagesJob(Job.wrap(Future.value(items)), memoDir: dir.path).result) i.name,
       };
       expect(await run(), {'a.jpg', 'b.png'});
       final memo = FileMemo.open(dir.path, 'similar');
-      expect([for (final i in items) memo.entry(i.path) != null], [true, true, true, false]);
+      expect([for (final i in items) memo.entry(i.path) != null], [true, true, true, false, false]);
       expect(await run(), {'a.jpg', 'b.png'});
     });
   });

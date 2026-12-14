@@ -3,8 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 /// Impressão digital do conteúdo, para achar cópias. São as rodadas do XXH64 em quatro trilhas de 64 bits, guardadas
-/// inteiras: dezenas de vezes mais rápida que SHA-256 em Dart. Não é criptográfica: serve para comparar arquivos da
-/// própria pessoa (e a limpeza só manda cópias para a lixeira), não para conferir downloads.
+/// inteiras: dezenas de vezes mais rápida que SHA-256 em Dart. Não é criptográfica: acha candidatos a
+/// cópia, mas quem apaga confirma antes com [sameBytes]. Não serve para conferir downloads.
 class ContentHash {
   static const _p1 = 0x9E3779B185EBCA87, _p2 = 0xC2B2AE3D27D4EB4F;
 
@@ -69,6 +69,44 @@ String fullHash(String path, int size) => _read(path, (raf) {
   return hash.hex;
 });
 
+/// São dois arquivos (não links, que podem ser o mesmo) com exatamente os mesmos bytes? Erro de leitura conta como não.
+bool sameBytes(String a, String b) {
+  bool isFile(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.file;
+  try {
+    if (a == b || !isFile(a) || !isFile(b)) return false;
+    final fa = File(a).openSync();
+    try {
+      final fb = File(b).openSync();
+      try {
+        var left = fa.lengthSync();
+        if (left != fb.lengthSync()) return false;
+        final ba = Uint8List(1 << 20), bb = Uint8List(1 << 20);
+        final wa = Int64List.view(ba.buffer), wb = Int64List.view(bb.buffer);
+        while (left > 0) {
+          final n = min(ba.length, left);
+          _fill(fa, ba, n);
+          _fill(fb, bb, n);
+          final words = n >> 3;
+          for (var i = 0; i < words; i++) {
+            if (wa[i] != wb[i]) return false;
+          }
+          for (var i = words << 3; i < n; i++) {
+            if (ba[i] != bb[i]) return false;
+          }
+          left -= n;
+        }
+        return true;
+      } finally {
+        fb.closeSync();
+      }
+    } finally {
+      fa.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
+}
+
 String _read(String path, String Function(RandomAccessFile raf) work) {
   final raf = File(path).openSync();
   try {
@@ -82,14 +120,18 @@ void _feed(ContentHash hash, RandomAccessFile raf, int bytes) {
   var left = bytes;
   while (left > 0) {
     final want = min(_buffer.length, left);
-    var have = 0;
-    // Uma leitura pode vir pela metade: o bloco precisa estar cheio para o hash não depender disso.
-    while (have < want) {
-      final n = raf.readIntoSync(_buffer, have, want);
-      if (n <= 0) throw FileSystemException('Arquivo menor que o esperado', raf.path);
-      have += n;
-    }
+    _fill(raf, _buffer, want);
     hash.add(_buffer, want);
     left -= want;
+  }
+}
+
+/// Uma leitura pode vir pela metade: aqui o bloco sai sempre cheio, para o resultado não depender disso.
+void _fill(RandomAccessFile raf, Uint8List block, int bytes) {
+  var have = 0;
+  while (have < bytes) {
+    final n = raf.readIntoSync(block, have, bytes);
+    if (n <= 0) throw FileSystemException('Arquivo menor que o esperado', raf.path);
+    have += n;
   }
 }
