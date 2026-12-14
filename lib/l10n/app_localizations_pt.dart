@@ -6773,4 +6773,60 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get greenRemove => 'Tirar';
+
+  @override
+  String get photoAiTitle => 'Foto com IA';
+
+  @override
+  String get photoAiErase => 'Apagar objeto';
+
+  @override
+  String get photoAiBack => 'Tirar fundo';
+
+  @override
+  String get photoAiEraseHint =>
+      'Pinte por cima do que quer apagar, passando um pouco da borda. Funciona melhor em objetos pequenos. Dois dedos dão zoom.';
+
+  @override
+  String get photoAiEraseRun => 'Apagar';
+
+  @override
+  String get photoAiBackRun => 'Tirar o fundo';
+
+  @override
+  String get photoAiBackNone => 'Transparente';
+
+  @override
+  String get photoAiBackBlur => 'Desfocado';
+
+  @override
+  String get photoAiModelTitle => 'Baixar o recurso?';
+
+  @override
+  String get photoAiModelGet => 'Baixar';
+
+  @override
+  String get photoAiDownloading => 'Baixando…';
+
+  @override
+  String get photoAiWorking => 'Processando…';
+
+  @override
+  String get photoAiFailed => 'Não deu certo. Tente de novo.';
+
+  @override
+  String get photoAiLeaveTitle => 'Sair sem salvar?';
+
+  @override
+  String get photoAiLeaveBody => 'As mudanças nesta foto serão perdidas.';
+
+  @override
+  String photoAiModelBody(String size) {
+    return 'São $size, só na primeira vez. Depois funciona sem internet, e suas fotos não saem do aparelho.';
+  }
+
+  @override
+  String photoAiBrush(int percent) {
+    return 'Pincel $percent%';
+  }
 }

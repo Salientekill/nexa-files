@@ -16,6 +16,7 @@ import '../browser/browser_controller.dart';
 import '../browser/details_sheet.dart';
 import '../browser/entry_more_actions.dart';
 import '../editors/image_editor_page.dart';
+import '../editors/photo_ai_page.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 
@@ -166,6 +167,7 @@ class _ImageViewerState extends State<ImageViewer> {
 
   void _menu(String action) => switch (action) {
     'rotate' => _rotate(),
+    'ai' => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PhotoAiPage(path: _path))),
     'setAs' => setAsFlow(context, _path),
     'details' => _details(),
     'delete' => _delete(),
@@ -215,6 +217,8 @@ class _ImageViewerState extends State<ImageViewer> {
                   itemBuilder: (_) => [
                     if (rotatableExts.contains(ext))
                       PopupMenuItem(value: 'rotate', child: Text(context.l10n.viewerImageRotateSave)),
+                    if (editableImageExts.contains(ext))
+                      PopupMenuItem(value: 'ai', child: Text(context.l10n.photoAiTitle)),
                     if (Platform.isAndroid) PopupMenuItem(value: 'setAs', child: Text(context.l10n.viewerSetAs)),
                     PopupMenuItem(value: 'details', child: Text(context.l10n.details)),
                     PopupMenuItem(value: 'delete', child: Text(context.l10n.delete)),

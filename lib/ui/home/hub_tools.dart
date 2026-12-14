@@ -12,6 +12,7 @@ import '../analysis/folder_sizes_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/windows_page.dart';
 import '../editors/image_editor_page.dart';
+import '../editors/photo_ai_page.dart';
 import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
 import '../network/auto_backup_page.dart';
@@ -319,6 +320,14 @@ List<HubTool> hubTools() {
       const Color(0xFFF4511E),
       ToolCategory.media,
       _withFiles(FileKind.image, (c, p) => editImageFlow(c, p.first), exts: editableImageExts),
+    ),
+    HubTool(
+      'photoai',
+      Icons.auto_awesome_rounded,
+      l.photoAiTitle,
+      const Color(0xFF8E24AA),
+      ToolCategory.media,
+      _withFiles(FileKind.image, (c, p) => _push(c, PhotoAiPage(path: p.first)), exts: editableImageExts),
     ),
     HubTool(
       'img2pdf',

@@ -6748,4 +6748,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get greenRemove => 'Remove';
+
+  @override
+  String get photoAiTitle => 'AI photo';
+
+  @override
+  String get photoAiErase => 'Erase object';
+
+  @override
+  String get photoAiBack => 'Remove background';
+
+  @override
+  String get photoAiEraseHint =>
+      'Paint over what you want to erase, slightly past its edge. Works best on small objects. Use two fingers to zoom.';
+
+  @override
+  String get photoAiEraseRun => 'Erase';
+
+  @override
+  String get photoAiBackRun => 'Remove the background';
+
+  @override
+  String get photoAiBackNone => 'Transparent';
+
+  @override
+  String get photoAiBackBlur => 'Blurred';
+
+  @override
+  String get photoAiModelTitle => 'Download this feature?';
+
+  @override
+  String get photoAiModelGet => 'Download';
+
+  @override
+  String get photoAiDownloading => 'Downloading…';
+
+  @override
+  String get photoAiWorking => 'Processing…';
+
+  @override
+  String get photoAiFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get photoAiLeaveTitle => 'Leave without saving?';
+
+  @override
+  String get photoAiLeaveBody => 'Your changes to this photo will be lost.';
+
+  @override
+  String photoAiModelBody(String size) {
+    return 'It is $size, only the first time. After that it works offline, and your photos never leave the device.';
+  }
+
+  @override
+  String photoAiBrush(int percent) {
+    return 'Brush $percent%';
+  }
 }

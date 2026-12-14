@@ -20,6 +20,7 @@ import '../../core/platform_bridge.dart';
 import '../../core/transfer.dart';
 import '../editors/docx_editor_page.dart';
 import '../editors/image_editor_page.dart';
+import '../editors/photo_ai_page.dart';
 import '../editors/video_editor_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
@@ -641,6 +642,15 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 onTap: () {
                   close();
                   editImageFlow(context, e.path);
+                },
+              ),
+            if (e.kind == FileKind.image && editableImageExts.contains(e.ext))
+              ListTile(
+                leading: const Icon(Icons.auto_awesome_rounded),
+                title: Text(context.l10n.photoAiTitle),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PhotoAiPage(path: e.path)));
                 },
               ),
             if (e.kind == FileKind.image && !e.isDir && Platform.isAndroid)

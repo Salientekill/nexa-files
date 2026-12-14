@@ -20,13 +20,14 @@ Future<void> editImageFlow(BuildContext context, String path) async {
   final bytes = await Navigator.of(context)
       .push<Uint8List>(MaterialPageRoute(builder: (_) => ImageEditorPage(path: path)));
   if (bytes == null || bytes.isEmpty || !context.mounted) return;
-  await _save(context, path, bytes);
+  await saveEditedImage(context, path, bytes, png: _isPng(path));
 }
 
 bool _isPng(String path) => extensionOf(path) == 'png';
 
-Future<void> _save(BuildContext context, String path, Uint8List bytes) async {
-  final ext = _isPng(path) ? 'png' : 'jpg';
+/// Pergunta se substitui o original (só se o formato for o mesmo) ou grava uma cópia ao lado.
+Future<void> saveEditedImage(BuildContext context, String path, Uint8List bytes, {required bool png}) async {
+  final ext = png ? 'png' : 'jpg';
   final original = extensionOf(path);
   final sameFormat = original == ext || (ext == 'jpg' && original == 'jpeg');
   final l10n = context.l10n;

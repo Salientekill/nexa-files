@@ -142,10 +142,34 @@ Future<File> downloadVerified(
     final expected = checksumFor(await utf8.decoder.bind(await _get(client, sumsAsset.url)).join(), asset.name);
     if (expected == null) throw FileSystemException(currentL10n.coreUpdateNoSumFor(asset.name));
     await Directory(dir).create(recursive: true);
-    // Já baixado e conferido (ex.: a pessoa foi liberar "instalar apps desconhecidos" e voltou).
-    if (await target.exists() && (await sha256.bind(target.openRead()).first).toString() == expected) return target;
-    final res = await _get(client, asset.url);
-    final total = res.contentLength > 0 ? res.contentLength : asset.size;
+    return await downloadChecked(
+      asset.url,
+      expected,
+      target,
+      size: asset.size,
+      onProgress: onProgress,
+      cancelled: cancelled,
+    );
+  } finally {
+    client.close();
+  }
+}
+
+/// Baixa [url] em [target] e confere o SHA-256. Se não bater ou for cancelado, apaga e lança.
+Future<File> downloadChecked(
+  Uri url,
+  String expected,
+  File target, {
+  int size = 0,
+  void Function(int received, int total)? onProgress,
+  bool Function()? cancelled,
+}) async {
+  // Já baixado e conferido (ex.: a pessoa foi liberar "instalar apps desconhecidos" e voltou).
+  if (await target.exists() && (await sha256.bind(target.openRead()).first).toString() == expected) return target;
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  try {
+    final res = await _get(client, url);
+    final total = res.contentLength > 0 ? res.contentLength : size;
     final out = target.openWrite();
     final digest = _DigestSink();
     final hasher = sha256.startChunkedConversion(digest);

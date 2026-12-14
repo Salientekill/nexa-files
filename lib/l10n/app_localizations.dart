@@ -10137,6 +10137,108 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Tirar'**
   String get greenRemove;
+
+  /// No description provided for @photoAiTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto com IA'**
+  String get photoAiTitle;
+
+  /// No description provided for @photoAiErase.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar objeto'**
+  String get photoAiErase;
+
+  /// No description provided for @photoAiBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar fundo'**
+  String get photoAiBack;
+
+  /// No description provided for @photoAiEraseHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pinte por cima do que quer apagar, passando um pouco da borda. Funciona melhor em objetos pequenos. Dois dedos dão zoom.'**
+  String get photoAiEraseHint;
+
+  /// No description provided for @photoAiEraseRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get photoAiEraseRun;
+
+  /// No description provided for @photoAiBackRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar o fundo'**
+  String get photoAiBackRun;
+
+  /// No description provided for @photoAiBackNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transparente'**
+  String get photoAiBackNone;
+
+  /// No description provided for @photoAiBackBlur.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfocado'**
+  String get photoAiBackBlur;
+
+  /// No description provided for @photoAiModelTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar o recurso?'**
+  String get photoAiModelTitle;
+
+  /// No description provided for @photoAiModelGet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar'**
+  String get photoAiModelGet;
+
+  /// No description provided for @photoAiDownloading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixando…'**
+  String get photoAiDownloading;
+
+  /// No description provided for @photoAiWorking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Processando…'**
+  String get photoAiWorking;
+
+  /// No description provided for @photoAiFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu certo. Tente de novo.'**
+  String get photoAiFailed;
+
+  /// No description provided for @photoAiLeaveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair sem salvar?'**
+  String get photoAiLeaveTitle;
+
+  /// No description provided for @photoAiLeaveBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'As mudanças nesta foto serão perdidas.'**
+  String get photoAiLeaveBody;
+
+  /// No description provided for @photoAiModelBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'São {size}, só na primeira vez. Depois funciona sem internet, e suas fotos não saem do aparelho.'**
+  String photoAiModelBody(String size);
+
+  /// No description provided for @photoAiBrush.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pincel {percent}%'**
+  String photoAiBrush(int percent);
 }
 
 class _AppLocalizationsDelegate
