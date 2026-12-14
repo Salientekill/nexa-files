@@ -96,6 +96,17 @@ void main() {
     await toPc.close();
   });
 
+  test('sair e entrar de novo não pergunta outra vez', () async {
+    answer = LinkPermit(root.path, canWrite: false);
+    final access = await ask();
+    for (var i = 0; i < 3; i++) {
+      final fs = await open(access);
+      expect(await fs.list('/'), hasLength(1));
+      await fs.close();
+    }
+    expect(asked, hasLength(1));
+  });
+
   test('parar de compartilhar derruba o acesso', () async {
     answer = LinkPermit(root.path, canWrite: false);
     final access = await ask();

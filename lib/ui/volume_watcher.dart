@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../l10n/l10n.dart';
 import 'apps/app_leftovers.dart';
+import 'browser/browser_controller.dart';
 import 'shell.dart';
 
 /// Avisa quando um pendrive (OTG) ou cartão de memória é conectado, com atalho para abrir.
@@ -46,9 +47,17 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
 
   Future<void> _check() async {
     final app = AppState.instance;
-    final before = {for (final v in app.volumes) v.path};
+    final old = app.volumes;
+    final before = {for (final v in old) v.path};
     await app.refreshVolumes(quiet: true);
-    if (!mounted || before.isEmpty || !app.settings.volumeAlerts) return;
+    if (!mounted || before.isEmpty) return;
+    final now = {for (final v in app.volumes) v.path};
+    final browser = BrowserController.instance;
+    for (final v in old.where((v) => v.removable && !now.contains(v.path))) {
+      browser.closeWithin(v.path);
+      if (browser.tabs.isEmpty && Nav.instance.value == Nav.files) Nav.instance.value = Nav.home;
+    }
+    if (!app.settings.volumeAlerts) return;
     for (final v in app.volumes.where((v) => !before.contains(v.path))) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

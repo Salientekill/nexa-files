@@ -31,13 +31,13 @@ class Nav extends ValueNotifier<int> {
     value = files;
   }
 
-  /// Abre um local (armazenamento, pasta do menu) na aba dele.
+  /// Abre um local (armazenamento, pasta do menu) em uma janela.
   void openPlace(String path) {
     BrowserController.instance.openPlace(path);
     value = files;
   }
 
-  /// Arrastar passa entre as abas da faixa: Início e cada local aberto. Devolve como voltar; null = não há vizinha
+  /// Arrastar passa entre as abas da faixa: Início e cada janela aberta. Devolve como voltar; null = não há vizinha
   /// desse lado (Análise e Rede ficam só na barra de baixo).
   VoidCallback? step(int direction) {
     final browser = BrowserController.instance;

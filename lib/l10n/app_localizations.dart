@@ -9843,6 +9843,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Licenças de terceiros'**
   String get settingsLicenses;
+
+  /// No description provided for @browserTabInternal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Interno'**
+  String get browserTabInternal;
 }
 
 class _AppLocalizationsDelegate

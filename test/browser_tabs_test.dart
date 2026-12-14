@@ -25,7 +25,7 @@ void main() {
   });
   tearDownAll(() => dir.deleteSync(recursive: true));
 
-  test('um local = uma aba; pastas ficam nela; arrastar passa entre Início e as abas', () async {
+  test('tocar de novo em um local abre outra janela; arrastar passa entre Início e as abas', () async {
     final download = '$internal${Platform.pathSeparator}Download';
     expect(ctrl.tabs, isEmpty);
     expect(nav.step(1), isNull, reason: 'só o Início: não há para onde arrastar');
@@ -35,12 +35,17 @@ void main() {
     await ctrl.open(download);
     expect(ctrl.atTop, isFalse);
     expect(ctrl.tabs, hasLength(1));
-    expect(ctrl.labelOf(ctrl.tab), 'Interno');
+    expect(ctrl.labelOf(ctrl.tab), 'Download', reason: 'a aba mostra a pasta em que está');
 
     nav.value = Nav.home;
     nav.openPlace(internal);
-    expect(ctrl.tabs, hasLength(1), reason: 'volta para a aba que já existe');
-    expect(ctrl.tab.path, download, reason: 'na pasta em que estava');
+    expect(ctrl.tabs, hasLength(2), reason: 'a primeira está em uma pasta: abre outra');
+    expect((ctrl.tab.path, ctrl.labelOf(ctrl.tab)), (internal, 'Interno'));
+    nav.value = Nav.home;
+    nav.openPlace(internal);
+    expect(ctrl.tabs, hasLength(2), reason: 'já há uma parada ali: não repete');
+    ctrl.closeTab(1);
+    expect(ctrl.tab.path, download, reason: 'a primeira continua onde estava');
 
     nav.openPlace(card);
     expect(ctrl.tabs, hasLength(2));
@@ -59,9 +64,9 @@ void main() {
     expect(ctrl.tabs, hasLength(2), reason: 'mostra na aba que contém a pasta');
     expect(ctrl.index, 1);
 
-    ctrl
-      ..closeTab(1)
-      ..closeTab(0);
+    ctrl.closeWithin(card);
+    expect(ctrl.tab.path, download, reason: 'cartão retirado: só a janela dele fecha');
+    ctrl.closeTab(0);
     expect(ctrl.tabs, isEmpty);
     nav.value = Nav.home;
     nav.value = Nav.files;

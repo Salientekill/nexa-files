@@ -6,7 +6,7 @@ import 'browser/browser_controller.dart';
 import 'browser/windows_page.dart';
 import 'shell.dart';
 
-/// Abas como as de um navegador: Início, sempre a primeira e sem fechar, e uma por local aberto. Fica parada no
+/// Abas como as de um navegador: Início, sempre a primeira e sem fechar, e uma por janela aberta. Fica parada no
 /// topo enquanto as telas deslizam embaixo.
 class TabStrip extends StatefulWidget {
   const TabStrip({super.key});
@@ -133,7 +133,7 @@ class _Tab extends StatelessWidget {
                 Icon(icon, size: 18, color: fg),
                 const SizedBox(width: 8),
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 170),
+                  constraints: const BoxConstraints(maxWidth: 110),
                   child: Text(
                     label,
                     maxLines: 1,

@@ -6579,4 +6579,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLicenses => 'Third-party licenses';
+
+  @override
+  String get browserTabInternal => 'Internal';
 }

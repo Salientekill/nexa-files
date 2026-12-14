@@ -204,7 +204,10 @@ class _PermitDialogState extends State<_PermitDialog> {
   }
 }
 
-/// Pede acesso a [peer], espera o "Permitir" do outro lado e abre os arquivos dele.
+/// Acessos já recebidos, por aparelho. Valem até o dono parar de compartilhar; ficam só na memória.
+final _granted = <String, LinkAccess>{};
+
+/// Abre os arquivos de [peer]. Se ele já permitiu e continua compartilhando, entra direto; senão, pede e espera.
 Future<void> connectToPeer(BuildContext context, NearbyPeer peer) async {
   final navigator = Navigator.of(context);
   final client = HttpClient();
@@ -236,20 +239,33 @@ Future<void> connectToPeer(BuildContext context, NearbyPeer peer) async {
   );
   unawaited(navigator.push(waiting));
   try {
-    final access = await requestAccess(peer, myName: await deviceName(), client: client, myPort: _host?.port);
-    final server = RemoteServer(
-      kind: RemoteKind.ftp,
-      host: peer.host,
-      port: access.port,
-      user: FtpServer.user,
-      label: peer.name,
-    );
-    final fs = await RemoteFs.connect(server, access.password, checkHostKey: (_) async => false);
-    if (cancelled || !navigator.mounted) return await fs.close();
+    RemoteServer serverOf(LinkAccess a) =>
+        RemoteServer(kind: RemoteKind.ftp, host: peer.host, port: a.port, user: FtpServer.user, label: peer.name);
+    Future<RemoteFs> open(LinkAccess a) => RemoteFs.connect(serverOf(a), a.password, checkHostKey: (_) async => false);
+
+    final key = '${peer.host}|${peer.name}';
+    var access = _granted[key];
+    RemoteFs? fs;
+    if (access != null) {
+      try {
+        fs = await open(access).timeout(const Duration(seconds: 5));
+      } on Object {
+        _granted.remove(key); // o dono parou de compartilhar: pede de novo
+      }
+      if (cancelled) return await fs?.close();
+    }
+    if (fs == null || access == null) {
+      access = await requestAccess(peer, myName: await deviceName(), client: client, myPort: _host?.port);
+      fs = await open(access);
+      _granted[key] = access;
+    }
+    final LinkAccess(:password) = access;
+    final server = serverOf(access), opened = fs;
+    if (cancelled || !navigator.mounted) return await opened.close();
     navigator.removeRoute(waiting);
     await navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => RemoteBrowserPage(server: server, fs: fs, password: access.password),
+        builder: (_) => RemoteBrowserPage(server: server, fs: opened, password: password),
       ),
     );
   } on Object catch (e) {

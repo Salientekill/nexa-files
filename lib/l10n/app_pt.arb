@@ -4036,5 +4036,6 @@
   "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}},
   "networkTvRefused": "A TV recusou ({detail})",
   "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
-  "settingsLicenses": "Licenças de terceiros"
+  "settingsLicenses": "Licenças de terceiros",
+  "browserTabInternal": "Interno"
 }

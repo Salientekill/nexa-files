@@ -6604,4 +6604,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsLicenses => 'Licenças de terceiros';
+
+  @override
+  String get browserTabInternal => 'Interno';
 }

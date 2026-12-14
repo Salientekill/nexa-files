@@ -71,14 +71,14 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Nome na faixa de abas: o do local; com duas do mesmo local, a pasta em que cada uma está.
-  String labelOf(BrowserTab t) =>
-      tabs.any((o) => o != t && o.root == t.root) ? t.title : AppState.instance.displayName(t.root);
+  /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias.
+  String labelOf(BrowserTab t) => t.title == currentL10n.coreVolumeInternal ? currentL10n.browserTabInternal : t.title;
 
-  /// Toque em um local (armazenamento, pasta do menu): volta para a aba dele, na pasta em que estava, ou abre uma.
+  /// Toque em um local (armazenamento, pasta do menu): abre outra janela. Se já há uma parada nele, mostra essa,
+  /// para não juntar janelas iguais.
   Future<void> openPlace(String place) async {
     _restoreTabs();
-    final i = tabs.indexWhere((t) => t.root == place);
+    final i = tabs.indexWhere((t) => t.path == place);
     if (i >= 0) return switchTab(i);
     _idle = null;
     tabs.add(BrowserTab(place, root: place));
@@ -240,6 +240,13 @@ class BrowserController extends ChangeNotifier {
     if (index > 0 && (i < index || index >= tabs.length)) index--; // a janela aberta continua a mesma
     notifyListeners();
     if (tabs.isNotEmpty) ensureLoaded();
+  }
+
+  /// Cartão ou pendrive retirado: as janelas dele não têm mais o que mostrar.
+  void closeWithin(String volume) {
+    for (var i = tabs.length - 1; i >= 0; i--) {
+      if (isWithin(volume, tabs[i].path)) closeTab(i);
+    }
   }
 
   void setFilter(String q) {
