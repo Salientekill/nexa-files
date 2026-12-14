@@ -106,4 +106,22 @@ void main() {
     expect([for (final e in x.spans) (e.id, e.start)], [(1, s(1)), (2, s(0))]);
     expect(x.removeSpan(1).spans.single, b);
   });
+
+  test('fundo verde: o vídeo de fundo se repete até cobrir o trecho, e acompanha o corte', () {
+    const g = GreenScreen(key: Color(0xFF00B140), similarity: .2, backdrop: 'b.mp4', length: Duration(seconds: 4));
+    expect(g.loops(const Duration(seconds: 10)).map((d) => d.inSeconds), [4, 4, 2]);
+    expect(g.loops(const Duration(seconds: 4)).map((d) => d.inSeconds), [4]);
+    expect(g.withFill(const Color(0xFFFFFFFF)).loops(const Duration(seconds: 4)), isEmpty);
+    const c = TimelineClip(
+      id: 1,
+      path: 'a.mp4',
+      size: Size(100, 100),
+      source: Duration(seconds: 10),
+      end: Duration(seconds: 10),
+      green: g,
+    );
+    final halves = const Timeline(clips: [c]).split(const Duration(seconds: 5), 2)!.clips;
+    expect(halves.map((h) => h.green), [g, g]);
+    expect(c.copyWith(green: () => null).green, isNull);
+  });
 }

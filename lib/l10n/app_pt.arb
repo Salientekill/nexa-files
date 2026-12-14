@@ -4073,5 +4073,21 @@
   "wormReceived": "Recebido: {name}",
   "@wormReceived": {"placeholders": {"name": {"type": "String"}}},
   "wormShareText": "Abra o Nexa Files, toque em Receber > Receber por código e digite: {code}",
-  "@wormShareText": {"placeholders": {"code": {"type": "String"}}}
+  "@wormShareText": {"placeholders": {"code": {"type": "String"}}},
+  "greenTitle": "Fundo verde",
+  "greenNotFound": "Não achei uma cor lisa nas bordas do vídeo. Escolha a cor do fundo abaixo.",
+  "greenColor": "Cor a remover",
+  "greenDetected": "Encontrada",
+  "greenGreen": "Verde",
+  "greenBlue": "Azul",
+  "greenStrength": "Força",
+  "greenStrengthHint": "Aumente se sobrar fundo; diminua se a pessoa começar a sumir.",
+  "greenBackdrop": "Novo fundo",
+  "greenBlack": "Preto",
+  "greenWhite": "Branco",
+  "greenGray": "Cinza",
+  "greenPhoto": "Foto",
+  "greenVideo": "Vídeo",
+  "greenVideoHint": "Na prévia o vídeo de fundo fica parado. No arquivo exportado ele se move, sem som, e recomeça se for curto.",
+  "greenRemove": "Tirar"
 }

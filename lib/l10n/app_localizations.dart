@@ -10041,6 +10041,102 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Abra o Nexa Files, toque em Receber > Receber por código e digite: {code}'**
   String wormShareText(String code);
+
+  /// No description provided for @greenTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundo verde'**
+  String get greenTitle;
+
+  /// No description provided for @greenNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não achei uma cor lisa nas bordas do vídeo. Escolha a cor do fundo abaixo.'**
+  String get greenNotFound;
+
+  /// No description provided for @greenColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor a remover'**
+  String get greenColor;
+
+  /// No description provided for @greenDetected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encontrada'**
+  String get greenDetected;
+
+  /// No description provided for @greenGreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verde'**
+  String get greenGreen;
+
+  /// No description provided for @greenBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get greenBlue;
+
+  /// No description provided for @greenStrength.
+  ///
+  /// In pt, this message translates to:
+  /// **'Força'**
+  String get greenStrength;
+
+  /// No description provided for @greenStrengthHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aumente se sobrar fundo; diminua se a pessoa começar a sumir.'**
+  String get greenStrengthHint;
+
+  /// No description provided for @greenBackdrop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Novo fundo'**
+  String get greenBackdrop;
+
+  /// No description provided for @greenBlack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preto'**
+  String get greenBlack;
+
+  /// No description provided for @greenWhite.
+  ///
+  /// In pt, this message translates to:
+  /// **'Branco'**
+  String get greenWhite;
+
+  /// No description provided for @greenGray.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cinza'**
+  String get greenGray;
+
+  /// No description provided for @greenPhoto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto'**
+  String get greenPhoto;
+
+  /// No description provided for @greenVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get greenVideo;
+
+  /// No description provided for @greenVideoHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na prévia o vídeo de fundo fica parado. No arquivo exportado ele se move, sem som, e recomeça se for curto.'**
+  String get greenVideoHint;
+
+  /// No description provided for @greenRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar'**
+  String get greenRemove;
 }
 
 class _AppLocalizationsDelegate

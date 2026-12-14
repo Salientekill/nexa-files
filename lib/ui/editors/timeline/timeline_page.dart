@@ -19,6 +19,7 @@ import '../../viewers/video_controls.dart' show formatClock;
 import '../../widgets/common.dart';
 import '../../widgets/file_picker_page.dart';
 import 'overlay_editor_page.dart';
+import 'green_screen.dart';
 import 'timeline_player.dart';
 import 'timeline_render.dart';
 import 'timeline_sheets.dart';
@@ -463,10 +464,18 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
               children: [
                 if (c != null && c.isPhoto)
                   Image.file(File(c.path), fit: BoxFit.contain, cacheWidth: 1080, gaplessPlayback: true)
-                else if (video != null)
+                else if (video != null) ...[
+                  if (c?.green case final g?) GreenBackdrop(g),
                   Center(
-                    child: AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video)),
+                    child: AspectRatio(
+                      aspectRatio: video.value.aspectRatio,
+                      child: switch (c?.green) {
+                        null => VideoPlayer(video),
+                        final g => GreenKeyed(green: g, child: VideoPlayer(video)),
+                      },
+                    ),
                   ),
+                ],
                 for (final s in _timeline.spans.whereType<OverlaySpan>())
                   if (at >= s.start && at < s.end) Image.memory(s.image, fit: BoxFit.fill, gaplessPlayback: true),
               ],
@@ -532,6 +541,7 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
         if (!clip.isPhoto) ...[
           (Icons.speed_rounded, l.editorSpeed, () => _pickSpeed(i, clip)),
           (Icons.volume_up_rounded, l.timelineVolume, () => _clipVolume(i, clip)),
+          (Icons.person_pin_rounded, l.greenTitle, () => _greenScreen(i, clip)),
         ],
         (Icons.copy_rounded, l.timelineDuplicate, () => _edit(_timeline.duplicate(i, _nextId++))),
         (Icons.delete_rounded, l.delete, () => _edit(_timeline.removeClip(i), select: () => null)),
@@ -581,6 +591,14 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
     _player.pause();
     final r = await pickVolume(context, c.volume);
     if (r != null && mounted) _edit(_timeline.replace(i, c.copyWith(volume: r.$1)));
+  }
+
+  Future<void> _greenScreen(int i, TimelineClip c) async {
+    _player.pause();
+    final frame = await _still(_player.index == i ? _player.position : _timeline.startOf(i) + c.length ~/ 2);
+    if (!mounted) return;
+    final r = await pickGreenScreen(context, clip: c, frame: frame, aspect: _timeline.canvas.aspectRatio);
+    if (r != null && mounted) _edit(_timeline.replace(i, c.copyWith(green: () => r.$1)));
   }
 
   Future<void> _musicVolume(MusicSpan s) async {

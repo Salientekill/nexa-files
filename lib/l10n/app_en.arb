@@ -1680,5 +1680,21 @@
   "wormReceived": "Received: {name}",
   "@wormReceived": {"placeholders": {"name": {"type": "String"}}},
   "wormShareText": "Open Nexa Files, tap Receive > Receive with a code and type: {code}",
-  "@wormShareText": {"placeholders": {"code": {"type": "String"}}}
+  "@wormShareText": {"placeholders": {"code": {"type": "String"}}},
+  "greenTitle": "Green screen",
+  "greenNotFound": "Couldn't find a plain color at the edges of the video. Choose the background color below.",
+  "greenColor": "Color to remove",
+  "greenDetected": "Detected",
+  "greenGreen": "Green",
+  "greenBlue": "Blue",
+  "greenStrength": "Strength",
+  "greenStrengthHint": "Raise it if some background remains; lower it if the person starts to disappear.",
+  "greenBackdrop": "New background",
+  "greenBlack": "Black",
+  "greenWhite": "White",
+  "greenGray": "Gray",
+  "greenPhoto": "Photo",
+  "greenVideo": "Video",
+  "greenVideoHint": "The background video stays still in the preview. In the exported file it moves, muted, and restarts if it is short.",
+  "greenRemove": "Remove"
 }

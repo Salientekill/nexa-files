@@ -6697,4 +6697,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String wormShareText(String code) {
     return 'Open Nexa Files, tap Receive > Receive with a code and type: $code';
   }
+
+  @override
+  String get greenTitle => 'Green screen';
+
+  @override
+  String get greenNotFound =>
+      'Couldn\'t find a plain color at the edges of the video. Choose the background color below.';
+
+  @override
+  String get greenColor => 'Color to remove';
+
+  @override
+  String get greenDetected => 'Detected';
+
+  @override
+  String get greenGreen => 'Green';
+
+  @override
+  String get greenBlue => 'Blue';
+
+  @override
+  String get greenStrength => 'Strength';
+
+  @override
+  String get greenStrengthHint =>
+      'Raise it if some background remains; lower it if the person starts to disappear.';
+
+  @override
+  String get greenBackdrop => 'New background';
+
+  @override
+  String get greenBlack => 'Black';
+
+  @override
+  String get greenWhite => 'White';
+
+  @override
+  String get greenGray => 'Gray';
+
+  @override
+  String get greenPhoto => 'Photo';
+
+  @override
+  String get greenVideo => 'Video';
+
+  @override
+  String get greenVideoHint =>
+      'The background video stays still in the preview. In the exported file it moves, muted, and restarts if it is short.';
+
+  @override
+  String get greenRemove => 'Remove';
 }

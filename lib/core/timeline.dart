@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'dart:ui' show Size;
+import 'dart:ui' show Color, Size;
 
 import 'package:pro_video_editor/pro_video_editor.dart' show ClipTransitionType;
 
@@ -12,6 +12,44 @@ Duration _min(Duration a, Duration b) => a < b ? a : b;
 
 /// Passagem de um trecho para o seguinte.
 typedef Passage = ({ClipTransitionType type, Duration length});
+
+/// Troca a cor [key] do vídeo por outro fundo: a cor [fill], ou a foto/vídeo [backdrop].
+class GreenScreen {
+  const GreenScreen({
+    required this.key,
+    required this.similarity,
+    this.fill = const Color(0xFF000000),
+    this.backdrop,
+    this.length = Duration.zero,
+    this.still,
+  });
+
+  final Color key;
+  final double similarity; // quão longe da cor ainda some
+  final Color fill;
+  final String? backdrop;
+  final Duration length; // do vídeo de fundo; zero = foto
+  final Uint8List? still; // primeiro quadro do vídeo de fundo, para a prévia
+
+  GreenScreen copyWith({Color? key, double? similarity}) => GreenScreen(
+    key: key ?? this.key,
+    similarity: similarity ?? this.similarity,
+    fill: fill,
+    backdrop: backdrop,
+    length: length,
+    still: still,
+  );
+
+  GreenScreen withFill(Color fill) => GreenScreen(key: key, similarity: similarity, fill: fill);
+
+  GreenScreen withBackdrop(String path, {Duration length = Duration.zero, Uint8List? still}) =>
+      GreenScreen(key: key, similarity: similarity, backdrop: path, length: length, still: still);
+
+  /// Quanto usar do vídeo de fundo em cada volta, até cobrir [need].
+  List<Duration> loops(Duration need) => [
+    for (var left = need; left > Duration.zero && length > Duration.zero; left -= length) _min(left, length),
+  ];
+}
 
 /// Um trecho de vídeo, ou uma foto parada ([start] é sempre zero e [end] é quanto ela dura).
 class TimelineClip {
@@ -26,6 +64,7 @@ class TimelineClip {
     this.speed = 1,
     this.volume = 1,
     this.passage,
+    this.green,
   });
 
   final int id;
@@ -36,6 +75,7 @@ class TimelineClip {
   final bool isPhoto;
   final double speed, volume;
   final Passage? passage; // para o próximo trecho
+  final GreenScreen? green;
 
   Duration get length => (end - start) * (1 / speed);
 
@@ -46,6 +86,7 @@ class TimelineClip {
     double? speed,
     double? volume,
     Passage? Function()? passage,
+    GreenScreen? Function()? green,
   }) => TimelineClip(
     id: id ?? this.id,
     path: path,
@@ -57,6 +98,7 @@ class TimelineClip {
     speed: speed ?? this.speed,
     volume: volume ?? this.volume,
     passage: passage == null ? this.passage : passage(),
+    green: green == null ? this.green : green(),
   );
 }
 
