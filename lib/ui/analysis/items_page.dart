@@ -467,83 +467,90 @@ class _ItemsPageState extends State<ItemsPage> {
   Widget build(BuildContext context) {
     final items = _items;
     final selecting = _selected.isNotEmpty;
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              selecting ? context.l10n.nSelected(_selected.length) : widget.title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              widget.subtitle,
-              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-        actions: [
-          if (!selecting &&
-              widget.mode == ItemsMode.kind &&
-              (widget.kind == FileKind.image || widget.kind == FileKind.video))
-            IconButton(
-              tooltip: context.l10n.analysisAlbums,
-              icon: const Icon(Icons.photo_album_rounded),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AlbumsPage(root: widget.root, kind: widget.kind!),
+    return PopScope(
+      // "Voltar" com itens marcados só desmarca: sair perderia uma análise de minutos.
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_selected.clear);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                selecting ? context.l10n.nSelected(_selected.length) : widget.title,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+              Text(
+                widget.subtitle,
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          actions: [
+            if (!selecting &&
+                widget.mode == ItemsMode.kind &&
+                (widget.kind == FileKind.image || widget.kind == FileKind.video))
+              IconButton(
+                tooltip: context.l10n.analysisAlbums,
+                icon: const Icon(Icons.photo_album_rounded),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AlbumsPage(root: widget.root, kind: widget.kind!),
+                  ),
                 ),
               ),
-            ),
-          if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
-            PopupMenuButton<KeepRule>(
-              tooltip: context.l10n.analysisWhichCopyToKeep,
-              icon: const Icon(Icons.rule_rounded),
-              onSelected: _setRule,
-              itemBuilder: (_) => [
-                PopupMenuItem(enabled: false, child: Text(context.l10n.analysisKeepInEachGroup)),
-                for (final r in KeepRule.values)
-                  CheckedPopupMenuItem(value: r, checked: r == _rule, child: Text(r.label)),
-              ],
-            ),
-          if (items != null && items.isNotEmpty)
-            IconButton(
-              tooltip: _selected.length == items.length
-                  ? context.l10n.analysisClearSelection
-                  : context.l10n.analysisSelectAll,
-              icon: Icon(_selected.length == items.length ? Icons.deselect_rounded : Icons.select_all_rounded),
-              onPressed: () => setState(() {
-                final all = _selected.length == items.length;
-                _selected.clear();
-                if (!all) _selected.addAll(items.map((i) => i.path));
-              }),
-            ),
-          if (selecting)
-            IconButton(
-              tooltip: context.l10n.share,
-              icon: const Icon(Icons.share_rounded),
-              onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
-            ),
-        ],
-      ),
-      bottomNavigationBar: selecting ? _selectionBar() : null,
-      floatingActionButton: widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty
-          ? FloatingActionButton.extended(
-              onPressed: _cleanDuplicates,
-              icon: const Icon(Icons.auto_delete_rounded),
-              label: Text(
-                selecting ? context.l10n.analysisRemoveSelectedCopies : context.l10n.analysisRemoveExtraCopies,
+            if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
+              PopupMenuButton<KeepRule>(
+                tooltip: context.l10n.analysisWhichCopyToKeep,
+                icon: const Icon(Icons.rule_rounded),
+                onSelected: _setRule,
+                itemBuilder: (_) => [
+                  PopupMenuItem(enabled: false, child: Text(context.l10n.analysisKeepInEachGroup)),
+                  for (final r in KeepRule.values)
+                    CheckedPopupMenuItem(value: r, checked: r == _rule, child: Text(r.label)),
+                ],
               ),
-            )
-          : null,
-      body: !widget.filterable
-          ? _body(items)
-          : Column(
-              children: [
-                SearchFilterBar(filter: _filter, onChanged: _setFilter),
-                Expanded(child: _body(items)),
-              ],
-            ),
+            if (items != null && items.isNotEmpty)
+              IconButton(
+                tooltip: _selected.length == items.length
+                    ? context.l10n.analysisClearSelection
+                    : context.l10n.analysisSelectAll,
+                icon: Icon(_selected.length == items.length ? Icons.deselect_rounded : Icons.select_all_rounded),
+                onPressed: () => setState(() {
+                  final all = _selected.length == items.length;
+                  _selected.clear();
+                  if (!all) _selected.addAll(items.map((i) => i.path));
+                }),
+              ),
+            if (selecting)
+              IconButton(
+                tooltip: context.l10n.share,
+                icon: const Icon(Icons.share_rounded),
+                onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
+              ),
+          ],
+        ),
+        bottomNavigationBar: selecting ? _selectionBar() : null,
+        floatingActionButton: widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty
+            ? FloatingActionButton.extended(
+                onPressed: _cleanDuplicates,
+                icon: const Icon(Icons.auto_delete_rounded),
+                label: Text(
+                  selecting ? context.l10n.analysisRemoveSelectedCopies : context.l10n.analysisRemoveExtraCopies,
+                ),
+              )
+            : null,
+        body: !widget.filterable
+            ? _body(items)
+            : Column(
+                children: [
+                  SearchFilterBar(filter: _filter, onChanged: _setFilter),
+                  Expanded(child: _body(items)),
+                ],
+              ),
+      ),
     );
   }
 

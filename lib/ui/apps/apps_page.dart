@@ -265,139 +265,150 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
     final visible = apps == null ? const <AppInfo>[] : _visible;
     final total = visible.fold<int>(0, (s, a) => s + a.size);
     final selecting = _selected.isNotEmpty;
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          leading: selecting
-              ? IconButton(
-                  tooltip: context.l10n.appsClearSelection,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => setState(_selected.clear),
-                )
-              : null,
-          title: Text(selecting ? context.l10n.nSelected(_selected.length) : context.l10n.appsTitle),
-          actions: [
-            if (_batchBusy)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-              ),
-            if (selecting && !_batchBusy) ...[
-              IconButton(
-                tooltip: context.l10n.appsBackupApks,
-                icon: const Icon(Icons.save_alt_rounded),
-                onPressed: _batchBackup,
-              ),
-              IconButton(
-                tooltip: context.l10n.appsUninstall,
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: _batchUninstall,
-              ),
-            ],
-            if (!selecting)
-              PopupMenuButton<Object>(
-                tooltip: context.l10n.appsSortFilter,
-                icon: const Icon(Icons.tune_rounded),
-                onSelected: (v) => setState(() => v is _AppSort ? _sort = v : _showSystem = !_showSystem),
-                itemBuilder: (_) => [
-                  CheckedPopupMenuItem(
-                    value: _AppSort.name,
-                    checked: _sort == _AppSort.name,
-                    child: Text(context.l10n.name),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: _AppSort.size,
-                    checked: _sort == _AppSort.size,
-                    child: Text(context.l10n.size),
-                  ),
-                  CheckedPopupMenuItem(
-                    value: _AppSort.updated,
-                    checked: _sort == _AppSort.updated,
-                    child: Text(context.l10n.appsRecentlyUpdated),
-                  ),
-                  const PopupMenuDivider(),
-                  CheckedPopupMenuItem(value: 'system', checked: _showSystem, child: Text(context.l10n.appsShowSystem)),
-                ],
-              ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(64 + kTextTabBarHeight),
-            child: Column(
-              children: [
-                TabBar(
-                  tabs: [
-                    Tab(text: context.l10n.appsTabInstalled),
-                    Tab(text: context.l10n.appsTabBackups),
-                  ],
+    return PopScope(
+      // "Voltar" com itens marcados só desmarca.
+      canPop: !selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_selected.clear);
+      },
+      child: DefaultTabController(
+        length: 2,
+        child: Scaffold(
+          appBar: AppBar(
+            leading: selecting
+                ? IconButton(
+                    tooltip: context.l10n.appsClearSelection,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(_selected.clear),
+                  )
+                : null,
+            title: Text(selecting ? context.l10n.nSelected(_selected.length) : context.l10n.appsTitle),
+            actions: [
+              if (_batchBusy)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: context.l10n.appsSearch,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      isDense: true,
-                    ),
-                    onChanged: (q) => setState(() => _query = q),
-                  ),
+              if (selecting && !_batchBusy) ...[
+                IconButton(
+                  tooltip: context.l10n.appsBackupApks,
+                  icon: const Icon(Icons.save_alt_rounded),
+                  onPressed: _batchBackup,
+                ),
+                IconButton(
+                  tooltip: context.l10n.appsUninstall,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  onPressed: _batchUninstall,
                 ),
               ],
-            ),
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _error != null
-                ? EmptyState(icon: Icons.apps_rounded, title: context.l10n.appsCannotList, message: _error)
-                : apps == null
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    onRefresh: _load,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 32),
-                      itemCount: visible.length + 1,
-                      itemBuilder: (context, i) {
-                        if (i == 0) {
-                          return Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                            child: Text(
-                              context.l10n.appsSummary(visible.length, formatBytes(total)),
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          );
-                        }
-                        final a = visible[i - 1];
-                        return ListTile(
-                          leading: _AppIcon(a.package),
-                          title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(
-                            '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} • ${formatBytes(a.size)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          selected: _selected.contains(a.package),
-                          trailing: selecting
-                              ? Checkbox(
-                                  shape: const CircleBorder(),
-                                  value: _selected.contains(a.package),
-                                  onChanged: (_) => _toggle(a),
-                                )
-                              : a.system
-                              ? Chip(
-                                  label: Text(context.l10n.appsSystem),
-                                  visualDensity: VisualDensity.compact,
-                                  side: BorderSide.none,
-                                )
-                              : null,
-                          onTap: () => selecting ? _toggle(a) : _actions(a),
-                          onLongPress: () => _toggle(a),
-                        );
-                      },
+              if (!selecting)
+                PopupMenuButton<Object>(
+                  tooltip: context.l10n.appsSortFilter,
+                  icon: const Icon(Icons.tune_rounded),
+                  onSelected: (v) => setState(() => v is _AppSort ? _sort = v : _showSystem = !_showSystem),
+                  itemBuilder: (_) => [
+                    CheckedPopupMenuItem(
+                      value: _AppSort.name,
+                      checked: _sort == _AppSort.name,
+                      child: Text(context.l10n.name),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: _AppSort.size,
+                      checked: _sort == _AppSort.size,
+                      child: Text(context.l10n.size),
+                    ),
+                    CheckedPopupMenuItem(
+                      value: _AppSort.updated,
+                      checked: _sort == _AppSort.updated,
+                      child: Text(context.l10n.appsRecentlyUpdated),
+                    ),
+                    const PopupMenuDivider(),
+                    CheckedPopupMenuItem(
+                      value: 'system',
+                      checked: _showSystem,
+                      child: Text(context.l10n.appsShowSystem),
+                    ),
+                  ],
+                ),
+            ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(64 + kTextTabBarHeight),
+              child: Column(
+                children: [
+                  TabBar(
+                    tabs: [
+                      Tab(text: context.l10n.appsTabInstalled),
+                      Tab(text: context.l10n.appsTabBackups),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: TextField(
+                      decoration: InputDecoration(
+                        hintText: context.l10n.appsSearch,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        isDense: true,
+                      ),
+                      onChanged: (q) => setState(() => _query = q),
                     ),
                   ),
-            AppBackupsTab(query: _query),
-          ],
+                ],
+              ),
+            ),
+          ),
+          body: TabBarView(
+            children: [
+              _error != null
+                  ? EmptyState(icon: Icons.apps_rounded, title: context.l10n.appsCannotList, message: _error)
+                  : apps == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 32),
+                        itemCount: visible.length + 1,
+                        itemBuilder: (context, i) {
+                          if (i == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                              child: Text(
+                                context.l10n.appsSummary(visible.length, formatBytes(total)),
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            );
+                          }
+                          final a = visible[i - 1];
+                          return ListTile(
+                            leading: _AppIcon(a.package),
+                            title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                              '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} • ${formatBytes(a.size)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            selected: _selected.contains(a.package),
+                            trailing: selecting
+                                ? Checkbox(
+                                    shape: const CircleBorder(),
+                                    value: _selected.contains(a.package),
+                                    onChanged: (_) => _toggle(a),
+                                  )
+                                : a.system
+                                ? Chip(
+                                    label: Text(context.l10n.appsSystem),
+                                    visualDensity: VisualDensity.compact,
+                                    side: BorderSide.none,
+                                  )
+                                : null,
+                            onTap: () => selecting ? _toggle(a) : _actions(a),
+                            onLongPress: () => _toggle(a),
+                          );
+                        },
+                      ),
+                    ),
+              AppBackupsTab(query: _query),
+            ],
+          ),
         ),
       ),
     );
