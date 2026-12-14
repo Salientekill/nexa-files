@@ -4108,5 +4108,9 @@
   "photoAiModelBody": "São {size}, só na primeira vez. Depois funciona sem internet, e suas fotos não saem do aparelho.",
   "@photoAiModelBody": {"placeholders": {"size": {"type": "String"}}},
   "photoAiBrush": "Pincel {percent}%",
-  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}}
+  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}},
+  "photoAiRemoveTitle": "Remover o recurso baixado",
+  "photoAiNothingDownloaded": "Nada foi baixado ainda.",
+  "photoAiRemoveBody": "Libera {size}. Suas fotos não mudam, e dá para baixar de novo quando quiser.",
+  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}}
 }

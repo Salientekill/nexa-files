@@ -57,6 +57,9 @@ android {
             .values.forEach { packaging.jniLibs.excludes += "lib/$it/**" }
     }
 
+    // 28 MB que só a foto com IA usa: baixados quando a pessoa pedir (lib/core/photo_ai.dart).
+    packaging.jniLibs.excludes += "lib/*/libonnxruntime.so"
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")

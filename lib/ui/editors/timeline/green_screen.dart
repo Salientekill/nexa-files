@@ -138,7 +138,8 @@ class _GreenSheetState extends State<_GreenSheet> {
     final video = EditorVideo.file(File(path));
     try {
       final meta = await ProVideoEditor.instance.getMetadata(video);
-      if (meta.duration < minClip) throw const FormatException();
+      // Mais curto que isso, um trecho longo viraria milhares de repetições.
+      if (meta.duration < const Duration(seconds: 1)) throw const FormatException();
       final stills = await ProVideoEditor.instance.getThumbnails(
         ThumbnailConfigs(
           video: video,

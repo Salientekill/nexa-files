@@ -1715,5 +1715,9 @@
   "photoAiModelBody": "It is {size}, only the first time. After that it works offline, and your photos never leave the device.",
   "@photoAiModelBody": {"placeholders": {"size": {"type": "String"}}},
   "photoAiBrush": "Brush {percent}%",
-  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}}
+  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}},
+  "photoAiRemoveTitle": "Remove the downloaded feature",
+  "photoAiNothingDownloaded": "Nothing has been downloaded yet.",
+  "photoAiRemoveBody": "Frees {size}. Your photos stay as they are, and you can download it again anytime.",
+  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}}
 }

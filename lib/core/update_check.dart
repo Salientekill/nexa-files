@@ -79,12 +79,13 @@ String? checksumFor(String sums, String name) {
   return null;
 }
 
-Future<HttpClientResponse> _get(HttpClient client, Uri url) async {
+Future<HttpClientResponse> _get(HttpClient client, Uri url, {({int start, int length})? part}) async {
   final req = await client.getUrl(url);
   req.headers.set(HttpHeaders.userAgentHeader, 'NexaFiles-updater');
   req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+  if (part != null) req.headers.set(HttpHeaders.rangeHeader, 'bytes=${part.start}-${part.start + part.length - 1}');
   final res = await req.close().timeout(const Duration(seconds: 20));
-  if (res.statusCode != 200) {
+  if (res.statusCode != (part == null ? 200 : 206)) {
     await res.drain<void>();
     throw HttpException(currentL10n.coreGithubResponded('${res.statusCode}'), uri: url);
   }
@@ -156,11 +157,13 @@ Future<File> downloadVerified(
 }
 
 /// Baixa [url] em [target] e confere o SHA-256. Se não bater ou for cancelado, apaga e lança.
+/// [zipped]: só este pedaço de um zip, descompactado (o hash é do arquivo já aberto).
 Future<File> downloadChecked(
   Uri url,
   String expected,
   File target, {
   int size = 0,
+  ({int start, int length})? zipped,
   void Function(int received, int total)? onProgress,
   bool Function()? cancelled,
 }) async {
@@ -168,19 +171,23 @@ Future<File> downloadChecked(
   if (await target.exists() && (await sha256.bind(target.openRead()).first).toString() == expected) return target;
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
   try {
-    final res = await _get(client, url);
+    final res = await _get(client, url, part: zipped);
     final total = res.contentLength > 0 ? res.contentLength : size;
     final out = target.openWrite();
     final digest = _DigestSink();
     final hasher = sha256.startChunkedConversion(digest);
     var received = 0;
     try {
-      await for (final chunk in res) {
+      final body = res.map<List<int>>((chunk) {
         if (cancelled?.call() ?? false) throw FileSystemException(currentL10n.coreDownloadCancelled);
+        received += chunk.length;
+        if (size > 0 && received > size) throw FileSystemException(currentL10n.coreUpdateSumMismatch);
+        onProgress?.call(received, total);
+        return chunk;
+      });
+      await for (final chunk in zipped == null ? body : body.transform(ZLibDecoder(raw: true))) {
         out.add(chunk);
         hasher.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, total);
       }
     } finally {
       await out.close();

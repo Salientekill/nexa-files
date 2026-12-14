@@ -1,3 +1,4 @@
+import 'dart:io' show FileSystemException;
 import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -69,15 +70,11 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
 
   /// Baixa o modelo na primeira vez, com a pessoa sabendo o tamanho. False = não vai usar.
   Future<bool> _prepare(PhotoModel model) async {
-    if (await model.ready) return true;
+    final size = await model.missing();
+    if (size == 0) return true;
     if (!mounted) return false;
     final l = context.l10n;
-    if (!await confirm(
-      context,
-      l.photoAiModelTitle,
-      l.photoAiModelBody(formatBytes(model.size)),
-      ok: l.photoAiModelGet,
-    )) {
+    if (!await confirm(context, l.photoAiModelTitle, l.photoAiModelBody(formatBytes(size)), ok: l.photoAiModelGet)) {
       return false;
     }
     if (!mounted) return false;
@@ -85,8 +82,8 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
     setState(() => _busy = l.photoAiDownloading);
     await model.download(
       cancelled: () => _cancelled,
-      onProgress: (done, total) {
-        if (mounted) setState(() => _progress = done / total);
+      onProgress: (p) {
+        if (mounted) setState(() => _progress = p);
       },
     );
     return mounted;
@@ -113,6 +110,20 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
           _progress = null;
         });
       }
+    }
+  }
+
+  Future<void> _removeDownload() async {
+    final l = context.l10n, size = await photoAiUsage();
+    if (!mounted) return;
+    if (size == 0) return showSnack(context, l.photoAiNothingDownloaded);
+    if (!await confirm(context, l.photoAiRemoveTitle, l.photoAiRemoveBody(formatBytes(size)), ok: l.greenRemove)) {
+      return;
+    }
+    try {
+      await removePhotoAi();
+    } on FileSystemException catch (e) {
+      if (mounted) showSnack(context, e.message);
     }
   }
 
@@ -212,7 +223,7 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
       final raw = data!.buffer.asUint8List();
       final bytes = png ? raw : await compute(_jpg, (raw, w, h));
       if (!mounted) return;
-      await saveEditedImage(context, widget.path, bytes, png: png);
+      await saveEditedImage(context, widget.path, bytes, png: png, copyOnly: max(w, h) >= maxPhotoSide);
       if (mounted) Navigator.pop(context);
     } on Object catch (e) {
       debugPrint('foto com IA, salvar: $e');
@@ -335,9 +346,11 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
   Widget build(BuildContext context) {
     final l = context.l10n, photo = _photo, busy = _busy;
     return PopScope(
-      canPop: !_dirty,
+      canPop: !_dirty && busy == null,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
+        // O modelo ainda está lendo a foto: só o download para na hora.
+        if (_busy != null) return setState(() => _cancelled = true);
         final leave = await confirm(context, l.photoAiLeaveTitle, l.photoAiLeaveBody, destructive: true);
         if (leave && context.mounted) Navigator.pop(context);
       },
@@ -357,6 +370,10 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
                     }),
             ),
             TextButton(onPressed: _dirty && busy == null ? _save : null, child: Text(l.save)),
+            PopupMenuButton<void>(
+              enabled: busy == null,
+              itemBuilder: (_) => [PopupMenuItem(onTap: _removeDownload, child: Text(l.photoAiRemoveTitle))],
+            ),
           ],
         ),
         body: _broken

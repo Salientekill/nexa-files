@@ -40,6 +40,7 @@ class WormholeJob {
   Isolate? _isolate;
   SendPort? _commands;
   bool _cancelled = false;
+  Object? _failure;
 
   /// O que chegou (null ao enviar), ou [WormholeException].
   Future<WormholeOffer?> get result => _done.future;
@@ -51,11 +52,11 @@ class WormholeJob {
     Timer(const Duration(seconds: 6), () => _finish(const WormholeException(WormholeError.interrupted)));
   }
 
-  void _finish(WormholeException? error, [WormholeOffer? offer]) {
+  void _finish(Object? error, [WormholeOffer? offer]) {
     if (_done.isCompleted) return;
     _port.close();
     _isolate?.kill(priority: Isolate.immediate);
-    error == null ? _done.complete(offer) : _done.completeError(error);
+    error == null ? _done.complete(offer) : _done.completeError(_failure ?? error);
   }
 
   Future<void> _onMessage(Object? msg) async {
@@ -73,9 +74,10 @@ class WormholeJob {
         String? path;
         try {
           path = await accept?.call(offer);
-        } finally {
-          _commands?.send((path,));
+        } on Object catch (e) {
+          _failure = e; // ex.: sem espaço ou sem permissão na pasta
         }
+        _commands?.send((path,));
       case ('done', WormholeOffer? offer):
         _finish(null, offer);
       case WormholeException e:

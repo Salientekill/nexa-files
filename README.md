@@ -55,7 +55,7 @@
 - **Editor de código**: destaque de sintaxe (~30 linguagens), números de linha, localizar/substituir, desfazer/refazer
 - **Markdown** com pré-visualização
 - **Editor de imagem**: cortar, girar, ajustes, filtros, desfoque, desenho, texto e emojis
-- **Foto com IA**: tirar o fundo (transparente, cor, desfocado ou outra foto) e apagar objetos, tudo no aparelho; só o modelo é baixado, uma vez
+- **Foto com IA**: tirar o fundo (transparente, cor, desfocado ou outra foto) e apagar objetos, tudo no aparelho; opcional, baixado só por quem usar e removível depois
 - **Fundo verde** no editor com linha do tempo (Android): acha a cor sozinho e põe cor, foto ou vídeo atrás, com prévia ao vivo
 - **Criar vídeo com linha do tempo** (Android): vários vídeos e fotos, dividir, aparar, reordenar arrastando, velocidade, volume, 11 transições, texto/desenho/emoji por trecho, músicas que abaixam quando há som no vídeo, formatos 9:16, 16:9, 1:1 e 4:5, desfazer/refazer
 - **Editor de vídeo**: cortar trecho, silenciar, cortar/girar, ajustes, filtros, texto/desenho por cima, velocidade 0,5×–2× na exportação

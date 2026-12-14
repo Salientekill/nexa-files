@@ -254,7 +254,11 @@ class _Pipe {
     final out = Uint8List(n);
     for (var got = 0; got < n;) {
       if (_pos == _chunk.length) {
-        if (!await _in.moveNext()) throw const WormholeException(WormholeError.interrupted);
+        final more = await _in.moveNext().timeout(
+          const Duration(minutes: 2),
+          onTimeout: () => throw const WormholeException(WormholeError.interrupted, 'sem resposta'),
+        );
+        if (!more) throw const WormholeException(WormholeError.interrupted);
         _chunk = _in.current;
         _pos = 0;
         continue;
@@ -306,14 +310,21 @@ class _Transit {
   final bool sender;
   final WormholeAddress relay;
   final _open = <Socket>{};
-  final _winner = Completer<_Pipe>();
+  final _winner = Completer<_Pipe>()..future.ignore(); // cancelar antes de conectar não é erro solto
   ServerSocket? _server;
 
   Future<Map<String, Object?>> hints() async {
     final server = _server = await ServerSocket.bind(InternetAddress.anyIPv6, 0).catchError(
       (_) => ServerSocket.bind(InternetAddress.anyIPv4, 0), // aparelho sem IPv6
     );
-    server.listen((s) => _try(() async => s), onError: (_) {});
+    server.listen((s) {
+      // A porta fica aberta para a rede: quem só conecta e cala não pode acumular.
+      if (_open.length > 20) return s.destroy();
+      Timer(const Duration(seconds: 20), () {
+        if (_open.remove(s)) s.destroy();
+      });
+      _try(() async => s);
+    }, onError: (_) {});
     final own = [
       for (final i in await NetworkInterface.list())
         for (final a in i.addresses)
@@ -366,7 +377,6 @@ class _Transit {
         const Duration(seconds: 60),
         onTimeout: () => throw const WormholeException(WormholeError.unreachable),
       );
-      _open.remove(pipe.socket);
       pipe
         ..sealer = SecretBox(hkdf(_key, 'transit_record_${sender ? 'sender' : 'receiver'}_key'))
         ..opener = SecretBox(hkdf(_key, 'transit_record_${sender ? 'receiver' : 'sender'}_key'));
@@ -399,21 +409,25 @@ class _Transit {
           await socket.flush();
           return socket.destroy();
         }
+        _open.remove(socket);
         _winner.complete(pipe);
         socket.write('go\n');
       } else {
         await pipe.expect('go\n');
         if (_winner.isCompleted) return socket.destroy();
+        _open.remove(socket);
         _winner.complete(pipe);
       }
     } on Object {
+      _open.remove(socket);
       socket?.destroy(); // este caminho não deu; os outros seguem tentando
     }
   }
 
   void close() {
+    if (!_winner.isCompleted) _winner.completeError(const WormholeException(WormholeError.interrupted));
     _server?.close().ignore();
-    for (final s in _open) {
+    for (final s in [..._open]) {
       s.destroy();
     }
   }

@@ -6804,4 +6804,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String photoAiBrush(int percent) {
     return 'Brush $percent%';
   }
+
+  @override
+  String get photoAiRemoveTitle => 'Remove the downloaded feature';
+
+  @override
+  String get photoAiNothingDownloaded => 'Nothing has been downloaded yet.';
+
+  @override
+  String photoAiRemoveBody(String size) {
+    return 'Frees $size. Your photos stay as they are, and you can download it again anytime.';
+  }
 }

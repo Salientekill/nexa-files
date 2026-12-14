@@ -158,6 +158,12 @@ class MainActivity : FlutterFragmentActivity() {
                         autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
                         result.success(null)
                     }
+                    "loadEngine" -> try {
+                        System.load(java.io.File(filesDir, "ia/libonnxruntime.so").path)
+                        result.success(null)
+                    } catch (e: UnsatisfiedLinkError) {
+                        result.error("engine", e.message, null)
+                    }
                     "metered" -> result.success(
                         (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered,
                     )

@@ -26,13 +26,21 @@ Future<void> editImageFlow(BuildContext context, String path) async {
 bool _isPng(String path) => extensionOf(path) == 'png';
 
 /// Pergunta se substitui o original (só se o formato for o mesmo) ou grava uma cópia ao lado.
-Future<void> saveEditedImage(BuildContext context, String path, Uint8List bytes, {required bool png}) async {
+/// [copyOnly]: o resultado é menor que o original, que por isso não pode ser trocado.
+Future<void> saveEditedImage(
+  BuildContext context,
+  String path,
+  Uint8List bytes, {
+  required bool png,
+  bool copyOnly = false,
+}) async {
   final ext = png ? 'png' : 'jpg';
   final original = extensionOf(path);
   final sameFormat = original == ext || (ext == 'jpg' && original == 'jpeg');
   final l10n = context.l10n;
   final replace =
       sameFormat &&
+      !copyOnly &&
       await confirm(
         context,
         l10n.editorSaveEditTitle,

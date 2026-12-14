@@ -6829,4 +6829,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String photoAiBrush(int percent) {
     return 'Pincel $percent%';
   }
+
+  @override
+  String get photoAiRemoveTitle => 'Remover o recurso baixado';
+
+  @override
+  String get photoAiNothingDownloaded => 'Nada foi baixado ainda.';
+
+  @override
+  String photoAiRemoveBody(String size) {
+    return 'Libera $size. Suas fotos não mudam, e dá para baixar de novo quando quiser.';
+  }
 }

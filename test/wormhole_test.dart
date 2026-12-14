@@ -159,6 +159,33 @@ void main() {
       await cancelled;
     });
 
+    test('cancelar enquanto procura um caminho para na hora', () async {
+      final code = Completer<String>();
+      final sender = wormhole();
+      final sent = expectLater(
+        sender.send(file.path, const WormholeOffer('a', 700000), onCode: code.complete),
+        fails(WormholeError.interrupted),
+      );
+      final receiver = wormhole();
+      final clock = Stopwatch();
+      await expectLater(
+        receiver.receive(
+          await code.future,
+          accept: (_) async {
+            sender.cancel(); // ninguém mais do outro lado
+            Timer(const Duration(milliseconds: 300), () {
+              clock.start();
+              receiver.cancel();
+            });
+            return '${dir.path}/x';
+          },
+        ),
+        fails(WormholeError.interrupted),
+      );
+      await sent;
+      expect(clock.elapsed, lessThan(const Duration(seconds: 8)));
+    });
+
     test('arquivo incompleto é apagado', () async {
       final code = Completer<String>();
       final sending = expectLater(

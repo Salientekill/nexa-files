@@ -10239,6 +10239,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Pincel {percent}%'**
   String photoAiBrush(int percent);
+
+  /// No description provided for @photoAiRemoveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Remover o recurso baixado'**
+  String get photoAiRemoveTitle;
+
+  /// No description provided for @photoAiNothingDownloaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada foi baixado ainda.'**
+  String get photoAiNothingDownloaded;
+
+  /// No description provided for @photoAiRemoveBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libera {size}. Suas fotos não mudam, e dá para baixar de novo quando quiser.'**
+  String photoAiRemoveBody(String size);
 }
 
 class _AppLocalizationsDelegate

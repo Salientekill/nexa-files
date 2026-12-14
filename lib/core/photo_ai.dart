@@ -1,3 +1,4 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -7,46 +8,135 @@ import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'fs.dart';
+import 'platform_bridge.dart' show loadPhotoEngine;
 import 'update_check.dart' show downloadChecked;
 
-// Edição de foto com IA rodando no próprio aparelho: a foto não sai dele. Só o modelo é baixado, uma vez.
+// Edição de foto com IA rodando no próprio aparelho: a foto não sai dele. O motor e os modelos são baixados
+// uma vez, só por quem usar o recurso.
+
+/// Um arquivo do recurso, baixado só se a pessoa quiser usar.
+class _Part {
+  const _Part(this.name, this.url, this.sha256, this.size, {this.start});
+  final String name, url, sha256;
+  final int size; // do download
+  final int? start; // onde começa dentro do pacote; null = o arquivo inteiro
+
+  Future<File> get file async => File(joinPath((await _dir()).path, name));
+
+  Future<bool> get ready async => (await file).exists(); // só ganha este nome depois de conferido
+
+  Future<void> download(void Function(int done) onProgress, bool Function() cancelled) async {
+    final target = await file;
+    final tmp = File('${target.path}.part');
+    await tmp.parent.create(recursive: true);
+    await downloadChecked(
+      Uri.parse(url),
+      sha256,
+      tmp,
+      size: size,
+      zipped: start == null ? null : (start: start!, length: size),
+      onProgress: (done, _) => onProgress(done),
+      cancelled: cancelled,
+    );
+    await tmp.rename(target.path);
+  }
+}
+
+Future<Directory> _dir() async => Directory(joinPath((await getApplicationSupportDirectory()).path, 'ia'));
+
+const _ort =
+    'https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.28.0/onnxruntime-android-1.28.0.aar';
+
+/// O ONNX Runtime da Microsoft para Android, um por processador: 28 MB que não vêm no APK. No PC ele já vem no app.
+const _engines = {
+  Abi.androidArm64: _Part(
+    'libonnxruntime.so',
+    _ort,
+    'f826d8efb03adf0a84f10e7ba408f9d4cd11b0a2ccd8d08aeb0f7451fb50cacc',
+    10573089,
+    start: 315942,
+  ),
+  Abi.androidArm: _Part(
+    'libonnxruntime.so',
+    _ort,
+    '19e4ab7b9c374d9a3900a6382b2e4978267b8d4b874596c64c8bf49bb7560b47',
+    9601871,
+    start: 10920930,
+  ),
+  Abi.androidX64: _Part(
+    'libonnxruntime.so',
+    _ort,
+    '8a31feb45126d981ffac430bd10bc66cfa1036e0864a9fbd80a94121f3085800',
+    12461896,
+    start: 33139879,
+  ),
+};
+
+bool _engineLoaded = false;
+
+/// Quanto o recurso ocupa agora no aparelho.
+Future<int> photoAiUsage() async {
+  final dir = await _dir();
+  if (!await dir.exists()) return 0;
+  var total = 0;
+  await for (final f in dir.list()) {
+    if (f is File) total += await f.length();
+  }
+  return total;
+}
+
+Future<void> removePhotoAi() async {
+  final dir = await _dir();
+  if (await dir.exists()) await dir.delete(recursive: true);
+}
 
 enum PhotoModel {
   /// U²-Net-p (Apache-2.0), do projeto rembg.
   cutout(
-    'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx',
-    '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
-    4574861,
+    _Part(
+      'cutout.onnx',
+      'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx',
+      '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
+      4574861,
+    ),
   ),
 
   /// MI-GAN (MIT), da Picsart AI Research.
   erase(
-    'https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx',
-    '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b',
-    28079181,
+    _Part(
+      'erase.onnx',
+      'https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx',
+      '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b',
+      28079181,
+    ),
   );
 
-  const PhotoModel(this.url, this.sha256, this.size);
-  final String url, sha256;
-  final int size;
+  const PhotoModel(this._model);
+  final _Part _model;
 
-  Future<File> get _file async {
-    final dir = Directory(joinPath((await getApplicationSupportDirectory()).path, 'modelos'));
-    await dir.create(recursive: true);
-    return File(joinPath(dir.path, '$name.onnx'));
+  Future<List<_Part>> _missing() async => [
+    for (final p in [?_engines[Abi.current()], _model])
+      if (!await p.ready) p,
+  ];
+
+  /// Quanto falta baixar; zero = pronto para usar.
+  Future<int> missing() async => (await _missing()).fold<int>(0, (n, p) => n + p.size);
+
+  Future<void> download({required void Function(double) onProgress, required bool Function() cancelled}) async {
+    final parts = await _missing(), total = await missing();
+    var before = 0;
+    for (final p in parts) {
+      await p.download((done) => onProgress((before + done) / total), cancelled);
+      before += p.size;
+    }
   }
-
-  /// Só vale inteiro: um download cortado é refeito.
-  Future<bool> get ready async {
-    final f = await _file;
-    return await f.exists() && await f.length() == size;
-  }
-
-  Future<void> download({void Function(int, int)? onProgress, bool Function()? cancelled}) async =>
-      downloadChecked(Uri.parse(url), sha256, await _file, size: size, onProgress: onProgress, cancelled: cancelled);
 
   Future<List<num>> _run(Map<String, (TypedData, List<int>)> inputs) async {
-    final session = await OnnxRuntime().createSession((await _file).path);
+    if (_engines.containsKey(Abi.current()) && !_engineLoaded) {
+      await loadPhotoEngine();
+      _engineLoaded = true;
+    }
+    final session = await OnnxRuntime().createSession((await _model.file).path);
     final values = <OrtValue>[];
     try {
       final named = <String, OrtValue>{};
@@ -67,11 +157,13 @@ enum PhotoModel {
   }
 }
 
-Future<ui.Image> decodePhoto(String path, {int maxSide = 4096}) async {
+const maxPhotoSide = 4096; // acima disso a memória não aguenta
+
+Future<ui.Image> decodePhoto(String path) async {
   final codec = await ui.instantiateImageCodecWithSize(
     await ui.ImmutableBuffer.fromFilePath(path),
     getTargetSize: (w, h) {
-      final k = min(1.0, maxSide / max(w, h)); // acima disso a memória não aguenta
+      final k = min(1.0, maxPhotoSide / max(w, h));
       return ui.TargetImageSize(width: max(1, (w * k).round()), height: max(1, (h * k).round()));
     },
   );
@@ -101,18 +193,15 @@ final _smooth = ui.Paint()..filterQuality = ui.FilterQuality.medium;
 Future<Uint8List> _rgba(ui.Image i) async => (await i.toByteData())!.buffer.asUint8List();
 
 Future<ui.Image> _fromRgba(Uint8List rgba, int w, int h) async {
-  final descriptor = ui.ImageDescriptor.raw(
-    await ui.ImmutableBuffer.fromUint8List(rgba),
-    width: w,
-    height: h,
-    pixelFormat: ui.PixelFormat.rgba8888,
-  );
+  final buffer = await ui.ImmutableBuffer.fromUint8List(rgba);
+  final descriptor = ui.ImageDescriptor.raw(buffer, width: w, height: h, pixelFormat: ui.PixelFormat.rgba8888);
   final codec = await descriptor.instantiateCodec();
   try {
     return (await codec.getNextFrame()).image;
   } finally {
     codec.dispose();
     descriptor.dispose();
+    buffer.dispose();
   }
 }
 
