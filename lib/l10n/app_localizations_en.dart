@@ -6600,4 +6600,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String netStreamMeteredBody(String size) {
     return 'Opening without downloading uses your data plan, up to $size for this file. Continue?';
   }
+
+  @override
+  String get netStreamNoSeek =>
+      'This server can\'t open files without downloading.';
 }

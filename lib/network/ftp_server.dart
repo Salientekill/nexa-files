@@ -75,6 +75,7 @@ class _Session {
   bool loggedIn = false;
   String? pendingUser;
   String? renameFrom;
+  int restart = 0; // REST: de onde o próximo RETR começa
   int failures = 0;
   ServerSocket? pasv;
   Socket? _data; // transferência em andamento
@@ -142,7 +143,7 @@ class _Session {
         reply(215, 'UNIX Type: L8');
         return true;
       case 'FEAT':
-        ctrl.write('211-Recursos\r\n UTF8\r\n MLSD\r\n SIZE\r\n MDTM\r\n EPSV\r\n PASV\r\n211 Fim\r\n');
+        ctrl.write('211-Recursos\r\n UTF8\r\n MLSD\r\n SIZE\r\n REST STREAM\r\n MDTM\r\n EPSV\r\n PASV\r\n211 Fim\r\n');
         return true;
       case 'OPTS':
       case 'NOOP':
@@ -230,8 +231,20 @@ class _Session {
       case 'RETR':
         final path = _real(arg);
         if (path == null || !await File(path).exists()) return reply(550, 'Arquivo não encontrado');
-        await _transfer((s) => s.addStream(File(path).openRead()));
+        final start = restart;
+        restart = 0;
+        await _transfer((s) => s.addStream(File(path).openRead(start)));
+      case 'REST':
+        final at = int.tryParse(arg);
+        if (at == null || at < 0) return reply(501, 'Posição inválida');
+        restart = at;
+        reply(350, 'Começa em $at');
       case 'STOR':
+        // Continuar um envio do meio não existe aqui: aceitar gravaria o pedaço por cima do começo.
+        if (restart > 0) {
+          restart = 0;
+          return reply(551, 'Envio do meio não suportado');
+        }
         final path = _real(arg);
         if (path == null || validateName(baseName(path)) != null) return reply(553, 'Nome inválido');
         if (await FileSystemEntity.isDirectory(path)) return reply(553, 'Já existe uma pasta com esse nome');

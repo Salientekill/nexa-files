@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show Uint8List, consolidateHttpClientResponseBytes;
+
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'google_auth.dart';
@@ -14,7 +16,7 @@ import 'sftp_webdav.dart' show rangeHeader, rangeStart;
 
 const _api = 'www.googleapis.com';
 const _folder = 'application/vnd.google-apps.folder';
-const _fields = 'nextPageToken,files(id,name,mimeType,size,modifiedTime)';
+const _fields = 'nextPageToken,files(id,name,mimeType,size,modifiedTime,thumbnailLink)';
 
 /// Documentos do Google não têm bytes próprios: são exportados para o formato do Office.
 const googleExports = {
@@ -75,6 +77,25 @@ class DriveFs implements RemoteFs, RangeReader {
       if (res.statusCode >= 300) throw await _error(res, path);
       return res;
     }
+  }
+
+  /// Miniatura pronta do Google (poucos KB). Null se não houver ou falhar: a lista mostra o ícone.
+  Future<Uint8List?> thumbnail(RemoteEntry entry) async {
+    final uri = Uri.tryParse(entry.thumb ?? '');
+    // O pedido leva a chave da conta: só vai para endereços do próprio Google.
+    if (uri == null || !uri.isScheme('https') || !uri.host.endsWith('.googleusercontent.com')) return null;
+    try {
+      final req = await _client.getUrl(uri);
+      req
+        ..followRedirects = false
+        ..headers.set(HttpHeaders.authorizationHeader, 'Bearer ${await _token()}');
+      final res = await req.close();
+      if (res.statusCode == 200) return await consolidateHttpClientResponseBytes(res);
+      await res.drain<void>();
+    } on Object {
+      // sem internet ou endereço vencido
+    }
+    return null;
   }
 
   static Future<FileSystemException> _error(HttpClientResponse res, String path) async {
@@ -141,6 +162,7 @@ class DriveFs implements RemoteFs, RangeReader {
             isDir: mime == _folder,
             size: int.tryParse(f['size'] as String? ?? '') ?? 0,
             modified: DateTime.tryParse(f['modifiedTime'] as String? ?? ''),
+            thumb: f['thumbnailLink'] as String?,
           ),
         );
       }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../core/fs.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
 import '../../network/net_util.dart' show networkErrorText;
+import '../../network/drive_fs.dart';
 import '../../network/isolate_fs.dart';
 import '../../network/remote_fs.dart';
 import '../../network/remote_stream.dart';
@@ -234,11 +236,34 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
     _streams = _streamFs = null;
   }
 
+  final _thumbs = <String, Future<Uint8List?>>{};
+
+  Widget? _thumb(RemoteEntry e) {
+    final fs = widget.fs;
+    if (fs is! DriveFs || e.thumb == null || !AppState.instance.settings.thumbnails) return null;
+    final icon = FileIcon(path: e.name, isDir: false, size: 40);
+    return FutureBuilder(
+      future: _thumbs[e.thumb!] ??= fs.thumbnail(e),
+      builder: (_, s) => s.data == null
+          ? icon
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(
+                s.data!,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => icon,
+              ),
+            ),
+    );
+  }
+
   /// Dá para abrir aqui sem baixar? Documentos do Google não têm tamanho: só exportados.
   bool _canStream(RemoteEntry e) =>
       !e.isDir &&
       e.size > 0 &&
-      const {RemoteKind.gdrive, RemoteKind.webdav, RemoteKind.s3, RemoteKind.sftp}.contains(widget.server.kind) &&
       switch (FileKind.of(e.name)) {
         FileKind.image => !previewPhotos.contains(extensionOf(e.name)) && extensionOf(e.name) != 'svg',
         FileKind.video || FileKind.audio => MediaPlayer.supported,
@@ -290,7 +315,15 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
       _meteredOk = true;
     }
     String? url;
-    await _busyRun(() async => url = await _streamUrl(e), l10n.netOpeningName(e.name));
+    var seekable = true;
+    await _busyRun(() async {
+      url = await _streamUrl(e);
+      seekable = await canSeek(url!, e.size);
+    }, l10n.netOpeningName(e.name));
+    if (!seekable && mounted) {
+      showSnack(context, l10n.netStreamNoSeek);
+      return _download([e]);
+    }
     if (url == null || !mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(path: url!)));
   }
@@ -488,7 +521,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                 return ListTile(
                   selected: selected,
                   onLongPress: toggle,
-                  leading: FileIcon(path: e.name, isDir: e.isDir, size: 40),
+                  leading: _thumb(e) ?? FileIcon(path: e.name, isDir: e.isDir, size: 40),
                   title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
                     [

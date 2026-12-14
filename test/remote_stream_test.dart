@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexa_files/core/app_state.dart';
+import 'package:nexa_files/network/drive_fs.dart';
+import 'package:nexa_files/network/ftp_range.dart';
+import 'package:nexa_files/network/ftp_server.dart';
 import 'package:nexa_files/network/media_server.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/remote_stream.dart';
@@ -82,6 +87,104 @@ void main() {
     addTearDown(server.close);
     expect((await _get(await server.publish(video), 'bytes=0-3')).$1, 500);
   });
+
+  test('FTP do próprio app: lê do meio, cancela no meio e não aceita envio do meio', () async {
+    final dir = await Directory.systemTemp.createTemp('nexa_ftp_range');
+    addTearDown(() => dir.delete(recursive: true));
+    final data = List.generate(3000000, (i) => (i * 7 + i ~/ 251) & 255);
+    await File('${dir.path}/vídeo 1.mp4').writeAsBytes(data);
+    final ftp = FtpServer(dir.path);
+    await ftp.start(host: '127.0.0.1');
+    addTearDown(ftp.stop);
+    final server = RemoteServer(kind: RemoteKind.ftp, host: '127.0.0.1', port: ftp.port, user: FtpServer.user);
+    Future<List<int>> read(int a, int b) async => [
+      await for (final c in await ftpRange(server, ftp.password, '/vídeo 1.mp4', a, b)) ...c,
+    ];
+    expect(await read(0, 9), data.sublist(0, 10));
+    expect(await read(2000000, 2099999), data.sublist(2000000, 2100000));
+    expect(await read(2999999, 2999999), data.sublist(2999999));
+    // Mais cancelamentos que o limite de sessões: se alguma ficasse presa, a última seria recusada.
+    for (var i = 0; i < FtpServer.maxSessions + 2; i++) {
+      await (await ftpRange(server, ftp.password, '/vídeo 1.mp4', i, 2999999)).first;
+    }
+    expect(await read(5, 6), data.sublist(5, 7));
+    await expectLater(ftpRange(server, 'errada', '/vídeo 1.mp4', 0, 1), throwsA(isA<FileSystemException>()));
+
+    final s = await Socket.connect('127.0.0.1', ftp.port!);
+    s.write('USER ${FtpServer.user}\r\nPASS ${ftp.password}\r\nREST 5\r\nSTOR vídeo 1.mp4\r\n');
+    final replies = utf8.decoder.bind(s).transform(const LineSplitter());
+    expect(await replies.firstWhere((l) => l.startsWith('5')), startsWith('551 '));
+    s.destroy();
+    expect(await File('${dir.path}/vídeo 1.mp4').length(), data.length);
+  });
+
+  test('miniatura do Drive: a chave da conta só vai para endereços do Google', () async {
+    var asked = 0;
+    final drive = DriveFs(({stale}) async {
+      asked++;
+      throw const FileSystemException('sem chave');
+    });
+    addTearDown(drive.close);
+    RemoteEntry photo(String? thumb) => RemoteEntry(path: '/a.jpg', isDir: false, size: 1, thumb: thumb);
+    for (final bad in [
+      null,
+      'http://lh3.googleusercontent.com/x',
+      'https://exemplo.com/x',
+      'https://googleusercontent.com.exemplo.com/x',
+      'https://falsogoogleusercontent.com/x',
+    ]) {
+      expect(await drive.thumbnail(photo(bad)), isNull);
+    }
+    expect(asked, 0);
+    expect(await drive.thumbnail(photo('https://lh3.googleusercontent.com/x')), isNull);
+    expect(asked, 1);
+  });
+
+  test('servidor que não entrega o fim do arquivo é percebido antes de abrir o player', () async {
+    final ok = RemoteStreamServer(_Fake());
+    final bad = RemoteStreamServer(_Fake()..fail = true);
+    addTearDown(ok.close);
+    addTearDown(bad.close);
+    expect(await canSeek(await ok.publish(video), video.size), isTrue);
+    expect(await canSeek(await bad.publish(video), video.size), isFalse);
+  });
+
+  // Servidores de verdade: NEXA_RANGE = "tipo|endereço|porta|usuário|senha|/caminho|cópia local", separados por ";".
+  for (final spec in (Platform.environment['NEXA_RANGE'] ?? '').split(';').where((s) => s.isNotEmpty)) {
+    final [kind, host, port, user, password, path, local] = spec.split('|');
+    test('$kind de verdade: trechos iguais aos do arquivo', () async {
+      final server = RemoteServer(
+        kind: RemoteKind.values.byName(kind),
+        host: host,
+        port: int.tryParse(port),
+        user: user,
+      );
+      // A biblioteca de SMB só usa a porta 445, que exige administrador: aqui ela é desviada para a do teste.
+      final fs = await IOOverrides.runZoned(
+        () => RemoteFs.connect(server, password, checkHostKey: (_) => true),
+        socketConnect: (host, p, {sourceAddress, sourcePort = 0, timeout}) =>
+            Zone.root.run(() => Socket.connect(host, p == 445 ? int.parse(port) : p, timeout: timeout)),
+      );
+      final data = await File(local).readAsBytes();
+      final entry = (await fs.list(remoteParent(path))).firstWhere((e) => e.path == path);
+      expect(entry.size, data.length);
+      for (final (a, b) in [(0, 0), (0, 99999), (1234567, 3456789), (data.length - 1, data.length - 1)]) {
+        final got = [await for (final c in await (fs as RangeReader).readRange(entry, a, b)) ...c];
+        expect(got.length, b - a + 1);
+        expect(got, data.sublist(a, b + 1));
+      }
+      await (await (fs as RangeReader).readRange(entry, 10, data.length - 1)).first; // cancelado no meio
+      final clock = Stopwatch()..start();
+      var n = 0;
+      await for (final c in await (fs as RangeReader).readRange(entry, 0, data.length - 1)) {
+        n += c.length;
+      }
+      expect(n, data.length);
+      // ignore: avoid_print
+      print('$kind: ${(n / 1e6 / (clock.elapsedMilliseconds / 1000)).toStringAsFixed(1)} MB/s');
+      await fs.close();
+    });
+  }
 
   test('WebDAV: lê o trecho, e recusa servidor que ignora o pedido e manda do começo', () async {
     var ranges = true;

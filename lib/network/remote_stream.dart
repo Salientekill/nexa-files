@@ -70,3 +70,19 @@ class RemoteStreamServer {
     );
   }
 }
+
+/// O servidor entrega um trecho do fim? Muitos vídeos têm o índice lá: sem isso o player não abre.
+Future<bool> canSeek(String url, int size) async {
+  final client = HttpClient();
+  try {
+    final req = await client.getUrl(Uri.parse(url));
+    req.headers.set(HttpHeaders.rangeHeader, 'bytes=${size - 1}-${size - 1}');
+    final res = await req.close();
+    final got = await res.fold(0, (n, chunk) => n + chunk.length);
+    return res.statusCode == HttpStatus.partialContent && got == 1;
+  } on HttpException {
+    return false;
+  } finally {
+    client.close(force: true);
+  }
+}

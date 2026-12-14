@@ -4043,5 +4043,6 @@
   "netStreamImageError": "Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.",
   "netStreamMeteredTitle": "Você está nos dados móveis",
   "netStreamMeteredBody": "Abrir sem baixar usa a internet do seu plano, até {size} neste arquivo. Continuar?",
-  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}}
+  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
+  "netStreamNoSeek": "Este servidor não deixa abrir sem baixar."
 }

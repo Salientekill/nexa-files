@@ -9879,6 +9879,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Abrir sem baixar usa a internet do seu plano, até {size} neste arquivo. Continuar?'**
   String netStreamMeteredBody(String size);
+
+  /// No description provided for @netStreamNoSeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este servidor não deixa abrir sem baixar.'**
+  String get netStreamNoSeek;
 }
 
 class _AppLocalizationsDelegate

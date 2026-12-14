@@ -6625,4 +6625,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String netStreamMeteredBody(String size) {
     return 'Abrir sem baixar usa a internet do seu plano, até $size neste arquivo. Continuar?';
   }
+
+  @override
+  String get netStreamNoSeek => 'Este servidor não deixa abrir sem baixar.';
 }

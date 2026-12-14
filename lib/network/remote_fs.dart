@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:ftpconnect/ftpconnect.dart';
 import 'package:smb_connect/smb_connect.dart';
@@ -8,17 +10,20 @@ import '../core/app_state.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'drive_fs.dart';
+import 'ftp_range.dart';
 import 'google_auth.dart';
+import 'remote_stream.dart';
 import 's3_fs.dart';
 import 'server_passwords.dart';
 import 'sftp_webdav.dart';
 
 class RemoteEntry {
-  const RemoteEntry({required this.path, required this.isDir, this.size = 0, this.modified});
+  const RemoteEntry({required this.path, required this.isDir, this.size = 0, this.modified, this.thumb});
   final String path;
   final bool isDir;
   final int size;
   final DateTime? modified;
+  final String? thumb; // endereço da miniatura, quando o serviço tem uma (Google Drive)
   String get name => baseName(path);
 }
 
@@ -159,7 +164,7 @@ abstract class RemoteFs {
           transferMode: server.ftpActive ? TransferMode.active : TransferMode.passive,
         );
         if (!await ftp.connect()) throw SocketException(currentL10n.networkFtpLoginFailed);
-        return _Ftp(ftp);
+        return _Ftp(ftp, server, password);
       case RemoteKind.smb:
         final smb = await SmbConnect.connectAuth(
           host: server.host,
@@ -172,8 +177,10 @@ abstract class RemoteFs {
   }
 }
 
-class _Ftp implements RemoteFs {
-  _Ftp(this._ftp);
+class _Ftp implements RemoteFs, RangeReader {
+  _Ftp(this._ftp, this._server, this._password);
+  final RemoteServer _server;
+  final String _password;
   final FTPConnect _ftp;
   String? _cwd;
 
@@ -206,6 +213,10 @@ class _Ftp implements RemoteFs {
       rethrow;
     }
   }
+
+  @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) =>
+      ftpRange(_server, _password, entry.path, start, end);
 
   /// Entra em [path] ou lança: com a pasta errada, excluir "foto.jpg" apagaria a de outra pasta.
   Future<void> _cd(String path) async {
@@ -284,7 +295,7 @@ class _Ftp implements RemoteFs {
   Future<void> close() => _ftp.disconnect();
 }
 
-class _Smb implements RemoteFs {
+class _Smb implements RemoteFs, RangeReader {
   _Smb(this._smb);
   final SmbConnect _smb;
 
@@ -313,8 +324,29 @@ class _Smb implements RemoteFs {
       resume: resume,
       onBytes: onBytes,
       // shortcut: recomeça do zero; continuar do meio quando puder ser testado contra um SMB de verdade.
-      open: (_) async => (await _smb.openRead(await _smb.file(entry.path)), 0),
+      // A biblioteca reusa o mesmo buffer em todos os pedaços: sem copiar, um disco lento gravaria dados trocados.
+      open: (_) async => ((await _smb.openRead(await _smb.file(entry.path))).map(Uint8List.fromList), 0),
     );
+  }
+
+  @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async {
+    // O openRead da biblioteca pede 4 KB por vez, lento demais para vídeo; o acesso aleatório pede 64 KB.
+    final file = await _smb.open(await _smb.file(entry.path));
+    Stream<List<int>> body() async* {
+      try {
+        await file.setPosition(start);
+        for (var left = end - start + 1; left > 0;) {
+          final chunk = await file.read(min(left, 0xFFFF));
+          yield chunk;
+          left -= chunk.length;
+        }
+      } finally {
+        await file.close();
+      }
+    }
+
+    return body();
   }
 
   @override

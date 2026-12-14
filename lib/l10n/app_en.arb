@@ -1650,5 +1650,6 @@
   "netStreamImageError": "This image can't be opened from here. Use Download in its menu.",
   "netStreamMeteredTitle": "You're on mobile data",
   "netStreamMeteredBody": "Opening without downloading uses your data plan, up to {size} for this file. Continue?",
-  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}}
+  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
+  "netStreamNoSeek": "This server can't open files without downloading."
 }
