@@ -233,6 +233,9 @@ final ValueNotifier<int> audioNoisy = () {
 /// Liga/desliga a recepção de broadcasts do Wi-Fi (Android).
 Future<void> setMulticastLock(bool on) => _call('multicastLock', {'on': on});
 
+/// Internet cobrada por uso (dados móveis, roteador do celular)? Fora do Android não há como saber: false.
+Future<bool> isMeteredNetwork() async => Platform.isAndroid && (await _call<bool>('metered') ?? false);
+
 /// Nome do aparelho para os outros verem no Remetente.
 Future<String> deviceName() async {
   if (Platform.isAndroid) return await _call<String>('deviceName') ?? 'Android';

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform_bridge.dart';
 import '../../core/app_state.dart';
+import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/transfer.dart';
@@ -11,12 +12,17 @@ import '../../l10n/l10n.dart';
 import '../../network/net_util.dart' show networkErrorText;
 import '../../network/isolate_fs.dart';
 import '../../network/remote_fs.dart';
+import '../../network/remote_stream.dart';
 import '../../network/remote_transfer.dart';
 import '../../network/sftp_webdav.dart';
 import '../browser/browser_controller.dart';
 import '../browser/browser_widgets.dart' show Breadcrumbs;
 import '../browser/entry_actions.dart' show askConflictPolicy, openExternally;
 import '../tasks_panel.dart';
+import '../viewers/document_viewer_page.dart' show previewPhotos;
+import '../viewers/media_player.dart';
+import '../viewers/remote_image_page.dart';
+import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'sync_dialog.dart';
@@ -72,6 +78,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   void dispose() {
     _lifecycle.dispose();
     widget.fs.close();
+    _closeStreams();
     super.dispose();
   }
 
@@ -215,6 +222,79 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   }
 
   /// Baixa para uma pasta temporária (nome original, sem " (1)") e abre no app do sistema.
+  // Conexão só do que está aberto por streaming, para não travar a navegação. Guardada como Future: duas imagens
+  // pedidas juntas usam a mesma.
+  Future<RemoteFs>? _streamFs;
+  RemoteStreamServer? _streams;
+  static bool _meteredOk = false; // já avisado dos dados móveis desde que o app abriu
+
+  void _closeStreams() {
+    _streams?.close().ignore();
+    _streamFs?.then((fs) => fs.close()).ignore();
+    _streams = _streamFs = null;
+  }
+
+  /// Dá para abrir aqui sem baixar? Documentos do Google não têm tamanho: só exportados.
+  bool _canStream(RemoteEntry e) =>
+      !e.isDir &&
+      e.size > 0 &&
+      const {RemoteKind.gdrive, RemoteKind.webdav, RemoteKind.s3, RemoteKind.sftp}.contains(widget.server.kind) &&
+      switch (FileKind.of(e.name)) {
+        FileKind.image => !previewPhotos.contains(extensionOf(e.name)) && extensionOf(e.name) != 'svg',
+        FileKind.video || FileKind.audio => MediaPlayer.supported,
+        _ => false,
+      };
+
+  Future<String> _streamUrl(RemoteEntry e) async {
+    try {
+      final fs = await (_streamFs ??= _connect());
+      return fs is IsolateFs
+          ? await fs.stream(e)
+          : await (_streams ??= RemoteStreamServer(fs as RangeReader)).publish(e);
+    } on Object {
+      _closeStreams(); // conexão caída: o próximo toque abre outra
+      rethrow;
+    }
+  }
+
+  Future<void> _view(RemoteEntry e) async {
+    if (_busy) return;
+    try {
+      await _openStream(e);
+    } finally {
+      _closeStreams(); // a próxima abertura usa conexão nova: esta pode cair parada
+    }
+  }
+
+  Future<void> _openStream(RemoteEntry e) async {
+    final l10n = context.l10n;
+    if (FileKind.of(e.name) == FileKind.image) {
+      final images = [
+        for (final s in _entries ?? const <RemoteEntry>[])
+          if (_canStream(s) && FileKind.of(s.name) == FileKind.image) s,
+      ];
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => RemoteImagePage(
+            names: [for (final s in images) s.name],
+            initial: images.indexOf(e),
+            urlOf: (i) => _streamUrl(images[i]),
+          ),
+        ),
+      );
+      return;
+    }
+    if (!_meteredOk && await isMeteredNetwork()) {
+      if (!mounted) return;
+      if (!await confirm(context, l10n.netStreamMeteredTitle, l10n.netStreamMeteredBody(formatBytes(e.size)))) return;
+      _meteredOk = true;
+    }
+    String? url;
+    await _busyRun(() async => url = await _streamUrl(e), l10n.netOpeningName(e.name));
+    if (url == null || !mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoPage(path: url!)));
+  }
+
   Future<void> _openRemote(RemoteEntry e) async {
     final l10n = context.l10n;
     final tmp = await Directory(joinPath((await appTempDir()).path, 'remote_open')).create(recursive: true);
@@ -420,6 +500,8 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                       ? toggle
                       : e.isDir
                       ? () => _open(e.path)
+                      : _canStream(e)
+                      ? () => _view(e)
                       : () => _download([e]),
                   trailing: _selected.isNotEmpty
                       ? Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)

@@ -1646,5 +1646,9 @@
   "settingsLicenses": "Third-party licenses",
   "browserTabInternal": "Internal",
   "linkRename": "Name of this device",
-  "linkRenameHint": "Empty = system name"
+  "linkRenameHint": "Empty = system name",
+  "netStreamImageError": "This image can't be opened from here. Use Download in its menu.",
+  "netStreamMeteredTitle": "You're on mobile data",
+  "netStreamMeteredBody": "Opening without downloading uses your data plan, up to {size} for this file. Continue?",
+  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}}
 }

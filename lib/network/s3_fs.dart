@@ -7,6 +7,7 @@ import 'package:xml/xml.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'remote_fs.dart';
+import 'remote_stream.dart';
 import 'sftp_webdav.dart' show rangeHeader, rangeStart;
 
 // Armazenamento compatível com S3 (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO…).
@@ -76,7 +77,7 @@ String s3RegionOf(String host) {
   return 'us-east-1';
 }
 
-class S3Fs implements RemoteFs {
+class S3Fs implements RemoteFs, RangeReader {
   /// [endpoint] pode trazer o bucket no caminho (https://conta.r2.cloudflarestorage.com/meu-bucket):
   /// aí a raiz já é o bucket, útil para chaves restritas a um bucket, que não podem listar todos.
   factory S3Fs({required String endpoint, required String accessKey, required String secretKey, String? region}) {
@@ -212,6 +213,12 @@ class S3Fs implements RemoteFs {
       onBytes: onBytes,
       open: (offset) async => rangeStart(await _send('GET', bucket, key, headers: rangeHeader(offset)), offset),
     );
+  }
+
+  @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async {
+    final (bucket, key) = _split(entry.path);
+    return partialBody(await _send('GET', bucket, key, headers: rangeOf(start, end)), start);
   }
 
   @override

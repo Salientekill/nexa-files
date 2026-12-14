@@ -9861,6 +9861,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Vazio = nome do sistema'**
   String get linkRenameHint;
+
+  /// No description provided for @netStreamImageError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.'**
+  String get netStreamImageError;
+
+  /// No description provided for @netStreamMeteredTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você está nos dados móveis'**
+  String get netStreamMeteredTitle;
+
+  /// No description provided for @netStreamMeteredBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir sem baixar usa a internet do seu plano, até {size} neste arquivo. Continuar?'**
+  String netStreamMeteredBody(String size);
 }
 
 class _AppLocalizationsDelegate

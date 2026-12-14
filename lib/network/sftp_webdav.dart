@@ -10,6 +10,7 @@ import 'package:xml/xml.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'remote_fs.dart';
+import 'remote_stream.dart';
 
 /// Decide se confia na chave do servidor SSH. Recebe "tipo SHA256:base64"; true = conectar.
 typedef HostKeyCheck = FutureOr<bool> Function(String fingerprint);
@@ -30,7 +31,7 @@ const _ciphers = [
   SSHCipherType.aes256gcm,
 ];
 
-class SftpFs implements RemoteFs {
+class SftpFs implements RemoteFs, RangeReader {
   SftpFs._(this._ssh, this._sftp);
   final SSHClient _ssh;
   final SftpClient _sftp;
@@ -109,6 +110,20 @@ class SftpFs implements RemoteFs {
   }
 
   @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async {
+    final file = await _sftp.open(entry.path);
+    Stream<List<int>> body() async* {
+      try {
+        yield* file.read(offset: start, length: end - start + 1);
+      } finally {
+        await file.close();
+      }
+    }
+
+    return body();
+  }
+
+  @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
     await uploadViaPart(this, remoteDir, name ?? baseName(localFile), (part) async {
       final file = await _sftp.open(
@@ -155,7 +170,7 @@ Map<String, String> rangeHeader(int offset) => offset == 0 ? const {} : {HttpHea
 
 /// WebDAV mínimo (Nextcloud, ownCloud, NAS): PROPFIND/GET/PUT/MKCOL/DELETE sobre HTTP(S).
 /// [baseUrl] é a raiz, ex.: https://nuvem.exemplo.com/remote.php/dav/files/usuario/
-class WebDavFs implements RemoteFs {
+class WebDavFs implements RemoteFs, RangeReader {
   WebDavFs(String baseUrl, String user, String password)
     : _base = Uri.parse(baseUrl.endsWith('/') ? baseUrl : '$baseUrl/'),
       _auth = 'Basic ${base64.encode(utf8.encode('$user:$password'))}' {
@@ -238,6 +253,10 @@ class WebDavFs implements RemoteFs {
       open: (offset) async => rangeStart(await _send('GET', entry.path, headers: rangeHeader(offset)), offset),
     );
   }
+
+  @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async =>
+      partialBody(await _send('GET', entry.path, headers: rangeOf(start, end)), start);
 
   @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) => uploadViaPart(

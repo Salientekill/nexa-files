@@ -81,6 +81,7 @@ class _VideoPageState extends State<VideoPage> {
     if (!widget.isStream) return baseName(_current);
     final u = Uri.tryParse(_current);
     final last = u?.pathSegments.where((s) => s.isNotEmpty).lastOrNull;
+    if (last != null && u!.host == '127.0.0.1') return last; // da nuvem ou de um servidor, pelo próprio app
     return last == null ? (u?.host ?? _current) : '${u!.host} • $last';
   }
 

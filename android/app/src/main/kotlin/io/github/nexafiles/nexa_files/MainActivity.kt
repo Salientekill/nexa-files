@@ -158,6 +158,9 @@ class MainActivity : FlutterFragmentActivity() {
                         autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
                         result.success(null)
                     }
+                    "metered" -> result.success(
+                        (getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered,
+                    )
                     "multicastLock" -> {
                         // Sem a trava, muitos aparelhos descartam broadcasts do Wi-Fi para poupar bateria.
                         if (call.argument<Boolean>("on") == true) {

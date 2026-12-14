@@ -6613,4 +6613,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get linkRenameHint => 'Vazio = nome do sistema';
+
+  @override
+  String get netStreamImageError =>
+      'Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.';
+
+  @override
+  String get netStreamMeteredTitle => 'Você está nos dados móveis';
+
+  @override
+  String netStreamMeteredBody(String size) {
+    return 'Abrir sem baixar usa a internet do seu plano, até $size neste arquivo. Continuar?';
+  }
 }

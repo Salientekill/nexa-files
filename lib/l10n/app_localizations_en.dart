@@ -6588,4 +6588,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkRenameHint => 'Empty = system name';
+
+  @override
+  String get netStreamImageError =>
+      'This image can\'t be opened from here. Use Download in its menu.';
+
+  @override
+  String get netStreamMeteredTitle => 'You\'re on mobile data';
+
+  @override
+  String netStreamMeteredBody(String size) {
+    return 'Opening without downloading uses your data plan, up to $size for this file. Continue?';
+  }
 }

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../core/app_state.dart';
 import '../l10n/l10n.dart';
 import 'remote_fs.dart';
+import 'remote_stream.dart';
 
 typedef _Start = ({
   SendPort port,
@@ -118,6 +119,9 @@ class IsolateFs implements RemoteFs {
   @override
   Future<void> rename(RemoteEntry entry, String newName) => _call('rename', [entry, newName]);
 
+  /// Endereço local para abrir [entry] sem baixar; o servidor dele roda no outro isolate e acaba com [close].
+  Future<String> stream(RemoteEntry entry) => _call('stream', [entry]);
+
   @override
   Future<void> close() async {
     if (_closed) return;
@@ -154,6 +158,7 @@ Future<void> _serve(_Start start) async {
     return;
   }
   final stopped = <int>{};
+  final streams = fs is RangeReader ? RemoteStreamServer(fs as RangeReader) : null;
   final commands = ReceivePort();
   commands.listen((msg) async {
     final (id, op, args) = msg as (int, String, List<Object?>);
@@ -181,6 +186,7 @@ Future<void> _serve(_Start start) async {
         'upload' => await _void(
           fs.upload(args[0]! as String, args[1]! as String, name: args[2] as String?, onBytes: onBytes),
         ),
+        'stream' => await streams!.publish(args[0]! as RemoteEntry),
         'mkdir' => await _void(fs.mkdir(args[0]! as String)),
         'delete' => await _void(fs.delete(args[0]! as RemoteEntry)),
         'rename' => await _void(fs.rename(args[0]! as RemoteEntry, args[1]! as String)),

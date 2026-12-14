@@ -55,47 +55,65 @@ class MediaServer {
   }
 
   Future<void> _handle(HttpRequest req) async {
-    final res = req.response;
-    try {
-      final segs = req.uri.pathSegments;
-      final path = segs.isEmpty ? null : _files[segs.first];
-      if (path == null || (req.method != 'GET' && req.method != 'HEAD')) {
-        res.statusCode = HttpStatus.notFound;
-        return;
-      }
-      final file = File(path);
-      final size = await file.length();
-      res.headers
-        ..contentType = ContentType.parse(mimeOf(path))
-        ..set('accept-ranges', 'bytes')
-        // Cabeçalhos DLNA: algumas TVs recusam o arquivo sem eles.
-        ..set('transferMode.dlna.org', 'Streaming')
-        ..set(
-          'contentFeatures.dlna.org',
-          'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000',
-        );
-      final range = parseRange(req.headers.value('range'), size);
-      if (req.headers.value('range') != null && range == null) {
-        res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
-        res.headers.set('content-range', 'bytes */$size');
-        return;
-      }
-      final (start, end) = range ?? (0, size - 1);
-      if (range != null) {
-        res.statusCode = HttpStatus.partialContent;
-        res.headers.set('content-range', 'bytes $start-$end/$size');
-      }
-      res.contentLength = size == 0 ? 0 : end - start + 1;
-      if (req.method == 'GET' && size > 0) await res.addStream(file.openRead(start, end + 1));
-    } on Object {
-      // A TV costuma fechar a conexão ao avançar; com os cabeçalhos já enviados não dá para mudar o status.
-      try {
-        res.statusCode = HttpStatus.internalServerError;
-      } on StateError {
-        // resposta já começou
-      }
-    } finally {
-      await res.close().catchError((_) {});
+    final path = _files[req.uri.pathSegments.firstOrNull];
+    if (path == null) {
+      req.response.statusCode = HttpStatus.notFound;
+      return req.response.close().then<void>((_) {}, onError: (_) {});
     }
+    final file = File(path);
+    // Cabeçalhos DLNA: algumas TVs recusam o arquivo sem eles.
+    req.response.headers
+      ..set('transferMode.dlna.org', 'Streaming')
+      ..set('contentFeatures.dlna.org', 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
+    await serveRange(
+      req,
+      size: await file.length().catchError((_) => 0),
+      mime: mimeOf(path),
+      open: (start, end) async => file.openRead(start, end + 1),
+    );
+  }
+}
+
+/// Responde a um pedido de mídia, inteiro ou em trecho (Range). [open] lê de start a end, inclusive.
+Future<void> serveRange(
+  HttpRequest req, {
+  required int size,
+  required String mime,
+  required Future<Stream<List<int>>> Function(int start, int end) open,
+}) async {
+  final res = req.response;
+  try {
+    if (req.method != 'GET' && req.method != 'HEAD') {
+      res.statusCode = HttpStatus.notFound;
+      return;
+    }
+    res.headers
+      ..contentType = ContentType.parse(mime)
+      ..set('accept-ranges', 'bytes');
+    final range = MediaServer.parseRange(req.headers.value('range'), size);
+    if (req.headers.value('range') != null && range == null) {
+      res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+      res.headers.set('content-range', 'bytes */$size');
+      return;
+    }
+    final (start, end) = range ?? (0, size - 1);
+    // Antes dos cabeçalhos: se a leitura nem começar, ainda dá para responder com erro.
+    final body = req.method == 'GET' && size > 0 ? await open(start, end) : null;
+    if (range != null) {
+      res.statusCode = HttpStatus.partialContent;
+      res.headers.set('content-range', 'bytes $start-$end/$size');
+    }
+    res.contentLength = size == 0 ? 0 : end - start + 1;
+    if (body != null) await res.addStream(body);
+  } on Object {
+    // Quem assiste costuma fechar a conexão ao avançar; com os cabeçalhos já enviados não dá para mudar o status.
+    try {
+      res.statusCode = HttpStatus.internalServerError;
+      res.contentLength = 0;
+    } on Object {
+      // resposta já começou
+    }
+  } finally {
+    await res.close().catchError((_) {});
   }
 }

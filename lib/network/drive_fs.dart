@@ -5,6 +5,7 @@ import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'google_auth.dart';
 import 'remote_fs.dart';
+import 'remote_stream.dart';
 import 'sftp_webdav.dart' show rangeHeader, rangeStart;
 
 // Google Drive (API REST v3) no mesmo formato dos outros servidores: caminhos "/Pasta/arquivo".
@@ -39,7 +40,7 @@ String driveDisplayName(String name, String mime) {
   return ext == null || clean.toLowerCase().endsWith('.$ext') ? clean : '$clean.$ext';
 }
 
-class DriveFs implements RemoteFs {
+class DriveFs implements RemoteFs, RangeReader {
   DriveFs(this._token);
 
   final TokenSource _token;
@@ -167,6 +168,13 @@ class DriveFs implements RemoteFs {
             )
           : (await _send('GET', '/drive/v3/files/${f.id}/export', query: {'mimeType': export.$2}), 0),
     );
+  }
+
+  @override
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async {
+    final f = await _resolve(entry.path);
+    final res = await _send('GET', '/drive/v3/files/${f.id}', query: {'alt': 'media'}, headers: rangeOf(start, end));
+    return partialBody(res, start);
   }
 
   @override
