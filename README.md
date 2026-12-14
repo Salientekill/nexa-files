@@ -163,6 +163,8 @@ legacy/       app Python original (Storage Analyzer PRO), mantido como referênc
 O Nexa Files não tem anúncios nem rastreamento, e nada sai do aparelho sem você pedir:
 só há rede no que você inicia (transferência por Wi-Fi, servidor FTP, enviar para aparelho,
 transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, Google Drive, backup automático, pesquisa na web e o Downloader).
+A exceção é a busca por versão nova no GitHub ao abrir o app, que dá para desligar nas Configurações.
+Detalhes na [Política de Privacidade](https://salientekill.github.io/nexa-files/privacidade.html).
 
 ---
 

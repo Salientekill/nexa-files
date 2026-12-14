@@ -36,6 +36,8 @@ class HomePage extends StatelessWidget {
         final root = primaryRoot();
         final tools = homeTools();
         final l10n = context.l10n;
+        final external = app.volumes.skip(1).where((v) => v.removable).firstOrNull;
+        final analyze = _AnalyzeCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.value = Nav.analysis);
         return Scaffold(
           appBar: AppBar(
             // O menu lateral pertence ao Scaffold da shell, para cobrir também a barra de abas.
@@ -94,16 +96,17 @@ class HomePage extends StatelessWidget {
                         child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openPlace(root)),
                       ),
                       const SizedBox(width: 10),
+                      // Com cartão SD ou pendrive, ele fica ao lado do interno e a análise desce.
                       Expanded(
-                        child: _AnalyzeCard(
-                          volume: app.volumes.firstOrNull,
-                          onTap: () => Nav.instance.value = Nav.analysis,
-                        ),
+                        child: external == null
+                            ? analyze
+                            : _StorageCard(volume: external, onTap: () => Nav.instance.openPlace(external.path)),
                       ),
                     ],
                   ),
                 ),
-                for (final v in app.volumes.skip(1)) ...[
+                if (external != null) ...[const SizedBox(height: 10), analyze],
+                for (final v in app.volumes.skip(1).where((v) => v != external)) ...[
                   const SizedBox(height: 10),
                   _StorageCard(volume: v, onTap: () => Nav.instance.openPlace(v.path)),
                 ],
