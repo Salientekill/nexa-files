@@ -6608,4 +6608,93 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get networkFtpCertUntrusted =>
       'The server\'s identity was not confirmed. The password was not sent.';
+
+  @override
+  String get wormSendTitle => 'Send with a code';
+
+  @override
+  String get wormReceiveTitle => 'Receive with a code';
+
+  @override
+  String get wormSendHint => 'For someone on another network or far away';
+
+  @override
+  String get wormReceiveHint => 'From someone on another network or far away';
+
+  @override
+  String get wormByCode => 'By code';
+
+  @override
+  String get wormGettingCode => 'Getting a code…';
+
+  @override
+  String get wormWaiting =>
+      'Waiting for the other person to type the code. Keep the app open.';
+
+  @override
+  String get wormConnected => 'Connecting the two devices…';
+
+  @override
+  String get wormTellCode =>
+      'On the other device, open Receive > Receive with a code and type:';
+
+  @override
+  String get wormCodeLabel => 'Code';
+
+  @override
+  String get wormNewCode => 'Get another code';
+
+  @override
+  String get wormSent => 'Sent. The other person has everything.';
+
+  @override
+  String get wormReceiveAsk => 'Receive this file?';
+
+  @override
+  String get wormWrongCode =>
+      'The code doesn\'t match. For safety it was cancelled: ask for a new one.';
+
+  @override
+  String get wormNotFound =>
+      'Nobody is sending with that code. Check it and try again.';
+
+  @override
+  String get wormDeclined => 'The transfer was declined.';
+
+  @override
+  String get wormUnreachable =>
+      'The two devices couldn\'t connect. Try again on another network.';
+
+  @override
+  String get wormService =>
+      'The code service didn\'t respond. Check your internet and try later.';
+
+  @override
+  String get wormInterrupted =>
+      'The connection dropped. Get a new code and try again.';
+
+  @override
+  String get wormLeaveTitle => 'Cancel the transfer?';
+
+  @override
+  String get wormLeaveBody => 'Leaving this screen stops the transfer.';
+
+  @override
+  String get wormPrivacy =>
+      'Files are end-to-end encrypted. The public servers of the Magic Wormhole project only connect the two devices and, when there is no direct path, relay the data without being able to read it. Also works with other Magic Wormhole apps.';
+
+  @override
+  String wormMetered(String size) {
+    return 'Sending with a code uses your data plan: $size. Continue?';
+  }
+
+  @override
+  String wormReceived(String name) {
+    return 'Received: $name';
+  }
+
+  @override
+  String wormShareText(String code) {
+    return 'Open Nexa Files, tap Receive > Receive with a code and type: $code';
+  }
 }

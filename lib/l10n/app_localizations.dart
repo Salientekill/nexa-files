@@ -9891,6 +9891,156 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A identidade do servidor não foi confirmada. A senha não foi enviada.'**
   String get networkFtpCertUntrusted;
+
+  /// No description provided for @wormSendTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar por código'**
+  String get wormSendTitle;
+
+  /// No description provided for @wormReceiveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Receber por código'**
+  String get wormReceiveTitle;
+
+  /// No description provided for @wormSendHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para quem está em outra rede ou longe'**
+  String get wormSendHint;
+
+  /// No description provided for @wormReceiveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'De quem está em outra rede ou longe'**
+  String get wormReceiveHint;
+
+  /// No description provided for @wormByCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por código'**
+  String get wormByCode;
+
+  /// No description provided for @wormGettingCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedindo um código…'**
+  String get wormGettingCode;
+
+  /// No description provided for @wormWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esperando a outra pessoa digitar o código. Deixe o app aberto.'**
+  String get wormWaiting;
+
+  /// No description provided for @wormConnected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectando os dois aparelhos…'**
+  String get wormConnected;
+
+  /// No description provided for @wormTellCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na outra ponta, abra Receber > Receber por código e digite:'**
+  String get wormTellCode;
+
+  /// No description provided for @wormCodeLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código'**
+  String get wormCodeLabel;
+
+  /// No description provided for @wormNewCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerar outro código'**
+  String get wormNewCode;
+
+  /// No description provided for @wormSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviado. A outra pessoa já recebeu tudo.'**
+  String get wormSent;
+
+  /// No description provided for @wormReceiveAsk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Receber este arquivo?'**
+  String get wormReceiveAsk;
+
+  /// No description provided for @wormWrongCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'O código não bate. Por segurança ele foi cancelado: peça um novo.'**
+  String get wormWrongCode;
+
+  /// No description provided for @wormNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ninguém está enviando com esse código. Confira e tente de novo.'**
+  String get wormNotFound;
+
+  /// No description provided for @wormDeclined.
+  ///
+  /// In pt, this message translates to:
+  /// **'O envio foi recusado.'**
+  String get wormDeclined;
+
+  /// No description provided for @wormUnreachable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os dois aparelhos não conseguiram se conectar. Tente de novo em outra rede.'**
+  String get wormUnreachable;
+
+  /// No description provided for @wormService.
+  ///
+  /// In pt, this message translates to:
+  /// **'O serviço de códigos não respondeu. Confira a internet e tente mais tarde.'**
+  String get wormService;
+
+  /// No description provided for @wormInterrupted.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão caiu no meio. Peça um código novo e tente outra vez.'**
+  String get wormInterrupted;
+
+  /// No description provided for @wormLeaveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cancelar a transferência?'**
+  String get wormLeaveTitle;
+
+  /// No description provided for @wormLeaveBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair desta tela interrompe o envio ou o recebimento.'**
+  String get wormLeaveBody;
+
+  /// No description provided for @wormPrivacy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os arquivos vão cifrados de ponta a ponta. Os servidores públicos do projeto Magic Wormhole só ligam os dois aparelhos e, quando não há caminho direto, repassam os dados sem poder ler. Funciona também com outros apps do Magic Wormhole.'**
+  String get wormPrivacy;
+
+  /// No description provided for @wormMetered.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar por código usa a internet do seu plano: {size}. Continuar?'**
+  String wormMetered(String size);
+
+  /// No description provided for @wormReceived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recebido: {name}'**
+  String wormReceived(String name);
+
+  /// No description provided for @wormShareText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra o Nexa Files, toque em Receber > Receber por código e digite: {code}'**
+  String wormShareText(String code);
 }
 
 class _AppLocalizationsDelegate

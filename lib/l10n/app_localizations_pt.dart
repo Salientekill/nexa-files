@@ -6632,4 +6632,94 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get networkFtpCertUntrusted =>
       'A identidade do servidor não foi confirmada. A senha não foi enviada.';
+
+  @override
+  String get wormSendTitle => 'Enviar por código';
+
+  @override
+  String get wormReceiveTitle => 'Receber por código';
+
+  @override
+  String get wormSendHint => 'Para quem está em outra rede ou longe';
+
+  @override
+  String get wormReceiveHint => 'De quem está em outra rede ou longe';
+
+  @override
+  String get wormByCode => 'Por código';
+
+  @override
+  String get wormGettingCode => 'Pedindo um código…';
+
+  @override
+  String get wormWaiting =>
+      'Esperando a outra pessoa digitar o código. Deixe o app aberto.';
+
+  @override
+  String get wormConnected => 'Conectando os dois aparelhos…';
+
+  @override
+  String get wormTellCode =>
+      'Na outra ponta, abra Receber > Receber por código e digite:';
+
+  @override
+  String get wormCodeLabel => 'Código';
+
+  @override
+  String get wormNewCode => 'Gerar outro código';
+
+  @override
+  String get wormSent => 'Enviado. A outra pessoa já recebeu tudo.';
+
+  @override
+  String get wormReceiveAsk => 'Receber este arquivo?';
+
+  @override
+  String get wormWrongCode =>
+      'O código não bate. Por segurança ele foi cancelado: peça um novo.';
+
+  @override
+  String get wormNotFound =>
+      'Ninguém está enviando com esse código. Confira e tente de novo.';
+
+  @override
+  String get wormDeclined => 'O envio foi recusado.';
+
+  @override
+  String get wormUnreachable =>
+      'Os dois aparelhos não conseguiram se conectar. Tente de novo em outra rede.';
+
+  @override
+  String get wormService =>
+      'O serviço de códigos não respondeu. Confira a internet e tente mais tarde.';
+
+  @override
+  String get wormInterrupted =>
+      'A conexão caiu no meio. Peça um código novo e tente outra vez.';
+
+  @override
+  String get wormLeaveTitle => 'Cancelar a transferência?';
+
+  @override
+  String get wormLeaveBody =>
+      'Sair desta tela interrompe o envio ou o recebimento.';
+
+  @override
+  String get wormPrivacy =>
+      'Os arquivos vão cifrados de ponta a ponta. Os servidores públicos do projeto Magic Wormhole só ligam os dois aparelhos e, quando não há caminho direto, repassam os dados sem poder ler. Funciona também com outros apps do Magic Wormhole.';
+
+  @override
+  String wormMetered(String size) {
+    return 'Enviar por código usa a internet do seu plano: $size. Continuar?';
+  }
+
+  @override
+  String wormReceived(String name) {
+    return 'Recebido: $name';
+  }
+
+  @override
+  String wormShareText(String code) {
+    return 'Abra o Nexa Files, toque em Receber > Receber por código e digite: $code';
+  }
 }

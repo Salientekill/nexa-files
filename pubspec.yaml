@@ -47,6 +47,7 @@ dependencies:
   smb_connect: ^0.0.9
   ftpconnect:
     path: packages/ftpconnect
+  pinenacl: ^0.6.0
   mime: ^2.1.0
   ffi: ^2.2.0
   crypto: ^3.0.8

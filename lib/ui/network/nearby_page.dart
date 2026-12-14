@@ -20,6 +20,7 @@ import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
 import 'transfer_history_page.dart';
 import 'wifi_share_page.dart';
+import 'wormhole_page.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
@@ -249,6 +250,18 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              leading: IconBadge(Icons.dialpad_rounded, toolColor('send')),
+              title: Text(l10n.wormSendTitle),
+              subtitle: Text(l10n.wormSendHint),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              enabled: _progress == null,
+              onTap: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WormholePage(paths: [..._paths]))),
+            ),
+          ),
           SectionHeader(
             l10n.netSendTo,
             trailing: _searching
@@ -399,10 +412,29 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
   Widget build(BuildContext context) {
     super.build(context);
     final scheme = Theme.of(context).colorScheme;
-    if (_error != null) return EmptyState(icon: Icons.wifi_off_rounded, title: _error!);
+    final byCode = Card(
+      child: ListTile(
+        leading: const IconBadge(Icons.dialpad_rounded, receiveColor),
+        title: Text(context.l10n.wormReceiveTitle),
+        subtitle: Text(context.l10n.wormReceiveHint),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WormholePage())),
+      ),
+    );
+    if (_error != null) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          byCode,
+          EmptyState(icon: Icons.wifi_off_rounded, title: _error!),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        byCode,
+        const SizedBox(height: 24),
         const Center(child: IconBadge(Icons.download_rounded, receiveColor, size: 72)),
         const SizedBox(height: 12),
         Text(
