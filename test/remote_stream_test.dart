@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexa_files/network/media_server.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 import 'package:nexa_files/network/remote_stream.dart';
 import 'package:nexa_files/network/sftp_webdav.dart';
@@ -58,6 +59,22 @@ void main() {
     expect((await _get(uri.replace(pathSegments: ['errado', 'a.mp4']).toString())).$1, 404);
     expect((await _get(uri.replace(path: '/').toString())).$1, 404);
     expect(fs.asked, isEmpty);
+  });
+
+  test('endereço malformado recebe 404 e não derruba o servidor (nem o da TV)', () async {
+    final server = RemoteStreamServer(_Fake());
+    final tv = MediaServer();
+    addTearDown(server.close);
+    addTearDown(tv.close);
+    final good = await server.publish(video);
+    for (final url in [good, await tv.publish('pubspec.yaml', host: '127.0.0.1')]) {
+      final socket = await Socket.connect('127.0.0.1', Uri.parse(url).port);
+      socket.write('GET /%FF/a HTTP/1.1\r\nhost: x\r\nconnection: close\r\n\r\n');
+      final reply = await utf8.decoder.bind(socket).join().timeout(const Duration(seconds: 5));
+      expect(reply, startsWith('HTTP/1.1 404'));
+      socket.destroy();
+    }
+    expect((await _get(good)).$1, 200);
   });
 
   test('falha do servidor remoto vira erro, não arquivo vazio', () async {

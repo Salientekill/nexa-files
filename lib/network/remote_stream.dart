@@ -57,7 +57,7 @@ class RemoteStreamServer {
   }
 
   Future<void> _handle(HttpRequest req) async {
-    final entry = _files[req.uri.pathSegments.firstOrNull];
+    final entry = _files[tokenOf(req)];
     if (entry == null) {
       req.response.statusCode = HttpStatus.notFound;
       return req.response.close().then<void>((_) {}, onError: (_) {});

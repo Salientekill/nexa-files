@@ -55,7 +55,7 @@ class MediaServer {
   }
 
   Future<void> _handle(HttpRequest req) async {
-    final path = _files[req.uri.pathSegments.firstOrNull];
+    final path = _files[tokenOf(req)];
     if (path == null) {
       req.response.statusCode = HttpStatus.notFound;
       return req.response.close().then<void>((_) {}, onError: (_) {});
@@ -71,6 +71,15 @@ class MediaServer {
       mime: mimeOf(path),
       open: (start, end) async => file.openRead(start, end + 1),
     );
+  }
+}
+
+/// Segredo no começo do endereço, ou null se ele vier malformado ("/%FF"): decodificar lança erro.
+String? tokenOf(HttpRequest req) {
+  try {
+    return req.uri.pathSegments.firstOrNull;
+  } on Object {
+    return null;
   }
 }
 
