@@ -49,7 +49,7 @@ void main() {
     answer = LinkPermit(root.path, canWrite: false);
     final fs = await open(await ask());
     expect(asked, ['Celular']);
-    expect(host.guest?.name, 'Celular');
+    expect(host.guests.map((g) => g.name), ['Celular']);
     final files = await fs.list('/');
     expect(files.map((e) => e.name), ['foto.txt']);
     await expectLater(() async {
@@ -69,12 +69,31 @@ void main() {
     await fs.close();
   });
 
+  test('um segundo aparelho não derruba o primeiro, e dá para cortar só um', () async {
+    answer = LinkPermit(root.path, canWrite: false);
+    final first = await open(await ask());
+    final second = await requestAccess(
+      NearbyPeer('PC', '127.0.0.2', host.port!),
+      myName: 'Tablet',
+      client: HttpClient()
+        ..connectionFactory = (uri, _, _) =>
+            Socket.startConnect(uri.host, uri.port, sourceAddress: InternetAddress('127.0.0.2')),
+    );
+    expect(host.guests.map((g) => g.name), ['Celular', 'Tablet']);
+    expect(await first.list('/'), hasLength(1));
+    await host.stopSharing(host.guests.last);
+    expect(host.guests.map((g) => g.name), ['Celular']);
+    expect(await first.list('/'), hasLength(1));
+    await expectLater(Socket.connect('127.0.0.1', second.port), throwsA(isA<SocketException>()));
+    await first.close();
+  });
+
   test('recusado: avisa, não abre nada e não pergunta de novo em seguida', () async {
     answer = null;
     await expectLater(ask(), throwsA(isA<NearbyRejected>()));
     await expectLater(ask(), throwsA(isA<NearbyRejected>()));
     expect(asked, hasLength(1));
-    expect(host.guest, isNull);
+    expect(host.guests, isEmpty);
   });
 
   test('quem deu acesso pode pedir de volta na mesma conexão', () async {
@@ -90,7 +109,7 @@ void main() {
     answer = LinkPermit(root.path, canWrite: false);
     final pc = NearbyPeer('PC', '127.0.0.1', host.port!);
     final toPc = await open(await requestAccess(pc, myName: 'Celular', client: HttpClient(), myPort: phone.port));
-    final back = host.guest!.peer!;
+    final back = host.guests.single.peer!;
     final toPhone = await open(await requestAccess(back, myName: 'PC', client: HttpClient()));
     expect((await toPhone.list('/')).single.name, 'camera.txt');
     expect((await toPc.list('/')).single.name, 'foto.txt');

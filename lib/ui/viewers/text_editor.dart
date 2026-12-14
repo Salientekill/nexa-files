@@ -254,14 +254,7 @@ class _TextEditorState extends State<TextEditor> {
     _saveError = null;
     try {
       final bytes = encodeText(_crlf ? text.replaceAll('\n', '\r\n') : text, _enc, bom: _bom);
-      if (VaultOpen.contains(widget.path)) {
-        // Grava ao lado e troca: um arquivo pela metade substituiria o que está no cofre.
-        final tmp = '${widget.path}.${DateTime.now().microsecondsSinceEpoch}.nexa-tmp';
-        await File(tmp).writeAsBytes(bytes, flush: true);
-        await File(tmp).rename(widget.path);
-      } else {
-        await File(widget.path).writeAsBytes(bytes, flush: true);
-      }
+      await writeAtomic(widget.path, bytes);
       _bytes = bytes;
       if (!mounted) return;
       setState(() {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:ftpconnect/ftpconnect.dart';
 import 'package:smb_connect/smb_connect.dart';
 
@@ -154,17 +155,38 @@ abstract class RemoteFs {
         await fs.list('/');
         return fs;
       case RemoteKind.ftp:
-        final ftp = FTPConnect(
-          server.host,
-          port: server.port,
-          user: server.user.isEmpty ? 'anonymous' : server.user,
-          pass: password,
-          timeout: 20,
-          securityType: SecurityType.values.byName(server.ftpSecurity),
-          transferMode: server.ftpActive ? TransferMode.active : TransferMode.passive,
-        );
-        if (!await ftp.connect()) throw SocketException(currentL10n.networkFtpLoginFailed);
-        return _Ftp(ftp, server, password);
+        String? seen, trusted;
+        bool onBadCertificate(X509Certificate cert) {
+          seen = certFingerprint(cert);
+          return seen == trusted;
+        }
+
+        Future<_Ftp> open() async {
+          final ftp = FTPConnect(
+            server.host,
+            port: server.port,
+            user: server.user.isEmpty ? 'anonymous' : server.user,
+            pass: password,
+            timeout: 20,
+            securityType: SecurityType.values.byName(server.ftpSecurity),
+            transferMode: server.ftpActive ? TransferMode.active : TransferMode.passive,
+            onBadCertificate: onBadCertificate,
+          );
+          if (!await ftp.connect()) throw SocketException(currentL10n.networkFtpLoginFailed);
+          return _Ftp(ftp, server, password, onBadCertificate);
+        }
+
+        try {
+          return await open();
+        } on Object {
+          // NAS costuma usar certificado próprio, que o sistema não reconhece: vale a identidade que a pessoa
+          // confirmou, como no SSH. A senha ainda não foi enviada.
+          final fingerprint = seen;
+          if (fingerprint == null) rethrow;
+          if (!await checkHostKey(fingerprint)) throw FileSystemException(currentL10n.networkFtpCertUntrusted);
+          trusted = fingerprint;
+          return await open();
+        }
       case RemoteKind.smb:
         final smb = await SmbConnect.connectAuth(
           host: server.host,
@@ -177,8 +199,13 @@ abstract class RemoteFs {
   }
 }
 
+/// Identidade de um servidor FTPS, no formato que a pessoa confere na primeira conexão.
+String certFingerprint(X509Certificate cert) =>
+    'TLS SHA256:${sha256.convert(cert.der).bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':')}';
+
 class _Ftp implements RemoteFs, RangeReader {
-  _Ftp(this._ftp, this._server, this._password);
+  _Ftp(this._ftp, this._server, this._password, this._onBadCertificate);
+  final bool Function(X509Certificate) _onBadCertificate;
   final RemoteServer _server;
   final String _password;
   final FTPConnect _ftp;
@@ -216,7 +243,7 @@ class _Ftp implements RemoteFs, RangeReader {
 
   @override
   Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) =>
-      ftpRange(_server, _password, entry.path, start, end);
+      ftpRange(_server, _password, entry.path, start, end, onBadCertificate: _onBadCertificate);
 
   /// Entra em [path] ou lança: com a pasta errada, excluir "foto.jpg" apagaria a de outra pasta.
   Future<void> _cd(String path) async {

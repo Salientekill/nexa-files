@@ -6604,4 +6604,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get netStreamNoSeek =>
       'This server can\'t open files without downloading.';
+
+  @override
+  String get networkFtpCertUntrusted =>
+      'The server\'s identity was not confirmed. The password was not sent.';
 }

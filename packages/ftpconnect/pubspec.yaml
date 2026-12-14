@@ -1,0 +1,11 @@
+name: ftpconnect
+description: Cópia da parte de FTP do ftpconnect 3.0.0 (MIT), com a conferência do certificado do FTPS.
+version: 3.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  path: ^1.9.1
+  intl: ^0.20.3

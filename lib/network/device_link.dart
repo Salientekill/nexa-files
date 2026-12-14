@@ -48,10 +48,12 @@ class LinkHost {
 
   HttpServer? _http;
   RawDatagramSocket? _udp;
-  FtpServer? _ftp;
-  LinkRequest? guest; // quem está com acesso agora
+  final _guests = <String, (LinkRequest, FtpServer)>{}; // por endereço de rede
   bool _asking = false;
   final _refused = <String, DateTime>{};
+
+  /// Quem está com acesso agora.
+  List<LinkRequest> get guests => [for (final (request, _) in _guests.values) request];
 
   int? get port => _http?.port;
 
@@ -74,11 +76,13 @@ class LinkHost {
     _http = null;
   }
 
-  Future<void> stopSharing() async {
-    final ftp = _ftp;
-    _ftp = null;
-    guest = null;
-    await ftp?.stop();
+  /// Corta o acesso de [guest], ou de todos.
+  Future<void> stopSharing([LinkRequest? guest]) async {
+    final ended = [
+      for (final e in [..._guests.entries])
+        if (guest == null || e.key == guest.host) _guests.remove(e.key)!.$2,
+    ];
+    await Future.wait(ended.map((ftp) => ftp.stop()));
     onChanged?.call();
   }
 
@@ -140,10 +144,10 @@ class LinkHost {
       res.statusCode = HttpStatus.forbidden;
       return;
     }
-    await _ftp?.stop();
-    final ftp = _ftp = FtpServer(permit.root, readOnly: !permit.canWrite, onlyFrom: host);
+    await _guests.remove(host)?.$2.stop(); // o mesmo aparelho pediu de novo; os outros seguem
+    final ftp = FtpServer(permit.root, readOnly: !permit.canWrite, onlyFrom: host);
     await ftp.start();
-    guest = request;
+    _guests[host] = (request, ftp);
     onChanged?.call();
     res.headers.contentType = ContentType.json;
     res.write(jsonEncode({'port': ftp.port, 'password': ftp.password}));

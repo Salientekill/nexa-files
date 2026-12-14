@@ -16,11 +16,11 @@ import '../widgets/folder_picker_page.dart';
 import 'remote_browser_page.dart';
 
 /// Quem está com acesso a este aparelho agora (null = ninguém).
-final linkGuest = ValueNotifier<LinkRequest?>(null);
+final linkGuests = ValueNotifier<List<LinkRequest>>(const []);
 
 LinkHost? _host;
 
-Future<void> stopLinkSharing() async => _host?.stopSharing();
+Future<void> stopLinkSharing([LinkRequest? guest]) async => _host?.stopSharing(guest);
 
 /// Com o app aberto, deixa este aparelho aparecer na busca dos outros e pergunta antes de liberar.
 class DeviceLinkGate extends StatefulWidget {
@@ -87,12 +87,12 @@ class _DeviceLinkGateState extends State<DeviceLinkGate> with WidgetsBindingObse
   }
 
   void _changed() {
-    final guest = linkGuest.value = _host?.guest;
-    if (guest == null) return unawaited(Notifications.cancel(_noticeId));
+    final guests = linkGuests.value = _host?.guests ?? const [];
+    if (guests.isEmpty) return unawaited(Notifications.cancel(_noticeId));
     Notifications.askOnce();
     Notifications.show(
       _noticeId,
-      title: currentL10n.linkSharingWith(guest.name),
+      title: currentL10n.linkSharingWith(guests.map((g) => g.name).join(', ')),
       ongoing: true,
       server: true,
       action: currentL10n.netStop,

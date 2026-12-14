@@ -195,10 +195,11 @@ class _GuestBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: linkGuest,
-    builder: (context, guest, _) => guest == null
-        ? const SizedBox.shrink()
-        : Padding(
+    valueListenable: linkGuests,
+    builder: (context, guests, _) => Column(
+      children: [
+        for (final guest in guests)
+          Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Card(
               child: ListTile(
@@ -213,10 +214,15 @@ class _GuestBanner extends StatelessWidget {
                           child: Text(context.l10n.linkSeeTheirs),
                         ),
                       ),
-                trailing: FilledButton.tonal(onPressed: stopLinkSharing, child: Text(context.l10n.netStop)),
+                trailing: FilledButton.tonal(
+                  onPressed: () => stopLinkSharing(guest),
+                  child: Text(context.l10n.netStop),
+                ),
               ),
             ),
           ),
+      ],
+    ),
   );
 }
 

@@ -40,13 +40,6 @@ List<PreparedImage> prepareImagesForPdf(List<String> paths, Report report) {
 Job<List<PreparedImage>> prepareImagesJob(List<String> paths, void Function(int) onProgress) =>
     Job.start((r) => prepareImagesForPdf(paths, r), onProgress: onProgress);
 
-/// Grava ao lado e troca: falha no meio não deixa PDF quebrado no destino.
-Future<void> _writeAtomic(String out, Uint8List bytes) async {
-  final tmp = '$out.nexa-tmp';
-  await File(tmp).writeAsBytes(bytes, flush: true);
-  await File(tmp).rename(out);
-}
-
 Future<void> _disposeAll(Iterable<PdfDocument> docs) async {
   for (final d in docs) {
     await d.dispose();
@@ -63,7 +56,7 @@ Future<void> mergePdfs(List<String> paths, String out) async {
     final merged = await PdfDocument.createNew(sourceName: baseName(out));
     docs.add(merged);
     merged.pages = [for (final d in docs.take(docs.length - 1)) ...d.pages];
-    await _writeAtomic(out, await merged.encodePdf());
+    await writeAtomic(out, await merged.encodePdf());
   } finally {
     await _disposeAll(docs);
   }
@@ -78,7 +71,7 @@ Future<void> extractPdfPages(String path, List<int> pages, String out) async {
     final dst = await PdfDocument.createNew(sourceName: baseName(out));
     docs.add(dst);
     dst.pages = [for (final n in pages) src.pages[n - 1]];
-    await _writeAtomic(out, await dst.encodePdf());
+    await writeAtomic(out, await dst.encodePdf());
   } finally {
     await _disposeAll(docs);
   }
@@ -94,7 +87,7 @@ Future<void> imagesToPdf(List<PreparedImage> images, String out) async {
     final dst = await PdfDocument.createNew(sourceName: baseName(out));
     docs.add(dst);
     dst.pages = [for (final d in docs.take(docs.length - 1)) d.pages.first];
-    await _writeAtomic(out, await dst.encodePdf());
+    await writeAtomic(out, await dst.encodePdf());
   } finally {
     await _disposeAll(docs);
   }

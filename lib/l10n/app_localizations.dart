@@ -9885,6 +9885,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este servidor não deixa abrir sem baixar.'**
   String get netStreamNoSeek;
+
+  /// No description provided for @networkFtpCertUntrusted.
+  ///
+  /// In pt, this message translates to:
+  /// **'A identidade do servidor não foi confirmada. A senha não foi enviada.'**
+  String get networkFtpCertUntrusted;
 }
 
 class _AppLocalizationsDelegate

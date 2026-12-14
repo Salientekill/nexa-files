@@ -9,11 +9,17 @@ const _timeout = Duration(seconds: 20);
 
 /// Lê [path] de [start] a [end] (inclusive) por FTP. A biblioteca de FTP não sabe começar do meio (REST), então
 /// cada trecho usa uma conexão própria, sempre passiva. Cancelar a leitura fecha a conexão.
-Future<Stream<List<int>>> ftpRange(RemoteServer server, String password, String path, int start, int end) async {
+Future<Stream<List<int>>> ftpRange(
+  RemoteServer server,
+  String password,
+  String path,
+  int start,
+  int end, {
+  bool Function(X509Certificate)? onBadCertificate,
+}) async {
   if (path.contains(RegExp(r'[\r\n]'))) throw FileSystemException(currentL10n.networkFolderInaccessible, path);
   final port = server.port ?? server.kind.defaultPort;
-  // Mesma política da biblioteca: NAS costuma usar certificado próprio.
-  Future<Socket> tls(Socket s) => SecureSocket.secure(s, host: server.host, onBadCertificate: (_) => true);
+  Future<Socket> tls(Socket s) => SecureSocket.secure(s, host: server.host, onBadCertificate: onBadCertificate);
 
   Socket ctrl = await Socket.connect(server.host, port, timeout: _timeout);
   Socket? data;

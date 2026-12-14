@@ -45,7 +45,8 @@ dependencies:
   archive: ^4.7.1
   video_player: ^2.14.1
   smb_connect: ^0.0.9
-  ftpconnect: ^3.0.0
+  ftpconnect:
+    path: packages/ftpconnect
   mime: ^2.1.0
   ffi: ^2.2.0
   crypto: ^3.0.8
@@ -144,5 +145,3 @@ flutter_launcher_icons:
 # O smb_connect só usa primitivas estáveis entre as versões (MD4/MD5/HMAC/RC4/SHA-256/ASN.1).
 dependency_overrides:
   pointycastle: ^4.0.0
-  # ftpconnect 3 (corrige FTPS, que falhava com 425) pede dartssh2 ^3 só para o SFTP dela, que não usamos.
-  dartssh2: ^4.3.0

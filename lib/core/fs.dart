@@ -196,6 +196,26 @@ String? validateName(String name) {
   return null;
 }
 
+/// Grava ao lado e troca: falha no meio (app fechado, disco cheio) não estraga o arquivo que já existe.
+Future<void> writeAtomic(String path, List<int> bytes) async {
+  // Trocar um link o transformaria num arquivo comum: grava no arquivo de verdade.
+  final target = await FileSystemEntity.isLink(path) ? await File(path).resolveSymbolicLinks() : path;
+  final tmp = File('$target.${DateTime.now().microsecondsSinceEpoch}.nexa-tmp');
+  try {
+    await tmp.create();
+  } on FileSystemException {
+    // Pasta onde só se pode alterar o que já existe: não há como gravar ao lado.
+    return File(target).writeAsBytes(bytes, flush: true).then((_) {});
+  }
+  try {
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(target);
+  } on Object {
+    await tmp.delete().catchError((_) => tmp);
+    rethrow;
+  }
+}
+
 /// "foto.jpg" -> "foto (1).jpg" até achar um nome livre em [dir].
 Future<String> uniquePath(String dir, String name) async {
   var candidate = joinPath(dir, name);

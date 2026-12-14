@@ -21,6 +21,17 @@ class FtpServer {
   final String? onlyFrom; // só este IP entra; null = qualquer um com a senha
   ServerSocket? _server;
   final _sessions = <_Session>{};
+  final _failures = <String, (int, DateTime)>{}; // endereço -> senhas erradas e quando foi a última
+
+  /// Muitas senhas erradas: o endereço espera, mesmo abrindo conexões novas.
+  static const maxFailures = 10, lockout = Duration(minutes: 5);
+
+  bool _locked(String ip) {
+    final (count, last) = _failures[ip] ?? (0, DateTime(0));
+    if (DateTime.now().difference(last) > lockout) _failures.remove(ip);
+    return count >= maxFailures && _failures.containsKey(ip);
+  }
+
   String? address;
 
   bool get running => _server != null;
@@ -107,7 +118,9 @@ class _Session {
           .transform(const LineSplitter())
           .timeout(const Duration(minutes: 5)); // sessão parada (pausa durante transferências)
       await for (final line in lines) {
-        if (!await _command(line)) break;
+        if (await _command(line)) continue;
+        await ctrl.flush(); // a despedida (ou o aviso de bloqueio) sai antes de fechar
+        break;
       }
     } on Object {
       // Cliente caiu: só encerra a sessão.
@@ -128,11 +141,18 @@ class _Session {
         reply(331, 'Senha necessária');
         return true;
       case 'PASS':
+        final ip = ctrl.remoteAddress.address;
+        if (server._locked(ip)) {
+          reply(421, 'Muitas tentativas, espere alguns minutos');
+          return false;
+        }
         if (pendingUser == FtpServer.user && arg == server.password) {
           loggedIn = true;
+          server._failures.remove(ip);
           reply(230, 'Conectado');
           return true;
         }
+        server._failures[ip] = ((server._failures[ip]?.$1 ?? 0) + 1, DateTime.now());
         await Future<void>.delayed(const Duration(seconds: 1)); // freia força bruta
         reply(530, 'Usuário ou senha incorretos');
         return ++failures < 3;

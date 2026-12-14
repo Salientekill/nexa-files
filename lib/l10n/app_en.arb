@@ -1651,5 +1651,6 @@
   "netStreamMeteredTitle": "You're on mobile data",
   "netStreamMeteredBody": "Opening without downloading uses your data plan, up to {size} for this file. Continue?",
   "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
-  "netStreamNoSeek": "This server can't open files without downloading."
+  "netStreamNoSeek": "This server can't open files without downloading.",
+  "networkFtpCertUntrusted": "The server's identity was not confirmed. The password was not sent."
 }

@@ -5,6 +5,7 @@ import 'dart:io';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
 import 'net_util.dart';
+import 'remote_fs.dart' show partSuffix;
 
 // "Remetente" (como no ES): envia arquivos para outro aparelho com o Nexa na mesma rede Wi-Fi
 // (celular ↔ celular ou celular ↔ PC). Descoberta por broadcast UDP; transferência por HTTP.
@@ -110,9 +111,22 @@ class NearbyReceiver {
   Future<void> start({int udpPort = nearbyDiscoveryPort}) async {
     // resolveInside precisa da pasta existindo para conferir links simbólicos.
     await Directory(saveDir).create(recursive: true);
+    await _clearLeftovers();
     _http = await HttpServer.bind(InternetAddress.anyIPv4, 0);
     _http!.listen(_handle, onError: (_) {});
     _udp = await answerProbes(_probe, () => name, _http!.port, udpPort: udpPort);
+  }
+
+  /// Pedaços de um recebimento em que o app foi fechado no meio.
+  Future<void> _clearLeftovers() async {
+    final old = DateTime.now().subtract(const Duration(hours: 1));
+    try {
+      await for (final f in Directory(saveDir).list(recursive: true, followLinks: false)) {
+        if (f is File && f.path.endsWith(partSuffix) && (await f.lastModified()).isBefore(old)) await f.delete();
+      }
+    } on FileSystemException {
+      // sem permissão ou apagado por fora: não impede de receber
+    }
   }
 
   Future<void> stop() async {
@@ -194,7 +208,7 @@ class NearbyReceiver {
     if (target == null) throw const FormatException('caminho inválido');
     await Directory(parentOf(target)).create(recursive: true);
     final out = await uniquePath(parentOf(target), baseName(target));
-    final tmp = File('$out.nexa-part');
+    final tmp = File('$out$partSuffix');
     final sink = tmp.openWrite();
     var got = 0;
     try {

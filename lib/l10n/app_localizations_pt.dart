@@ -6628,4 +6628,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get netStreamNoSeek => 'Este servidor não deixa abrir sem baixar.';
+
+  @override
+  String get networkFtpCertUntrusted =>
+      'A identidade do servidor não foi confirmada. A senha não foi enviada.';
 }

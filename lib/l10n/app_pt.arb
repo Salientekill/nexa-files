@@ -4044,5 +4044,6 @@
   "netStreamMeteredTitle": "Você está nos dados móveis",
   "netStreamMeteredBody": "Abrir sem baixar usa a internet do seu plano, até {size} neste arquivo. Continuar?",
   "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
-  "netStreamNoSeek": "Este servidor não deixa abrir sem baixar."
+  "netStreamNoSeek": "Este servidor não deixa abrir sem baixar.",
+  "networkFtpCertUntrusted": "A identidade do servidor não foi confirmada. A senha não foi enviada."
 }
