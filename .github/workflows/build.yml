@@ -144,6 +144,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4 # notas da versão
       # Só os instaláveis: os símbolos (android-symbols) nunca entram na release.
       - uses: actions/download-artifact@v4
         with:
@@ -159,4 +160,5 @@ jobs:
             dist/*.zip
             dist/*.tar.gz
             dist/SHA256SUMS.txt
+          body_path: notas/${{ github.ref_name }}.md
           generate_release_notes: true

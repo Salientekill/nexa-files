@@ -144,11 +144,14 @@ Sem a chave, o APK é assinado com a chave de debug: instala normalmente, mas n�
 ### Publicar uma versão
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+bash release.sh          # 1.10.0 -> 1.11.0
+bash release.sh --major  # 1.10.0 -> 2.0.0
+bash release.sh --fix    # 1.10.0 -> 1.10.1
+bash release.sh --dry    # só mostra o que faria (combina com os outros)
 ```
 
-O workflow `.github/workflows/build.yml` testa, compila APKs e o pacote do Windows e cria a Release.
+As notas saem dos commits `feat:` e `fix:`; para escrever à mão, crie `notas/vX.Y.Z.md` antes. A tag só é criada se
+`.github/workflows/build.yml` passar no `main`; depois ele compila os pacotes e cria a Release.
 
 ## Estrutura
 
