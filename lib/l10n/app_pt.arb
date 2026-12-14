@@ -4037,5 +4037,7 @@
   "networkTvRefused": "A TV recusou ({detail})",
   "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
   "settingsLicenses": "Licenças de terceiros",
-  "browserTabInternal": "Interno"
+  "browserTabInternal": "Interno",
+  "linkRename": "Nome deste aparelho",
+  "linkRenameHint": "Vazio = nome do sistema"
 }

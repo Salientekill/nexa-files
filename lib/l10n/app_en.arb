@@ -1644,5 +1644,7 @@
   "networkTvRefused": "The TV refused ({detail})",
   "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
   "settingsLicenses": "Third-party licenses",
-  "browserTabInternal": "Internal"
+  "browserTabInternal": "Internal",
+  "linkRename": "Name of this device",
+  "linkRenameHint": "Empty = system name"
 }

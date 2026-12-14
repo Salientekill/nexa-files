@@ -6582,4 +6582,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get browserTabInternal => 'Internal';
+
+  @override
+  String get linkRename => 'Name of this device';
+
+  @override
+  String get linkRenameHint => 'Empty = system name';
 }

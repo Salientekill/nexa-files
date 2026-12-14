@@ -34,6 +34,7 @@ class DeviceLinkGate extends StatefulWidget {
 class _DeviceLinkGateState extends State<DeviceLinkGate> with WidgetsBindingObserver {
   final _noticeId = Notifications.newId();
   bool _foreground = true, _listening = false;
+  String? _chosenName;
   Future<void> _queue = Future.value(); // liga e desliga em ordem, mesmo com trocas rápidas de app
 
   @override
@@ -65,13 +66,18 @@ class _DeviceLinkGateState extends State<DeviceLinkGate> with WidgetsBindingObse
   bool get _wanted => _foreground && AppState.instance.settings.linkVisible;
 
   void _sync() {
+    final chosen = AppState.instance.settings.shownName;
+    if (chosen != _chosenName) {
+      _chosenName = chosen;
+      AppState.instance.shownName().then((n) => _host?.name = n);
+    }
     if (_wanted == _listening) return;
     _listening = _wanted;
     final on = _listening;
     _queue = _queue.then((_) async {
       try {
         if (!on) return await _host?.hide();
-        final host = _host ??= LinkHost(name: await deviceName(), ask: _ask, onChanged: _changed);
+        final host = _host ??= LinkHost(name: await AppState.instance.shownName(), ask: _ask, onChanged: _changed);
         await host.start();
       } on Object catch (e) {
         // Sem rede ou com a porta ocupada: o app segue normal, só não aparece na busca.
@@ -255,7 +261,12 @@ Future<void> connectToPeer(BuildContext context, NearbyPeer peer) async {
       if (cancelled) return await fs?.close();
     }
     if (fs == null || access == null) {
-      access = await requestAccess(peer, myName: await deviceName(), client: client, myPort: _host?.port);
+      access = await requestAccess(
+        peer,
+        myName: await AppState.instance.shownName(),
+        client: client,
+        myPort: _host?.port,
+      );
       fs = await open(access);
       _granted[key] = access;
     }

@@ -9849,6 +9849,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Interno'**
   String get browserTabInternal;
+
+  /// No description provided for @linkRename.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome deste aparelho'**
+  String get linkRename;
+
+  /// No description provided for @linkRenameHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vazio = nome do sistema'**
+  String get linkRenameHint;
 }
 
 class _AppLocalizationsDelegate

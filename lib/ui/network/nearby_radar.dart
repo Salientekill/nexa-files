@@ -27,25 +27,42 @@ class NearbyRadar extends StatefulWidget {
 class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _every = Duration(seconds: 12);
   static const _maxShown = 4;
+  static const _maxPulses = 5; // cerca de um minuto
 
   late final _sweep = AnimationController(vsync: this, duration: const Duration(seconds: 3));
   Timer? _timer;
   List<NearbyPeer> _peers = const [];
   bool _searching = false, _searchedOnce = false, _foreground = true;
   String _name = '';
+  int _pulses = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Nav.instance.addListener(_sync);
-    deviceName().then((n) => mounted ? setState(() => _name = n) : null);
+    _loadName();
+  }
+
+  Future<void> _loadName() async {
+    final name = await AppState.instance.shownName();
+    if (mounted) setState(() => _name = name);
+  }
+
+  Future<void> _rename() async {
+    final l10n = context.l10n, app = AppState.instance;
+    final typed = await promptText(context, l10n.linkRename, initial: _name, label: l10n.linkRenameHint, ok: l10n.save);
+    if (typed == null) return;
+    final name = typed.isEmpty ? '' : cleanPeerName(typed);
+    // Igual ao do sistema: não fixa, para acompanhar se ele mudar lá.
+    app.updateSettings(app.settings.copyWith(shownName: name == await deviceName() ? '' : name));
+    await _loadName();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sync(); // também quando "remover animações" muda
+    _sync();
   }
 
   @override
@@ -72,12 +89,8 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
       _sweep.stop();
       return;
     }
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _sweep.stop();
-    } else if (!_sweep.isAnimating) {
-      _sweep.repeat();
-    }
     if (_timer != null) return;
+    _pulses = 0;
     _timer = Timer.periodic(_every, (_) => _search());
     _search();
   }
@@ -86,6 +99,8 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     // Outra tela por cima (ex.: já navegando no PC): espera voltar.
     if (_searching || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _searching = true;
+    // Uma onda por busca, só no começo: animar sem parar gastava a bateria de quem deixava a aba aberta.
+    if (_pulses++ < _maxPulses && !MediaQuery.disableAnimationsOf(context)) _sweep.forward(from: 0);
     try {
       final found = await discoverPeers(port: linkDiscoveryPort, probe: linkProbe);
       found.sort(
@@ -174,12 +189,31 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
       listenable: app,
       builder: (context, _) {
         final on = app.settings.linkVisible;
-        return SwitchListTile(
+        // Não é SwitchListTile: ela junta tudo em um item só e o leitor de tela não alcançaria o lápis.
+        return ListTile(
           dense: true,
-          secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: scheme.onSurfaceVariant),
-          title: Text(on ? context.l10n.linkVisibleAs(_name) : context.l10n.linkHidden),
-          value: on,
-          onChanged: (v) => app.updateSettings(app.settings.copyWith(linkVisible: v)),
+          leading: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: scheme.onSurfaceVariant),
+          title: on
+              ? Row(
+                  children: [
+                    Flexible(
+                      child: Text(context.l10n.linkVisibleAs(_name), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    ),
+                    IconButton(
+                      tooltip: context.l10n.linkRename,
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      onPressed: _rename,
+                    ),
+                  ],
+                )
+              : Text(context.l10n.linkHidden),
+          trailing: Semantics(
+            label: context.l10n.linkVisible,
+            child: Switch(
+              value: on,
+              onChanged: (v) => app.updateSettings(app.settings.copyWith(linkVisible: v)),
+            ),
+          ),
         );
       },
     );

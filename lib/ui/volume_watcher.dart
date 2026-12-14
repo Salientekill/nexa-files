@@ -24,12 +24,14 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // O Android não avisa o app de montagens: confere de tempos em tempos enquanto ele está aberto.
-    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _check());
+    _watch();
     // Aberto pela notificação de app removido (ou com algo pendente): oferece limpar os restos.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) offerRemovedAppCleanup(context);
     });
   }
+
+  void _watch() => _timer ??= Timer.periodic(const Duration(seconds: 5), (_) => _check());
 
   @override
   void dispose() {
@@ -40,7 +42,12 @@ class _VolumeWatcherState extends State<VolumeWatcher> with WidgetsBindingObserv
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _timer?.cancel();
+      _timer = null;
+    }
     if (state != AppLifecycleState.resumed) return;
+    _watch();
     _check();
     offerRemovedAppCleanup(context);
   }

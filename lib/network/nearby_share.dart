@@ -64,13 +64,18 @@ String cleanPeerName(String? raw) {
 }
 
 /// Responde a quem procurar por [probe] com o nome e a porta HTTP deste aparelho.
-Future<RawDatagramSocket> answerProbes(String probe, String name, int httpPort, {required int udpPort}) async {
+Future<RawDatagramSocket> answerProbes(
+  String probe,
+  String Function() name,
+  int httpPort, {
+  required int udpPort,
+}) async {
   final udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, udpPort, reuseAddress: true);
   udp.listen((event) {
     if (event != RawSocketEvent.read) return;
     final d = udp.receive();
     if (d == null || utf8.decode(d.data, allowMalformed: true) != probe) return;
-    udp.send(utf8.encode(jsonEncode({'name': name, 'port': httpPort, 'pc': !Platform.isAndroid})), d.address, d.port);
+    udp.send(utf8.encode(jsonEncode({'name': name(), 'port': httpPort, 'pc': !Platform.isAndroid})), d.address, d.port);
   }, onError: (_) {});
   return udp;
 }
@@ -107,7 +112,7 @@ class NearbyReceiver {
     await Directory(saveDir).create(recursive: true);
     _http = await HttpServer.bind(InternetAddress.anyIPv4, 0);
     _http!.listen(_handle, onError: (_) {});
-    _udp = await answerProbes(_probe, name, _http!.port, udpPort: udpPort);
+    _udp = await answerProbes(_probe, () => name, _http!.port, udpPort: udpPort);
   }
 
   Future<void> stop() async {

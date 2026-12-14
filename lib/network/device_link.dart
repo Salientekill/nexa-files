@@ -40,7 +40,7 @@ class LinkAccess {
 class LinkHost {
   LinkHost({required this.name, required this.ask, this.onChanged});
 
-  final String name;
+  String name; // pode mudar com a busca ligada
 
   /// Pergunta ao dono; null = recusado. [expired] completa quando o pedido perde a validade.
   final Future<LinkPermit?> Function(LinkRequest request, Future<void> expired) ask;
@@ -59,7 +59,7 @@ class LinkHost {
     _http = await HttpServer.bind(InternetAddress.anyIPv4, 0);
     _http!.listen(_handle, onError: (_) {});
     try {
-      _udp = await answerProbes(linkProbe, name, _http!.port, udpPort: udpPort);
+      _udp = await answerProbes(linkProbe, () => name, _http!.port, udpPort: udpPort);
     } on Object {
       await hide();
       rethrow;

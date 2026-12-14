@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +107,25 @@ void main() {
       await fs.close();
     }
     expect(asked, hasLength(1));
+  });
+
+  test('trocar o nome vale na hora para quem procurar', () async {
+    final probe = await RawDatagramSocket.bind('127.0.0.1', 0);
+    final free = probe.port;
+    probe.close();
+    final pc = LinkHost(name: 'DESKTOP-1', ask: (_, _) async => null);
+    await pc.start(udpPort: free);
+    addTearDown(pc.hide);
+    final me = await RawDatagramSocket.bind('127.0.0.1', 0);
+    addTearDown(me.close);
+    final answers = me.where((e) => e == RawSocketEvent.read).map((_) => utf8.decode(me.receive()!.data));
+    final names = StreamIterator(answers.map((a) => (jsonDecode(a) as Map)['name']));
+    for (final name in ['DESKTOP-1', 'PC da sala']) {
+      pc.name = name;
+      me.send(utf8.encode(linkProbe), InternetAddress('127.0.0.1'), free);
+      expect(await names.moveNext().timeout(const Duration(seconds: 5)), isTrue);
+      expect(names.current, name);
+    }
   });
 
   test('parar de compartilhar derruba o acesso', () async {

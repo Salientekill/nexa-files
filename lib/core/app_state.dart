@@ -93,6 +93,7 @@ class Settings {
     this.ftpRoot = '',
     this.lockServers = false,
     this.linkVisible = true,
+    this.shownName = '',
     this.syncEdited = true,
     this.checkUpdates = true,
     this.packLevel = PackLevel.normal,
@@ -145,6 +146,7 @@ class Settings {
   final int ftpPort; // 0 = automática; senão fixa (1025–65534), ver [clampFtpPort]
   final String ftpRoot; // pasta servida pelo FTP; '' = a pasta aberta (ver [configuredDir])
   final bool linkVisible; // aparece na busca de outros aparelhos com o Nexa
+  final String shownName; // nome que os outros aparelhos veem; '' = o do sistema
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
@@ -197,6 +199,7 @@ class Settings {
     String? ftpRoot,
     bool? lockServers,
     bool? linkVisible,
+    String? shownName,
     bool? syncEdited,
     bool? checkUpdates,
     PackLevel? packLevel,
@@ -247,6 +250,7 @@ class Settings {
     ftpRoot: ftpRoot ?? this.ftpRoot,
     lockServers: lockServers ?? this.lockServers,
     linkVisible: linkVisible ?? this.linkVisible,
+    shownName: shownName ?? this.shownName,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
     packLevel: packLevel ?? this.packLevel,
@@ -299,6 +303,7 @@ class Settings {
     'ftpRoot': ftpRoot,
     'lockServers': lockServers,
     'linkVisible': linkVisible,
+    'shownName': shownName,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
     'packLevel': packLevel.name,
@@ -355,6 +360,7 @@ class Settings {
       ftpRoot: j['ftpRoot'] as String? ?? d.ftpRoot,
       lockServers: j['lockServers'] as bool? ?? d.lockServers,
       linkVisible: j['linkVisible'] as bool? ?? d.linkVisible,
+      shownName: j['shownName'] as String? ?? d.shownName,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
@@ -495,6 +501,9 @@ class AppState extends ChangeNotifier {
   String get startDir => configuredDir(settings.homeDir, home);
   late Trash trash;
   File? _file;
+
+  /// Nome que os outros aparelhos veem: o escolhido ou, sem um, o do sistema.
+  Future<String> shownName() async => settings.shownName.isEmpty ? await deviceName() : settings.shownName;
 
   /// Um servidor ilegível não leva os outros junto.
   static RemoteServer? _readServer(Object? s) {
@@ -639,9 +648,9 @@ class AppState extends ChangeNotifier {
     if (j is! Map<String, dynamic> || j['nexaSettings'] != 1) {
       throw FormatException(currentL10n.coreNotSettingsBackup);
     }
-    // Os bloqueios não vêm do arquivo: um backup adulterado não pode desligá-los.
+    // Os bloqueios não vêm do arquivo: um backup adulterado não pode desligá-los. Nem o nome: é de cada aparelho.
     settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {})
-        .copyWith(appLock: settings.appLock, lockServers: settings.lockServers);
+        .copyWith(appLock: settings.appLock, lockServers: settings.lockServers, shownName: settings.shownName);
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
     hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
     servers = [

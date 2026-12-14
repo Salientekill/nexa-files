@@ -158,7 +158,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
       await sendToPeer(
         peer,
         _paths,
-        senderName: await deviceName(),
+        senderName: await AppState.instance.shownName(),
         onProgress: (sent, total, name) {
           if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
           bytes = total;
@@ -326,7 +326,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
   Future<void> _start() async {
     NearbyReceiver? r;
     try {
-      final name = await deviceName();
+      final name = await AppState.instance.shownName();
       await setMulticastLock(true);
       r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
         ..onProgress = (got, total, file) {

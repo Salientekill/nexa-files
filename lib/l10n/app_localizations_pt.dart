@@ -6607,4 +6607,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get browserTabInternal => 'Interno';
+
+  @override
+  String get linkRename => 'Nome deste aparelho';
+
+  @override
+  String get linkRenameHint => 'Vazio = nome do sistema';
 }
