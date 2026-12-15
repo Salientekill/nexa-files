@@ -59,10 +59,9 @@ int hammingDistance(int a, int b) {
 /// Índices agrupados por proximidade: todos de um grupo estão a até [maxDistance] bits do primeiro dele. Sem isso, uma
 /// corrente A~B~C juntaria fotos diferentes. Só grupos com 2 ou mais.
 ///
-/// Dois hashes a até d bits têm pelo menos uma de d+1 faixas idêntica: só se compara quem divide uma faixa, em vez de
-/// todos com todos.
+/// Só se compara quem quase divide uma faixa (veja abaixo), em vez de todos com todos.
 /// Acima disto, uma gaveta não é comparada todos com todos (veja abaixo).
-const _exactBucket = 3000;
+const _exactBucket = 200;
 
 List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDistance}) {
   final parent = List<int>.generate(hashes.length, (i) => i);
@@ -78,32 +77,32 @@ List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDist
   for (var i = 0; i < hashes.length; i++) {
     parent[i] = first.putIfAbsent(hashes[i], () => i);
   }
-  final bands = maxDistance + 1;
-  for (var b = 0; b < bands; b++) {
-    final from = 64 * b ~/ bands, width = 64 * (b + 1) ~/ bands - from;
-    final mask = width == 64 ? -1 : (1 << width) - 1;
-    final buckets = <int, List<int>>{};
-    for (final e in first.entries) {
-      (buckets[(e.key >>> from) & mask] ??= []).add(e.value);
+  // 4 faixas de 16 bits: a até 7 bits, alguma faixa difere em no máximo 1 bit. Cada foto só procura nas gavetas da sua
+  // faixa e das 16 vizinhas de 1 bit, e entra depois de procurar (cada par é visto uma vez).
+  assert(maxDistance <= 7);
+  final buckets = List.generate(4, (_) => List<List<int>?>.filled(1 << 16, null));
+  for (final i in first.values) {
+    final a = hashes[i];
+    var matched = false;
+    for (var b = 0; b < 4; b++) {
+      final v = (a >>> (16 * b)) & 0xFFFF, table = buckets[b];
+      for (var k = -1; k < 16; k++) {
+        final bucket = table[k < 0 ? v : v ^ (1 << k)];
+        if (bucket == null) continue;
+        for (final j in bucket) {
+          if (hammingDistance(a, hashes[j]) <= maxDistance) {
+            parent[root(i)] = root(j);
+            matched = true;
+          }
+        }
+      }
     }
-    for (final bucket in buckets.values) {
-      if (bucket.length > _exactBucket) {
-        // shortcut: gaveta enorme (fotos escuras ou lisas) compara cada uma só com uma representante de cada grupo já
-        // formado, e não com todas; pode separar em dois um grupo que a comparação completa juntaria.
-        final leaders = <int>[];
-        for (final k in bucket) {
-          final a = hashes[k];
-          final near = leaders.firstWhere((l) => hammingDistance(a, hashes[l]) <= maxDistance, orElse: () => -1);
-          near < 0 ? leaders.add(k) : parent[root(k)] = root(near);
-        }
-        continue;
-      }
-      for (var i = 0; i < bucket.length; i++) {
-        final a = hashes[bucket[i]];
-        for (var j = i + 1; j < bucket.length; j++) {
-          if (hammingDistance(a, hashes[bucket[j]]) <= maxDistance) parent[root(bucket[j])] = root(bucket[i]);
-        }
-      }
+    for (var b = 0; b < 4; b++) {
+      final table = buckets[b], v = (a >>> (16 * b)) & 0xFFFF;
+      final bucket = table[v] ??= [];
+      // shortcut: gaveta enorme (fotos escuras ou lisas) só recebe quem não achou par; quem achou já é representado
+      // pelo par. Pode separar em dois um grupo que a comparação completa juntaria.
+      if (!matched || bucket.length < _exactBucket) bucket.add(i);
     }
   }
   final groups = <int, List<int>>{};
@@ -157,18 +156,17 @@ Future<int?> _hashOf(String path) async {
 
 typedef _Photo = ({AnalysisItem item, int modified, int? hash});
 
-/// Só as que existem como no índice, com o hash de quem já foi vista antes. As que o aparelho não abre (guardadas sem
-/// hash) ficam de fora até o arquivo mudar.
+/// Com o hash de quem já foi vista antes. As que o aparelho não abre (guardadas sem hash) ficam de fora até o arquivo
+/// mudar. Tamanho e data vêm do índice, que acompanha o disco: consultar o disco foto a foto levaria segundos num
+/// celular com 300 mil. Arquivo que sumiu falha ao abrir e não entra.
 List<_Photo> _prepare(List<AnalysisItem> images, String? memoDir) {
   final memo = FileMemo.open(memoDir, 'similar');
   final out = <_Photo>[];
   for (final i in images) {
     if (i.size <= 0 || i.size > _maxFileBytes) continue;
-    final st = File(i.path).statSync();
-    if (st.type != FileSystemEntityType.file || st.size != i.size) continue;
-    final ms = st.modified.millisecondsSinceEpoch;
+    final ms = i.modified?.millisecondsSinceEpoch ?? File(i.path).statSync().modified.millisecondsSinceEpoch;
     switch (memo.entry(i.path)) {
-      case (final size, final modified, final Object? h) when size == st.size && modified == ms:
+      case (final size, final modified, final Object? h) when size == i.size && modified == ms:
         if (h is int) out.add((item: i, modified: ms, hash: h));
       case _:
         out.add((item: i, modified: ms, hash: null));
