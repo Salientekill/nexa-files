@@ -74,17 +74,19 @@ Future<String> extractMulti(
   String? password,
   int? maxBytes,
   Set<String>? only,
+  int maxEntries = maxArchiveEntries,
 }) async {
   final existed = Directory(destDir).existsSync();
   final archive = await openArchiveFile(path, options: ArchiveReadOptions(password: password));
   try {
     Directory(destDir).createSync(recursive: true);
-    var n = 0, total = 0;
+    var n = 0, written = 0, total = 0;
     for (final e in archive.entries) {
-      if (n > maxArchiveEntries) throw FileSystemException(currentL10n.coreArchiveTooManyItems);
       if (e.pathEscapedRoot || !(e.isFile || e.isDirectory) || !isEntrySelected(e.path, only)) continue;
       final target = e.path.split('/').where((p) => p.isNotEmpty).fold(destDir, joinPath);
       if (!isWithin(destDir, target) || target == destDir) continue;
+      // Pastas contam: milhões de pastas vazias travam o aparelho tanto quanto milhões de arquivos.
+      if (++written > maxEntries) throw FileSystemException(currentL10n.coreArchiveTooManyItems);
       if (e.isDirectory) {
         Directory(target).createSync(recursive: true);
         continue;
