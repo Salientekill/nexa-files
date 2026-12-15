@@ -364,7 +364,9 @@ class _Server {
     indexes[idx.root] = idx;
     _purge(indexes.values);
     if (dir != null) {
-      _lastSave = Future(() {
+      // Espera um pouco: exclusões e cópias em sequência viram uma gravação só (com 1 milhão de arquivos, cada uma
+      // leva quase um segundo e trava as consultas). Se o app fechar antes, a próxima atualização refaz a diferença.
+      _lastSave = Future.delayed(const Duration(seconds: 3), () {
         if (!identical(indexes[idx.root], idx)) return; // já há uma geração mais nova
         try {
           saveIndexSync(idx, dir);

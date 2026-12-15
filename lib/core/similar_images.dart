@@ -61,6 +61,9 @@ int hammingDistance(int a, int b) {
 ///
 /// Dois hashes a até d bits têm pelo menos uma de d+1 faixas idêntica: só se compara quem divide uma faixa, em vez de
 /// todos com todos.
+/// Acima disto, uma gaveta não é comparada todos com todos (veja abaixo).
+const _exactBucket = 3000;
+
 List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDistance}) {
   final parent = List<int>.generate(hashes.length, (i) => i);
   int root(int i) {
@@ -84,6 +87,17 @@ List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDist
       (buckets[(e.key >>> from) & mask] ??= []).add(e.value);
     }
     for (final bucket in buckets.values) {
+      if (bucket.length > _exactBucket) {
+        // shortcut: gaveta enorme (fotos escuras ou lisas) compara cada uma só com uma representante de cada grupo já
+        // formado, e não com todas; pode separar em dois um grupo que a comparação completa juntaria.
+        final leaders = <int>[];
+        for (final k in bucket) {
+          final a = hashes[k];
+          final near = leaders.firstWhere((l) => hammingDistance(a, hashes[l]) <= maxDistance, orElse: () => -1);
+          near < 0 ? leaders.add(k) : parent[root(k)] = root(near);
+        }
+        continue;
+      }
       for (var i = 0; i < bucket.length; i++) {
         final a = hashes[bucket[i]];
         for (var j = i + 1; j < bucket.length; j++) {

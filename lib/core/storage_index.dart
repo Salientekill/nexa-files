@@ -603,6 +603,17 @@ String _key(String path) {
 // shortcut: um arquivo parado há mais de [_hotDays] dias que volta a crescer no lugar só aparece na varredura completa.
 const _hotDays = 7;
 
+/// A pasta não mudou (nada entrou nem saiu): confere só os arquivos recentes, que podem estar crescendo.
+/// Numa Câmera de 60 mil fotos são algumas dezenas, e não 60 mil leituras a cada atualização.
+bool _recentChanged(DirFiles f, String dir, int hot) {
+  for (var i = 0; i < f.length; i++) {
+    if (f.mtimes[i] <= hot) continue;
+    final st = FileStat.statSync(joinPath(dir, f.name(i)));
+    if (st.size != f.sizes[i] || st.modified.millisecondsSinceEpoch != f.mtimes[i]) return true;
+  }
+  return false;
+}
+
 Future<StorageIndex> refreshIndex(
   StorageIndex old, {
   Iterable<String> dirty = const [],
@@ -641,7 +652,7 @@ Future<StorageIndex> refreshIndex(
     if (st.type != FileSystemEntityType.directory) return IndexDir(node.name, 0, _fUnlisted, DirFiles.empty, const []);
     if (relist.contains(key) ||
         st.modified.millisecondsSinceEpoch != node.mtime ||
-        node.files.mtimes.any((m) => m > hot)) {
+        _recentChanged(node.files, path, hot)) {
       final l = _listDir(path);
       final byName = {for (final c in node.dirs) c.name: c};
       final kids = [
