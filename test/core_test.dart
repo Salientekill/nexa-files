@@ -275,7 +275,7 @@ void main() {
       final junk = {for (final g in groups) g.title: g.items.map((i) => baseName(i.path))};
       expect(junk['Miniaturas em cache'], ['t1.jpg']);
       expect(junk['Logs e temporários soltos'], ['debug.log']);
-      expect(groups.firstWhere((g) => g.title.startsWith('Logs')).preselect, isFalse);
+      expect(groups.firstWhere((g) => g.title.startsWith('Logs')).kind.disposable, isFalse);
     });
 
     test('recentes ignora antigos, ocultos e dados de apps', () {
@@ -535,7 +535,7 @@ void main() {
     thumb.writeAsBytesSync(List.filled(100, 1));
     final log = File(joinPath(root.path, 'notas.log'))..writeAsStringSync('mantém');
     File(joinPath(cache.path, 'x.tmp')).writeAsBytesSync(List.filled(50, 1));
-    final now = DateTime(2026, 12, 12);
+    final now = DateTime.now().add(const Duration(days: 2)); // cache de hoje ainda pode estar em uso
     final trash = Trash([StorageVolume(path: root.path, label: '', total: 0, free: 0)], home: root.path);
     final old = File(joinPath(root.path, 'velho.txt'))..writeAsStringSync('v');
     final recent = File(joinPath(root.path, 'novo.txt'))..writeAsStringSync('n');
@@ -733,7 +733,7 @@ void main() {
     );
   });
 
-  test('análise completa: tipos, recentes, grandes, redundantes e pastas vazias', () {
+  test('arquivos redundantes e pastas vazias', () {
     final root = Directory.systemTemp.createTempSync('nexa_report');
     addTearDown(() => root.deleteSync(recursive: true));
     void put(String rel, int bytes, {DateTime? at}) {
@@ -750,14 +750,8 @@ void main() {
     put('Pictures/.thumbnails/t.jpg', 50, at: now.subtract(const Duration(days: 30)));
     put('Android/data/app/cache.tmp', 5, at: now.subtract(const Duration(days: 30)));
     Directory(joinPath(root.path, 'Vazia')).createSync();
-    final r = reportFromIndex(scanIndexSync(root.path), root.path, now: now);
-    expect(r.files, 6);
-    expect(r.sizeByKind[FileKind.image], 350);
-    expect(r.sizeByKind[FileKind.audio], 200);
-    expect(r.recentCount, 1);
-    expect(r.thumbsSize, 50);
-    expect(r.redundant.map((i) => baseName(i.path)).toSet(), {'x.tmp', 'vazio.txt', 'Vazia'});
-    expect(r.topFolders.first.name, 'DCIM');
+    final found = redundantFiles(scanIndexSync(root.path), root.path);
+    expect(found.map((i) => baseName(i.path)).toSet(), {'x.tmp', 'vazio.txt', 'Vazia'});
   });
 
   test('filtro de áudio: vazio no original, equalizador, reforço e atraso', () {

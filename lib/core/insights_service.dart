@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'file_memo.dart';
 import 'platform_bridge.dart';
@@ -18,10 +19,8 @@ import 'storage_index_service.dart';
 /// Pastas de cache fora do índice e apps instalados, pacote -> nome (restos de apps desinstalados e
 /// pastas de apps).
 Future<(List<String>, Map<String, String>)> junkInputs() async {
-  final temps = <String>[
-    (await appTempDir()).path, // cache do próprio app
-    if (Platform.isWindows && Platform.environment['TEMP'] != null) Platform.environment['TEMP']!,
-  ];
+  // No Windows, a pasta temporária do sistema: a do app fica dentro dela.
+  final temps = [(Platform.isWindows ? await getTemporaryDirectory() : await appTempDir()).path];
   final apps = Platform.isAndroid
       ? await listApps()
             .then((a) => {for (final x in a) x.package: x.label})
@@ -72,6 +71,26 @@ class InsightsService extends ChangeNotifier {
     _job?.cancel();
     _job = null;
     unawaited(_compute(root, idx));
+  }
+
+  /// A limpeza e a lixeira mexem em arquivos que o índice não guarda: atualiza-o e, se nada mudou nele, refaz só os
+  /// cards.
+  Future<void> recheck(String root) async {
+    final before = _idx;
+    final now = await StorageIndexService.instance.refresh(root);
+    if (root != _root || before == null || !identical(before, now)) return; // a tela já pede com o índice novo
+    _idx = null;
+    update(root, now);
+  }
+
+  /// A lixeira mudou (ela fica fora do índice).
+  Future<void> trashChanged() async {
+    final root = _root;
+    if (root == null) return;
+    final items = await _trashItems(root);
+    if (root != _root) return;
+    _trash = items;
+    _rebuild();
   }
 
   /// A tela de duplicados conferiu o conteúdo: o card passa a mostrar o valor real.

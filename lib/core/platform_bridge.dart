@@ -46,9 +46,12 @@ Future<void> scanMedia(Iterable<String> paths) async {
   }
 }
 
-/// Pasta temporária só do app. No Linux a do sistema é o /tmp, dividido com todos: a limpeza de cache apagaria
-/// arquivos de outros programas e os itens abertos do cofre ficariam à vista de outros usuários.
+/// Pasta temporária só do app. No Windows e no Linux a do sistema é dividida com todos: a limpeza de cache apagaria
+/// arquivos de outros programas e, no Linux, os itens abertos do cofre ficariam à vista de outros usuários.
 Future<Directory> appTempDir() async {
+  if (Platform.isWindows) {
+    return Directory('${(await getTemporaryDirectory()).path}\\NexaFiles').create(recursive: true);
+  }
   if (!Platform.isLinux) return getTemporaryDirectory();
   final dir = await getApplicationCacheDirectory();
   final r = await Process.run('chmod', ['700', dir.path]);

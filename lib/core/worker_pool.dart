@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'jobs.dart';
+import '../l10n/l10n.dart';
 
 /// Vários isolates fazendo o mesmo trabalho, um item por vez cada um. [close] encerra todos na hora, mesmo no meio
 /// de um arquivo grande.
@@ -38,7 +39,12 @@ class WorkerPool<I, O> {
       _inbox.listen(_receive);
       for (var i = 0; i < _size; i++) {
         unawaited(
-          Isolate.spawn(_worker<I, O>, (_inbox.sendPort, _work), onError: _inbox.sendPort).then((iso) {
+          Isolate.spawn(
+            _worker<I, O>,
+            (_inbox.sendPort, _work),
+            onError: _inbox.sendPort,
+            onExit: _inbox.sendPort,
+          ).then((iso) {
             _closed ? iso.kill(priority: Isolate.immediate) : _isolates.add(iso);
           }, onError: _fail),
         );
@@ -65,8 +71,10 @@ class WorkerPool<I, O> {
         } else {
           _pump();
         }
-      case [final Object? error, _]: // um isolate morreu (ex.: sem memória)
+      case [final Object? error, _]: // erro não tratado
         _fail('$error');
+      case null: // um isolate morreu sem avisar (ex.: sem memória)
+        _fail(StateError(currentL10n.coreJobKilled));
     }
   }
 

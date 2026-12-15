@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path_provider/path_provider.dart';
+
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/platform_bridge.dart';
@@ -61,6 +63,11 @@ class VaultOpen {
       } on Object {
         _absorb ??= absorb;
         rethrow;
+      }
+      if (_dir == null && Platform.isWindows) {
+        // Até a 1.10 a cópia aberta ficava direto na pasta temporária do sistema: não deixa uma para trás.
+        final old = Directory(joinPath((await getTemporaryDirectory()).path, 'vault_open'));
+        if (await old.exists()) await old.delete(recursive: true).catchError((_) => old);
       }
       _dir ??= joinPath((await appTempDir()).path, 'vault_open');
       final d = Directory(_dir!);

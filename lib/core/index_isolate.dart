@@ -34,7 +34,7 @@ class NodeSummary {
 }
 
 /// O que a interface sabe de um índice: a raiz, quando foi feito e os totais dela. Cada geração
-/// (varredura/atualização) chega como um objeto novo: a identidade dele é a geração.
+/// (varredura/atualização que achou mudanças) chega como um objeto novo: a identidade dele é a geração.
 class IndexInfo {
   IndexInfo.of(StorageIndex idx, {this.folders = const {}})
     : root = idx.root,
@@ -42,7 +42,7 @@ class IndexInfo {
       summary = NodeSummary.of(idx.tree);
 
   final String root;
-  final DateTime scannedAt;
+  DateTime scannedAt; // avança sozinha quando uma atualização confere que nada mudou
   final NodeSummary summary;
 
   /// As maiores pastas (até 2 níveis abaixo da raiz) -> bytes, para o histórico.
@@ -111,9 +111,19 @@ ItemsChunk pageOf(
   String key,
   Iterable<AnalysisItem> Function(StorageIndex) build,
   int offset,
-  int limit,
-) {
-  final all = cachedIn(idx, key, () => build(idx));
+  int limit, {
+  ItemSort? sort,
+}) {
+  final all = sort == null
+      ? cachedIn(idx, key, () => build(idx))
+      : cachedIn<Iterable<AnalysisItem>>(
+          idx,
+          '$key:${sort.name}',
+          () => switch (build(idx)) {
+            final FileHits h => h.sorted(sort),
+            final list => sortItems(list, sort),
+          },
+        );
   return switch (all) {
     final FileHits h => (total: h.length, bytes: h.totalBytes, items: h.page(offset, limit)),
     _ => (total: all.length, bytes: all.fold(0, (s, i) => s + i.size), items: all.skip(offset).take(limit).toList()),
@@ -159,7 +169,10 @@ class _Cancel extends _Op {
 
 /// Lado da interface: cria o isolate na primeira chamada e encaminha pedidos/respostas.
 class IndexClient {
-  IndexClient({this.folders});
+  IndexClient({this.folders, this.onLost});
+
+  /// O isolate morreu e os índices que estavam nele se foram: é preciso carregá-los de novo.
+  final void Function()? onLost;
 
   /// Calcula, no isolate, o [IndexInfo.folders] (histórico). Precisa ser uma função de nível superior.
   final Map<String, int> Function(StorageIndex idx)? folders;
@@ -186,6 +199,7 @@ class IndexClient {
           _calls.remove(id)?.$1.completeError(error, StackTrace.fromString(stack));
         case null: // o isolate morreu: falha o que estava pendente e recria na próxima chamada
           _fail(currentL10n.coreIndexStopped);
+          onLost?.call();
       }
     });
     Isolate.spawn(
@@ -240,8 +254,8 @@ class IndexClient {
   Job<IndexInfo> scan(String root, String? dir, void Function(int, String) progress) =>
       _job(_Scan(root, dir), progress);
 
-  /// Atualização incremental do índice de [root] já carregado.
-  Job<IndexInfo> refresh(String root, List<String> dirty, String? dir, void Function(int, String) progress) =>
+  /// Atualização incremental do índice de [root] já carregado. null = nada mudou.
+  Job<IndexInfo?> refresh(String root, List<String> dirty, String? dir, void Function(int, String) progress) =>
       _job(_Refresh(root, dirty, dir), progress);
 
   /// Roda [query] no isolate com o índice de [root]. [query] não pode capturar estado da UI: só valores.
@@ -331,13 +345,9 @@ class _Server {
         var stop = false;
         cancels[id] = () => stop = true;
         final progress = _progress(id);
-        final idx = await refreshIndex(
-          _of(root),
-          dirty: dirty,
-          report: (n) => progress(n, root),
-          cancelled: () => stop,
-        );
-        return _install(idx, dir);
+        final old = _of(root);
+        final idx = await refreshIndex(old, dirty: dirty, report: (n) => progress(n, root), cancelled: () => stop);
+        return identical(idx, old) ? null : _install(idx, dir);
       case _Query(:final root, :final query):
         final progress = _progress(id);
         final ctx = QueryContext._((n) => progress(n, root), _stages(id));

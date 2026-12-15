@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'analysis.dart';
 import 'file_kinds.dart';
 import 'fs.dart';
@@ -94,14 +96,15 @@ void _gather(
   IndexDir node,
   String path,
   bool Function(DirFiles f, int i) keep, {
-  bool Function(IndexDir d)? enter,
+  bool Function(IndexDir d, String path)? enter,
 }) {
   void visit(IndexDir d, String p) {
     for (var i = 0; i < d.files.length; i++) {
       if (d.files.sizes[i] > 0 && keep(d.files, i)) out.add(d, p, i);
     }
     for (final c in d.dirs) {
-      if (enter == null || enter(c)) visit(c, joinPath(p, c.name));
+      final cp = joinPath(p, c.name);
+      if (enter == null || enter(c, cp)) visit(c, cp);
     }
   }
 
@@ -112,7 +115,7 @@ FileHits _collect(
   IndexDir node,
   String path,
   bool Function(DirFiles f, int i) keep, {
-  bool Function(IndexDir d)? enter,
+  bool Function(IndexDir d, String path)? enter,
 }) {
   final out = HitsBuilder();
   _gather(out, node, path, keep, enter: enter);
@@ -146,8 +149,26 @@ FileHits _under(List<(IndexDir, String)> dirs, bool Function(DirFiles f, int i) 
   return out.done(FileHits.bySize);
 }
 
-FileHits largeVideos(IndexDir node, String root) =>
-    _collect(node, root, (f, i) => f.kinds[i] == FileKind.video.index && f.sizes[i] >= largeVideoBytes);
+/// Onde procurar arquivos grandes para liberar: fora de sistema, projetos e dados de jogos e apps (Android/data e obb),
+/// que quebram sem o arquivo. Android/media fica: é onde estão os vídeos do WhatsApp.
+bool _mayFree(IndexDir d, String path) {
+  final name = d.name.toLowerCase();
+  if (name == 'android') return true;
+  if (baseName(parentOf(path)).toLowerCase() == 'android' && (name == 'data' || name == 'obb')) return false;
+  return !_protected.contains(name) && !devFolderNames.contains(name);
+}
+
+FileHits largeFiles(StorageIndex idx, String root, {int minBytes = largeFileBytes}) {
+  final node = idx.nodeAt(root);
+  return node == null ? FileHits.none : _collect(node, root, (f, i) => f.sizes[i] >= minBytes, enter: _mayFree);
+}
+
+FileHits largeVideos(IndexDir node, String root) => _collect(
+  node,
+  root,
+  (f, i) => f.kinds[i] == FileKind.video.index && f.sizes[i] >= largeVideoBytes,
+  enter: _mayFree,
+);
 
 /// Arquivos nas pastas Download/Downloads (até 3 níveis, ex.: C:\Users\Ana\Downloads) sem
 /// alteração há [oldDownloadDays] dias.
@@ -203,12 +224,12 @@ FileHits oldFiles(IndexDir node, String root, DateTime now) {
     node,
     root,
     (f, i) => f.mtimes[i] < cutoff && f.sizes[i] > oldFileBytes,
-    enter: (d) => !_skipDir(d.name),
+    enter: (d, _) => !_skipDir(d.name),
   );
 }
 
 FileHits apkFiles(IndexDir node, String root) =>
-    _collect(node, root, (f, i) => f.name(i).toLowerCase().endsWith('.apk'), enter: (d) => !_skipDir(d.name));
+    _collect(node, root, (f, i) => f.name(i).toLowerCase().endsWith('.apk'), enter: (d, _) => !_skipDir(d.name));
 
 /// Arquivos (não vazios) sob [path], maiores primeiro (ex.: uma subpasta do WhatsApp).
 FileHits filesUnder(StorageIndex idx, String path) {
@@ -283,7 +304,7 @@ Insights computeInsights(
       for (final g in junk)
         if (g.kind != JunkKind.apks) ...g.items,
     ],
-    RecKind.large: idx.largest(root, minBytes: largeFileBytes, limit: 10000),
+    RecKind.large: largeFiles(idx, root),
     RecKind.videos: largeVideos(node, root),
     RecKind.oldDownloads: oldDownloads(node, root, at),
     RecKind.screenshots: screenshots(node, root),
@@ -318,7 +339,7 @@ Iterable<AnalysisItem> insightList(StorageIndex idx, String root, RecKind kind) 
   if (node == null) return const [];
   final now = DateTime.now();
   return switch (kind) {
-    RecKind.large => idx.largest(root, minBytes: largeFileBytes, limit: 10000),
+    RecKind.large => largeFiles(idx, root),
     RecKind.videos => largeVideos(node, root),
     RecKind.oldDownloads => oldDownloads(node, root, now),
     RecKind.screenshots => screenshots(node, root),
@@ -335,7 +356,16 @@ IndexQuery<List<JunkGroup>> junkQuery(String root, List<String> cacheDirs, Set<S
         findJunk(root, cacheDirs, ctx.report, installed: installed, rootFiles: idx.files(root));
 
 /// Resultado da limpeza já calculado para esta geração (a tela de limpeza evita varrer de novo).
-List<JunkGroup>? cachedJunk(StorageIndex idx, String root) => pinnedIn<_Lists>(idx, 'insights:$root')?.junk;
+/// O que foi apagado desde então fica de fora.
+List<JunkGroup>? cachedJunk(StorageIndex idx, String root) {
+  final junk = pinnedIn<_Lists>(idx, 'insights:$root')?.junk;
+  if (junk == null) return null;
+  bool exists(AnalysisItem i) => FileSystemEntity.typeSync(i.path, followLinks: false) != FileSystemEntityType.notFound;
+  return [
+    for (final g in junk)
+      if (g.items.where(exists).toList() case final left when left.isNotEmpty) JunkGroup(g.kind, left),
+  ];
+}
 
 /// Total a liberar com [extras] (lixeira, APKs instalados, duplicados conferidos) somados às listas
 /// da última análise, sem repetir arquivos. null se a análise desta geração não estiver mais lá.

@@ -37,6 +37,42 @@ class AnalysisItem {
   String get name => label ?? baseName(path);
 }
 
+/// Ordem escolhida pela pessoa nas listas da Análise.
+enum ItemSort {
+  largest,
+  smallest,
+  newest,
+  oldest,
+  name;
+
+  String get label => switch (this) {
+    largest => currentL10n.sortLargest,
+    smallest => currentL10n.sortSmallest,
+    newest => currentL10n.analysisNewestFirst,
+    oldest => currentL10n.sortOldest,
+    name => currentL10n.name,
+  };
+}
+
+List<AnalysisItem> sortItems(Iterable<AnalysisItem> items, ItemSort sort) {
+  final list = items.toList();
+  int date(AnalysisItem a, AnalysisItem b) => (a.modified ?? DateTime(0)).compareTo(b.modified ?? DateTime(0));
+  switch (sort) {
+    case ItemSort.largest:
+      list.sort((a, b) => b.size.compareTo(a.size));
+    case ItemSort.smallest:
+      list.sort((a, b) => a.size.compareTo(b.size));
+    case ItemSort.newest:
+      list.sort((a, b) => date(b, a));
+    case ItemSort.oldest:
+      list.sort(date);
+    case ItemSort.name:
+      final keyed = [for (final i in list) (i.name.toLowerCase(), i)]..sort((a, b) => a.$1.compareTo(b.$1));
+      return [for (final (_, i) in keyed) i];
+  }
+  return list;
+}
+
 /// Percorre arquivos sem seguir links/junctions (evita loops e contagem dupla).
 Iterable<(String, FileStat)> walkFiles(String root, Report report) sync* {
   final stack = [root];
@@ -242,15 +278,41 @@ List<AnalysisItem> planDuplicateRemoval(
   ];
 }
 
+/// Grupos em que [selected] leva todas as cópias: apagar a seleção não deixaria nenhuma.
+int groupsWithoutSurvivor(List<AnalysisItem> grouped, Set<String> selected) {
+  final left = <int, int>{};
+  for (final i in grouped) {
+    left[i.group] = (left[i.group] ?? 0) + (selected.contains(i.path) ? 0 : 1);
+  }
+  return left.values.where((n) => n == 0).length;
+}
+
+/// Arquivo na lixeira do Android (apagado por ele em até 30 dias) ou ainda sendo gravado: se contasse como a cópia que
+/// fica, a outra iria embora e depois esta também.
+bool isPendingOrTrashed(String path) {
+  final name = baseName(path);
+  return name.startsWith('.trashed-') || name.startsWith('.pending-');
+}
+
 /// Título do grupo de APKs da limpeza (a Análise mostra os APKs num card próprio).
 String get junkApkGroupTitle => currentL10n.coreJunkApksTitle;
 
 /// Tipo do grupo da limpeza. O texto sai do tipo na hora de mostrar: os grupos são montados em isolates,
 /// onde o idioma do app não está carregado.
-enum JunkKind { leftovers, thumbs, cache, loose, apks }
+enum JunkKind {
+  leftovers,
+  thumbs,
+  cache,
+  loose,
+  apks;
+
+  /// Recriado sozinho quando faz falta: já vem marcado e é apagado de vez. O resto a pessoa revisa, e vai para a
+  /// lixeira (restos de apps podem guardar conversas e backups).
+  bool get disposable => this == thumbs || this == cache;
+}
 
 class JunkGroup {
-  const JunkGroup(this.kind, this.items, {this.preselect = false});
+  const JunkGroup(this.kind, this.items);
   final JunkKind kind;
   final List<AnalysisItem> items;
   String get title => switch (kind) {
@@ -267,54 +329,77 @@ class JunkGroup {
     JunkKind.loose => currentL10n.coreJunkLooseDesc,
     JunkKind.apks => currentL10n.coreJunkApksDesc,
   };
-  final bool preselect; // só cache de verdade vem marcado; o resto a pessoa revisa
   int get size => items.fold(0, (s, i) => s + i.size);
 }
 
-const _junkExts = {'tmp', 'temp', 'log', 'dmp', 'chk'};
+const _junkExts = {'tmp', 'temp', 'log', 'dmp'};
 
 /// Dados de outros apps e do sistema: nunca entram como "lixo" solto.
 const _systemFolderNames = {'android', 'windows', 'program files', 'program files (x86)', 'programdata', 'appdata'};
 
-bool _inSystemFolder(String path) =>
-    path.split(RegExp(r'[\\/]')).any((p) => _systemFolderNames.contains(p.toLowerCase()));
+/// O que a limpeza faz com os arquivos de uma pasta; calculado uma vez por pasta, não por arquivo.
+enum _Place { skip, thumbs, partial, normal }
+
+_Place _placeOf(String dir, String root, List<String> cacheDirs) {
+  if (isInDevFolder(dir) || cacheDirs.any((c) => isWithin(c, dir))) return _Place.skip;
+  // Pastas de sistema só abaixo da pasta escolhida.
+  final below = dir.length > root.length ? dir.substring(root.length) : '';
+  final folders = dir.split(RegExp(r'[\\/]'));
+  if (below.split(RegExp(r'[\\/]')).any((p) => _systemFolderNames.contains(p.toLowerCase()))) return _Place.skip;
+  if (folders.contains('.thumbnails')) return _Place.thumbs;
+  return folders.contains(partialDownloadsDir) ? _Place.partial : _Place.normal;
+}
+
+/// Cache mais novo que isto pode estar em uso (instalador aberto, item do cofre aberto).
+const cacheMinAge = Duration(days: 1);
 
 /// Itens que costumam ser lixo. A UI pede confirmação; pastas de projeto e de sistema ficam de fora.
 /// [installed]: pacotes instalados; vazio = não procura restos de apps desinstalados.
 /// [rootFiles]: arquivos de [root] já conhecidos (do índice); sem eles, percorre o disco.
+/// [minCacheAge]: arquivos de [cacheDirs] criados ou alterados há menos que isto ficam.
 List<JunkGroup> findJunk(
   String root,
   List<String> cacheDirs,
   Report report, {
   Set<String> installed = const {},
   Iterable<AnalysisItem>? rootFiles,
+  Duration minCacheAge = cacheMinAge,
+  DateTime? now,
 }) {
+  final at = now ?? DateTime.now();
   final thumbs = <AnalysisItem>[], cache = <AnalysisItem>[], loose = <AnalysisItem>[], apks = <AnalysisItem>[];
   final files =
       rootFiles ??
       walkFiles(root, report).map((f) => AnalysisItem(path: f.$1, size: f.$2.size, modified: f.$2.modified));
+  final partialLimit = at.subtract(const Duration(days: partialDownloadDays));
+  final places = <String, _Place>{};
+  final inside = cacheDirs.where((c) => isWithin(root, c)).toList(); // contadas à parte, abaixo
   for (final item in files) {
-    final path = item.path;
+    final path = item.path, name = baseName(path);
     // .nomedia impede a galeria de indexar a pasta; apagá-lo faz miniaturas/cache aparecerem nela.
-    if (isInDevFolder(path) || baseName(path) == '.nomedia') continue;
-    final folders = path.split(RegExp(r'[\\/]'));
-    if (folders.contains('.thumbnails')) {
-      thumbs.add(item);
-    } else if (folders.contains(partialDownloadsDir)) {
-      // Um de hoje ainda pode ser retomado.
-      if (item.modified case final m? when DateTime.now().difference(m).inDays >= 1) loose.add(item);
-    } else if (_inSystemFolder(path.substring(root.length))) {
-      // só abaixo da pasta escolhida
-      continue;
-    } else if (_junkExts.contains(extensionOf(path))) {
-      loose.add(item);
-    } else if (extensionOf(path) == 'apk') {
-      apks.add(item);
+    if (name == '.nomedia') continue;
+    final dir = parentOf(path);
+    switch (places[dir] ??= _placeOf(dir, root, inside)) {
+      case _Place.skip:
+        break;
+      case _Place.thumbs:
+        thumbs.add(item);
+      case _Place.partial:
+        // Antes disso o download ainda pode ser retomado.
+        if (item.modified?.isBefore(partialLimit) ?? false) loose.add(item);
+      case _Place.normal:
+        final ext = extensionOf(name);
+        if (_junkExts.contains(ext)) loose.add(item);
+        if (ext == 'apk') apks.add(item);
     }
   }
+  final cacheLimit = at.subtract(minCacheAge);
+  final seen = <String>{};
   for (final dir in cacheDirs) {
-    if (!Directory(dir).existsSync() || isWithin(root, dir)) continue;
+    if (!Directory(dir).existsSync()) continue;
     for (final (path, st) in walkFiles(dir, report)) {
+      // Um instalador extrai arquivos com a data original, de anos atrás: vale também a da criação.
+      if (st.modified.isAfter(cacheLimit) || st.changed.isAfter(cacheLimit) || !seen.add(path)) continue;
       cache.add(AnalysisItem(path: path, size: st.size, modified: st.modified));
     }
   }
@@ -342,8 +427,8 @@ List<JunkGroup> findJunk(
   int bySize(AnalysisItem a, AnalysisItem b) => b.size.compareTo(a.size);
   return [
     JunkGroup(JunkKind.leftovers, leftovers..sort(bySize)),
-    JunkGroup(JunkKind.thumbs, thumbs..sort(bySize), preselect: true),
-    JunkGroup(JunkKind.cache, cache..sort(bySize), preselect: true),
+    JunkGroup(JunkKind.thumbs, thumbs..sort(bySize)),
+    JunkGroup(JunkKind.cache, cache..sort(bySize)),
     JunkGroup(JunkKind.loose, loose..sort(bySize)),
     JunkGroup(JunkKind.apks, apks..sort(bySize)),
   ].where((g) => g.items.isNotEmpty).toList();

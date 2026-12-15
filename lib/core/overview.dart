@@ -31,18 +31,34 @@ List<SizedEntry> folderSizes(StorageIndex idx, String path, {required int whole}
 /// [offset]. Roda no isolate do índice; a ordem fica em cache para as páginas seguintes.
 typedef FolderChunk = ({int total, int bytes, List<SizedEntry> entries});
 
-FolderChunk folderPage(StorageIndex idx, String path, {required int whole, int offset = 0, int limit = 500}) {
+FolderChunk folderPage(
+  StorageIndex idx,
+  String path, {
+  required int whole,
+  int offset = 0,
+  int limit = 500,
+  ItemSort sort = ItemSort.largest,
+}) {
   final node = idx.nodeAt(path);
   if (node == null) return (total: 0, bytes: 0, entries: const []);
   final nd = node.dirs.length;
   int sizeOf(int k) => k < nd ? node.dirs[k].size : node.files.sizes[k - nd];
-  final order = cachedIn(
-    idx,
-    'children:$path',
-    () => Int32List.fromList(
-      List.generate(nd + node.files.length, (k) => k)..sort((a, b) => sizeOf(b).compareTo(sizeOf(a))),
-    ),
-  );
+  final order = cachedIn(idx, 'children:$path:${sort.name}', () {
+    int date(int k) => k < nd ? node.dirs[k].newest : node.files.mtimes[k - nd];
+    final count = nd + node.files.length;
+    final names = sort != ItemSort.name
+        ? const <String>[]
+        : [for (var k = 0; k < count; k++) (k < nd ? node.dirs[k].name : node.files.name(k - nd)).toLowerCase()];
+    return Int32List.fromList(
+      List.generate(count, (k) => k)..sort(switch (sort) {
+        ItemSort.largest => (a, b) => sizeOf(b).compareTo(sizeOf(a)),
+        ItemSort.smallest => (a, b) => sizeOf(a).compareTo(sizeOf(b)),
+        ItemSort.newest => (a, b) => date(b).compareTo(date(a)),
+        ItemSort.oldest => (a, b) => date(a).compareTo(date(b)),
+        ItemSort.name => (a, b) => names[a].compareTo(names[b]),
+      }),
+    );
+  });
   double share(int size) => whole > 0 ? size / whole : 0;
   SizedEntry entry(int k) {
     if (k < nd) {

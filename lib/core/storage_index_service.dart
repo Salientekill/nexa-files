@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
 import 'analysis.dart';
 import 'duplicates.dart';
 import 'file_kinds.dart';
@@ -36,12 +37,13 @@ class StorageIndexService extends ChangeNotifier {
   /// Idade a partir da qual abrir uma tela dispara uma atualização incremental em segundo plano.
   final Duration staleAfter;
 
-  final _client = IndexClient(folders: historyFolders);
+  late final _client = IndexClient(folders: historyFolders, onLost: _lost);
   final _indexes = <String, IndexInfo>{};
   final _pending = <String, Future<IndexInfo>>{};
+  final _full = <String>{}; // raízes em [_pending] com varredura completa
   final _dirty = <String>{};
   Future<void> _tail = Future.value();
-  Job<IndexInfo>? _job;
+  Job<IndexInfo?>? _job;
   String? _busyRoot;
   Timer? _dirtyTimer;
 
@@ -107,6 +109,12 @@ class StorageIndexService extends ChangeNotifier {
     return null;
   }
 
+  /// O isolate do índice caiu: o próximo pedido carrega o salvo (ou varre) num novo.
+  void _lost() {
+    _indexes.clear();
+    notifyListeners();
+  }
+
   void _install(IndexInfo info) {
     _indexes.removeWhere((r, _) => isWithin(info.root, r)); // um índice maior substitui os de dentro
     _indexes[info.root] = info;
@@ -120,17 +128,35 @@ class StorageIndexService extends ChangeNotifier {
     }
     final root = old.root;
     final running = _pending[root];
-    if (running != null) return running;
+    if (running != null) {
+      if (incremental || _full.contains(root)) return running;
+      // Pediu para analisar tudo no meio de uma atualização rápida: faz isso em seguida.
+      return running.then((_) {}, onError: (_) {}).then((_) => refresh(path, incremental: false));
+    }
     final dirty = _dirty.where(old.covers).toList();
     _dirty.removeAll(dirty);
-    final f = _run(root, () => incremental ? _client.refresh(root, dirty, storeDir, _progress) : _scan(root));
-    f.catchError((Object _) {
-      _dirty.addAll(dirty); // falhou: tenta de novo na próxima
-      return old;
-    });
-    return _pending[root] = f.whenComplete(() {
+    if (!incremental) _full.add(root);
+    final f = _run<IndexInfo?>(
+      root,
+      () => incremental ? _client.refresh(root, dirty, storeDir, _progress) : _scan(root),
+    );
+    void finished() {
       _pending.remove(root);
-    });
+      _full.remove(root);
+    }
+
+    return _pending[root] = f.then(
+      (info) {
+        finished();
+        _maybeRefresh(info, onlyDirty: true); // o app alterou mais alguma coisa enquanto isso
+        return info;
+      },
+      onError: (Object e, StackTrace st) {
+        finished();
+        _dirty.addAll(dirty); // tenta de novo na próxima
+        Error.throwWithStackTrace(e, st);
+      },
+    );
   }
 
   Future<IndexInfo> fullRescan(String path) => refresh(path, incremental: false);
@@ -170,7 +196,7 @@ class StorageIndexService extends ChangeNotifier {
   var _lastNotify = DateTime(0);
 
   /// Um trabalho por vez: varreduras simultâneas só disputariam o mesmo disco.
-  Future<IndexInfo> _run(String root, Job<IndexInfo> Function() start) {
+  Future<IndexInfo> _run<T extends IndexInfo?>(String root, Job<T> Function() start) {
     final f = _tail.then((_) async {
       final job = _job = start();
       _busyRoot = root;
@@ -178,10 +204,12 @@ class StorageIndexService extends ChangeNotifier {
       currentDir = root;
       notifyListeners();
       try {
-        final info = await job.result;
-        _install(info);
+        final found = await job.result;
+        final info = found ?? _indexes[root] ?? (throw StateError(currentL10n.coreIndexStopped));
+        if (found == null) info.scannedAt = DateTime.now();
+        if (found != null) _install(found);
         onIndexed?.call(info);
-        if (storeDir != null) {
+        if (found != null && storeDir != null) {
           saved = _client.query(info.root, _waitSaved).result.catchError((Object _) {});
         }
         return info;
@@ -295,8 +323,9 @@ Job<ItemsChunk> indexPageJob(
   Iterable<AnalysisItem> Function(StorageIndex idx) build,
   int offset,
   int limit,
-  OnProgress onProgress,
-) => indexJob(path, (idx) => pageOf(idx, key, build, offset, limit), onProgress);
+  OnProgress onProgress, {
+  ItemSort? sort,
+}) => indexJob(path, (idx) => pageOf(idx, key, build, offset, limit, sort: sort), onProgress);
 
 /// Duplicados: candidatos de mesmo tamanho vêm do índice e os hashes rodam em isolates criados pelo do índice; só o
 /// resultado (grupos de cópias) chega à interface.
@@ -305,7 +334,8 @@ Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress, O
     .queryJob(path, _duplicates(path, StorageIndexService.instance.storeDir), onProgress: onProgress, onStage: onStage);
 
 IndexQuery<List<AnalysisItem>> _duplicates(String path, String? memoDir) => (idx, ctx) {
-  final job = duplicatesJob(idx.sizeGroups(path).expand((g) => g), onStage: ctx.stage, memoDir: memoDir);
+  final files = idx.sizeGroups(path).expand((g) => g).where((f) => !isPendingOrTrashed(f.path));
+  final job = duplicatesJob(files, onStage: ctx.stage, memoDir: memoDir);
   ctx.onCancel(job.cancel);
   return job.result;
 };
@@ -317,4 +347,7 @@ Job<List<AnalysisItem>> indexSimilarImagesJob(String path, OnProgress onProgress
 }
 
 IndexQuery<List<AnalysisItem>> _images(String path) =>
-    (idx, _) => idx.filesOfKind(path, FileKind.image, skipNomedia: true).toList();
+    (idx, _) => [
+      for (final i in idx.filesOfKind(path, FileKind.image, skipNomedia: true))
+        if (!isPendingOrTrashed(i.path)) i,
+    ];

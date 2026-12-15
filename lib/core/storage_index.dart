@@ -12,6 +12,7 @@ import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
+import '../l10n/l10n.dart';
 
 // Índice único do armazenamento: uma varredura paralela alimenta mapa, relatório, grandes, tipos,
 // recentes, duplicados e busca. Fica salvo por raiz e é atualizado só onde as pastas mudaram.
@@ -21,7 +22,7 @@ const indexFormatVersion = 1;
 const _magic = 0x5849584E; // "NXIX"
 
 /// Pastas mais rasas que isto viram tarefas separadas no grupo de isolates (divide as grandes).
-const _splitDepth = 3;
+const _splitDepth = 5;
 
 const _fNomedia = 1; // a pasta tem .nomedia
 const _fUnlisted = 2; // há itens fora do índice: links, pastas puladas ou pasta sem acesso
@@ -43,6 +44,14 @@ class DirFiles {
 
   int get length => sizes.length;
   String name(int i) => names.substring(i == 0 ? 0 : ends[i - 1], ends[i]);
+
+  bool sameAs(DirFiles o) {
+    if (length != o.length || names != o.names) return false;
+    for (var i = 0; i < length; i++) {
+      if (ends[i] != o.ends[i] || sizes[i] != o.sizes[i] || mtimes[i] != o.mtimes[i]) return false;
+    }
+    return true;
+  }
 }
 
 /// Uma pasta do índice. Os totais já incluem as subpastas; nós são imutáveis (a atualização
@@ -318,6 +327,31 @@ class FileHits extends Iterable<AnalysisItem> {
   ];
 }
 
+extension SortedHits on FileHits {
+  FileHits sorted(ItemSort sort) {
+    final names = sort == ItemSort.name ? [for (var k = 0; k < length; k++) name(k).toLowerCase()] : const <String>[];
+    return _ordered(switch (sort) {
+      ItemSort.largest => FileHits.bySize,
+      ItemSort.smallest => (h, a, b) => h.size(a).compareTo(h.size(b)),
+      ItemSort.newest => FileHits.newest,
+      ItemSort.oldest => (h, a, b) => h.mtime(a).compareTo(h.mtime(b)),
+      ItemSort.name => (_, a, b) => names[a].compareTo(names[b]),
+    }, length);
+  }
+
+  /// Os [n] primeiros na ordem de [compare] (null = a atual).
+  FileHits _ordered(int Function(FileHits h, int a, int b)? compare, int n) {
+    final order = List.generate(length, (k) => k);
+    if (compare != null) order.sort((a, b) => compare(this, a, b));
+    return FileHits._(
+      _dirs,
+      _paths,
+      Int32List.fromList([for (var k = 0; k < n; k++) _dir[order[k]]]),
+      Int32List.fromList([for (var k = 0; k < n; k++) _file[order[k]]]),
+    );
+  }
+}
+
 class HitsBuilder {
   final _dirs = <IndexDir>[];
   final _paths = <String>[];
@@ -334,18 +368,9 @@ class HitsBuilder {
 
   /// Ordena por [compare] (se houver) e guarda só os [limit] primeiros.
   FileHits done([int Function(FileHits h, int a, int b)? compare, int? limit]) {
-    var h = FileHits._(_dirs, _paths, Int32List.fromList(_dir), Int32List.fromList(_file));
+    final h = FileHits._(_dirs, _paths, Int32List.fromList(_dir), Int32List.fromList(_file));
     final n = min(h.length, limit ?? h.length);
-    if (compare == null && n == h.length) return h;
-    final order = List.generate(h.length, (k) => k);
-    if (compare != null) order.sort((a, b) => compare(h, a, b));
-    h = FileHits._(
-      _dirs,
-      _paths,
-      Int32List.fromList([for (var k = 0; k < n; k++) h._dir[order[k]]]),
-      Int32List.fromList([for (var k = 0; k < n; k++) h._file[order[k]]]),
-    );
-    return h;
+    return compare == null && n == h.length ? h : h._ordered(compare, n);
   }
 }
 
@@ -514,12 +539,14 @@ Future<StorageIndex> _scanPool(
         finished(w);
       case [final Object? error, final Object? stack]: // erro não tratado num isolate
         if (!done.isCompleted) done.completeError('$error', StackTrace.fromString('$stack'));
+      case null: // um isolate morreu sem avisar (ex.: sem memória)
+        if (!done.isCompleted) done.completeError(StateError(currentL10n.coreJobKilled));
     }
   });
 
   add(root, 0);
   for (var w = 0; w < n; w++) {
-    final iso = await Isolate.spawn(_poolWorker, (w, inbox.sendPort), onError: inbox.sendPort);
+    final iso = await Isolate.spawn(_poolWorker, (w, inbox.sendPort), onError: inbox.sendPort, onExit: inbox.sendPort);
     isolates.add(iso);
     if (stopped()) iso.kill(priority: Isolate.immediate);
   }
@@ -567,7 +594,11 @@ String _key(String path) {
 /// totais para cima. [dirty]: caminhos alterados pelo app; cada um é revarrido inteiro e a pasta
 /// onde está é relistada. Cede a vez de tempos em tempos: no isolate do índice, as consultas seguem
 /// respondendo (com o índice antigo) enquanto ela roda. [cancelled] interrompe com [JobCancelled].
-// Limitação conhecida: arquivo que cresce no lugar (sem mudar a pasta) só aparece numa varredura completa.
+/// Arquivo que cresce no lugar não muda a pasta: pastas com algo alterado nos últimos [_hotDays] dias são sempre
+/// relistadas. Se nada mudou, devolve o próprio [old].
+// shortcut: um arquivo parado há mais de [_hotDays] dias que volta a crescer no lugar só aparece na varredura completa.
+const _hotDays = 7;
+
 Future<StorageIndex> refreshIndex(
   StorageIndex old, {
   Iterable<String> dirty = const [],
@@ -581,24 +612,45 @@ Future<StorageIndex> refreshIndex(
   final tick = _Ticker((n, _) => report?.call(checked + n));
   final pause = Stopwatch()..start();
 
-  Future<IndexDir> visit(IndexDir node, String path) async {
+  Future<void> breathe() async {
     if (cancelled?.call() ?? false) throw const JobCancelled();
-    if (pause.elapsedMilliseconds >= 8) {
-      await Future<void>.delayed(Duration.zero); // deixa as consultas pendentes rodarem
-      pause.reset();
-    }
+    if (pause.elapsedMilliseconds < 8) return;
+    await Future<void>.delayed(Duration.zero); // deixa as consultas pendentes rodarem
+    pause.reset();
+  }
+
+  Future<IndexDir> scan(String path, String name) async {
+    await breathe();
+    final l = _listDir(path);
+    tick(l.files.length, path);
+    return IndexDir(name, l.mtime, l.flags, l.files, [for (final d in l.subdirs) await scan(joinPath(path, d), d)]);
+  }
+
+  final hot = old.scannedAt.subtract(const Duration(days: _hotDays)).millisecondsSinceEpoch;
+
+  Future<IndexDir> visit(IndexDir node, String path) async {
+    await breathe();
     final key = _key(path);
-    if (rescan.contains(key)) return _scanTree(path, node.name, tick);
+    if (rescan.contains(key)) return scan(path, node.name);
     report?.call(++checked);
     final st = FileStat.statSync(path);
     if (st.type != FileSystemEntityType.directory) return IndexDir(node.name, 0, _fUnlisted, DirFiles.empty, const []);
-    if (relist.contains(key) || st.modified.millisecondsSinceEpoch != node.mtime) {
+    if (relist.contains(key) ||
+        st.modified.millisecondsSinceEpoch != node.mtime ||
+        node.files.mtimes.any((m) => m > hot)) {
       final l = _listDir(path);
       final byName = {for (final c in node.dirs) c.name: c};
-      return IndexDir(node.name, l.mtime, l.flags, l.files, [
+      final kids = [
         for (final s in l.subdirs)
-          byName[s] != null ? await visit(byName[s]!, joinPath(path, s)) : _scanTree(joinPath(path, s), s, tick),
-      ]);
+          byName[s] != null ? await visit(byName[s]!, joinPath(path, s)) : await scan(joinPath(path, s), s),
+      ];
+      final same =
+          l.mtime == node.mtime &&
+          l.flags == node.flags &&
+          l.files.sameAs(node.files) &&
+          kids.length == node.dirs.length &&
+          kids.indexed.every((k) => identical(k.$2, node.dirs[k.$1]));
+      return same ? node : IndexDir(node.name, l.mtime, l.flags, l.files, kids);
     }
     final kids = [for (final c in node.dirs) await visit(c, joinPath(path, c.name))];
     for (var i = 0; i < kids.length; i++) {
@@ -607,7 +659,8 @@ Future<StorageIndex> refreshIndex(
     return node;
   }
 
-  return StorageIndex(old.root, await visit(old.tree, old.root), started);
+  final tree = await visit(old.tree, old.root);
+  return identical(tree, old.tree) ? old : StorageIndex(old.root, tree, started);
 }
 
 // ---------------------------------------------------------------------------------------------

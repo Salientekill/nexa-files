@@ -8359,7 +8359,7 @@ abstract class AppLocalizations {
   /// No description provided for @coreJunkLeftoversDesc.
   ///
   /// In pt, this message translates to:
-  /// **'Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.'**
+  /// **'Pastas que apps já removidos deixaram. Revise antes de marcar; vão para a lixeira.'**
   String get coreJunkLeftoversDesc;
 
   /// No description provided for @coreJunkThumbsTitle.
@@ -8383,7 +8383,7 @@ abstract class AppLocalizations {
   /// No description provided for @coreJunkCacheDesc.
   ///
   /// In pt, this message translates to:
-  /// **'Pastas temporárias do sistema e deste app. Arquivos em uso são ignorados.'**
+  /// **'Pastas temporárias do sistema e deste app, sem uso há mais de um dia.'**
   String get coreJunkCacheDesc;
 
   /// No description provided for @coreJunkLooseTitle.
@@ -10347,6 +10347,78 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A senha e os arquivos trafegam sem criptografia.'**
   String get netFtpPlainWarning;
+
+  /// No description provided for @sortLargest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Maiores primeiro'**
+  String get sortLargest;
+
+  /// No description provided for @sortSmallest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Menores primeiro'**
+  String get sortSmallest;
+
+  /// No description provided for @sortOldest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais antigos primeiro'**
+  String get sortOldest;
+
+  /// No description provided for @deleteRunning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluindo…'**
+  String get deleteRunning;
+
+  /// No description provided for @progressOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total}'**
+  String progressOf(String done, String total);
+
+  /// No description provided for @analysisCleanTrashNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens vão para a lixeira e podem ser restaurados.} =1{{count} item vai para a lixeira e pode ser restaurado.} other{{count} itens vão para a lixeira e podem ser restaurados.}}'**
+  String analysisCleanTrashNote(int count);
+
+  /// No description provided for @analysisCleanTrashed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} na lixeira'**
+  String analysisCleanTrashed(String size);
+
+  /// No description provided for @analysisLeftoversWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Podem guardar conversas, fotos e backups que só existem aqui, como os do WhatsApp.'**
+  String get analysisLeftoversWarning;
+
+  /// No description provided for @analysisAllCopiesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar todas as cópias?'**
+  String get analysisAllCopiesTitle;
+
+  /// No description provided for @analysisAllCopiesMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Em {count} grupos você marcou todas as cópias: não vai sobrar nenhuma.} =1{Em {count} grupo você marcou todas as cópias: não vai sobrar nenhuma.} other{Em {count} grupos você marcou todas as cópias: não vai sobrar nenhuma.}}'**
+  String analysisAllCopiesMessage(int count);
+
+  /// No description provided for @analysisAllCopiesAction.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar todas'**
+  String get analysisAllCopiesAction;
+
+  /// No description provided for @analysisChangedSkipped.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{{count} itens mudaram desde a análise e ficaram} =1{{count} item mudou desde a análise e ficou} other{{count} itens mudaram desde a análise e ficaram}}'**
+  String analysisChangedSkipped(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -56,7 +56,8 @@ int hammingDistance(int a, int b) {
   return (x * 0x0101010101010101) >>> 56;
 }
 
-/// Índices agrupados por proximidade (união transitiva de pares a até [maxDistance] bits); só grupos com 2 ou mais.
+/// Índices agrupados por proximidade: todos de um grupo estão a até [maxDistance] bits do primeiro dele. Sem isso, uma
+/// corrente A~B~C juntaria fotos diferentes. Só grupos com 2 ou mais.
 ///
 /// Dois hashes a até d bits têm pelo menos uma de d+1 faixas idêntica: só se compara quem divide uma faixa, em vez de
 /// todos com todos.
@@ -95,10 +96,18 @@ List<List<int>> groupSimilar(List<int> hashes, {int maxDistance = similarMaxDist
   for (var i = 0; i < hashes.length; i++) {
     (groups[root(i)] ??= []).add(i);
   }
-  return [
-    for (final g in groups.values)
-      if (g.length > 1) g,
-  ];
+  final out = <List<int>>[];
+  for (var left in groups.values) {
+    while (left.length > 1) {
+      final near = <int>[], far = <int>[];
+      for (final i in left) {
+        (hammingDistance(hashes[left.first], hashes[i]) <= maxDistance ? near : far).add(i);
+      }
+      if (near.length > 1) out.add(near);
+      left = far;
+    }
+  }
+  return out;
 }
 
 /// Pelo conteúdo: um PNG gigante com nome de .jpg não pode escapar do limite.
@@ -134,7 +143,8 @@ Future<int?> _hashOf(String path) async {
 
 typedef _Photo = ({AnalysisItem item, int modified, int? hash});
 
-/// Só as que existem como no índice, com o hash de quem já foi vista antes.
+/// Só as que existem como no índice, com o hash de quem já foi vista antes. As que o aparelho não abre (guardadas sem
+/// hash) ficam de fora até o arquivo mudar.
 List<_Photo> _prepare(List<AnalysisItem> images, String? memoDir) {
   final memo = FileMemo.open(memoDir, 'similar');
   final out = <_Photo>[];
@@ -143,11 +153,12 @@ List<_Photo> _prepare(List<AnalysisItem> images, String? memoDir) {
     final st = File(i.path).statSync();
     if (st.type != FileSystemEntityType.file || st.size != i.size) continue;
     final ms = st.modified.millisecondsSinceEpoch;
-    final hash = switch (memo.entry(i.path)) {
-      (final size, final modified, final int h) when size == st.size && modified == ms => h,
-      _ => null,
-    };
-    out.add((item: i, modified: ms, hash: hash));
+    switch (memo.entry(i.path)) {
+      case (final size, final modified, final Object? h) when size == st.size && modified == ms:
+        if (h is int) out.add((item: i, modified: ms, hash: h));
+      case _:
+        out.add((item: i, modified: ms, hash: null));
+    }
   }
   return out;
 }
@@ -222,9 +233,10 @@ Future<List<AnalysisItem>> _find(
       final i = todo[next++], p = photos[i];
       try {
         final hash = await _hashOf(p.item.path);
-        if (hash != null) news.add(photos[i] = (item: p.item, modified: p.modified, hash: hash));
+        news.add(photos[i] = (item: p.item, modified: p.modified, hash: hash));
       } on Exception {
-        // Formato que o aparelho não abre, ou arquivo que sumiu: fica de fora.
+        // Formato que o aparelho não abre: não tenta de novo a cada análise. (Se o arquivo sumiu, não há o que guardar.)
+        if (File(p.item.path).existsSync()) news.add(p);
       }
       done++;
       progress();

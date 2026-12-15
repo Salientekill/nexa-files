@@ -35,12 +35,8 @@ class _AppStoragePageState extends State<AppStoragePage> {
   @override
   void initState() {
     super.initState();
-    // Volta das configurações de Acesso ao uso: confere de novo.
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        if (_access != AppStorageAccess.granted) _refresh();
-      },
-    );
+    // Volta das configurações: o acesso pode ter sido dado, ou o cache de um app, limpo.
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
     _refresh();
   }
 

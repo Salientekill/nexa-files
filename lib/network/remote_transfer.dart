@@ -185,7 +185,7 @@ class RemoteTransferTask extends TransferTask {
         if (_active.contains(d.path) || d is! Directory) continue;
         final files = await d.list().toList();
         final newest = files.isEmpty ? (await d.stat()).modified : (await files.first.stat()).modified;
-        if (DateTime.now().difference(newest).inDays >= 7) await deletePermanently(d.path);
+        if (DateTime.now().difference(newest).inDays >= partialDownloadDays) await deletePermanently(d.path);
       }
       await Directory(staging).delete(); // só sai se estiver vazia
     } on FileSystemException {

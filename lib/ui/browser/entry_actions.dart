@@ -31,6 +31,7 @@ import '../viewers/video_page.dart';
 import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
+import '../widgets/run_each.dart';
 import '../network/cast_page.dart';
 import '../network/nearby_page.dart';
 import '../shell.dart';
@@ -168,9 +169,9 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
   }
 }
 
-/// Exclui (para a lixeira por padrão). Retorna true se algo foi removido.
-Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
-  if (paths.isEmpty) return false;
+/// Exclui (para a lixeira por padrão). Devolve o que foi mesmo removido.
+Future<Set<String>> deleteFlow(BuildContext context, List<String> paths) async {
+  if (paths.isEmpty) return const {};
   final app = AppState.instance;
   final toTrash = app.settings.useTrash;
   final what = paths.length == 1
@@ -183,7 +184,7 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
     ok: toTrash ? context.l10n.browserMove : context.l10n.delete,
     destructive: !toTrash,
   );
-  if (!ok || !context.mounted) return false;
+  if (!ok || !context.mounted) return const {};
   final vault = joinPath(primaryRoot(), vaultFolderName);
   if (vaultExists(vault) && paths.any((p) => isWithin(p, vault) || isWithin(vault, p))) {
     final sure = await confirm(
@@ -193,23 +194,19 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
       ok: context.l10n.vaultFolderDeleteAction,
       destructive: true,
     );
-    if (!sure) return false;
+    if (!sure || !context.mounted) return const {};
   }
-  var failed = 0;
-  for (final p in paths) {
-    try {
-      toTrash ? await app.trash.moveToTrash(p) : await deletePermanently(p);
-    } on FileSystemException {
-      failed++;
-    }
-  }
-  if (!toTrash) await scanMedia(paths);
+  final r = await runEach(context, context.l10n.deleteRunning, paths, (p) async {
+    toTrash ? await app.trash.moveToTrash(p) : await deletePermanently(p);
+    return true;
+  });
+  final failed = r.failed, done = r.done.length;
+  if (!toTrash) await scanMedia(r.done);
   StorageIndexService.instance.markDirty(paths);
   BrowserController.instance
     ..clearSelection()
     ..refresh();
   if (context.mounted) {
-    final done = paths.length - failed;
     showSnack(
       context,
       failed == 0
@@ -217,7 +214,7 @@ Future<bool> deleteFlow(BuildContext context, List<String> paths) async {
           : context.l10n.browserDoneWithFailures(failed),
     );
   }
-  return failed < paths.length;
+  return r.done.toSet();
 }
 
 Future<void> pasteFlow(BuildContext context, String targetDir) async {

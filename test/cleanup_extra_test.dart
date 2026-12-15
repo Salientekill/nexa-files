@@ -63,9 +63,9 @@ void main() {
       expect(hammingDistance(a, c), greaterThan(similarMaxDistance));
     });
 
-    test('agrupa de forma transitiva e descarta os sozinhos', () {
-      // 0~1 (2 bits), 1~2 (2 bits), 3 longe de todos.
-      final groups = groupSimilar([0x0, 0x3, 0xF, -1], maxDistance: 2);
+    test('agrupa quem se parece com a primeira e descarta os sozinhos', () {
+      // 0~1 e 0~2 (2 bits); 3 longe de todos.
+      final groups = groupSimilar([0x0, 0x3, 0xC, -1], maxDistance: 2);
       expect(groups, [
         [0, 1, 2],
       ]);

@@ -36,6 +36,7 @@ class TransferTask extends ChangeNotifier {
   bool _cancel = false;
   final _clock = Stopwatch(); // desde que os bytes começaram a andar
   final _sizes = <String, int>{}; // origem -> bytes, medidos uma vez só
+  final _placed = <String>{}; // destinos gravados nesta tarefa, em minúsculas (o Android e o Windows não diferenciam)
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
   String get title => move ? currentL10n.coreMoving : currentL10n.coreCopying;
@@ -103,6 +104,7 @@ class TransferTask extends ChangeNotifier {
         final target = await _destinationFor(s);
         if (target == null) continue;
         final (dest, replace) = target;
+        _placed.add(dest.toLowerCase());
         touched
           ..add(s)
           ..add(dest);
@@ -176,8 +178,11 @@ class TransferTask extends ChangeNotifier {
       case ConflictPolicy.keepBoth:
         return (await uniquePath(targetDir, name), false);
       case ConflictPolicy.overwrite:
-        // Apagar um destino que contém a origem apagaria a própria origem.
-        if (isWithin(dest, source)) return (await uniquePath(targetDir, name), false);
+        // Apagar um destino que contém a origem apagaria a própria origem. E "substituir" vale para o que já estava
+        // lá: dois itens selecionados com o mesmo nome ficam os dois.
+        if (isWithin(dest, source) || _placed.contains(dest.toLowerCase())) {
+          return (await uniquePath(targetDir, name), false);
+        }
         return (dest, true);
     }
   }

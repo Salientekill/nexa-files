@@ -94,7 +94,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
           appBar: AppBar(title: Text(context.l10n.analysisTitle)),
           body: RefreshIndicator(
             onRefresh: () =>
-                index.refresh(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao atualizar: $e')),
+                insights.recheck(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao atualizar: $e')),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
               children: [
@@ -207,7 +207,10 @@ class _AnalysisPageState extends State<AnalysisPage> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: GridView(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 130, mainAxisExtent: 108),
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 130,
+            mainAxisExtent: 74 + MediaQuery.textScalerOf(context).scale(12.5) * 1.35 * 2,
+          ),
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),

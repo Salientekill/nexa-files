@@ -5716,7 +5716,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get coreJunkLeftoversDesc =>
-      'Pastas que apps já removidos deixaram em Android/media. Revise antes de marcar.';
+      'Pastas que apps já removidos deixaram. Revise antes de marcar; vão para a lixeira.';
 
   @override
   String get coreJunkThumbsTitle => 'Miniaturas em cache';
@@ -5730,7 +5730,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get coreJunkCacheDesc =>
-      'Pastas temporárias do sistema e deste app. Arquivos em uso são ignorados.';
+      'Pastas temporárias do sistema e deste app, sem uso há mais de um dia.';
 
   @override
   String get coreJunkLooseTitle => 'Logs e temporários soltos';
@@ -6889,4 +6889,75 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get netFtpPlainWarning =>
       'A senha e os arquivos trafegam sem criptografia.';
+
+  @override
+  String get sortLargest => 'Maiores primeiro';
+
+  @override
+  String get sortSmallest => 'Menores primeiro';
+
+  @override
+  String get sortOldest => 'Mais antigos primeiro';
+
+  @override
+  String get deleteRunning => 'Excluindo…';
+
+  @override
+  String progressOf(String done, String total) {
+    return '$done de $total';
+  }
+
+  @override
+  String analysisCleanTrashNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens vão para a lixeira e podem ser restaurados.',
+      one: '$count item vai para a lixeira e pode ser restaurado.',
+      zero: '$count itens vão para a lixeira e podem ser restaurados.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analysisCleanTrashed(String size) {
+    return '$size na lixeira';
+  }
+
+  @override
+  String get analysisLeftoversWarning =>
+      'Podem guardar conversas, fotos e backups que só existem aqui, como os do WhatsApp.';
+
+  @override
+  String get analysisAllCopiesTitle => 'Apagar todas as cópias?';
+
+  @override
+  String analysisAllCopiesMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
+      one:
+          'Em $count grupo você marcou todas as cópias: não vai sobrar nenhuma.',
+      zero:
+          'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get analysisAllCopiesAction => 'Apagar todas';
+
+  @override
+  String analysisChangedSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens mudaram desde a análise e ficaram',
+      one: '$count item mudou desde a análise e ficou',
+      zero: '$count itens mudaram desde a análise e ficaram',
+    );
+    return '$_temp0';
+  }
 }

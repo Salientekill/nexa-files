@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analysis.dart';
+import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/insights.dart';
@@ -13,6 +12,7 @@ import '../../core/platform_bridge.dart';
 import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/run_each.dart';
 
 /// Encontra lixo comum e apaga só o que a pessoa marcar.
 class CleanerPage extends StatefulWidget {
@@ -26,7 +26,9 @@ class CleanerPage extends StatefulWidget {
 class _CleanerPageState extends State<CleanerPage> {
   Job<List<JunkGroup>>? _job;
   List<JunkGroup>? _groups;
+  String? _error;
   final Set<String> _checked = {};
+  final Set<JunkKind> _open = {};
   int _scanned = 0;
   bool _cleaning = false;
 
@@ -43,81 +45,106 @@ class _CleanerPageState extends State<CleanerPage> {
   }
 
   Future<void> _scan() async {
-    // Com o índice carregado, só as pastas de cache fora dele são percorridas (e a Análise já pode
-    // ter calculado tudo para esta versão do índice).
-    final index = StorageIndexService.instance;
-    final (temps, apps) = await junkInputs();
     void progress(int n) {
       if (mounted) setState(() => _scanned = n);
     }
 
-    if (!mounted) return;
-    final job = index.indexFor(widget.root) != null
-        ? index.queryJob(widget.root, junkQuery(widget.root, temps, apps.keys.toSet()), onProgress: progress)
-        : junkJob(widget.root, temps, apps.keys.toSet(), progress);
-    _job = job;
     try {
-      _show(await job.result);
+      // Com o índice carregado, só as pastas de cache fora dele são percorridas (e a Análise já pode
+      // ter calculado tudo para esta versão do índice).
+      final index = StorageIndexService.instance;
+      final (temps, apps) = await junkInputs();
+      if (!mounted) return;
+      final job = _job = index.indexFor(widget.root) != null
+          ? index.queryJob(widget.root, junkQuery(widget.root, temps, apps.keys.toSet()), onProgress: progress)
+          : junkJob(widget.root, temps, apps.keys.toSet(), progress);
+      final groups = await job.result;
+      if (!mounted) return;
+      setState(() {
+        _groups = groups;
+        for (final g in groups.where((g) => g.kind.disposable)) {
+          _checked.addAll(g.items.map((i) => i.path));
+        }
+      });
     } on JobCancelled {
       // Saiu da tela.
     } catch (e) {
-      if (mounted) showSnack(context, context.l10n.analysisScanFailed('$e'));
+      if (mounted) setState(() => _error = '$e');
     }
   }
 
-  void _show(List<JunkGroup> groups) {
-    if (mounted) setState(() => _apply(groups));
-  }
-
-  void _apply(List<JunkGroup> groups) {
-    _groups = groups;
-    for (final g in groups.where((g) => g.preselect)) {
-      _checked.addAll(g.items.map((i) => i.path));
-    }
+  void _retry() {
+    setState(() {
+      _error = null;
+      _scanned = 0;
+    });
+    _scan();
   }
 
   int get _checkedSize =>
       _groups?.expand((g) => g.items).where((i) => _checked.contains(i.path)).fold<int>(0, (s, i) => s + i.size) ?? 0;
 
   Future<void> _clean() async {
+    final l = context.l10n;
+    final picked = [
+      for (final g in _groups!)
+        for (final i in g.items)
+          if (_checked.contains(i.path)) (g.kind, i),
+    ];
+    final forever = picked.where((p) => p.$1.disposable).length, toTrash = picked.length - forever;
     final ok = await confirm(
       context,
-      context.l10n.analysisCleanConfirmTitle(formatBytes(_checkedSize)),
-      context.l10n.analysisCleanConfirmMessage(_checked.length),
-      ok: context.l10n.clear,
-      cancel: context.l10n.cancel,
-      destructive: true,
+      l.analysisCleanConfirmTitle(formatBytes(_checkedSize)),
+      [
+        if (forever > 0) l.analysisCleanConfirmMessage(forever),
+        if (toTrash > 0) l.analysisCleanTrashNote(toTrash),
+      ].join('\n\n'),
+      ok: l.clear,
+      cancel: l.cancel,
+      destructive: forever > 0,
     );
-    if (!ok) return;
+    if (!ok || !mounted) return;
     setState(() => _cleaning = true);
-    var freed = 0, failed = 0;
-    final sizes = {for (final i in _groups!.expand((g) => g.items)) i.path: i.size};
-    for (final p in _checked) {
-      try {
-        await deletePermanently(p); // também pastas (restos de apps desinstalados)
-        freed += sizes[p] ?? 0;
-      } on FileSystemException {
-        failed++; // em uso ou sem permissão
+    var freed = 0, trashed = 0;
+    final trash = AppState.instance.trash;
+    final r = await runEach(context, l.deleteRunning, picked, (p) async {
+      final (kind, i) = p;
+      if (kind.disposable) {
+        await deletePermanently(i.path);
+        freed += i.size;
+      } else {
+        await trash.moveToTrash(i.path); // também pastas (restos de apps desinstalados)
+        trashed += i.size;
       }
-    }
-    await scanMedia(_checked);
-    StorageIndexService.instance.markDirty(_checked);
-    if (!mounted) return;
-    final freedText = context.l10n.analysisFreed(formatBytes(freed));
-    showSnack(context, failed > 0 ? '$freedText • ${context.l10n.analysisInUseSkipped(failed)}' : freedText);
-    setState(() {
-      _groups = null;
-      _checked.clear();
-      _cleaning = false;
-      _scanned = 0;
+      return true;
     });
-    _scan();
+    final gone = {for (final (_, i) in r.done) i.path};
+    await scanMedia(gone);
+    StorageIndexService.instance.markDirty(gone);
+    InsightsService.instance.recheck(widget.root).ignore(); // o card mostra o que sobrou
+    if (!mounted) return;
+    showSnack(
+      context,
+      [
+        if (freed > 0 || trashed == 0) l.analysisFreed(formatBytes(freed)),
+        if (trashed > 0) l.analysisCleanTrashed(formatBytes(trashed)),
+        if (r.failed > 0) l.analysisInUseSkipped(r.failed),
+      ].join(' • '),
+    );
+    setState(() {
+      _groups = [
+        for (final g in _groups!)
+          if (g.items.where((i) => !gone.contains(i.path)).toList() case final left when left.isNotEmpty)
+            JunkGroup(g.kind, left),
+      ];
+      _checked.removeAll(gone);
+      _cleaning = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final groups = _groups;
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.analysisToolCleaner)),
       bottomNavigationBar: groups == null || groups.isEmpty
@@ -137,7 +164,14 @@ class _CleanerPageState extends State<CleanerPage> {
                 ),
               ),
             ),
-      body: groups == null
+      body: _error != null
+          ? EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: context.l10n.analysisFailedTitle,
+              message: _error,
+              action: FilledButton.tonal(onPressed: _retry, child: Text(context.l10n.retry)),
+            )
+          : groups == null
           ? EmptyState(
               icon: Icons.cleaning_services_rounded,
               title: context.l10n.analysisSearchingJunk,
@@ -150,52 +184,66 @@ class _CleanerPageState extends State<CleanerPage> {
               title: context.l10n.analysisAllClean,
               message: context.l10n.analysisNoJunk,
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [
+          : CustomScrollView(
+              slivers: [
                 for (final g in groups) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    child: ExpansionTile(
-                      shape: const Border(),
-                      leading: Checkbox(
-                        value: g.items.every((i) => _checked.contains(i.path))
-                            ? true
-                            : g.items.any((i) => _checked.contains(i.path))
-                            ? null
-                            : false,
-                        tristate: true,
-                        onChanged: (v) => setState(
-                          () => v == true
-                              ? _checked.addAll(g.items.map((i) => i.path))
-                              : _checked.removeAll(g.items.map((i) => i.path)),
-                        ),
-                      ),
-                      title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(
-                        '${formatBytes(g.size)} • ${context.l10n.nFiles(g.items.length)}\n${g.description}',
-                        style: TextStyle(color: scheme.onSurfaceVariant),
-                      ),
-                      children: [
-                        for (final i in g.items.take(200))
-                          CheckboxListTile(
-                            value: _checked.contains(i.path),
-                            onChanged: (v) => setState(() => v! ? _checked.add(i.path) : _checked.remove(i.path)),
-                            title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(
-                              '${formatBytes(i.size)} • ${parentOf(i.path)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        if (g.items.length > 200)
-                          ListTile(title: Text('+ ${context.l10n.nFiles(g.items.length - 200)}')),
-                      ],
-                    ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    sliver: SliverToBoxAdapter(child: _header(g)),
                   ),
+                  // Todos os itens, montados só quando aparecem: nada marcado fica fora da vista.
+                  if (_open.contains(g.kind))
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      sliver: SliverList.builder(itemCount: g.items.length, itemBuilder: (_, k) => _item(g.items[k])),
+                    ),
                 ],
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             ),
     );
   }
+
+  Widget _header(JunkGroup g) {
+    final scheme = Theme.of(context).colorScheme;
+    final picked = g.items.where((i) => _checked.contains(i.path)).length;
+    final all = picked == g.items.length, open = _open.contains(g.kind);
+    final paths = g.items.map((i) => i.path);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Checkbox(
+              semanticLabel: g.title,
+              value: all ? true : (picked == 0 ? false : null),
+              tristate: true,
+              onChanged: _cleaning
+                  ? null
+                  : (_) => setState(() => all ? _checked.removeAll(paths) : _checked.addAll(paths)),
+            ),
+            title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+              '${formatBytes(g.size)} • ${context.l10n.nItems(g.items.length)}\n${g.description}',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            trailing: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            onTap: () => setState(() => open ? _open.remove(g.kind) : _open.add(g.kind)),
+          ),
+          if (g.kind == JunkKind.leftovers)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: WarningText(context.l10n.analysisLeftoversWarning),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _item(AnalysisItem i) => CheckboxListTile(
+    value: _checked.contains(i.path),
+    onChanged: _cleaning ? null : (v) => setState(() => v! ? _checked.add(i.path) : _checked.remove(i.path)),
+    title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text('${formatBytes(i.size)} • ${parentOf(i.path)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
 }

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/format.dart';
+import '../core/insights_service.dart';
+import '../core/storage_index_service.dart';
 import '../core/trash.dart';
 import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
@@ -39,6 +41,7 @@ class _TrashPageState extends State<TrashPage> {
       if (mounted) showSnack(context, context.l10n.uiErrorWith('$e'));
     }
     BrowserController.instance.refresh();
+    InsightsService.instance.trashChanged().ignore();
     if (mounted) setState(() => _busy = false);
     await _load();
   }
@@ -111,7 +114,12 @@ class _TrashPageState extends State<TrashPage> {
                       IconButton(
                         tooltip: l.settingsRestore,
                         icon: const Icon(Icons.restore_rounded),
-                        onPressed: _busy ? null : () => _run(() => _trash.restore(it), l.uiTrashRestored),
+                        onPressed: _busy
+                            ? null
+                            : () => _run(
+                                () async => StorageIndexService.instance.markDirty([await _trash.restore(it)]),
+                                l.uiTrashRestored,
+                              ),
                       ),
                       IconButton(
                         tooltip: l.uiTrashDeleteForever,

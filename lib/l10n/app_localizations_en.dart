@@ -5699,7 +5699,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coreJunkLeftoversDesc =>
-      'Folders left in Android/media by apps that were removed. Review before selecting.';
+      'Folders left by apps that were removed. Review before selecting; they go to the trash.';
 
   @override
   String get coreJunkThumbsTitle => 'Cached thumbnails';
@@ -5713,7 +5713,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coreJunkCacheDesc =>
-      'Temporary folders of the system and this app. Files in use are skipped.';
+      'Temporary folders of the system and this app, unused for over a day.';
 
   @override
   String get coreJunkLooseTitle => 'Stray logs and temp files';
@@ -6863,4 +6863,72 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get netFtpPlainWarning => 'Password and files travel unencrypted.';
+
+  @override
+  String get sortLargest => 'Largest first';
+
+  @override
+  String get sortSmallest => 'Smallest first';
+
+  @override
+  String get sortOldest => 'Oldest first';
+
+  @override
+  String get deleteRunning => 'Deleting…';
+
+  @override
+  String progressOf(String done, String total) {
+    return '$done of $total';
+  }
+
+  @override
+  String analysisCleanTrashNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items go to the trash and can be restored.',
+      one: '$count item goes to the trash and can be restored.',
+      zero: '$count items go to the trash and can be restored.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String analysisCleanTrashed(String size) {
+    return '$size in the trash';
+  }
+
+  @override
+  String get analysisLeftoversWarning =>
+      'They may hold chats, photos and backups that exist only here, such as WhatsApp ones.';
+
+  @override
+  String get analysisAllCopiesTitle => 'Delete every copy?';
+
+  @override
+  String analysisAllCopiesMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count groups you selected every copy: none will be left.',
+      one: 'In $count group you selected every copy: none will be left.',
+      zero: 'In $count groups you selected every copy: none will be left.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get analysisAllCopiesAction => 'Delete all';
+
+  @override
+  String analysisChangedSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items changed since the analysis and were kept',
+      one: '$count item changed since the analysis and was kept',
+      zero: '$count items changed since the analysis and were kept',
+    );
+    return '$_temp0';
+  }
 }

@@ -34,7 +34,7 @@ Future<AutoCleanResult> runAutoClean({
   DateTime? now,
 }) async {
   final at = now ?? DateTime.now();
-  var (freed, files) = await cleanJunk(roots, cacheDirs);
+  var (freed, files) = await cleanJunk(roots, cacheDirs, now: at);
   final trash = Trash([for (final r in roots) StorageVolume(path: r, label: '', total: 0, free: 0)], home: home);
   final limit = at.subtract(Duration(days: trashDays));
   for (final item in await trash.list()) {
@@ -50,14 +50,19 @@ Future<AutoCleanResult> runAutoClean({
   return AutoCleanResult(at, freed, files);
 }
 
-/// Apaga só miniaturas e cache (os grupos pré-marcados do Limpador). Retorna (bytes liberados, itens).
-Future<(int, int)> cleanJunk(List<String> roots, List<String> cacheDirs) async {
+/// Apaga só miniaturas e cache ([JunkKind.disposable]). Retorna (bytes liberados, itens).
+Future<(int, int)> cleanJunk(
+  List<String> roots,
+  List<String> cacheDirs, {
+  Duration minCacheAge = cacheMinAge,
+  DateTime? now,
+}) async {
   var freed = 0, files = 0;
   for (final (i, root) in roots.indexed) {
     if (!Directory(root).existsSync()) continue;
     // Cache do app só uma vez (no primeiro volume), senão seria contado em cada um.
-    final groups = findJunk(root, i == 0 ? cacheDirs : const [], (_) {});
-    for (final item in groups.where((g) => g.preselect).expand((g) => g.items)) {
+    final groups = findJunk(root, i == 0 ? cacheDirs : const [], (_) {}, minCacheAge: minCacheAge, now: now);
+    for (final item in groups.where((g) => g.kind.disposable).expand((g) => g.items)) {
       try {
         await File(item.path).delete();
         freed += item.size;

@@ -15,6 +15,7 @@ import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
+import 'list_tools.dart';
 import 'treemap.dart';
 
 // Colunas da linha (tamanho, % do armazenamento, arquivos/pastas), iguais no cabeçalho fixo.
@@ -53,14 +54,24 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   @override
   void initState() {
     super.initState();
-    _index
-        .ensureLoaded(widget.root)
-        .then(
-          (_) {},
-          onError: (Object e) {
-            if (mounted) setState(() => _error = '$e');
-          },
-        );
+    _open();
+  }
+
+  void _open() => _index
+      .ensureLoaded(widget.root)
+      .then(
+        (_) {},
+        onError: (Object e) {
+          if (mounted) setState(() => _error = '$e');
+        },
+      );
+
+  void _retry() {
+    setState(() {
+      _error = null;
+      _asked = null;
+    });
+    _open();
   }
 
   @override
@@ -120,9 +131,10 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   }
 
   Future<void> _delete(List<String> paths) async {
-    if (!await deleteFlow(context, paths) || !mounted) return;
+    final gone = await deleteFlow(context, paths);
+    if (gone.isEmpty || !mounted) return;
     setState(() {
-      _removed.addAll(paths);
+      _removed.addAll(gone);
       _selected.clear();
     });
   }
@@ -149,19 +161,21 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   // Itens de [_path] em páginas vindas do isolate do índice (uma pasta pode ter centenas de milhares).
   List<SizedEntry>? _entries;
   int _total = 0, _bytes = 0;
-  (String, IndexInfo, int)? _shown, _asked; // pasta, geração e total de [_entries] / do último pedido
+  ItemSort _sort = ItemSort.largest;
+  (String, IndexInfo, int, ItemSort)? _shown, _asked; // pasta, geração, total e ordem de [_entries] / do último pedido
   bool _loadingMore = false;
 
   void _fetch(IndexInfo? idx, int whole) {
     if (idx == null) return;
-    final key = (_path, idx, whole);
+    final key = (_path, idx, whole, _blocks ? ItemSort.largest : _sort); // os blocos vão do maior ao menor
     if (key == _asked) return;
     _asked = key;
-    _load(key, 0);
+    // A mesma pasta com o índice novo: tudo o que já estava na tela, para a lista não pular para o começo.
+    _load(key, 0, _shown?.$1 == _path ? max(_pageSize, _entries?.length ?? 0) : _pageSize);
   }
 
-  void _load((String, IndexInfo, int) key, int offset) {
-    _folderPage(key.$1, key.$3, offset).then(
+  Future<void> _load((String, IndexInfo, int, ItemSort) key, int offset, [int limit = _pageSize]) {
+    return _folderPage(key.$1, key.$3, key.$4, offset, limit).then(
       (c) {
         if (!mounted || key != _asked) return;
         setState(() {
@@ -186,10 +200,24 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   }
 
   // Estático: a closure vai para o isolate do índice (nada do State junto).
-  static Future<FolderChunk> _folderPage(String path, int whole, int offset) => StorageIndexService.instance.query(
-    path,
-    (i) => folderPage(i, path, whole: whole, offset: offset, limit: _pageSize),
-  );
+  static Future<FolderChunk> _folderPage(String path, int whole, ItemSort sort, int offset, int limit) =>
+      StorageIndexService.instance.query(
+        path,
+        (i) => folderPage(i, path, whole: whole, offset: offset, limit: limit, sort: sort),
+      );
+
+  /// Marca tudo, inclusive o que ainda não foi carregado.
+  Future<void> _selectAll() async {
+    final key = _shown, have = _entries?.length ?? 0;
+    if (key != null && key == _asked && have < _total && !_loadingMore) {
+      _loadingMore = true;
+      await _load(key, have, _total);
+    }
+    if (!mounted) return;
+    setState(() {
+      _selected.addAll((_entries ?? const []).map((e) => e.item.path).where((p) => !_removed.contains(p)));
+    });
+  }
 
   Widget _page(BuildContext context) {
     final idx = _index.indexFor(widget.root);
@@ -225,9 +253,10 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
               IconButton(
                 tooltip: context.l10n.analysisSelectAll,
                 icon: const Icon(Icons.select_all_rounded),
-                onPressed: () => setState(() => _selected.addAll(entries.map((e) => e.item.path))),
+                onPressed: _selectAll,
               ),
             ] else ...[
+              if (!_blocks) SortButton(value: _sort, onChanged: (s) => setState(() => _sort = s)),
               IconButton(
                 tooltip: _blocks ? context.l10n.analysisViewList : context.l10n.analysisViewBlocks,
                 icon: Icon(_blocks ? Icons.view_list_rounded : Icons.dashboard_rounded),
@@ -250,6 +279,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
                 icon: Icons.error_outline_rounded,
                 title: context.l10n.analysisCouldNotAnalyze,
                 message: _error,
+                action: FilledButton.tonal(onPressed: _retry, child: Text(context.l10n.retry)),
               )
             : entries == null
             ? EmptyState(
@@ -346,7 +376,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
     final crumbs = _crumbs();
     final label = TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600);
     return PreferredSize(
-      preferredSize: Size.fromHeight(_blocks ? 42 : 68),
+      preferredSize: Size.fromHeight(_blocks ? 42 : 52 + MediaQuery.textScalerOf(context).scale(11.5) * 1.45),
       child: Column(
         children: [
           SizedBox(
@@ -402,32 +432,20 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
 
   Widget _selectionBar(List<SizedEntry> entries) {
     final paths = _selected.toList();
-    Widget action(IconData icon, String label, VoidCallback onTap) => Expanded(
-      child: TextButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon),
-        label: Text(label),
-        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-      ),
-    );
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          children: [
-            action(Icons.drive_file_move_rounded, context.l10n.analysisMoveTo, () => _move(paths)),
-            action(Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
-            if (paths.length == 1)
-              action(Icons.more_horiz_rounded, context.l10n.analysisMore, () {
-                final item = entries.firstWhere((e) => e.item.path == paths.single).item;
-                setState(_selected.clear);
-                showEntryMenu(context, _entry(item));
-              }),
-          ],
+    return SelectionBar([
+      (Icons.drive_file_move_rounded, context.l10n.analysisMoveTo, () => _move(paths)),
+      (Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
+      if (paths.length == 1)
+        (
+          Icons.more_horiz_rounded,
+          context.l10n.analysisMore,
+          () {
+            final item = entries.firstWhere((e) => e.item.path == paths.single).item;
+            setState(_selected.clear);
+            showEntryMenu(context, _entry(item));
+          },
         ),
-      ),
-    );
+    ]);
   }
 
   /// Rodapé fixo como o do ES: total, usado (na cor de status) e livre.
@@ -550,7 +568,12 @@ class _Row extends StatelessWidget {
                   ),
                   SizedBox(
                     width: _checkWidth,
-                    child: Checkbox(shape: const CircleBorder(), value: selected, onChanged: (_) => onToggle()),
+                    child: Checkbox(
+                      shape: const CircleBorder(),
+                      value: selected,
+                      semanticLabel: it.name,
+                      onChanged: (_) => onToggle(),
+                    ),
                   ),
                 ],
               ),

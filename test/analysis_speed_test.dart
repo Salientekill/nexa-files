@@ -145,17 +145,21 @@ void main() {
           }
         }
       }
-      final expected = <int, Set<int>>{};
+      final components = <int, List<int>>{};
       for (var i = 0; i < label.length; i++) {
-        (expected[label[i]] ??= {}).add(i);
+        (components[label[i]] ??= []).add(i);
       }
-      expect(
-        {for (final g in groupSimilar(hashes)) (g.toList()..sort()).join(',')},
-        {
-          for (final g in expected.values)
-            if (g.length > 1) (g.toList()..sort()).join(','),
-        },
-      );
+      // Em cada componente, só fica junto quem se parece com o primeiro; o resto forma outros grupos.
+      final expected = <String>{};
+      for (var left in components.values) {
+        while (left.length > 1) {
+          bool near(int i) => hammingDistance(hashes[left.first], hashes[i]) <= similarMaxDistance;
+          final group = left.where(near).toList();
+          if (group.length > 1) expected.add(group.join(','));
+          left = left.where((i) => !group.contains(i)).toList();
+        }
+      }
+      expect({for (final g in groupSimilar(hashes)) (g.toList()..sort()).join(',')}, expected);
     });
 
     test('abre os arquivos de verdade, junta as parecidas e na segunda vez não abre de novo', () async {
@@ -181,7 +185,9 @@ void main() {
       };
       expect(await run(), {'a.jpg', 'b.png'});
       final memo = FileMemo.open(dir.path, 'similar');
-      expect([for (final i in items) memo.entry(i.path) != null], [true, true, true, false, false]);
+      expect([
+        for (final i in items) memo.entry(i.path) != null,
+      ], everyElement(isTrue)); // as que não abrem também ficam anotadas
       expect(await run(), {'a.jpg', 'b.png'});
     });
   });

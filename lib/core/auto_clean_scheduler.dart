@@ -103,7 +103,7 @@ Future<void> applyAutoClean(int days) async {
 Future<int> clearCacheNow() async {
   final roots = [for (final v in AppState.instance.volumes) v.path];
   final cache = (await appTempDir()).path;
-  final (freed, _) = await Job.start((_) => cleanJunk(roots, [cache])).result;
+  final (freed, _) = await Job.start((_) => cleanJunk(roots, [cache], minCacheAge: Duration.zero)).result;
   return freed;
 }
 

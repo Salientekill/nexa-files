@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/albums.dart';
-import '../../core/analysis.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
@@ -15,8 +14,6 @@ import 'items_page.dart';
 // Funções de nível superior: a closure enviada ao isolate do índice captura só os parâmetros.
 List<MediaAlbum> Function(StorageIndex) _albumsQuery(String root, FileKind kind, bool skipNomedia) =>
     (idx) => albumsOf(idx, root, kind, skipNomedia: skipNomedia);
-List<AnalysisItem> Function(StorageIndex) _itemsQuery(String dir, FileKind kind) =>
-    (idx) => albumItems(idx, dir, kind);
 
 /// Fotos ou vídeos agrupados por pasta (álbuns), montados no isolate do índice.
 class AlbumsPage extends StatefulWidget {
@@ -29,28 +26,40 @@ class AlbumsPage extends StatefulWidget {
 }
 
 class _AlbumsPageState extends State<AlbumsPage> {
-  late final Future<List<MediaAlbum>> _albums = StorageIndexService.instance.query(
-    widget.root,
-    _albumsQuery(widget.root, widget.kind, AppState.instance.settings.respectNomedia),
-  );
+  final _index = StorageIndexService.instance;
+  late IndexInfo? _seen = _index.indexFor(widget.root);
+  late Future<List<MediaAlbum>> _albums = _load();
 
-  Future<void> _open(MediaAlbum a) async {
-    final kind = widget.kind;
-    final dir = a.path;
-    final items = await StorageIndexService.instance.query(dir, _itemsQuery(dir, kind));
-    if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ItemsPage.list(
-          widget.root,
-          AppState.instance.displayName(dir),
-          kind == FileKind.image ? context.l10n.nImages(items.length) : context.l10n.nVideos(items.length),
-          items,
-          kind: kind,
-        ),
-      ),
-    );
+  Future<List<MediaAlbum>> _load() =>
+      _index.query(widget.root, _albumsQuery(widget.root, widget.kind, AppState.instance.settings.respectNomedia));
+
+  @override
+  void initState() {
+    super.initState();
+    _index.addListener(_onIndex);
   }
+
+  @override
+  void dispose() {
+    _index.removeListener(_onIndex);
+    super.dispose();
+  }
+
+  /// Excluiu ou chegou algo: as contagens acompanham (a grade anterior fica na tela até a nova chegar).
+  void _onIndex() {
+    final idx = _index.indexFor(widget.root);
+    if (idx == null || identical(idx, _seen)) return;
+    _seen = idx;
+    setState(() {
+      _albums = _load();
+    });
+  }
+
+  void _open(MediaAlbum a) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ItemsPage.album(widget.root, a.path, widget.kind, AppState.instance.displayName(a.path)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

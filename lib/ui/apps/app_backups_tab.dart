@@ -44,7 +44,7 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
   }
 
   Future<void> _delete(File f) async {
-    if (await deleteFlow(context, [f.path])) await _load();
+    if ((await deleteFlow(context, [f.path])).isNotEmpty) await _load();
   }
 
   @override
