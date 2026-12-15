@@ -6,7 +6,6 @@ import 'file_kinds.dart';
 import 'fs.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
-import 'trash.dart';
 import '../l10n/l10n.dart';
 
 /// Estas funções rodam dentro de um isolate (ver [Job]); por isso usam I/O síncrono.

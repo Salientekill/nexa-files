@@ -52,7 +52,7 @@ SyncPlan planSync(Map<String, int> local, Map<String, int> remote, SyncMode mode
   return SyncPlan(up..sort(), down..sort(), conflicts..sort());
 }
 
-bool _skip(String name) => name == vaultFolderName || name == '.NexaTrash' || name.endsWith(partSuffix);
+bool _skip(String name) => isNetworkBlockedName(name) || name.endsWith(partSuffix);
 
 Future<Map<String, int>> listLocalTree(String root) async {
   final out = <String, int>{};
