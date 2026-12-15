@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/l10n/app_localizations.dart';
 import 'package:nexa_files/ui/analysis/items_page.dart';
+import 'package:nexa_files/ui/analysis/list_tools.dart';
 import 'package:nexa_files/ui/widgets/common.dart';
 import 'package:nexa_files/ui/widgets/run_each.dart';
 
@@ -89,5 +90,15 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
     expect(r.failed, 1);
     expect(r.done.length, inInclusiveRange(5, 40));
+  });
+
+  testWidgets('selecionar tudo para no limite e avisa', (tester) async {
+    final items = [for (var i = 0; i < selectAllMax + 5; i++) AnalysisItem(path: '/x/$i.txt', size: 1)];
+    await tester.pumpWidget(_app(ItemsPage.list('/x', 'Lista', '', items)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.select_all_rounded));
+    await tester.pump();
+    expect(find.textContaining('20'), findsWidgets);
+    expect(find.byType(SnackBar), findsOneWidget);
   });
 }

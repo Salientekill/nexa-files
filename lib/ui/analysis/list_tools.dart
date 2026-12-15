@@ -1,7 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analysis.dart';
+import '../../core/format.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/common.dart';
+
+/// "Selecionar tudo" marca no máximo isto: listas de centenas de milhares travariam a tela e a memória.
+const selectAllMax = 20000;
+
+/// Avisa quando "Selecionar tudo" parou no limite.
+void noteSelectLimit(BuildContext context, int total) {
+  if (total > selectAllMax) {
+    showSnack(context, context.l10n.analysisSelectedFirst(formatCount(selectAllMax), formatCount(total)));
+  }
+}
 
 /// "Ordenar" na barra das listas da Análise. [value] null = a ordem própria da lista.
 class SortButton extends StatelessWidget {

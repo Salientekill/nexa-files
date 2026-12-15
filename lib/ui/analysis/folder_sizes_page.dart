@@ -209,14 +209,18 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   /// Marca tudo, inclusive o que ainda não foi carregado.
   Future<void> _selectAll() async {
     final key = _shown, have = _entries?.length ?? 0;
-    if (key != null && key == _asked && have < _total && !_loadingMore) {
+    final want = min(_total, selectAllMax) - have;
+    if (key != null && key == _asked && want > 0 && !_loadingMore) {
       _loadingMore = true;
-      await _load(key, have, _total);
+      await _load(key, have, want);
     }
     if (!mounted) return;
     setState(() {
-      _selected.addAll((_entries ?? const []).map((e) => e.item.path).where((p) => !_removed.contains(p)));
+      _selected.addAll(
+        (_entries ?? const []).take(selectAllMax).map((e) => e.item.path).where((p) => !_removed.contains(p)),
+      );
     });
+    noteSelectLimit(context, _total);
   }
 
   Widget _page(BuildContext context) {

@@ -492,12 +492,15 @@ class _ItemsPageState extends State<ItemsPage> {
   /// "Selecionar tudo": a lista inteira, e não só o que já foi carregado; nos grupos, tudo menos a cópia que fica.
   Future<void> _selectAll() async {
     if (_grouped) return setState(() => _selected.addAll(_extras));
-    if (_items!.length < _total) {
+    final want = min(_total, selectAllMax) - _items!.length;
+    if (want > 0) {
       _moreJob?.cancel();
       _moreJob = null;
-      await _more(_total);
+      await _more(want);
     }
-    if (mounted) setState(() => _selected.addAll(_items!.map((i) => i.path)));
+    if (!mounted) return;
+    setState(() => _selected.addAll(_items!.take(selectAllMax).map((i) => i.path)));
+    noteSelectLimit(context, _total);
   }
 
   bool get _allSelected =>
@@ -507,6 +510,8 @@ class _ItemsPageState extends State<ItemsPage> {
     var targets = paths;
     if (_grouped) {
       final lost = groupsWithoutSurvivor(_items!, paths.toSet());
+      // Sobra uma cópia em cada grupo: confere os bytes e usa a lixeira, como "Remover cópias".
+      if (lost == 0 && widget.mode == ItemsMode.duplicates) return _cleanDuplicates();
       if (lost > 0) {
         final l = context.l10n;
         final sure = await confirm(

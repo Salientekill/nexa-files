@@ -21,16 +21,25 @@ class FsEntry {
   String get ext => extensionOf(path);
 }
 
+/// Última barra, normal ou invertida. Sem RegExp: roda uma vez por arquivo em listas de um milhão.
+int _lastSep(String s) {
+  for (var i = s.length - 1; i >= 0; i--) {
+    final c = s.codeUnitAt(i);
+    if (c == 0x2F || c == 0x5C) return i;
+  }
+  return -1;
+}
+
 String baseName(String path) {
   final trimmed = path.length > 1 && (path.endsWith('/') || path.endsWith('\\'))
       ? path.substring(0, path.length - 1)
       : path;
-  final i = trimmed.lastIndexOf(RegExp(r'[\\/]'));
+  final i = _lastSep(trimmed);
   return i < 0 ? trimmed : trimmed.substring(i + 1);
 }
 
 String parentOf(String path) {
-  final i = path.lastIndexOf(RegExp(r'[\\/]'));
+  final i = _lastSep(path);
   if (i <= 0) return path.substring(0, i + 1);
   final parent = path.substring(0, i);
   return parent.endsWith(':') ? '$parent$_sep' : parent; // "C:" -> "C:\"
