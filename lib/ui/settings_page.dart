@@ -20,6 +20,7 @@ import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
 import 'widgets/theme_picker.dart';
 
+/// Tela inicial das configurações: as opções mais usadas e a lista de tópicos, cada um na sua página.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -36,27 +37,19 @@ class SettingsPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
             children: [
-              SectionHeader(l.settingsSectionAppearance),
+              SectionHeader(l.settingsQuick),
               ThemePicker(settings: s),
               const SizedBox(height: 12),
-              LanguageSection(s),
-              SectionHeader(l.settingsSectionDisplay),
-              DisplaySection(s),
-              SectionHeader(l.settingsSectionFolders),
-              FoldersSection(s),
-              SectionHeader(l.settingsSectionVideoPlayer),
-              PlayerSection(s),
-              SectionHeader(l.settingsSectionArchives),
-              ArchiveSection(s),
-              SectionHeader(l.settingsSectionTextEditor),
-              EditorSection(s),
-              SectionHeader(l.settingsSectionNetwork),
-              NetworkSection(s),
-              if (Platform.isAndroid) ...[SectionHeader(l.settingsSectionApps), AppsSection(s)],
-              SectionHeader(l.settingsSectionSecurity),
               Card(
                 child: Column(
                   children: [
+                    SwitchListTile(
+                      secondary: const IconBadge(Icons.visibility_rounded, Color(0xFF5E35B1), size: 36),
+                      title: Text(l.settingsShowHidden),
+                      subtitle: Text(l.settingsShowHiddenHint),
+                      value: s.showHidden,
+                      onChanged: (v) => app.updateSettings(s.copyWith(showHidden: v)),
+                    ),
                     SwitchListTile(
                       secondary: IconBadge(Icons.delete_outline_rounded, toolColor('trash'), size: 36),
                       title: Text(l.settingsUseTrash),
@@ -64,101 +57,25 @@ class SettingsPage extends StatelessWidget {
                       value: s.useTrash,
                       onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
                     ),
-                    SwitchListTile(
-                      secondary: IconBadge(Icons.fingerprint_rounded, toolColor('vault'), size: 36),
-                      title: Text(l.settingsAppLock),
-                      subtitle: Text(l.settingsAppLockHint),
-                      value: s.appLock,
-                      onChanged: (v) async {
-                        // Liga só depois de confirmar que a pessoa consegue desbloquear.
-                        if (v && !await authenticateDevice(l.settingsAppLockConfirmReason)) {
-                          if (context.mounted) showSnack(context, l.settingsAppLockNoCredential);
-                          return;
-                        }
-                        app.updateSettings(app.settings.copyWith(appLock: v));
-                      },
-                    ),
-                    SwitchListTile(
-                      secondary: IconBadge(Icons.lock_person_rounded, toolColor('cloud'), size: 36),
-                      title: Text(l.settingsLockServers),
-                      subtitle: Text(l.settingsLockServersHint),
-                      value: s.lockServers,
-                      onChanged: (v) => app.updateSettings(s.copyWith(lockServers: v)),
-                    ),
                   ],
                 ),
               ),
-              SectionHeader(l.settingsSectionCleanup),
+              SectionHeader(l.settingsAllTopics),
               Card(
                 child: Column(
                   children: [
-                    _AutoCleanTile(days: s.autoCleanDays, trashDays: s.trashDays),
-                    CleanupTiles(s),
-                  ],
-                ),
-              ),
-              SectionHeader(l.settingsSectionBackup),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
-                      title: Text(l.settingsExportSettings),
-                      subtitle: Text(l.settingsExportSettingsHint),
-                      onTap: () => _exportSettings(context),
-                    ),
-                    ListTile(
-                      leading: const IconBadge(Icons.settings_backup_restore_rounded, Color(0xFF0277BD), size: 36),
-                      title: Text(l.settingsImportSettings),
-                      onTap: () => _importSettings(context),
-                    ),
-                    ListTile(
-                      leading: const IconBadge(Icons.restart_alt_rounded, Color(0xFF757575), size: 36),
-                      title: Text(l.settingsRestoreDefaults),
-                      subtitle: Text(l.settingsRestoreDefaultsHint),
-                      onTap: () => restoreDefaultSettings(context),
-                    ),
-                  ],
-                ),
-              ),
-              SectionHeader(l.settingsSectionAbout),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: ClipRRect(
-                        borderRadius: BorderRadius.circular(11),
-                        child: Image.asset('assets/icon/logo.png', width: 36, height: 36),
+                    for (final t in _topics(l))
+                      ListTile(
+                        leading: IconBadge(t.icon, t.color, size: 36),
+                        title: Text(t.title),
+                        subtitle: Text(t.hint, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => _TopicPage(title: t.title, body: t.body),
+                          ),
+                        ),
                       ),
-                      title: FutureBuilder<PackageInfo>(
-                        future: PackageInfo.fromPlatform(),
-                        builder: (_, snap) => Text(l.settingsAboutVersion(snap.data?.version ?? '')),
-                      ),
-                      subtitle: Text(l.settingsAboutLegal),
-                    ),
-                    SwitchListTile(
-                      secondary: const IconBadge(Icons.system_update_rounded, Color(0xFF3D8BFD), size: 36),
-                      title: Text(l.settingsCheckUpdates),
-                      subtitle: Text(l.settingsCheckUpdatesHint),
-                      value: s.checkUpdates,
-                      onChanged: (v) => app.updateSettings(app.settings.copyWith(checkUpdates: v)),
-                    ),
-                    ListTile(
-                      leading: const IconBadge(Icons.gavel_rounded, Color(0xFF546E7A), size: 36),
-                      title: Text(l.settingsLicenses),
-                      onTap: () => showLicensePage(context: context, applicationName: 'Nexa Files'),
-                    ),
-                    ListTile(
-                      leading: const IconBadge(Icons.refresh_rounded, Color(0xFF0277BD), size: 36),
-                      title: Text(l.settingsCheckUpdatesNow),
-                      onTap: () => checkForUpdates(context, manual: true),
-                    ),
-                    ListTile(
-                      leading: const IconBadge(Icons.bug_report_rounded, Color(0xFF6D4C41), size: 36),
-                      title: Text(l.settingsExportDiagnostics),
-                      subtitle: Text(l.settingsExportDiagnosticsHint),
-                      onTap: () => _exportDiagnostics(context),
-                    ),
                   ],
                 ),
               ),
@@ -168,6 +85,241 @@ class SettingsPage extends StatelessWidget {
       },
     );
   }
+}
+
+typedef _Body = List<Widget> Function(BuildContext context, Settings s);
+
+/// Uma página de tópico: redesenha sozinha quando as configurações mudam.
+class _TopicPage extends StatelessWidget {
+  const _TopicPage({required this.title, required this.body});
+  final String title;
+  final _Body body;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppState.instance,
+    builder: (context, _) => Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: body(context, AppState.instance.settings),
+      ),
+    ),
+  );
+}
+
+List<({IconData icon, Color color, String title, String hint, _Body body})> _topics(AppLocalizations l) => [
+  (
+    icon: Icons.palette_rounded,
+    color: const Color(0xFF8E24AA),
+    title: l.settingsSectionAppearance,
+    hint: l.settingsTopicAppearanceHint,
+    body: (_, s) => [ThemePicker(settings: s), const SizedBox(height: 12), LanguageSection(s)],
+  ),
+  (
+    icon: Icons.view_list_rounded,
+    color: const Color(0xFF3949AB),
+    title: l.settingsSectionDisplay,
+    hint: l.settingsTopicDisplayHint,
+    body: (_, s) => [DisplaySection(s)],
+  ),
+  (
+    icon: Icons.folder_rounded,
+    color: toolColor('windows'),
+    title: l.settingsSectionFolders,
+    hint: l.settingsTopicFoldersHint,
+    body: (_, s) => [FoldersSection(s)],
+  ),
+  (
+    icon: Icons.play_circle_rounded,
+    color: const Color(0xFFE53935),
+    title: l.settingsSectionVideoPlayer,
+    hint: l.settingsTopicPlayerHint,
+    body: (_, s) => [PlayerSection(s)],
+  ),
+  (
+    icon: Icons.folder_zip_rounded,
+    color: toolColor('zip'),
+    title: l.settingsSectionArchives,
+    hint: l.settingsTopicArchivesHint,
+    body: (_, s) => [ArchiveSection(s)],
+  ),
+  (
+    icon: Icons.edit_note_rounded,
+    color: toolColor('editor'),
+    title: l.settingsSectionTextEditor,
+    hint: l.settingsTopicEditorHint,
+    body: (_, s) => [EditorSection(s)],
+  ),
+  (
+    icon: Icons.wifi_rounded,
+    color: toolColor('cloud'),
+    title: l.settingsSectionNetwork,
+    hint: l.settingsTopicNetworkHint,
+    body: (_, s) => [NetworkSection(s)],
+  ),
+  if (Platform.isAndroid)
+    (
+      icon: Icons.apps_rounded,
+      color: const Color(0xFF43A047),
+      title: l.settingsSectionApps,
+      hint: l.settingsTopicAppsHint,
+      body: (_, s) => [AppsSection(s)],
+    ),
+  (
+    icon: Icons.shield_rounded,
+    color: toolColor('vault'),
+    title: l.settingsSectionSecurity,
+    hint: l.settingsTopicSecurityHint,
+    body: _security,
+  ),
+  (
+    icon: Icons.cleaning_services_rounded,
+    color: const Color(0xFF00897B),
+    title: l.settingsSectionCleanup,
+    hint: l.settingsTopicCleanupHint,
+    body: (_, s) => [
+      Card(
+        child: Column(
+          children: [
+            _AutoCleanTile(days: s.autoCleanDays, trashDays: s.trashDays),
+            CleanupTiles(s),
+          ],
+        ),
+      ),
+    ],
+  ),
+  (
+    icon: Icons.save_alt_rounded,
+    color: toolColor('backup'),
+    title: l.settingsSectionBackup,
+    hint: l.settingsTopicBackupHint,
+    body: _backup,
+  ),
+  (
+    icon: Icons.info_rounded,
+    color: const Color(0xFF546E7A),
+    title: l.settingsSectionAbout,
+    hint: l.settingsTopicAboutHint,
+    body: _about,
+  ),
+];
+
+List<Widget> _security(BuildContext context, Settings s) {
+  final app = AppState.instance;
+  final l = context.l10n;
+  return [
+    Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: IconBadge(Icons.delete_outline_rounded, toolColor('trash'), size: 36),
+            title: Text(l.settingsUseTrash),
+            subtitle: Text(l.settingsUseTrashHint),
+            value: s.useTrash,
+            onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
+          ),
+          SwitchListTile(
+            secondary: IconBadge(Icons.fingerprint_rounded, toolColor('vault'), size: 36),
+            title: Text(l.settingsAppLock),
+            subtitle: Text(l.settingsAppLockHint),
+            value: s.appLock,
+            onChanged: (v) async {
+              // Liga só depois de confirmar que a pessoa consegue desbloquear.
+              if (v && !await authenticateDevice(l.settingsAppLockConfirmReason)) {
+                if (context.mounted) showSnack(context, l.settingsAppLockNoCredential);
+                return;
+              }
+              app.updateSettings(app.settings.copyWith(appLock: v));
+            },
+          ),
+          SwitchListTile(
+            secondary: IconBadge(Icons.lock_person_rounded, toolColor('cloud'), size: 36),
+            title: Text(l.settingsLockServers),
+            subtitle: Text(l.settingsLockServersHint),
+            value: s.lockServers,
+            onChanged: (v) => app.updateSettings(s.copyWith(lockServers: v)),
+          ),
+        ],
+      ),
+    ),
+  ];
+}
+
+List<Widget> _backup(BuildContext context, Settings s) {
+  final l = context.l10n;
+  return [
+    Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: IconBadge(Icons.save_alt_rounded, toolColor('backup'), size: 36),
+            title: Text(l.settingsExportSettings),
+            subtitle: Text(l.settingsExportSettingsHint),
+            onTap: () => _exportSettings(context),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.settings_backup_restore_rounded, Color(0xFF0277BD), size: 36),
+            title: Text(l.settingsImportSettings),
+            onTap: () => _importSettings(context),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.restart_alt_rounded, Color(0xFF757575), size: 36),
+            title: Text(l.settingsRestoreDefaults),
+            subtitle: Text(l.settingsRestoreDefaultsHint),
+            onTap: () => restoreDefaultSettings(context),
+          ),
+        ],
+      ),
+    ),
+  ];
+}
+
+List<Widget> _about(BuildContext context, Settings s) {
+  final app = AppState.instance;
+  final l = context.l10n;
+  return [
+    Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: ClipRRect(
+              borderRadius: BorderRadius.circular(11),
+              child: Image.asset('assets/icon/logo.png', width: 36, height: 36),
+            ),
+            title: FutureBuilder<PackageInfo>(
+              future: PackageInfo.fromPlatform(),
+              builder: (_, snap) => Text(l.settingsAboutVersion(snap.data?.version ?? '')),
+            ),
+            subtitle: Text(l.settingsAboutLegal),
+          ),
+          SwitchListTile(
+            secondary: const IconBadge(Icons.system_update_rounded, Color(0xFF3D8BFD), size: 36),
+            title: Text(l.settingsCheckUpdates),
+            subtitle: Text(l.settingsCheckUpdatesHint),
+            value: s.checkUpdates,
+            onChanged: (v) => app.updateSettings(app.settings.copyWith(checkUpdates: v)),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.gavel_rounded, Color(0xFF546E7A), size: 36),
+            title: Text(l.settingsLicenses),
+            onTap: () => showLicensePage(context: context, applicationName: 'Nexa Files'),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.refresh_rounded, Color(0xFF0277BD), size: 36),
+            title: Text(l.settingsCheckUpdatesNow),
+            onTap: () => checkForUpdates(context, manual: true),
+          ),
+          ListTile(
+            leading: const IconBadge(Icons.bug_report_rounded, Color(0xFF6D4C41), size: 36),
+            title: Text(l.settingsExportDiagnostics),
+            subtitle: Text(l.settingsExportDiagnosticsHint),
+            onTap: () => _exportDiagnostics(context),
+          ),
+        ],
+      ),
+    ),
+  ];
 }
 
 Future<void> _exportDiagnostics(BuildContext context) async {

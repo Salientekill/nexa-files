@@ -6661,4 +6661,46 @@ class AppLocalizationsPt extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Marcados os primeiros $shown de $total. Depois de excluir, marque de novo.';
   }
+
+  @override
+  String get settingsQuick => 'Rápidas';
+
+  @override
+  String get settingsAllTopics => 'Todas as configurações';
+
+  @override
+  String get settingsTopicAppearanceHint => 'Tema, cores e idioma';
+
+  @override
+  String get settingsTopicDisplayHint => 'Arquivos ocultos, miniaturas e contagem nas pastas';
+
+  @override
+  String get settingsTopicFoldersHint => 'Pasta inicial, de downloads e de recebidos';
+
+  @override
+  String get settingsTopicPlayerHint => 'Retomar, legendas, velocidade e gestos';
+
+  @override
+  String get settingsTopicArchivesHint => 'Formato e nível de compactação padrão';
+
+  @override
+  String get settingsTopicEditorHint => 'Tamanho da letra, quebra de linha e salvamento';
+
+  @override
+  String get settingsTopicNetworkHint => 'Servidor FTP e envio de arquivos editados';
+
+  @override
+  String get settingsTopicAppsHint => 'Backup antes de desinstalar e restos de apps';
+
+  @override
+  String get settingsTopicSecurityHint => 'Lixeira, bloqueio do app e dos servidores';
+
+  @override
+  String get settingsTopicCleanupHint => 'Limpeza automática, cache, lixeira e histórico';
+
+  @override
+  String get settingsTopicBackupHint => 'Exportar, importar ou restaurar as configurações';
+
+  @override
+  String get settingsTopicAboutHint => 'Versão, atualizações, licenças e diagnóstico';
 }

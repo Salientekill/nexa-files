@@ -4142,5 +4142,19 @@
   "analysisChangedSkipped": "{count, plural, =0{{count} itens mudaram desde a análise e ficaram} =1{{count} item mudou desde a análise e ficou} other{{count} itens mudaram desde a análise e ficaram}}",
   "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
   "analysisSelectedFirst": "Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}}
+  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "settingsQuick": "Rápidas",
+  "settingsAllTopics": "Todas as configurações",
+  "settingsTopicAppearanceHint": "Tema, cores e idioma",
+  "settingsTopicDisplayHint": "Arquivos ocultos, miniaturas e contagem nas pastas",
+  "settingsTopicFoldersHint": "Pasta inicial, de downloads e de recebidos",
+  "settingsTopicPlayerHint": "Retomar, legendas, velocidade e gestos",
+  "settingsTopicArchivesHint": "Formato e nível de compactação padrão",
+  "settingsTopicEditorHint": "Tamanho da letra, quebra de linha e salvamento",
+  "settingsTopicNetworkHint": "Servidor FTP e envio de arquivos editados",
+  "settingsTopicAppsHint": "Backup antes de desinstalar e restos de apps",
+  "settingsTopicSecurityHint": "Lixeira, bloqueio do app e dos servidores",
+  "settingsTopicCleanupHint": "Limpeza automática, cache, lixeira e histórico",
+  "settingsTopicBackupHint": "Exportar, importar ou restaurar as configurações",
+  "settingsTopicAboutHint": "Versão, atualizações, licenças e diagnóstico"
 }

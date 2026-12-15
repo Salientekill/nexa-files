@@ -24,6 +24,13 @@ class BrowserTab {
   int _loadId = 0; // navegação rápida: a listagem de uma pasta antiga não pode aparecer na nova
   String filter = '';
 
+  /// Quantas vezes cada pasta foi aberta para a frente: faz parte da chave da posição da lista, então
+  /// entrar abre no topo e "voltar" devolve onde estava.
+  final Map<String, int> visits = {};
+  List<FsEntry>? _visOf;
+  String _visFilter = '';
+  List<FsEntry> _vis = const [];
+
   static String _placeOf(String path) => AppState.instance.volumeOf(path)?.path ?? path;
 
   IconData get icon {
@@ -36,8 +43,14 @@ class BrowserTab {
 
   List<FsEntry> get visible {
     if (filter.isEmpty) return entries;
-    final q = filter.toLowerCase();
-    return entries.where((e) => e.name.toLowerCase().contains(q)).toList();
+    // Lido várias vezes por desenho: filtra de novo só quando a lista ou o texto mudam.
+    if (!identical(_visOf, entries) || _visFilter != filter) {
+      final q = filter.toLowerCase();
+      _vis = entries.where((e) => e.name.toLowerCase().contains(q)).toList();
+      _visOf = entries;
+      _visFilter = filter;
+    }
+    return _vis;
   }
 }
 
@@ -159,7 +172,8 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> open(String path, {bool newTab = false}) async {
+  /// [keepPlace]: subir para a pasta de cima volta ao ponto em que a lista dela estava.
+  Future<void> open(String path, {bool newTab = false, bool keepPlace = false}) async {
     if (newTab) {
       _restoreTabs();
       _idle = null;
@@ -170,8 +184,11 @@ class BrowserController extends ChangeNotifier {
       tab.forward.clear();
       tab
         ..path = path
+        ..entries =
+            const [] // a lista antiga não pode ficar tocável sob o título novo
         ..filter = ''
         ..selected.clear();
+      if (!keepPlace) tab.visits.update(path, (n) => n + 1, ifAbsent: () => 1);
       // Subiu além do local que abriu a aba: ela passa a ser do armazenamento.
       if (!isWithin(tab.root, path)) tab.root = BrowserTab._placeOf(path);
     }
@@ -184,7 +201,7 @@ class BrowserController extends ChangeNotifier {
   bool get canGoUp => parentOf(tab.path) != tab.path;
 
   Future<void> up() async {
-    if (canGoUp) await open(parentOf(tab.path));
+    if (canGoUp) await open(parentOf(tab.path), keepPlace: true);
   }
 
   /// Botão "voltar" do Android: sai da seleção, depois do filtro, depois volta no histórico.
@@ -200,7 +217,9 @@ class BrowserController extends ChangeNotifier {
     }
     if (t.history.isEmpty) return false;
     t.forward.add(t.path);
-    t.path = t.history.removeLast();
+    t
+      ..path = t.history.removeLast()
+      ..entries = const [];
     await refresh();
     return true;
   }
@@ -212,6 +231,7 @@ class BrowserController extends ChangeNotifier {
     t.history.add(t.path);
     t.path = t.forward.removeLast();
     t
+      ..entries = const []
       ..filter = ''
       ..selected.clear();
     await refresh();

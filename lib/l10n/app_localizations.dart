@@ -10414,6 +10414,90 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.'**
   String analysisSelectedFirst(String shown, String total);
+
+  /// No description provided for @settingsQuick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rápidas'**
+  String get settingsQuick;
+
+  /// No description provided for @settingsAllTopics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as configurações'**
+  String get settingsAllTopics;
+
+  /// No description provided for @settingsTopicAppearanceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema, cores e idioma'**
+  String get settingsTopicAppearanceHint;
+
+  /// No description provided for @settingsTopicDisplayHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos ocultos, miniaturas e contagem nas pastas'**
+  String get settingsTopicDisplayHint;
+
+  /// No description provided for @settingsTopicFoldersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta inicial, de downloads e de recebidos'**
+  String get settingsTopicFoldersHint;
+
+  /// No description provided for @settingsTopicPlayerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retomar, legendas, velocidade e gestos'**
+  String get settingsTopicPlayerHint;
+
+  /// No description provided for @settingsTopicArchivesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato e nível de compactação padrão'**
+  String get settingsTopicArchivesHint;
+
+  /// No description provided for @settingsTopicEditorHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da letra, quebra de linha e salvamento'**
+  String get settingsTopicEditorHint;
+
+  /// No description provided for @settingsTopicNetworkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor FTP e envio de arquivos editados'**
+  String get settingsTopicNetworkHint;
+
+  /// No description provided for @settingsTopicAppsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup antes de desinstalar e restos de apps'**
+  String get settingsTopicAppsHint;
+
+  /// No description provided for @settingsTopicSecurityHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira, bloqueio do app e dos servidores'**
+  String get settingsTopicSecurityHint;
+
+  /// No description provided for @settingsTopicCleanupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza automática, cache, lixeira e histórico'**
+  String get settingsTopicCleanupHint;
+
+  /// No description provided for @settingsTopicBackupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar, importar ou restaurar as configurações'**
+  String get settingsTopicBackupHint;
+
+  /// No description provided for @settingsTopicAboutHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão, atualizações, licenças e diagnóstico'**
+  String get settingsTopicAboutHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6659,4 +6659,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Selected the first $shown of $total. After deleting, select again.';
   }
+
+  @override
+  String get settingsQuick => 'Quick settings';
+
+  @override
+  String get settingsAllTopics => 'All settings';
+
+  @override
+  String get settingsTopicAppearanceHint => 'Theme, colors and language';
+
+  @override
+  String get settingsTopicDisplayHint => 'Hidden files, thumbnails and folder counts';
+
+  @override
+  String get settingsTopicFoldersHint => 'Start, download and received folders';
+
+  @override
+  String get settingsTopicPlayerHint => 'Resume, subtitles, speed and gestures';
+
+  @override
+  String get settingsTopicArchivesHint => 'Default archive format and level';
+
+  @override
+  String get settingsTopicEditorHint => 'Font size, line wrap and saving';
+
+  @override
+  String get settingsTopicNetworkHint => 'FTP server and uploading edited files';
+
+  @override
+  String get settingsTopicAppsHint => 'Backup before uninstalling and app leftovers';
+
+  @override
+  String get settingsTopicSecurityHint => 'Trash, app lock and server lock';
+
+  @override
+  String get settingsTopicCleanupHint => 'Auto clean, cache, trash and history';
+
+  @override
+  String get settingsTopicBackupHint => 'Export, import or restore settings';
+
+  @override
+  String get settingsTopicAboutHint => 'Version, updates, licenses and diagnostics';
 }

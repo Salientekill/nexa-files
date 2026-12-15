@@ -1757,5 +1757,19 @@
   "analysisChangedSkipped": "{count, plural, =0{{count} items changed since the analysis and were kept} =1{{count} item changed since the analysis and was kept} other{{count} items changed since the analysis and were kept}}",
   "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
   "analysisSelectedFirst": "Selected the first {shown} of {total}. After deleting, select again.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}}
+  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "settingsQuick": "Quick settings",
+  "settingsAllTopics": "All settings",
+  "settingsTopicAppearanceHint": "Theme, colors and language",
+  "settingsTopicDisplayHint": "Hidden files, thumbnails and folder counts",
+  "settingsTopicFoldersHint": "Start, download and received folders",
+  "settingsTopicPlayerHint": "Resume, subtitles, speed and gestures",
+  "settingsTopicArchivesHint": "Default archive format and level",
+  "settingsTopicEditorHint": "Font size, line wrap and saving",
+  "settingsTopicNetworkHint": "FTP server and uploading edited files",
+  "settingsTopicAppsHint": "Backup before uninstalling and app leftovers",
+  "settingsTopicSecurityHint": "Trash, app lock and server lock",
+  "settingsTopicCleanupHint": "Auto clean, cache, trash and history",
+  "settingsTopicBackupHint": "Export, import or restore settings",
+  "settingsTopicAboutHint": "Version, updates, licenses and diagnostics"
 }

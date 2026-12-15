@@ -775,9 +775,21 @@ class AppState extends ChangeNotifier {
   }
 
   /// Roda [task] em segundo plano, com cartão de progresso e notificação.
+  final _taskListeners = <TransferTask, VoidCallback>{};
+
   void startTask(TransferTask task) {
     tasks.add(task);
-    task.addListener(notifyListeners);
+    // Só mudanças de fase (preparando, copiando, terminou): o progresso, várias vezes por segundo,
+    // redesenharia todas as telas que ouvem o app.
+    var phase = task.state;
+    void onTask() {
+      if (task.state == phase) return;
+      phase = task.state;
+      notifyListeners();
+    }
+
+    _taskListeners[task] = onTask;
+    task.addListener(onTask);
     notifyTransfer(task);
     notifyListeners();
     task.run().then((_) {
@@ -792,7 +804,7 @@ class AppState extends ChangeNotifier {
 
   void dismissTask(TransferTask task) {
     tasks.remove(task);
-    task.removeListener(notifyListeners);
+    if (_taskListeners.remove(task) case final l?) task.removeListener(l);
     notifyListeners();
   }
 }

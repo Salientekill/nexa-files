@@ -110,6 +110,8 @@ class _BrowserPageState extends State<BrowserPage> {
                     if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
                   ],
                 ),
+                // Barra fina em vez de um círculo no meio: aparece também ao recarregar uma pasta já mostrada.
+                SizedBox(height: 2, child: t.loading ? const LinearProgressIndicator(minHeight: 2) : null),
                 if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
                 Expanded(child: _content(t)),
               ],
@@ -224,7 +226,7 @@ class _BrowserPageState extends State<BrowserPage> {
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
     leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: _ctrl.clearSelection),
-    title: Text(context.l10n.nSelected(t.selected.length)),
+    title: SelectionTitle(entries: _ctrl.selectedEntries),
     actions: [
       IconButton(
         tooltip: context.l10n.browserSelectAll,
@@ -403,7 +405,7 @@ class _BrowserPageState extends State<BrowserPage> {
   }
 
   Widget _content(BrowserTab t) {
-    if (t.loading && t.entries.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (t.loading && t.entries.isEmpty) return const SizedBox.shrink();
     if (t.error != null) {
       return EmptyState(
         icon: Icons.lock_rounded,
@@ -425,6 +427,11 @@ class _BrowserPageState extends State<BrowserPage> {
     final grid = mode.isGrid;
     final big = mode == ViewMode.gallery;
     final compact = mode == ViewMode.compact;
+    // Linhas de altura fixa: com letra grande, crescem junto para o texto não ser cortado.
+    final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0) - 1;
+    final info = FolderInfoText(path: t.path, count: items.length);
+    // Uma posição guardada por pasta (e por visita): entrar abre no topo, voltar e subir devolvem onde estava.
+    final place = PageStorageKey('${identityHashCode(t)}|${t.path}|${t.visits[t.path] ?? 0}|$mode');
     return RefreshIndicator(
       onRefresh: _ctrl.refresh,
       // Polegar arrastável para pastas longas (como o "scroll thumb" do ES).
@@ -433,17 +440,18 @@ class _BrowserPageState extends State<BrowserPage> {
         interactive: true,
         child: grid
             ? GridView.builder(
+                key: place,
                 controller: _scroll,
                 padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: big ? 200 : 128,
-                  mainAxisExtent: big ? 214 : 142,
+                  mainAxisExtent: (big ? 214 : 142) + grow * 50,
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 8,
                 ),
                 itemCount: items.length + (up ? 1 : 0),
                 itemBuilder: (_, j) {
-                  if (up && j == 0) return UpGridTile(onTap: _goUp);
+                  if (up && j == 0) return UpGridTile(onTap: _goUp, info: info);
                   final e = items[j - (up ? 1 : 0)];
                   return EntryGridTile(
                     entry: e,
@@ -455,12 +463,13 @@ class _BrowserPageState extends State<BrowserPage> {
                 },
               )
             : ListView.builder(
+                key: place,
                 controller: _scroll,
                 padding: const EdgeInsets.only(bottom: 120),
                 itemCount: items.length + (up ? 1 : 0),
-                itemExtent: compact ? 50 : 68,
+                itemExtent: compact ? 50 + grow * 22 : 68 + grow * 38,
                 itemBuilder: (_, j) {
-                  if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact);
+                  if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact, info: info);
                   final e = items[j - (up ? 1 : 0)];
                   return EntryListTile(
                     entry: e,
