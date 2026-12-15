@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
@@ -457,6 +458,8 @@ class _ItemsPageState extends State<ItemsPage> {
 
   void _open(AnalysisItem i) {
     if (_selected.isNotEmpty) return _toggle(i.path);
+    // Redundantes: sair para a pasta jogaria fora a análise só para mostrar uma pasta vazia.
+    if (i.isDir && widget.mode == ItemsMode.redundant) return showEntryMenu(context, _entry(i)).ignore();
     if (i.isDir) {
       Navigator.pop(context);
       Nav.instance.openFolder(i.path);
@@ -492,6 +495,16 @@ class _ItemsPageState extends State<ItemsPage> {
     _regroup();
     // Quem sair e voltar antes de o índice se atualizar não revê o que apagou.
     _kept[widget.mode] = (widget.root, _index.indexFor(widget.root), (total: _total, bytes: _bytes, items: left));
+  }
+
+  /// Depois de mover: tira da lista o que saiu do lugar (as listas que não seguem o índice ficariam velhas).
+  void _dropMissing(List<String> paths) {
+    if (!mounted || _items == null) return;
+    final gone = {
+      for (final p in paths)
+        if (FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.notFound) p,
+    };
+    if (gone.isNotEmpty) setState(() => _drop(gone));
   }
 
   /// "Selecionar tudo": a lista inteira, e não só o que já foi carregado; nos grupos, tudo menos a cópia que fica.
@@ -588,7 +601,14 @@ class _ItemsPageState extends State<ItemsPage> {
       _selected.clear();
     });
     final done = context.l10n.analysisCopiesTrashed(gone.length);
-    showSnack(context, r.failed > 0 ? '$done • ${context.l10n.analysisCopiesSkipped(r.failed)}' : done);
+    showSnack(
+      context,
+      [
+        done,
+        if (r.skipped > 0) context.l10n.analysisCopiesSkipped(r.skipped),
+        if (r.failed > 0) context.l10n.analysisInUseSkipped(r.failed),
+      ].join(' • '),
+    );
   }
 
   @override
@@ -711,9 +731,8 @@ class _ItemsPageState extends State<ItemsPage> {
           Icons.drive_file_move_rounded,
           context.l10n.analysisMoveTo,
           () async {
-            if (await copyToFlow(context, paths, move: true) && mounted) {
-              setState(_selected.clear); // o índice atualiza a lista quando a transferência terminar
-            }
+            final moved = await copyToFlow(context, paths, move: true, onFinished: () => _dropMissing(paths));
+            if (moved && mounted) setState(_selected.clear);
           },
         ),
         (Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),

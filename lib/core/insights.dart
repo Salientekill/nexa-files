@@ -360,7 +360,17 @@ IndexQuery<List<JunkGroup>> junkQuery(String root, List<String> cacheDirs, Set<S
 List<JunkGroup>? cachedJunk(StorageIndex idx, String root) {
   final junk = pinnedIn<_Lists>(idx, 'insights:$root')?.junk;
   if (junk == null) return null;
-  bool exists(AnalysisItem i) => FileSystemEntity.typeSync(i.path, followLinks: false) != FileSystemEntityType.notFound;
+  // Uma listagem por pasta, e não uma consulta por item: as miniaturas podem ser dezenas de milhares numa pasta só.
+  final names = <String, Set<String>>{};
+  Set<String> namesIn(String dir) {
+    try {
+      return {for (final e in Directory(dir).listSync(followLinks: false)) baseName(e.path)};
+    } on FileSystemException {
+      return const {};
+    }
+  }
+
+  bool exists(AnalysisItem i) => (names[parentOf(i.path)] ??= namesIn(parentOf(i.path))).contains(baseName(i.path));
   return [
     for (final g in junk)
       if (g.items.where(exists).toList() case final left when left.isNotEmpty) JunkGroup(g.kind, left),

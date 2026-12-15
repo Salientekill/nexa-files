@@ -88,7 +88,7 @@ void main() {
     await tester.pumpAndSettle();
     final r = await run;
     expect(find.byType(AlertDialog), findsNothing);
-    expect(r.failed, 1);
+    expect((r.skipped, r.failed), (1, 0));
     expect(r.done.length, inInclusiveRange(5, 40));
   });
 

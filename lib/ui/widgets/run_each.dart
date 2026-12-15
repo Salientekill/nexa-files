@@ -6,8 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 
 /// Roda [step] em cada item, um por vez. Se demorar, mostra o andamento com Cancelar (o que já foi feito fica feito).
-/// [step] devolve false para pular o item; erro de arquivo também conta em `failed`, sem interromper os outros.
-Future<({List<T> done, int failed})> runEach<T>(
+/// [step] devolve false para pular o item (conta em `skipped`); erro de arquivo (em uso, sem permissão) conta em
+/// `failed`, sem interromper os outros.
+Future<({List<T> done, int failed, int skipped})> runEach<T>(
   BuildContext context,
   String title,
   List<T> items,
@@ -15,7 +16,7 @@ Future<({List<T> done, int failed})> runEach<T>(
 ) async {
   final done = <T>[];
   final at = ValueNotifier(0);
-  var failed = 0, cancelled = false;
+  var failed = 0, skipped = 0, cancelled = false;
   final nav = Navigator.of(context, rootNavigator: true);
   DialogRoute<void>? dialog;
   final slow = Timer(const Duration(milliseconds: 400), () {
@@ -52,7 +53,7 @@ Future<({List<T> done, int failed})> runEach<T>(
     for (final (n, item) in items.indexed) {
       if (cancelled) break;
       try {
-        await step(item) ? done.add(item) : failed++;
+        await step(item) ? done.add(item) : skipped++;
       } on FileSystemException {
         failed++; // em uso ou sem permissão
       }
@@ -64,5 +65,5 @@ Future<({List<T> done, int failed})> runEach<T>(
     slow.cancel();
     if (dialog case final d? when d.isActive) nav.removeRoute(d);
   }
-  return (done: done, failed: failed);
+  return (done: done, failed: failed, skipped: skipped);
 }

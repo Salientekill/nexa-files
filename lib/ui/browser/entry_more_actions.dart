@@ -21,7 +21,12 @@ import 'entry_actions.dart';
 // Abrir como e Pesquisar na web.
 
 /// Escolhe a pasta de destino e copia ou move [paths] para lá. Devolve false se nada foi iniciado.
-Future<bool> copyToFlow(BuildContext context, List<String> paths, {required bool move}) async {
+Future<bool> copyToFlow(
+  BuildContext context,
+  List<String> paths, {
+  required bool move,
+  VoidCallback? onFinished,
+}) async {
   final start = paths.isEmpty ? null : parentOf(paths.first);
   final target = await pickFolder(
     context,
@@ -38,7 +43,8 @@ Future<bool> copyToFlow(BuildContext context, List<String> paths, {required bool
     showSnack(context, context.l10n.browserAlreadyHere);
     return false;
   }
-  await transferFlow(context, paths, target, move: move);
+  final started = await transferFlow(context, paths, target, move: move, onFinished: onFinished);
+  if (!started) return false; // conflito cancelado
   BrowserController.instance.clearSelection();
   return true;
 }
