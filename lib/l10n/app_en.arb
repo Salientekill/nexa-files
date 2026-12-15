@@ -9,7 +9,7 @@
   "remove": "Remove",
   "rename": "Rename",
   "replace": "Replace",
-  "details": "Details",
+  "details": "Properties",
   "clear": "Clear",
   "share": "Share",
   "open": "Open",
@@ -1771,5 +1771,11 @@
   "settingsTopicSecurityHint": "Trash, app lock and server lock",
   "settingsTopicCleanupHint": "Auto clean, cache, trash and history",
   "settingsTopicBackupHint": "Export, import or restore settings",
-  "settingsTopicAboutHint": "Version, updates, licenses and diagnostics"
+  "settingsTopicAboutHint": "Version, updates, licenses and diagnostics",
+  "settingsHideStickers": "Hide stickers",
+  "settingsHideStickersHint": "Images skips sticker folders from WhatsApp, Telegram and others",
+  "analysisShowStickers": "Show stickers",
+  "analysisHideStickers": "Hide stickers",
+  "analysisStickersShown": "Stickers now shown in Images",
+  "analysisStickersHidden": "Stickers hidden from Images"
 }

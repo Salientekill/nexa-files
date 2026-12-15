@@ -9,7 +9,7 @@
   "remove": "Remover",
   "rename": "Renomear",
   "replace": "Substituir",
-  "details": "Detalhes",
+  "details": "Propriedades",
   "clear": "Limpar",
   "share": "Compartilhar",
   "open": "Abrir",
@@ -4156,5 +4156,11 @@
   "settingsTopicSecurityHint": "Lixeira, bloqueio do app e dos servidores",
   "settingsTopicCleanupHint": "Limpeza automática, cache, lixeira e histórico",
   "settingsTopicBackupHint": "Exportar, importar ou restaurar as configurações",
-  "settingsTopicAboutHint": "Versão, atualizações, licenças e diagnóstico"
+  "settingsTopicAboutHint": "Versão, atualizações, licenças e diagnóstico",
+  "settingsHideStickers": "Ocultar figurinhas",
+  "settingsHideStickersHint": "Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros",
+  "analysisShowStickers": "Mostrar figurinhas",
+  "analysisHideStickers": "Ocultar figurinhas",
+  "analysisStickersShown": "Figurinhas visíveis em Imagens",
+  "analysisStickersHidden": "Figurinhas ocultas de Imagens"
 }

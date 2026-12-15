@@ -510,6 +510,19 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                       children: [Text(entrySubtitle(e)), apkSubtitle(e.path, null)],
                     )
                   : Text(entrySubtitle(e)),
+              // Propriedades à vista no topo (antes só no fim da lista, fácil de não achar).
+              trailing: IconButton(
+                tooltip: context.l10n.details,
+                icon: const Icon(Icons.info_outline_rounded),
+                onPressed: () {
+                  close();
+                  showDetails(context, e);
+                },
+              ),
+              onTap: () {
+                close();
+                showDetails(context, e);
+              },
             ),
             const Divider(),
             if (e.isDir)

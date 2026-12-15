@@ -82,6 +82,7 @@ class Settings {
     this.openLandscape = true,
     this.pauseOnNoisy = true,
     this.respectNomedia = true,
+    this.hideStickers = true,
     this.backupBeforeUninstall = false,
     this.appBackupDir = '',
     this.offerCleanAppFolders = true,
@@ -136,6 +137,7 @@ class Settings {
   final bool openLandscape; // gira para a horizontal conforme o vídeo; desligado = abre em retrato
   final bool pauseOnNoisy; // pausa ao desconectar o fone (Android)
   final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
+  final bool hideStickers; // Imagens sem as pastas de figurinhas (WhatsApp Stickers…), que lotam a lista
   final bool backupBeforeUninstall; // copia o APK antes de desinstalar
   final String appBackupDir; // '' = Download/Nexa Files Apps
   final bool offerCleanAppFolders; // pergunta se apaga Android/data|media|obb do app removido
@@ -188,6 +190,7 @@ class Settings {
     bool? openLandscape,
     bool? pauseOnNoisy,
     bool? respectNomedia,
+    bool? hideStickers,
     bool? backupBeforeUninstall,
     String? appBackupDir,
     bool? offerCleanAppFolders,
@@ -239,6 +242,7 @@ class Settings {
     openLandscape: openLandscape ?? this.openLandscape,
     pauseOnNoisy: pauseOnNoisy ?? this.pauseOnNoisy,
     respectNomedia: respectNomedia ?? this.respectNomedia,
+    hideStickers: hideStickers ?? this.hideStickers,
     backupBeforeUninstall: backupBeforeUninstall ?? this.backupBeforeUninstall,
     appBackupDir: appBackupDir ?? this.appBackupDir,
     offerCleanAppFolders: offerCleanAppFolders ?? this.offerCleanAppFolders,
@@ -292,6 +296,7 @@ class Settings {
     'openLandscape': openLandscape,
     'pauseOnNoisy': pauseOnNoisy,
     'respectNomedia': respectNomedia,
+    'hideStickers': hideStickers,
     'backupBeforeUninstall': backupBeforeUninstall,
     'appBackupDir': appBackupDir,
     'offerCleanAppFolders': offerCleanAppFolders,
@@ -349,6 +354,7 @@ class Settings {
       openLandscape: j['openLandscape'] as bool? ?? d.openLandscape,
       pauseOnNoisy: j['pauseOnNoisy'] as bool? ?? d.pauseOnNoisy,
       respectNomedia: j['respectNomedia'] as bool? ?? d.respectNomedia,
+      hideStickers: j['hideStickers'] as bool? ?? d.hideStickers,
       backupBeforeUninstall: j['backupBeforeUninstall'] as bool? ?? d.backupBeforeUninstall,
       appBackupDir: j['appBackupDir'] as String? ?? d.appBackupDir,
       offerCleanAppFolders: j['offerCleanAppFolders'] as bool? ?? d.offerCleanAppFolders,

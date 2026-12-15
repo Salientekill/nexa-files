@@ -37,7 +37,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get replace => 'Replace';
 
   @override
-  String get details => 'Details';
+  String get details => 'Properties';
 
   @override
   String get clear => 'Clear';
@@ -6701,4 +6701,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTopicAboutHint => 'Version, updates, licenses and diagnostics';
+
+  @override
+  String get settingsHideStickers => 'Hide stickers';
+
+  @override
+  String get settingsHideStickersHint => 'Images skips sticker folders from WhatsApp, Telegram and others';
+
+  @override
+  String get analysisShowStickers => 'Show stickers';
+
+  @override
+  String get analysisHideStickers => 'Hide stickers';
+
+  @override
+  String get analysisStickersShown => 'Stickers now shown in Images';
+
+  @override
+  String get analysisStickersHidden => 'Stickers hidden from Images';
 }

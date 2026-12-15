@@ -37,7 +37,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replace => 'Substituir';
 
   @override
-  String get details => 'Detalhes';
+  String get details => 'Propriedades';
 
   @override
   String get clear => 'Limpar';
@@ -6703,4 +6703,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsTopicAboutHint => 'Versão, atualizações, licenças e diagnóstico';
+
+  @override
+  String get settingsHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get settingsHideStickersHint => 'Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros';
+
+  @override
+  String get analysisShowStickers => 'Mostrar figurinhas';
+
+  @override
+  String get analysisHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get analysisStickersShown => 'Figurinhas visíveis em Imagens';
+
+  @override
+  String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
 }

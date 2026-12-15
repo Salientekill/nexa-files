@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @details.
   ///
   /// In pt, this message translates to:
-  /// **'Detalhes'**
+  /// **'Propriedades'**
   String get details;
 
   /// No description provided for @clear.
@@ -10498,6 +10498,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Versão, atualizações, licenças e diagnóstico'**
   String get settingsTopicAboutHint;
+
+  /// No description provided for @settingsHideStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar figurinhas'**
+  String get settingsHideStickers;
+
+  /// No description provided for @settingsHideStickersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros'**
+  String get settingsHideStickersHint;
+
+  /// No description provided for @analysisShowStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar figurinhas'**
+  String get analysisShowStickers;
+
+  /// No description provided for @analysisHideStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar figurinhas'**
+  String get analysisHideStickers;
+
+  /// No description provided for @analysisStickersShown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinhas visíveis em Imagens'**
+  String get analysisStickersShown;
+
+  /// No description provided for @analysisStickersHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinhas ocultas de Imagens'**
+  String get analysisStickersHidden;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

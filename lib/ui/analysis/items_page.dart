@@ -57,8 +57,13 @@ Job<ItemsChunk> _whole(Job<List<AnalysisItem>> job) => Job.wrap(
 // só leve estes parâmetros.
 Iterable<AnalysisItem> Function(StorageIndex) _searchList(String dir, String query, SearchFilter f) =>
     (i) => i.search(dir, query, filter: f);
-Iterable<AnalysisItem> Function(StorageIndex) _kindList(String root, FileKind kind, bool skipNomedia) =>
-    (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia);
+Iterable<AnalysisItem> Function(StorageIndex) _kindList(
+  String root,
+  FileKind kind,
+  bool skipNomedia,
+  bool noStickers,
+) =>
+    (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia, skipStickers: noStickers);
 Iterable<AnalysisItem> Function(StorageIndex) _recentList(String root, int days, SearchFilter f) =>
     (i) => filterRecent(i.recent(root, recentWindowDays(f, days)), f);
 Iterable<AnalysisItem> Function(StorageIndex) _largeList(String root, int minBytes) =>
@@ -117,13 +122,14 @@ class ItemsPage extends StatefulWidget {
     final skipNomedia =
         AppState.instance.settings.respectNomedia &&
         const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind);
-    final key = 'kind:$root:${kind.name}:$skipNomedia';
+    final noStickers = kind == FileKind.image && AppState.instance.settings.hideStickers;
+    final key = 'kind:$root:${kind.name}:$skipNomedia:$noStickers';
     return ItemsPage._(
       ItemsMode.kind,
       root,
       kind.label,
       currentL10n.analysisNewestFirst,
-      (r) => _page(root, key, _kindList(root, kind, skipNomedia), r),
+      (r) => _page(root, key, _kindList(root, kind, skipNomedia, noStickers), r),
       kind: kind,
       live: true,
     );
@@ -264,6 +270,25 @@ class ItemsPage extends StatefulWidget {
 }
 
 class _ItemsPageState extends State<ItemsPage> {
+  /// Mostra ou esconde as pastas de figurinhas em Imagens: grava a escolha e reabre a lista.
+  Widget _stickersButton() {
+    final app = AppState.instance;
+    final hidden = app.settings.hideStickers;
+    return IconButton(
+      tooltip: hidden ? context.l10n.analysisShowStickers : context.l10n.analysisHideStickers,
+      isSelected: hidden,
+      icon: const Icon(Icons.emoji_emotions_outlined),
+      selectedIcon: const Icon(Icons.emoji_emotions_rounded),
+      onPressed: () {
+        app.updateSettings(app.settings.copyWith(hideStickers: !hidden));
+        showSnack(context, hidden ? context.l10n.analysisStickersShown : context.l10n.analysisStickersHidden);
+        Navigator.of(
+          context,
+        ).pushReplacement(PageRouteBuilder<void>(pageBuilder: (_, _, _) => ItemsPage.kind(widget.root, widget.kind!)));
+      },
+    );
+  }
+
   /// Último resultado das análises demoradas: quem sai da tela sem querer o encontra ao voltar, enquanto o índice
   /// for o mesmo.
   static final _kept = <ItemsMode, (String root, IndexInfo? index, ItemsChunk chunk)>{};
@@ -647,6 +672,7 @@ class _ItemsPageState extends State<ItemsPage> {
             ],
           ),
           actions: [
+            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.image) _stickersButton(),
             if (!selecting &&
                 widget.mode == ItemsMode.kind &&
                 (widget.kind == FileKind.image || widget.kind == FileKind.video))
