@@ -280,7 +280,8 @@ class _ItemsPageState extends State<ItemsPage> {
 
   bool get _gridMode => widget.kind == FileKind.image;
   Map<int, String> _keepers = const {};
-  Set<String> _extras = const {}; // cópias fora a que fica em cada grupo: o que "selecionar tudo" marca
+  Set<String> _extras = const {};
+  Map<int, int> _groupSize = const {}; // cópias que ainda restam em cada grupo // cópias fora a que fica em cada grupo: o que "selecionar tudo" marca
   KeepRule _rule = KeepRule.oldest;
   String? _keepFolder;
   bool _cleaning = false; // removendo cópias: confere os bytes de cada uma
@@ -291,6 +292,10 @@ class _ItemsPageState extends State<ItemsPage> {
   void _regroup() {
     final items = _items ?? const <AnalysisItem>[];
     _keepers = duplicateKeepers(items, rule: _rule, folder: _keepFolder);
+    _groupSize = {};
+    for (final i in items) {
+      _groupSize[i.group] = (_groupSize[i.group] ?? 0) + 1;
+    }
     _extras = {for (final i in planDuplicateRemoval(items, rule: _rule, folder: _keepFolder)) i.path};
   }
 
@@ -503,6 +508,9 @@ class _ItemsPageState extends State<ItemsPage> {
     noteSelectLimit(context, _total);
   }
 
+  int _selectedBytes(List<AnalysisItem>? items) =>
+      (items ?? const <AnalysisItem>[]).where((i) => _selected.contains(i.path)).fold(0, (s, i) => s + i.size);
+
   bool get _allSelected =>
       _selected.isNotEmpty && (_grouped ? _selected.containsAll(_extras) : _selected.length >= _total);
 
@@ -605,7 +613,9 @@ class _ItemsPageState extends State<ItemsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                selecting ? context.l10n.nSelected(_selected.length) : widget.title,
+                selecting
+                    ? '${context.l10n.nSelected(_selected.length)} • ${formatBytes(_selectedBytes(items))}'
+                    : widget.title,
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
               Text(
@@ -701,8 +711,9 @@ class _ItemsPageState extends State<ItemsPage> {
           Icons.drive_file_move_rounded,
           context.l10n.analysisMoveTo,
           () async {
-            await copyToFlow(context, paths, move: true);
-            if (mounted) setState(_selected.clear); // o índice atualiza a lista quando a transferência terminar
+            if (await copyToFlow(context, paths, move: true) && mounted) {
+              setState(_selected.clear); // o índice atualiza a lista quando a transferência terminar
+            }
           },
         ),
         (Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
@@ -859,8 +870,12 @@ class _ItemsPageState extends State<ItemsPage> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
             widget.mode == ItemsMode.similar
-                ? context.l10n.analysisSimilarGroup(i.count, '${i.group}')
-                : context.l10n.analysisDuplicateGroup(i.count, '${i.group}', formatBytes(i.size)),
+                ? context.l10n.analysisSimilarGroup(_groupSize[i.group] ?? i.count, '${i.group}')
+                : context.l10n.analysisDuplicateGroup(
+                    _groupSize[i.group] ?? i.count,
+                    '${i.group}',
+                    formatBytes(i.size),
+                  ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),

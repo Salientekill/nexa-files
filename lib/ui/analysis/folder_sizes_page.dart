@@ -140,8 +140,9 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
   }
 
   Future<void> _move(List<String> paths) async {
-    await copyToFlow(context, paths, move: true);
-    if (mounted) setState(_selected.clear); // a lista acompanha o índice quando a transferência terminar
+    if (await copyToFlow(context, paths, move: true) && mounted) {
+      setState(_selected.clear); // a lista acompanha o índice quando a transferência terminar
+    }
   }
 
   List<(String, String)> _crumbs() {
@@ -231,7 +232,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
     // A pasta anterior fica na tela até a nova chegar (milissegundos), em vez de piscar um "carregando".
     final here = _shown?.$1 == _path;
     final entries = _entries?.where((e) => !_removed.contains(e.item.path)).toList();
-    final parent = _bytes;
+    final parent = max(0, _bytes - _removedBytes); // sem o que já foi excluído aqui
     final picked = entries?.where((e) => _selected.contains(e.item.path)).fold<int>(0, (s, e) => s + e.item.size) ?? 0;
     final selecting = _selected.isNotEmpty;
     return PopScope(

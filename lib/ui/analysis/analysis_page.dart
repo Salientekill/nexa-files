@@ -65,7 +65,16 @@ class _AnalysisPageState extends State<AnalysisPage> {
     }
     if (visible && _scanned != root && index.indexFor(root) == null && !index.isBusy(root)) {
       _scanned = root;
-      index.ensureLoaded(root).then((_) {}, onError: log);
+      index
+          .ensureLoaded(root)
+          .then(
+            (_) {},
+            onError: (Object e) {
+              log(e);
+              // O card mostra "Ainda não analisado" e o botão de atualizar; aqui vai o motivo.
+              if (mounted) showSnack(context, '${context.l10n.analysisFailedTitle}: $e');
+            },
+          );
     }
   }
 

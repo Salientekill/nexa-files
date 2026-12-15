@@ -821,7 +821,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisTrashCopiesMessage(String size) {
-    return 'Libera $size. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.';
+    return 'Manda $size para a Lixeira: o espaço é liberado quando ela for esvaziada. Uma cópia de cada grupo é mantida.';
   }
 
   @override

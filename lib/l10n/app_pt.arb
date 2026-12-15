@@ -563,7 +563,7 @@
       }
     }
   },
-  "analysisTrashCopiesMessage": "Libera {size}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.",
+  "analysisTrashCopiesMessage": "Manda {size} para a Lixeira: o espaço é liberado quando ela for esvaziada. Uma cópia de cada grupo é mantida.",
   "@analysisTrashCopiesMessage": {
     "placeholders": {
       "size": {

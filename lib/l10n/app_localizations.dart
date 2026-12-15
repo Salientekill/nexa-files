@@ -1112,7 +1112,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisTrashCopiesMessage.
   ///
   /// In pt, this message translates to:
-  /// **'Libera {size}. Uma cópia de cada grupo é mantida, e tudo pode ser restaurado pela Lixeira.'**
+  /// **'Manda {size} para a Lixeira: o espaço é liberado quando ela for esvaziada. Uma cópia de cada grupo é mantida.'**
   String analysisTrashCopiesMessage(String size);
 
   /// No description provided for @analysisMove.

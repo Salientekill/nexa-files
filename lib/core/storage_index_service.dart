@@ -334,7 +334,7 @@ Job<List<AnalysisItem>> indexDuplicatesJob(String path, OnProgress onProgress, O
     .queryJob(path, _duplicates(path, StorageIndexService.instance.storeDir), onProgress: onProgress, onStage: onStage);
 
 IndexQuery<List<AnalysisItem>> _duplicates(String path, String? memoDir) => (idx, ctx) {
-  final files = idx.sizeGroups(path).expand((g) => g).where((f) => !isPendingOrTrashed(f.path));
+  final files = idx.sizeGroups(path, minBytes: dupeMinBytes).expand((g) => g).where((f) => !isPendingOrTrashed(f.path));
   final job = duplicatesJob(files, onStage: ctx.stage, memoDir: memoDir);
   ctx.onCancel(job.cancel);
   return job.result;

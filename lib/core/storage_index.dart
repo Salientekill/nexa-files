@@ -93,6 +93,10 @@ class IndexDir {
   IndexDir withDirs(List<IndexDir> dirs) => IndexDir(name, mtime, flags, files, dirs);
 }
 
+/// Menores que isto ficam fora dos duplicados: num celular com um milhão de arquivos seriam centenas de milhares
+/// de arquivos abertos para quase nada de espaço.
+const dupeMinBytes = 64 * 1024;
+
 class StorageIndex {
   const StorageIndex(this.root, this.tree, this.scannedAt);
   final String root;
@@ -191,18 +195,18 @@ class StorageIndex {
     return out.done((h, a, b) => h.mtime(a).compareTo(h.mtime(b)));
   }
 
-  /// Candidatos a duplicado: grupos de arquivos (não vazios) com o mesmo tamanho. Só eles são lidos
+  /// Candidatos a duplicado: grupos de arquivos (de pelo menos [minBytes]) com o mesmo tamanho. Só eles são lidos
   /// para calcular o hash.
-  List<List<AnalysisItem>> sizeGroups(String path) {
+  List<List<AnalysisItem>> sizeGroups(String path, {int minBytes = 1}) {
     final count = <int, int>{};
     _files(path, (d, _, i) {
       final s = d.files.sizes[i];
-      if (s > 0) count[s] = (count[s] ?? 0) + 1;
+      if (s >= minBytes) count[s] = (count[s] ?? 0) + 1;
     });
     final groups = <int, List<AnalysisItem>>{};
     _files(path, (d, dirPath, i) {
       final s = d.files.sizes[i];
-      if (s > 0 && count[s]! > 1) (groups[s] ??= []).add(_item(d, dirPath, i));
+      if (s >= minBytes && count[s]! > 1) (groups[s] ??= []).add(_item(d, dirPath, i));
     });
     return groups.values.toList();
   }

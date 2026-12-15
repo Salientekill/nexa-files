@@ -20,8 +20,8 @@ import 'entry_actions.dart';
 // Ações do menu de arquivo trazidas do ES: Copiar/Mover para…, atalho na tela inicial,
 // Abrir como e Pesquisar na web.
 
-/// Escolhe a pasta de destino e copia ou move [paths] para lá.
-Future<void> copyToFlow(BuildContext context, List<String> paths, {required bool move}) async {
+/// Escolhe a pasta de destino e copia ou move [paths] para lá. Devolve false se nada foi iniciado.
+Future<bool> copyToFlow(BuildContext context, List<String> paths, {required bool move}) async {
   final start = paths.isEmpty ? null : parentOf(paths.first);
   final target = await pickFolder(
     context,
@@ -29,13 +29,18 @@ Future<void> copyToFlow(BuildContext context, List<String> paths, {required bool
     start: start,
     ok: move ? context.l10n.browserMoveHere : context.l10n.browserCopyHere,
   );
-  if (target == null || !context.mounted) return;
+  if (target == null || !context.mounted) return false;
   if (paths.any((p) => isWithin(p, target))) {
-    return showSnack(context, context.l10n.browserPutIntoItself);
+    showSnack(context, context.l10n.browserPutIntoItself);
+    return false;
   }
-  if (move && paths.every((p) => parentOf(p) == target)) return showSnack(context, context.l10n.browserAlreadyHere);
+  if (move && paths.every((p) => parentOf(p) == target)) {
+    showSnack(context, context.l10n.browserAlreadyHere);
+    return false;
+  }
   await transferFlow(context, paths, target, move: move);
   BrowserController.instance.clearSelection();
+  return true;
 }
 
 /// "Ocultar da lista" (ES Hide list): some do navegador sem renomear nem mover. Não é proteção: o cofre é.

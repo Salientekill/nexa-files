@@ -821,7 +821,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String analysisTrashCopiesMessage(String size) {
-    return 'Frees up $size. One copy from each group is kept, and everything can be restored from the Trash.';
+    return 'Moves $size to the Trash: the space is freed when it is emptied. One copy from each group is kept.';
   }
 
   @override
