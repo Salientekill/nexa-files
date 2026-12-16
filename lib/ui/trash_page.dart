@@ -8,6 +8,7 @@ import '../core/trash.dart';
 import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
 import 'widgets/common.dart';
+import 'widgets/error_text.dart';
 
 class TrashPage extends StatefulWidget {
   const TrashPage({super.key});
@@ -38,7 +39,7 @@ class _TrashPageState extends State<TrashPage> {
       await action();
       if (mounted) showSnack(context, done);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.uiErrorWith('$e'));
+      if (mounted) showSnack(context, context.l10n.uiErrorWith(describeError(e)));
     }
     BrowserController.instance.refresh();
     InsightsService.instance.trashChanged().ignore();

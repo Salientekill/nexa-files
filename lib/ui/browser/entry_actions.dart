@@ -18,6 +18,7 @@ import '../../core/jobs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/transfer.dart';
+import '../../core/trash.dart' show TrashItem;
 import '../editors/docx_editor_page.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
@@ -38,6 +39,7 @@ import '../shell.dart';
 import 'browser_controller.dart';
 import 'details_sheet.dart';
 import 'entry_more_actions.dart';
+import '../widgets/error_text.dart';
 
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
 Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
@@ -196,8 +198,9 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths) async {
     );
     if (!sure || !context.mounted) return const {};
   }
+  final trashed = <TrashItem>[];
   final r = await runEach(context, context.l10n.deleteRunning, paths, (p) async {
-    toTrash ? await app.trash.moveToTrash(p) : await deletePermanently(p);
+    toTrash ? trashed.add(await app.trash.moveToTrash(p)) : await deletePermanently(p);
     return true;
   });
   final failed = r.failed, done = r.done.length;
@@ -207,14 +210,38 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths) async {
     ..clearSelection()
     ..refresh();
   if (context.mounted) {
+    final l = context.l10n;
     showSnack(
       context,
       failed == 0
-          ? (toTrash ? context.l10n.browserMovedToTrash(done) : context.l10n.browserDeletedCount(done))
-          : context.l10n.browserDoneWithFailures(failed),
+          ? (toTrash ? l.browserMovedToTrash(done) : l.browserDeletedCount(done))
+          : l.browserFailedWithReason(failed, describeError(r.error!, l)),
+      // Mandar para a lixeira tem volta: o atalho evita abrir a lixeira só para desfazer um toque errado.
+      action: trashed.isEmpty ? null : (l.viewerUndo, () => _undoTrash(context, trashed)),
     );
   }
   return r.done.toSet();
+}
+
+Future<void> _undoTrash(BuildContext context, List<TrashItem> items) async {
+  final back = <String>[];
+  var failed = 0, renamed = 0;
+  for (final it in items) {
+    try {
+      final target = await AppState.instance.trash.restore(it);
+      back.add(target);
+      // O lugar original foi ocupado nesse meio-tempo: o item volta com outro nome, ao lado.
+      if (target != it.originalPath) renamed++;
+    } on FileSystemException {
+      // O item segue na lixeira, de onde ainda dá para restaurar à mão.
+      failed++;
+    }
+  }
+  StorageIndexService.instance.markDirty(back);
+  BrowserController.instance.refresh();
+  if (!context.mounted || failed + renamed == 0) return;
+  final l = context.l10n;
+  showSnack(context, failed > 0 ? l.browserUndoFailed(failed) : l.browserUndoRenamed(renamed));
 }
 
 Future<void> pasteFlow(BuildContext context, String targetDir) async {
@@ -471,11 +498,11 @@ Future<bool> runJobDialog<T>(BuildContext context, String title, Job<T> job, {vo
     ok = false;
     notice.finish(ok: null);
   } catch (e) {
-    notice.finish(ok: false, text: '$e');
+    notice.finish(ok: false, text: describeError(e));
     if (onError != null) {
       onError(e);
     } else if (context.mounted) {
-      showSnack(context, context.l10n.browserErrorWith('$e'));
+      showSnack(context, context.l10n.browserErrorWith(describeError(e)));
     }
   } finally {
     // O cofre, ao trancar, pode já ter fechado este diálogo: outro pop fecharia a tela errada.

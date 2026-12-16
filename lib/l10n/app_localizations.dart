@@ -5171,12 +5171,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{{count} itens excluídos} =1{{count} item excluído} other{{count} itens excluídos}}'**
   String browserDeletedCount(int count);
 
-  /// No description provided for @browserDoneWithFailures.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =0{Concluído com {count} falhas — verifique as permissões} =1{Concluído com {count} falha — verifique as permissões} other{Concluído com {count} falhas — verifique as permissões}}'**
-  String browserDoneWithFailures(int count);
-
   /// No description provided for @browserConflicts.
   ///
   /// In pt, this message translates to:
@@ -10534,6 +10528,102 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Figurinhas ocultas de Imagens'**
   String get analysisStickersHidden;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem espaço livre no armazenamento'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorNoPermission.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem permissão para acessar este local'**
+  String get errorNoPermission;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo ou a pasta não existe mais'**
+  String get errorNotFound;
+
+  /// No description provided for @errorAlreadyExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe um item com esse nome'**
+  String get errorAlreadyExists;
+
+  /// No description provided for @errorReadOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'O armazenamento está protegido contra gravação'**
+  String get errorReadOnly;
+
+  /// No description provided for @errorInUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo está em uso por outro programa'**
+  String get errorInUse;
+
+  /// No description provided for @errorNameTooLong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome ou caminho longo demais'**
+  String get errorNameTooLong;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível falar com o outro aparelho ou servidor'**
+  String get errorNetwork;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Demorou demais para responder'**
+  String get errorTimeout;
+
+  /// No description provided for @browserUndoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}'**
+  String browserUndoFailed(int count);
+
+  /// No description provided for @browserUndoRenamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item voltou com outro nome} other{{count} itens voltaram com outro nome}}'**
+  String browserUndoRenamed(int count);
+
+  /// No description provided for @browserUpFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta acima'**
+  String get browserUpFolder;
+
+  /// No description provided for @browserCloseSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar busca'**
+  String get browserCloseSearch;
+
+  /// No description provided for @browserClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção'**
+  String get browserClearSelection;
+
+  /// No description provided for @browserSelectHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'selecionar'**
+  String get browserSelectHint;
+
+  /// No description provided for @browserFailedWithReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item falhou: {reason}} other{{count} itens falharam: {reason}}}'**
+  String browserFailedWithReason(int count, String reason);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

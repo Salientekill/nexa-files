@@ -346,10 +346,20 @@ class FileIcon extends StatelessWidget {
 String entrySubtitle(FsEntry e) =>
     e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} • ${formatRelativeDate(e.modified)}';
 
-void showSnack(BuildContext context, String text) {
+/// [action]: botão no aviso (rótulo, ação), como "Desfazer". Com botão o aviso fica alguns segundos a mais e, com
+/// leitor de tela, só some quando fechado: dá tempo de chegar até o botão.
+void showSnack(BuildContext context, String text, {(String, VoidCallback)? action}) {
+  final reader = MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action == null ? null : SnackBarAction(label: action.$1, onPressed: action.$2),
+        duration: action == null ? const Duration(seconds: 4) : const Duration(seconds: 7),
+        persist: action != null && reader,
+      ),
+    );
 }
 
 Future<bool> confirm(

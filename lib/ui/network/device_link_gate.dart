@@ -14,6 +14,7 @@ import '../../network/remote_fs.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'remote_browser_page.dart';
+import '../widgets/error_text.dart';
 
 /// Quem está com acesso a este aparelho agora (null = ninguém).
 final linkGuests = ValueNotifier<List<LinkRequest>>(const []);
@@ -281,7 +282,7 @@ Future<void> connectToPeer(BuildContext context, NearbyPeer peer) async {
     );
   } on Object catch (e) {
     if (cancelled || !context.mounted) return;
-    showSnack(context, e is NearbyRejected ? e.message : context.l10n.netConnectFailed('$e'));
+    showSnack(context, e is NearbyRejected ? e.message : context.l10n.netConnectFailed(describeError(e)));
   } finally {
     client.close(force: true);
     if (waiting.isActive) navigator.removeRoute(waiting);

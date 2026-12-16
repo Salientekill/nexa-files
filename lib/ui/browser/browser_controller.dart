@@ -7,6 +7,8 @@ import '../../core/fs.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart' show volumeIcon;
+import '../../core/error_reason.dart';
+import '../widgets/error_text.dart';
 
 class BrowserTab {
   /// [root]: o local que abriu a aba (um armazenamento, uma pasta do menu); dá o nome a ela e não muda ao entrar
@@ -164,9 +166,9 @@ class BrowserController extends ChangeNotifier {
     } on FileSystemException catch (e) {
       if (id != t._loadId) return;
       t.entries = const [];
-      t.error = e.osError?.errorCode == 13 || e.osError?.errorCode == 5
+      t.error = errorReasonOf(e) == ErrorReason.noPermission
           ? currentL10n.browserNoPermission
-          : currentL10n.browserCannotOpen(e.message);
+          : currentL10n.browserCannotOpen(describeError(e));
     }
     t.loading = false;
     notifyListeners();

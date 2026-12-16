@@ -133,7 +133,11 @@ class _BrowserPageState extends State<BrowserPage> {
   PreferredSizeWidget _mainBar(BrowserTab t) {
     if (_searching) {
       return AppBar(
-        leading: IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: _closeSearch),
+        leading: IconButton(
+          tooltip: context.l10n.browserCloseSearch,
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: _closeSearch,
+        ),
         title: TextField(
           controller: _search,
           autofocus: true,
@@ -225,7 +229,11 @@ class _BrowserPageState extends State<BrowserPage> {
 
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
     backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
-    leading: IconButton(icon: const Icon(Icons.close_rounded), onPressed: _ctrl.clearSelection),
+    leading: IconButton(
+      tooltip: context.l10n.browserClearSelection,
+      icon: const Icon(Icons.close_rounded),
+      onPressed: _ctrl.clearSelection,
+    ),
     title: SelectionTitle(entries: _ctrl.selectedEntries),
     actions: [
       IconButton(

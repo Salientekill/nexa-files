@@ -12,6 +12,7 @@ import '../browser/browser_controller.dart';
 import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/error_text.dart';
 
 const _maxSeconds = 15; // GIF longo fica enorme; o ES também limita
 
@@ -74,7 +75,7 @@ Future<void> videoToGifFlow(BuildContext context, String path) async {
     if (context.mounted) showSnack(context, context.l10n.toolsGifSaved(baseName(out)));
   } on Object catch (e) {
     nav.pop();
-    if (context.mounted) showSnack(context, context.l10n.toolsGifFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.toolsGifFailed(describeError(e)));
   }
 }
 

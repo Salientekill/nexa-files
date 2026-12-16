@@ -21,6 +21,7 @@ import '../widgets/file_picker_page.dart';
 import 'transfer_history_page.dart';
 import 'wifi_share_page.dart';
 import 'wormhole_page.dart';
+import '../widgets/error_text.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
@@ -389,7 +390,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       });
     } on Object catch (e) {
       await r?.stop(); // o servidor HTTP pode ter subido antes da falha (ex.: porta UDP ocupada)
-      if (mounted) setState(() => _error = context.l10n.netNotVisible('$e'));
+      if (mounted) setState(() => _error = context.l10n.netNotVisible(describeError(e)));
     }
   }
 

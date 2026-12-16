@@ -13,6 +13,7 @@ import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'share_panel.dart';
+import '../widgets/error_text.dart';
 
 /// Liga um servidor na rede local: o PC abre o endereço no navegador e baixa/envia arquivos.
 class WifiSharePage extends StatefulWidget {
@@ -85,7 +86,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
         _error = l10n.netWifiNeeded;
       }
     } on Object catch (e) {
-      _error = l10n.netCouldNotStart('$e');
+      _error = l10n.netCouldNotStart(describeError(e));
     }
     _syncNotice();
     if (mounted) setState(() => _starting = false);

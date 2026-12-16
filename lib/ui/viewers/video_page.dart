@@ -401,6 +401,9 @@ class _VideoPageState extends State<VideoPage> {
 
   void _scheduleHide() {
     _hideTimer?.cancel();
+    // Com leitor de tela os controles não somem sozinhos: sumiriam com o foco em cima, e tocar no vídeo para
+    // trazê-los de volta é um gesto que quem não vê a tela não tem como mirar.
+    if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
     _hideTimer = Timer(const Duration(seconds: 3), () {
       if (mounted && (_ctrl?.value.isPlaying ?? false)) setState(() => _controls = false);
     });
@@ -409,7 +412,9 @@ class _VideoPageState extends State<VideoPage> {
   void _show(String text) {
     _feedbackTimer?.cancel();
     setState(() => _feedback = text);
-    _feedbackTimer = Timer(const Duration(milliseconds: 700), () {
+    // "10 s »" de um gesto lê-se num relance; "Quadro salvo" ou "A-B: 01:02 – 03:04" precisam de mais tempo.
+    final ms = (700 + 45 * (text.length - 8)).clamp(700, 2500);
+    _feedbackTimer = Timer(Duration(milliseconds: ms), () {
       if (mounted) setState(() => _feedback = null);
     });
   }
@@ -546,10 +551,14 @@ class _VideoPageState extends State<VideoPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(16)),
-                child: Text(
-                  _feedback!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+                // liveRegion: o leitor de tela anuncia o aviso (timer, trava, quadro salvo) sem precisar do foco.
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _feedback!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ),

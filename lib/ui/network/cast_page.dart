@@ -9,6 +9,7 @@ import '../../network/media_server.dart';
 import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
+import '../widgets/error_text.dart';
 
 /// Transmitir para TV (DLNA): escolhe a TV e vira um controle remoto (tocar, pausar, avançar, parar).
 class CastPage extends StatefulWidget {
@@ -54,7 +55,7 @@ class _CastPageState extends State<CastPage> {
       final r = await discoverRenderers();
       if (mounted) setState(() => _renderers = r);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = context.l10n.netCastSearchFailed('$e'));
+      if (mounted) setState(() => _error = context.l10n.netCastSearchFailed(describeError(e)));
     }
   }
 

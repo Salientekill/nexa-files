@@ -31,6 +31,7 @@ import 'albums_page.dart';
 import 'list_tools.dart';
 import 'search_filter_bar.dart';
 import 'stage_view.dart';
+import '../widgets/error_text.dart';
 
 enum ItemsMode { search, kind, large, duplicates, similar, recent, redundant }
 
@@ -472,7 +473,7 @@ class _ItemsPageState extends State<ItemsPage> {
     } on JobCancelled {
       // Lista refeita ou tela fechada.
     } catch (e) {
-      if (mounted) showSnack(context, context.l10n.analysisLoadMoreFailed('$e'));
+      if (mounted) showSnack(context, context.l10n.analysisLoadMoreFailed(describeError(e)));
     } finally {
       if (identical(_moreJob, job)) _moreJob = null;
     }

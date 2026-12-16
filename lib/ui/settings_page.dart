@@ -19,6 +19,7 @@ import 'home/hub_tools.dart';
 import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
 import 'widgets/theme_picker.dart';
+import 'widgets/error_text.dart';
 
 /// Tela inicial das configurações: as opções mais usadas e a lista de tópicos, cada um na sua página.
 class SettingsPage extends StatelessWidget {
@@ -336,7 +337,7 @@ Future<void> _exportDiagnostics(BuildContext context) async {
     if (!context.mounted) return;
     showSnack(context, context.l10n.settingsDiagnosticsSaved(AppState.instance.friendlyPath(path)));
   } on Exception catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.settingsDiagnosticsFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.settingsDiagnosticsFailed(describeError(e)));
   }
 }
 
@@ -364,7 +365,7 @@ class _AutoCleanTileState extends State<_AutoCleanTile> {
     try {
       await applyAutoClean(days);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.settingsAutoCleanScheduleFailed('$e'));
+      if (mounted) showSnack(context, context.l10n.settingsAutoCleanScheduleFailed(describeError(e)));
     }
   }
 
