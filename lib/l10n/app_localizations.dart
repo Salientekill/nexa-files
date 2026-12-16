@@ -3629,6 +3629,12 @@ abstract class AppLocalizations {
   /// **'Aguardando {peer} aceitar…'**
   String netWaitingAccept(String peer);
 
+  /// No description provided for @netConfirmCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de confirmação: {code}\nConfira se é o mesmo nos dois aparelhos.'**
+  String netConfirmCode(String code);
+
   /// No description provided for @netSendingTo.
   ///
   /// In pt, this message translates to:
@@ -9028,6 +9034,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O outro aparelho está ocupado'**
   String get networkNearbyBusy;
+
+  /// No description provided for @networkNearbyOutdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia'**
+  String get networkNearbyOutdated;
 
   /// No description provided for @networkNearbyFailedCode.
   ///

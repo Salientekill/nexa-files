@@ -160,6 +160,9 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
         peer,
         _paths,
         senderName: await AppState.instance.shownName(),
+        onCode: (code) {
+          if (mounted) setState(() => _status = '${l10n.netWaitingAccept(peer.name)}\n${l10n.netConfirmCode(code)}');
+        },
         onProgress: (sent, total, name) {
           if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
           bytes = total;
@@ -398,6 +401,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     final ok = await confirm(
       context,
       context.l10n.netReceiveTitle(offer.sender),
+      '${context.l10n.netConfirmCode(offer.code)}\n\n'
       '${offer.host}\n${context.l10n.nFiles(offer.files.length)}, ${formatBytes(offer.totalSize)}.\n'
       '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
       '${offer.files.length > 5 ? '\n…' : ''}',
