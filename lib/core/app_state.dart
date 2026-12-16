@@ -543,9 +543,9 @@ class AppState extends ChangeNotifier {
       await _file!.copy('${_file!.path}.bad').then((_) {}, onError: (_) {});
     }
     appLocale = resolveAppLocale(settings.language);
-    home = await defaultHome();
     sdVolumeSource = () async => [for (final v in volumes) v.path];
     await refreshVolumes();
+    home = await defaultHome(volumes: volumes); // no Android sai dos volumes recém-lidos
   }
 
   /// [quiet]: só avisa as telas se algo mudou (checagem periódica do [VolumeWatcher]).

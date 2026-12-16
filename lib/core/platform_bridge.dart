@@ -91,9 +91,11 @@ List<StorageVolume> parseLinuxVolumes(String df, String home) {
 Future<List<StorageVolume>> _androidVolumes() async {
   final out = <StorageVolume>[];
   final raw = await _channel.invokeListMethod<Map>('volumes') ?? const [];
-  for (final v in raw) {
+  // Em paralelo: com cartão SD seriam idas e voltas ao lado nativo em fila na abertura.
+  final stats = await Future.wait([for (final v in raw) _androidStat(v['path'] as String)]);
+  for (final (i, v) in raw.indexed) {
     final path = v['path'] as String;
-    final (total, free) = await _androidStat(path);
+    final (total, free) = stats[i];
     out.add(
       StorageVolume(
         path: path,
@@ -164,9 +166,10 @@ List<StorageVolume> _windowsVolumes() {
 }
 
 /// Pasta inicial ao abrir o app: armazenamento interno no Android, pasta do usuário no Windows.
-Future<String> defaultHome() async {
+/// [volumes]: a lista já lida, para não consultar o Android de novo (cada volume é uma ida ao lado nativo).
+Future<String> defaultHome({List<StorageVolume>? volumes}) async {
   if (Platform.isAndroid) {
-    final vols = await listVolumes();
+    final vols = volumes ?? await listVolumes();
     return vols.isNotEmpty ? vols.first.path : '/storage/emulated/0';
   }
   return Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? Directory.current.path;
