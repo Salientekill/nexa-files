@@ -65,6 +65,21 @@ void main() {
     expectSameTree(joinPath(dest, 'pasta'));
   });
 
+  test('pastas contam no teto de itens: só pastas vazias não passam do limite', () async {
+    final many = joinPath(tmp.path, 'muitas');
+    for (var i = 0; i < 6; i++) {
+      Directory(joinPath(many, 'p$i')).createSync(recursive: true);
+    }
+    final out = joinPath(tmp.path, 'pastas.tar');
+    await createMulti([many], out, PackFormat.tar, (_) {});
+    final dest = joinPath(tmp.path, 'saida');
+    // 7 entradas (a raiz + 6 pastas), nenhum arquivo: antes passava por qualquer teto.
+    await expectLater(extractMulti(out, dest, (_) {}, maxEntries: 5), throwsA(isA<FileSystemException>()));
+    expect(Directory(dest).existsSync(), isFalse);
+    await extractMulti(out, dest, (_) {}, maxEntries: 7);
+    expect(Directory(joinPath(joinPath(dest, 'muitas'), 'p5')).existsSync(), isTrue);
+  });
+
   test('nomes de pasta ao extrair', () {
     expect(archiveStem('fotos.tar.gz'), 'fotos');
     expect(archiveStem('Backup.7Z'), 'Backup');

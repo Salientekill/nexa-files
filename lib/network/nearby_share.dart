@@ -196,10 +196,15 @@ class NearbyReceiver {
     res.write(jsonEncode({'token': session.token}));
   }
 
+  /// O token vai em HTTP puro: quem escuta o Wi-Fi poderia copiá-lo. Só aceita do mesmo endereço que fez a oferta
+  /// (o que o usuário viu e aprovou na tela).
+  bool _fromOfferer(HttpRequest req, _Session s) =>
+      req.uri.queryParameters['token'] == s.token && req.connectionInfo?.remoteAddress.address == s.offer.host;
+
   Future<void> _file(HttpRequest req) async {
     final s = _session;
     final name = req.uri.queryParameters['name'] ?? '';
-    if (s == null || req.uri.queryParameters['token'] != s.token || !s.pending.containsKey(name)) {
+    if (s == null || !_fromOfferer(req, s) || !s.pending.containsKey(name)) {
       req.response.statusCode = HttpStatus.forbidden;
       return;
     }
@@ -236,7 +241,7 @@ class NearbyReceiver {
 
   void _done(HttpRequest req) {
     final s = _session;
-    if (s == null || req.uri.queryParameters['token'] != s.token) {
+    if (s == null || !_fromOfferer(req, s)) {
       req.response.statusCode = HttpStatus.forbidden;
       return;
     }
