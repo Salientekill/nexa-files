@@ -26,10 +26,12 @@
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <!-- allowBackup=false: senhas ficam no Keystore, que não vai no backup (restaurar quebraria o cofre).
+         dataExtractionRules: no Android 12+ o allowBackup=false não barra a troca de aparelho; as regras barram.
          usesCleartextTraffic: DLNA, servidores da rede local e downloads http falam com IPs da LAN. -->
     <application
         android:label="Nexa Files"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
