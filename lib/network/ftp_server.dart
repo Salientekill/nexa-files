@@ -239,7 +239,8 @@ class _Session {
       case 'MLSD':
         final dir = _real(arg.startsWith('-') ? '' : arg); // ignora "-la" de alguns clientes
         if (dir == null || !await Directory(dir).exists()) return reply(550, 'Pasta não encontrada');
-        final entries = await listDirectory(dir, showHidden: true);
+        // Cofre e lixeira ficam fora da listagem: o acesso já é negado em _real.
+        final entries = (await listDirectory(dir, showHidden: true)).where((e) => !isNetworkBlockedName(e.name));
         final text = entries.map(
           (e) => switch (cmd) {
             'NLST' => e.name,

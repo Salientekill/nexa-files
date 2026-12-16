@@ -415,6 +415,10 @@ void main() {
     expect(s.resolve('a/../../fora'), isNull);
     expect(s.resolve('C:/Windows'), isNull);
     expect(s.resolve('.nexavault/vault.json'), isNull);
+    expect(s.resolve('.NexaTrash'), isNull);
+    expect(s.resolve('.nexatrash/abc/foto.jpg'), isNull);
+    expect(s.resolve('docs/.NexaTrash/x'), isNull);
+    expect(s.resolve('docs/NexaTrash.txt'), p('docs/NexaTrash.txt'));
   });
 
   test('playlist: músicas da mesma pasta, em ordem de nome', () async {

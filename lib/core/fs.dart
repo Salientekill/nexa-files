@@ -326,14 +326,25 @@ Future<void> deletePermanently(String path) async {
 }
 
 const vaultFolderName = '.NexaVault';
+const trashFolderName = '.NexaTrash';
+
+/// Pastas do app que nunca são expostas pela rede (Wi-Fi, FTP, Conectar a um aparelho):
+/// o cofre (mesmo cifrado, apagar vault.json perderia tudo) e a lixeira (guarda o que o
+/// usuário apagou e o índice para restaurar; não deve ser lida nem alterada de fora).
+const networkBlockedFolders = {vaultFolderName, trashFolderName};
+
+/// [name] é uma das [networkBlockedFolders] (sem diferenciar maiúsculas: Windows e FAT/exFAT).
+bool isNetworkBlockedName(String name) {
+  final lower = name.toLowerCase();
+  return networkBlockedFolders.any((n) => n.toLowerCase() == lower);
+}
 
 /// Caminho relativo vindo da rede (Wi-Fi, FTP) -> absoluto dentro de [root], ou null se tentar sair dela
 /// (por "..", unidade "C:" ou link/junção que aponta para fora).
 String? resolveInside(String root, String rel) {
   final parts = rel.split(RegExp(r'[\\/]')).where((p) => p.isNotEmpty).toList();
   if (parts.any((p) => p == '..' || p == '.' || p.contains(':'))) return null;
-  // O cofre nunca é exposto pela rede: mesmo cifrado, apagar vault.json perderia tudo.
-  if (parts.any((p) => p.toLowerCase() == vaultFolderName.toLowerCase())) return null;
+  if (parts.any(isNetworkBlockedName)) return null;
   final full = parts.fold(root, joinPath);
   if (!isWithin(root, full)) return null;
   // Alvo ainda inexistente (upload, nova pasta): confere o ancestral existente mais próximo,
