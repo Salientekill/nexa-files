@@ -120,10 +120,8 @@ Future<int> applyRename(String dir, List<String> oldNames, List<String> newNames
     for (var i = 0; i < oldNames.length; i++)
       if (oldNames[i] != newNames[i]) (oldNames[i], newNames[i]),
   ];
-  final selected = {for (final n in oldNames) n.toLowerCase()};
   for (final (_, to) in changes) {
-    final exists = await FileSystemEntity.type(joinPath(dir, to)) != FileSystemEntityType.notFound;
-    if (exists && !selected.contains(to.toLowerCase())) throw FileSystemException(currentL10n.coreRenameExists(to));
+    if (!await _freedBySelection(dir, to, oldNames)) throw FileSystemException(currentL10n.coreRenameExists(to));
   }
   final temps = <(String, String)>[];
   var done = 0;
@@ -152,6 +150,24 @@ Future<int> applyRename(String dir, List<String> oldNames, List<String> newNames
     rethrow;
   }
   return changes.length;
+}
+
+/// true se [to] está livre em [dir] ou é ocupado por um dos itens renomeados (que sai do lugar antes).
+/// Só pelas maiúsculas não basta: no Linux (e em cartões ext4) "Foto.jpg" e "foto.jpg" são dois arquivos, e
+/// renomear o selecionado "Foto.jpg" para "foto.jpg" apagaria o outro. Conta se for o mesmo item no disco.
+Future<bool> _freedBySelection(String dir, String to, List<String> oldNames) async {
+  final target = joinPath(dir, to);
+  if (await FileSystemEntity.type(target, followLinks: false) == FileSystemEntityType.notFound) return true;
+  if (oldNames.contains(to)) return true;
+  for (final o in oldNames) {
+    if (o.toLowerCase() != to.toLowerCase()) continue;
+    try {
+      if (await FileSystemEntity.identical(joinPath(dir, o), target)) return true;
+    } on FileSystemException {
+      // link quebrado ou sumiu: trata como ocupado
+    }
+  }
+  return false;
 }
 
 Future<void> _move(String from, String to) async {

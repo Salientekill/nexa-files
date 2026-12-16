@@ -242,6 +242,24 @@ Future<String> uniquePath(String dir, String name) async {
   }
 }
 
+/// Como [uniquePath], mas já cria o arquivo vazio (exclusivo) e devolve o caminho. Entre achar o nome livre
+/// e abrir para gravar, outro envio do mesmo nome ao mesmo tempo pegaria o mesmo caminho e os dois se
+/// misturariam num arquivo só; com a criação exclusiva, o segundo passa para o próximo nome.
+Future<String> claimUniquePath(String dir, String name) async {
+  for (var attempt = 0; ; attempt++) {
+    final path = await uniquePath(dir, name);
+    try {
+      await File(path).create(exclusive: true);
+      return path;
+    } on FileSystemException {
+      // Ocupado agora há pouco: tenta o próximo. Outro erro (sem permissão) repetiria para sempre.
+      if (attempt >= 20 || await FileSystemEntity.type(path, followLinks: false) == FileSystemEntityType.notFound) {
+        rethrow;
+      }
+    }
+  }
+}
+
 Future<String> createFolder(String dir, String name) async {
   final err = validateName(name);
   if (err != null) throw FileSystemException(err, name);
@@ -382,7 +400,7 @@ const partialDownloadDays = 7;
 
 /// Grava [data] num nome livre em [dir] e devolve o caminho. Em falha, apaga o arquivo parcial.
 Future<String> saveStream(String dir, String name, Stream<List<int>> data) async {
-  final target = await uniquePath(dir, name);
+  final target = await claimUniquePath(dir, name);
   final out = File(target).openWrite();
   try {
     await out.addStream(data);
@@ -401,8 +419,13 @@ var _tmpSeq = 0;
 /// gravações simultâneas (UI e tarefa de segundo plano) não colidem.
 Future<void> writeJsonAtomic(String path, Object? json) async {
   final tmp = File('$path.$pid.${_tmpSeq++}.tmp');
-  await tmp.writeAsString(jsonEncode(json), flush: true);
-  await tmp.rename(path);
+  try {
+    await tmp.writeAsString(jsonEncode(json), flush: true);
+    await tmp.rename(path);
+  } on Object {
+    await tmp.delete().catchError((_) => tmp); // disco cheio: não deixa um .tmp por gravação
+    rethrow;
+  }
 }
 
 /// JSON do arquivo, ou null se não existir ou estiver danificado.

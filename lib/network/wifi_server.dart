@@ -117,7 +117,7 @@ class WifiServer {
         await part.drain<void>();
         continue;
       }
-      final target = await uniquePath(dir, name);
+      final target = await claimUniquePath(dir, name); // dois envios do mesmo nome ao mesmo tempo
       final out = File(target).openWrite();
       try {
         await out.addStream(part);
