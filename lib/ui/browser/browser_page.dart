@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kBackMouseButton, kForwardMouseButton;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/docx.dart';
@@ -13,6 +16,7 @@ import '../settings_page.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
+import 'browser_keys.dart';
 import 'windows_page.dart';
 import 'browser_widgets.dart';
 import 'clipboard_sheet.dart';
@@ -31,15 +35,24 @@ class _BrowserPageState extends State<BrowserPage> {
   final _search = TextEditingController();
   final _scroll = ScrollController(); // compartilhado com a barra de rolagem arrastável
   bool _searching = false;
+  bool _dropping = false; // arquivos do sistema sendo arrastados por cima da lista
+
+  /// Windows/Linux: arrastar do Explorador/gerenciador e botões laterais do mouse. No Android o botão voltar do
+  /// mouse já vira o voltar do sistema (cairia duas vezes) e o arrastar vem com content://, não com caminho.
+  static final _desktop = Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
   @override
   void initState() {
     super.initState();
     _ctrl.ensureLoaded();
+    // No HardwareKeyboard, e não num Focus: funciona sem depender de onde o foco ficou depois de trocar de aba
+    // ou fechar um diálogo. [_onKey] confere se o navegador é mesmo o que está na frente.
+    HardwareKeyboard.instance.addHandler(_onKey);
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _scroll.dispose();
     _search.dispose();
     super.dispose();
@@ -67,8 +80,129 @@ class _BrowserPageState extends State<BrowserPage> {
     }
   }
 
-  void _activate(FsEntry e) {
+  /// Voltar do teclado e do mouse: como o do Android, mas sem sair para o Início quando não há histórico
+  /// (no Explorador, Backspace sem histórico não faz nada).
+  void _historyBack() {
+    if (_searching) return _closeSearch();
+    _ctrl.back();
+  }
+
+  void _onPointerDown(PointerDownEvent e) {
+    if (!_desktop || e.kind != PointerDeviceKind.mouse) return;
+    if (e.buttons & kBackMouseButton != 0) {
+      _historyBack();
+    } else if (e.buttons & kForwardMouseButton != 0) {
+      _ctrl.goForward();
+    }
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return false;
+    // Só com a aba Arquivos na frente, sem diálogo, menu ou tela por cima, e sem o menu lateral aberto.
+    if (Nav.instance.value != Nav.files || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (Shell.scaffoldKey.currentState?.isDrawerOpen ?? false) return false;
+    final hk = HardwareKeyboard.instance;
+    final key = browserKeyFor(
+      event.logicalKey,
+      ctrl: hk.isControlPressed || hk.isMetaPressed,
+      shift: hk.isShiftPressed,
+      alt: hk.isAltPressed,
+    );
+    if (key == null) return false;
+    if (typingInTextField()) {
+      // No campo de busca, as teclas são do texto; Esc fecha a busca.
+      if (key == BrowserKey.escape && _searching) {
+        _closeSearch();
+        return true;
+      }
+      return false;
+    }
+    return _runKey(key);
+  }
+
+  /// Executa o atalho; false = não se aplica agora (a tecla segue para quem mais a queira).
+  bool _runKey(BrowserKey key) {
     final t = _ctrl.tab;
+    final sel = _ctrl.selectedEntries;
+    switch (key) {
+      case BrowserKey.back:
+        _historyBack();
+      case BrowserKey.forward:
+        _ctrl.goForward();
+      case BrowserKey.up:
+        if (!_ctrl.canGoUp || _ctrl.atTop) return false;
+        _goUp();
+      case BrowserKey.open:
+        if (sel.length != 1) return false;
+        _ctrl.clearSelection();
+        _activate(sel.single, keyboard: true);
+      case BrowserKey.refresh:
+        _ctrl.refresh();
+      case BrowserKey.selectAll:
+        _ctrl.selectAll();
+      case BrowserKey.escape:
+        if (_searching) {
+          _closeSearch();
+        } else if (sel.isNotEmpty) {
+          _ctrl.clearSelection();
+        } else {
+          return false;
+        }
+      case BrowserKey.copy || BrowserKey.cut:
+        if (sel.isEmpty) return false;
+        _app.setClipboard([for (final e in sel) e.path], cut: key == BrowserKey.cut);
+        _ctrl.clearSelection();
+      case BrowserKey.paste:
+        if (_app.clipboard == null) return false;
+        pasteFlow(context, t.path);
+      case BrowserKey.delete || BrowserKey.deletePermanently:
+        if (sel.isEmpty) return false;
+        deleteFlow(context, [for (final e in sel) e.path], permanent: key == BrowserKey.deletePermanently);
+      case BrowserKey.rename:
+        if (sel.length != 1) return false;
+        _ctrl.clearSelection();
+        renameFlow(context, sel.single);
+      case BrowserKey.search:
+        setState(() => _searching = true);
+      case BrowserKey.newTab:
+        _ctrl.open(t.path, newTab: true);
+      case BrowserKey.closeTab:
+        if (_ctrl.tabs.isEmpty) return false;
+        _ctrl.closeTab(_ctrl.index);
+        if (_ctrl.tabs.isEmpty) Nav.instance.value = Nav.home; // como o X da faixa de abas
+      case BrowserKey.nextTab || BrowserKey.previousTab:
+        final n = _ctrl.tabs.length;
+        if (n < 2) return false;
+        _ctrl.switchTab((_ctrl.index + (key == BrowserKey.nextTab ? 1 : n - 1)) % n);
+      case BrowserKey.newFolder:
+        newFolderFlow(context, t.path);
+      case BrowserKey.toggleHidden:
+        final s = _app.settings;
+        _app.updateSettings(s.copyWith(showHidden: !s.showHidden));
+    }
+    return true;
+  }
+
+  /// Arquivos soltos vindos do sistema: copia para a pasta aberta. Ignora o que já está nela e pastas soltas
+  /// dentro delas mesmas.
+  void _onDrop(DropDoneDetails details) {
+    setState(() => _dropping = false);
+    final dir = _ctrl.tab.path;
+    final paths = [
+      for (final f in details.files)
+        if (f.path.isNotEmpty && parentOf(f.path) != dir && !isWithin(f.path, dir)) f.path,
+    ];
+    if (paths.isNotEmpty) transferFlow(context, paths, dir, move: false);
+  }
+
+  void _activate(FsEntry e, {bool keyboard = false}) {
+    final t = _ctrl.tab;
+    if (!keyboard) {
+      // Clique com teclado físico, como no Explorador: Shift marca o intervalo, Ctrl marca um a um.
+      final hk = HardwareKeyboard.instance;
+      if (hk.isShiftPressed) return _ctrl.selectTo(e.path);
+      if (hk.isControlPressed || hk.isMetaPressed) return _ctrl.toggleSelect(e.path);
+    }
     if (t.selected.isNotEmpty) return _ctrl.toggleSelect(e.path);
     if (e.isDir) {
       _ctrl.open(e.path);
@@ -89,41 +223,44 @@ class _BrowserPageState extends State<BrowserPage> {
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _onBack();
           },
-          child: Scaffold(
-            appBar: selecting ? _selectionBar(t) : _mainBar(t),
-            body: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      // No topo o caminho só repetiria o título.
-                      child: _ctrl.atTop
-                          ? Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-                              child: Text(
-                                t.loading && t.entries.isEmpty ? '' : context.l10n.nItems(t.visible.length),
-                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                              ),
-                            )
-                          : Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
-                    ),
-                    if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
-                  ],
-                ),
-                // Barra fina em vez de um círculo no meio: aparece também ao recarregar uma pasta já mostrada.
-                SizedBox(height: 2, child: t.loading ? const LinearProgressIndicator(minHeight: 2) : null),
-                if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
-                Expanded(child: _content(t)),
-              ],
-            ),
-            floatingActionButton: selecting || _app.tasks.isNotEmpty
-                ? null
-                : FloatingActionButton(
-                    tooltip: context.l10n.browserCreate,
-                    onPressed: () => _createMenu(t.path),
-                    child: const Icon(Icons.add_rounded),
+          child: Listener(
+            onPointerDown: _onPointerDown,
+            child: Scaffold(
+              appBar: selecting ? _selectionBar(t) : _mainBar(t),
+              body: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        // No topo o caminho só repetiria o título.
+                        child: _ctrl.atTop
+                            ? Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                                child: Text(
+                                  t.loading && t.entries.isEmpty ? '' : context.l10n.nItems(t.visible.length),
+                                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                                ),
+                              )
+                            : Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                      ),
+                      if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
+                    ],
                   ),
-            bottomNavigationBar: selecting ? SelectionActions(controller: _ctrl) : null,
+                  // Barra fina em vez de um círculo no meio: aparece também ao recarregar uma pasta já mostrada.
+                  SizedBox(height: 2, child: t.loading ? const LinearProgressIndicator(minHeight: 2) : null),
+                  if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
+                  Expanded(child: _desktop ? _dropTarget(t) : _content(t)),
+                ],
+              ),
+              floatingActionButton: selecting || _app.tasks.isNotEmpty
+                  ? null
+                  : FloatingActionButton(
+                      tooltip: context.l10n.browserCreate,
+                      onPressed: () => _createMenu(t.path),
+                      child: const Icon(Icons.add_rounded),
+                    ),
+              bottomNavigationBar: selecting ? SelectionActions(controller: _ctrl) : null,
+            ),
           ),
         );
       },
@@ -209,6 +346,7 @@ class _BrowserPageState extends State<BrowserPage> {
               PopupMenuItem(value: 'clipboard', child: Text(context.l10n.browserClipboard)),
             PopupMenuItem(value: 'all', child: Text(context.l10n.browserSelectAll)),
             PopupMenuItem(value: 'refresh', child: Text(context.l10n.refresh)),
+            if (_desktop) PopupMenuItem(value: 'keys', child: Text(context.l10n.browserKeyboardShortcuts)),
             PopupMenuItem(value: 'settings', child: Text(context.l10n.settings)),
           ],
         ),
@@ -264,6 +402,8 @@ class _BrowserPageState extends State<BrowserPage> {
         _ctrl.selectAll();
       case 'refresh':
         _ctrl.refresh();
+      case 'keys':
+        _showShortcuts();
       case 'settings':
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsPage()));
     }
@@ -400,6 +540,94 @@ class _BrowserPageState extends State<BrowserPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _dropTarget(BrowserTab t) {
+    final scheme = Theme.of(context).colorScheme;
+    return DropTarget(
+      onDragEntered: (_) => setState(() => _dropping = true),
+      onDragExited: (_) => setState(() => _dropping = false),
+      onDragDone: _onDrop,
+      child: Stack(
+        children: [
+          Positioned.fill(child: _content(t)),
+          if (_dropping)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: .35),
+                    border: Border.all(color: scheme.primary, width: 2),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(
+                    child: Chip(
+                      avatar: const Icon(Icons.file_download_rounded),
+                      label: Text(context.l10n.browserDropHere),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Lista dos atalhos (Windows/Linux): sem ela ninguém descobre que existem.
+  void _showShortcuts() {
+    final l = context.l10n;
+    final rows = <(String, String)>[
+      ('Enter', l.browserKeyOpenSelected),
+      ('Backspace · Alt+←', l.back),
+      ('Alt+→', l.browserForward),
+      ('Alt+↑', l.browserGoToParent),
+      ('Ctrl+C · Ctrl+X · Ctrl+V', '${l.copy} · ${l.browserCut} · ${l.browserPasteHere}'),
+      ('Ctrl+A', l.browserSelectAll),
+      ('Esc', l.browserKeyClearSelection),
+      ('Delete', l.delete),
+      ('Shift+Delete', l.browserKeyDeleteForever),
+      ('F2', l.rename),
+      ('F5 · Ctrl+R', l.refresh),
+      ('Ctrl+F', l.browserSearch),
+      ('Ctrl+Shift+N', l.browserNewFolder),
+      ('Ctrl+H', l.browserShowHidden),
+      ('Ctrl+T · Ctrl+W', '${l.browserNewWindow} · ${l.browserCloseWindow}'),
+      ('Ctrl+Tab · Ctrl+Shift+Tab', l.browserKeySwitchWindow),
+    ];
+    final mono = Theme.of(context).textTheme.labelLarge?.copyWith(fontFamily: 'monospace');
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.browserKeyboardShortcuts),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (keys, what) in rows)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 190, child: Text(keys, style: mono)),
+                      Expanded(child: Text(what)),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
+              Text(l.browserKeyClickSelect),
+              const SizedBox(height: 4),
+              Text(l.browserKeyMouseButtons),
+              const SizedBox(height: 4),
+              Text(l.browserKeyDrop),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.close))],
       ),
     );
   }

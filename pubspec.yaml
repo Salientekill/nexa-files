@@ -50,6 +50,7 @@ dependencies:
   pinenacl: ^0.6.0
   mime: ^2.1.0
   ffi: ^2.2.0
+  desktop_drop: ^0.8.4 # arrastar arquivos do Explorador/gerenciador do sistema para dentro (Windows/Linux). 0.9 exige cross_file 0.4, incompatível com share_plus 13
   crypto: ^3.0.8
   dynamic_color: ^2.1.0
   qr_flutter: ^4.1.0

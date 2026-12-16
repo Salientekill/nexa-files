@@ -4877,6 +4877,60 @@ abstract class AppLocalizations {
   /// **'Fechar janela'**
   String get browserCloseWindow;
 
+  /// No description provided for @browserKeyboardShortcuts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atalhos de teclado'**
+  String get browserKeyboardShortcuts;
+
+  /// No description provided for @browserKeyDeleteForever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir sem passar pela lixeira'**
+  String get browserKeyDeleteForever;
+
+  /// No description provided for @browserKeySwitchWindow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janela seguinte / anterior'**
+  String get browserKeySwitchWindow;
+
+  /// No description provided for @browserKeyClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção ou fechar a busca'**
+  String get browserKeyClearSelection;
+
+  /// No description provided for @browserKeyOpenSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir o item selecionado'**
+  String get browserKeyOpenSelected;
+
+  /// No description provided for @browserKeyClickSelect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ctrl+clique marca um a um; Shift+clique marca o intervalo'**
+  String get browserKeyClickSelect;
+
+  /// No description provided for @browserKeyMouseButtons.
+  ///
+  /// In pt, this message translates to:
+  /// **'Botões laterais do mouse: voltar e avançar'**
+  String get browserKeyMouseButtons;
+
+  /// No description provided for @browserKeyDrop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste arquivos do sistema para cá para copiá-los'**
+  String get browserKeyDrop;
+
+  /// No description provided for @browserDropHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para copiar para esta pasta'**
+  String get browserDropHere;
+
   /// No description provided for @browserDetailType.
   ///
   /// In pt, this message translates to:
