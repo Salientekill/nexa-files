@@ -1,6 +1,7 @@
 import 'dart:ffi';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
@@ -61,7 +62,15 @@ Future<Directory> appTempDir() async {
 
 Future<List<StorageVolume>> listVolumes() async {
   if (Platform.isAndroid) return _androidVolumes();
-  if (Platform.isWindows) return _windowsVolumes();
+  if (Platform.isWindows) {
+    // Num isolate: GetDiskFreeSpaceExW numa unidade de rede mapeada e desconectada espera o tempo limite do SMB
+    // (dezenas de segundos), e na thread da interface isso congelava o app inteiro ao abrir.
+    final raw = await Isolate.run(_windowsVolumes);
+    return [
+      for (final (root, total, free) in raw)
+        StorageVolume(path: root, label: currentL10n.coreVolumeDisk(root), total: total, free: free),
+    ];
+  }
   if (Platform.isLinux) {
     final df = await Process.run('df', ['-B1', '--output=size,avail,target'], environment: {'LC_ALL': 'C'});
     return parseLinuxVolumes('${df.stdout}', await defaultHome());
@@ -137,11 +146,13 @@ Future<(int, int)> _androidStat(String path) async {
 typedef _FreeSpaceNative = Int32 Function(Pointer<Utf16>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>);
 typedef _FreeSpaceDart = int Function(Pointer<Utf16>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>);
 
-List<StorageVolume> _windowsVolumes() {
+/// (raiz como "C:\", total, livre para o usuário) de cada unidade com tamanho. Roda fora da thread da interface.
+/// (raiz "C:\\", total, livre para o usuário) de cada unidade com tamanho. Roda fora da thread da interface.
+List<(String, int, int)> _windowsVolumes() {
   final k32 = DynamicLibrary.open('kernel32.dll');
   final drivesMask = k32.lookupFunction<Uint32 Function(), int Function()>('GetLogicalDrives')();
   final freeSpace = k32.lookupFunction<_FreeSpaceNative, _FreeSpaceDart>('GetDiskFreeSpaceExW');
-  final out = <StorageVolume>[];
+  final out = <(String, int, int)>[];
   for (var i = 0; i < 26; i++) {
     if (drivesMask & (1 << i) == 0) continue;
     final root = '${String.fromCharCode(65 + i)}:\\';
@@ -149,9 +160,7 @@ List<StorageVolume> _windowsVolumes() {
     final avail = calloc<Uint64>(), total = calloc<Uint64>(), free = calloc<Uint64>();
     try {
       if (freeSpace(name, avail, total, free) != 0 && total.value > 0) {
-        out.add(
-          StorageVolume(path: root, label: currentL10n.coreVolumeDisk(root), total: total.value, free: avail.value),
-        );
+        out.add((root, total.value, avail.value));
       }
     } finally {
       calloc.free(name);
