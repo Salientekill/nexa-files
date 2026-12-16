@@ -10,3 +10,25 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci
+
+  # Pacotes Dart/Flutter (pubspec.yaml). Versões novas que quebram a API vêm em PR separado.
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      pub-minor:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: deps
+
+  # Gradle do Android (AGP, Kotlin, androidx).
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ['*']
+    commit-message:
+      prefix: deps
