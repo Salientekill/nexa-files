@@ -37,6 +37,9 @@ class _MediaPlayerState extends State<MediaPlayer> {
   late PlayQueue _q = PlayQueue([widget.path], 0);
   VideoPlayerController? _ctrl;
   bool _ended = false;
+  // Tamanho da faixa, lido uma vez por faixa: o build roda a cada tique do player e um lengthSync ali
+  // travava a interface (e quebrava a tela se o arquivo sumisse no meio).
+  (String, int)? _size;
   String? _error;
   (bool, int, int)? _sentMedia; // último estado enviado à MediaSession
 
@@ -118,6 +121,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
       _error = null;
     });
     old?.dispose();
+    final path = _queue[i];
+    File(path).length().then((n) {
+      if (mounted && path == _current) setState(() => _size = (path, n));
+    }, onError: (_) {});
     c.addListener(() => _onTick(c));
     c.initialize().then((_) => c.play()).catchError((Object e) {
       if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
@@ -269,7 +276,9 @@ class _MediaPlayerState extends State<MediaPlayer> {
       Text(
         _queue.length > 1
             ? context.l10n.viewerTrackOf(_index + 1, _queue.length)
-            : formatBytes(File(_current).lengthSync()),
+            : _size?.$1 == _current
+            ? formatBytes(_size!.$2)
+            : '',
         style: TextStyle(color: scheme.onSurfaceVariant),
       ),
     ],

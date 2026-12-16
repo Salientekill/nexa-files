@@ -100,7 +100,7 @@ class _TrashPageState extends State<TrashPage> {
                 }
                 final it = items[i - 1];
                 return ListTile(
-                  leading: FileIcon(path: it.name, isDir: it.isDir),
+                  leading: FileIcon(path: it.name, isDir: it.isDir, local: false),
                   title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
                     '${l.uiTrashDeletedAt(formatRelativeDate(it.deletedAt), formatBytes(it.size))}\n${it.originalPath}',

@@ -242,16 +242,69 @@ const _extColors = {
 };
 const _word = Color(0xFF2F6FDE), _sheet = Color(0xFF1E8E4E), _slides = Color(0xFFC74E17);
 
+/// [FileIcon] de um caminho guardado (favorito, item oculto) sem saber se é pasta: descobre com stat
+/// assíncrono. Um isDirectorySync no build travava a interface a cada reconstrução, e por segundos se o
+/// caminho estivesse num cartão removido ou num compartilhamento de rede fora do ar.
+/// [missingIsDir]: como mostrar enquanto não sabe e se o caminho não existir mais.
+class PathIcon extends StatefulWidget {
+  const PathIcon({super.key, required this.path, this.size = 44, this.missingIsDir = false});
+  final String path;
+  final double size;
+  final bool missingIsDir;
+
+  @override
+  State<PathIcon> createState() => _PathIconState();
+}
+
+class _PathIconState extends State<PathIcon> {
+  bool? _isDir;
+
+  @override
+  void initState() {
+    super.initState();
+    _probe();
+  }
+
+  @override
+  void didUpdateWidget(PathIcon old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) _probe();
+  }
+
+  void _probe() {
+    final path = widget.path;
+    _isDir = null;
+    FileSystemEntity.type(path).then((t) {
+      if (!mounted || path != widget.path) return;
+      final isDir = switch (t) {
+        FileSystemEntityType.directory => true,
+        FileSystemEntityType.notFound => null,
+        _ => false,
+      };
+      if (isDir != _isDir) setState(() => _isDir = isDir);
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FileIcon(path: widget.path, isDir: _isDir ?? widget.missingIsDir, size: widget.size);
+}
+
 /// Ícone do arquivo: miniatura real para imagens, ícone colorido por categoria para o resto.
 class FileIcon extends StatelessWidget {
-  const FileIcon({super.key, required this.path, required this.isDir, this.size = 44});
+  const FileIcon({super.key, required this.path, required this.isDir, this.size = 44, this.local = true});
   final String path;
   final bool isDir;
   final double size;
 
+  /// false: [path] é só um nome (entrada de compactado, item remoto, lixeira, download): mostra o ícone
+  /// do tipo sem tentar abrir o arquivo. Antes cada linha tentava decodificar um caminho que não existe
+  /// (e, para vídeos, pedia miniatura ao Android), a cada reconstrução.
+  final bool local;
+
   @override
   Widget build(BuildContext context) {
-    if (isDir) return FolderIcon(path: path, size: size);
+    if (isDir) return local ? FolderIcon(path: path, size: size) : FolderIcon(emblem: folderEmblem(path), size: size);
     final b = Theme.of(context).brightness;
     final kind = FileKind.of(path);
     final pdf = extensionOf(path) == 'pdf';
@@ -259,7 +312,7 @@ class FileIcon extends StatelessWidget {
     final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     final thumbs = AppState.instance.settings.thumbnails;
-    if (thumbs && !isDir && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
+    if (thumbs && local && kind == FileKind.image && extensionOf(path) != 'svg' && extensionOf(path) != 'psd') {
       final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(
         borderRadius: radius,
@@ -275,7 +328,7 @@ class FileIcon extends StatelessWidget {
       );
     }
     final tile = _tile(color, icon, radius);
-    if (isDir || !thumbs || !hasMediaThumb(path)) return tile;
+    if (!thumbs || !local || !hasMediaThumb(path)) return tile;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return FutureBuilder<Uint8List?>(
       future: mediaThumb(path, px),
