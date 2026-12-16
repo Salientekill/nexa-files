@@ -2323,6 +2323,99 @@
   "browserOpenInNewTab": "Abrir em nova aba",
   "browserOpenWith": "Abrir com…",
   "browserCopyPath": "Copiar caminho",
+  "compareTitle": "Comparar pastas",
+  "compareWith": "Comparar com…",
+  "compareWithHint": "Ver o que falta ou mudou na outra pasta",
+  "comparePickTitle": "Comparar com qual pasta?",
+  "compareNested": "Uma pasta está dentro da outra. Escolha duas pastas separadas.",
+  "compareReading": "{count, plural, =0{Lendo as pastas…} =1{Lendo as pastas… {count} item} other{Lendo as pastas… {count} itens}}",
+  "@compareReading": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "compareCheckingContent": "Conferindo o conteúdo byte a byte. Em pastas grandes pode demorar.",
+  "compareIdentical": "As pastas são iguais",
+  "compareSame": "{count, plural, =0{Nenhum arquivo igual} =1{{count} arquivo igual ({size})} other{{count} arquivos iguais ({size})}}",
+  "@compareSame": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "compareBySize": "Comparado pelo nome e tamanho. Para ter certeza de que nenhuma cópia está corrompida, confira o conteúdo.",
+  "compareByContent": "Conteúdo conferido byte a byte.",
+  "compareCheckContent": "Conferir conteúdo",
+  "compareOnlyIn": "Só em {name}",
+  "@compareOnlyIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDifferent": "Mesmo nome, conteúdo diferente",
+  "compareDifferentHint": "Esses não são copiados nem substituídos. Toque para abrir a pasta e decidir qual manter.",
+  "compareCopyTo": "Copiar para {name}",
+  "@compareCopyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareCopyConfirmTitle": "Copiar o que falta?",
+  "compareCopyConfirm": "{count, plural, =0{Nada a copiar.} =1{{count} arquivo ({size}) vai para {name}. Nada é substituído nem apagado.} other{{count} arquivos ({size}) vão para {name}. Nada é substituído nem apagado.}}",
+  "@compareCopyConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareNoSpace": "Falta espaço: precisa de {need} e há {free} livres",
+  "@compareNoSpace": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "compareCopyStarted": "Copiando. Quando terminar, a comparação é refeita.",
+  "compareFailed": "Não foi possível comparar: {error}",
+  "@compareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compareTargetGone": "A pasta não existe mais: {path}",
+  "@compareTargetGone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "browserOpenAs": "Abrir como…",
   "browserAddToPlaylist": "Adicionar à playlist",
   "browserSetAsRingtone": "Definir como toque",

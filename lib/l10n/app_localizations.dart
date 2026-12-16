@@ -5345,6 +5345,138 @@ abstract class AppLocalizations {
   /// **'Copiar caminho'**
   String get browserCopyPath;
 
+  /// No description provided for @compareTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar pastas'**
+  String get compareTitle;
+
+  /// No description provided for @compareWith.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar com…'**
+  String get compareWith;
+
+  /// No description provided for @compareWithHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver o que falta ou mudou na outra pasta'**
+  String get compareWithHint;
+
+  /// No description provided for @comparePickTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparar com qual pasta?'**
+  String get comparePickTitle;
+
+  /// No description provided for @compareNested.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma pasta está dentro da outra. Escolha duas pastas separadas.'**
+  String get compareNested;
+
+  /// No description provided for @compareReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Lendo as pastas…} =1{Lendo as pastas… {count} item} other{Lendo as pastas… {count} itens}}'**
+  String compareReading(int count);
+
+  /// No description provided for @compareCheckingContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conferindo o conteúdo byte a byte. Em pastas grandes pode demorar.'**
+  String get compareCheckingContent;
+
+  /// No description provided for @compareIdentical.
+  ///
+  /// In pt, this message translates to:
+  /// **'As pastas são iguais'**
+  String get compareIdentical;
+
+  /// No description provided for @compareSame.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nenhum arquivo igual} =1{{count} arquivo igual ({size})} other{{count} arquivos iguais ({size})}}'**
+  String compareSame(int count, String size);
+
+  /// No description provided for @compareBySize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comparado pelo nome e tamanho. Para ter certeza de que nenhuma cópia está corrompida, confira o conteúdo.'**
+  String get compareBySize;
+
+  /// No description provided for @compareByContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conteúdo conferido byte a byte.'**
+  String get compareByContent;
+
+  /// No description provided for @compareCheckContent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conferir conteúdo'**
+  String get compareCheckContent;
+
+  /// No description provided for @compareOnlyIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só em {name}'**
+  String compareOnlyIn(String name);
+
+  /// No description provided for @compareDifferent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mesmo nome, conteúdo diferente'**
+  String get compareDifferent;
+
+  /// No description provided for @compareDifferentHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esses não são copiados nem substituídos. Toque para abrir a pasta e decidir qual manter.'**
+  String get compareDifferentHint;
+
+  /// No description provided for @compareCopyTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar para {name}'**
+  String compareCopyTo(String name);
+
+  /// No description provided for @compareCopyConfirmTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o que falta?'**
+  String get compareCopyConfirmTitle;
+
+  /// No description provided for @compareCopyConfirm.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nada a copiar.} =1{{count} arquivo ({size}) vai para {name}. Nada é substituído nem apagado.} other{{count} arquivos ({size}) vão para {name}. Nada é substituído nem apagado.}}'**
+  String compareCopyConfirm(int count, String size, String name);
+
+  /// No description provided for @compareNoSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falta espaço: precisa de {need} e há {free} livres'**
+  String compareNoSpace(String need, String free);
+
+  /// No description provided for @compareCopyStarted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiando. Quando terminar, a comparação é refeita.'**
+  String get compareCopyStarted;
+
+  /// No description provided for @compareFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível comparar: {error}'**
+  String compareFailed(String error);
+
+  /// No description provided for @compareTargetGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'A pasta não existe mais: {path}'**
+  String compareTargetGone(String path);
+
   /// No description provided for @browserOpenAs.
   ///
   /// In pt, this message translates to:
