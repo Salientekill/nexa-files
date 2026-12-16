@@ -132,6 +132,16 @@ jobs:
         run: |
           mkdir dist
           tar -czf dist/NexaFiles-Linux-x64.tar.gz -C build/linux/x64/release --transform 's,^bundle,NexaFiles,' bundle
+      # A v1.11.0 saiu sem libonnxruntime.so.1 e não abria. Aqui no runner o RUNPATH dos plugins aponta para build/
+      # e esconde a falta: tira build/ do caminho e confere o pacote como o usuário o recebe.
+      - name: Conferir bibliotecas do pacote
+        run: |
+          tmp=$(mktemp -d)
+          tar -xzf dist/NexaFiles-Linux-x64.tar.gz -C "$tmp"
+          mv build build.off
+          falta=$(ldd "$tmp/NexaFiles/nexa_files" | grep 'not found' || true)
+          mv build.off build
+          if [ -n "$falta" ]; then echo "$falta"; exit 1; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: linux
