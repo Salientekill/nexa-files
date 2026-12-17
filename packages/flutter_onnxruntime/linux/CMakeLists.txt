@@ -285,8 +285,19 @@ endif()
 # List of absolute paths to libraries that should be bundled with the plugin. This list could contain prebuilt
 # libraries, or libraries created by an external build triggered from this build file.
 if(NOT USE_SYSTEM_ONNXRUNTIME AND ONNXRUNTIME_LIBRARY)
-  # When using the downloaded version, we need to bundle the library
-  set(bundled_libs ${ONNXRUNTIME_LIBRARY})
+  # When using the downloaded version, we need to bundle the library. ONNXRUNTIME_LIBRARY is the libonnxruntime.so
+  # symlink, and the app's install(FILES) copies a symlink as a symlink: the bundle got a dangling
+  # libonnxruntime.so -> libonnxruntime.so.1 and the app did not start ("libonnxruntime.so.1: cannot open shared
+  # object file"). Bundle the real file under the name the plugin asks for (its SONAME, libonnxruntime.so.1).
+  get_filename_component(ONNXRUNTIME_REAL_LIBRARY "${ONNXRUNTIME_LIBRARY}" REALPATH)
+  get_filename_component(ONNXRUNTIME_REAL_NAME "${ONNXRUNTIME_REAL_LIBRARY}" NAME)
+  string(REGEX REPLACE "^(libonnxruntime\\.so\\.[0-9]+).*$" "\\1" ONNXRUNTIME_SONAME "${ONNXRUNTIME_REAL_NAME}")
+  set(ONNXRUNTIME_BUNDLED_LIBRARY "${CMAKE_CURRENT_BINARY_DIR}/bundle/${ONNXRUNTIME_SONAME}")
+  configure_file("${ONNXRUNTIME_REAL_LIBRARY}" "${ONNXRUNTIME_BUNDLED_LIBRARY}" COPYONLY)
+  set(bundled_libs "${ONNXRUNTIME_BUNDLED_LIBRARY}")
+  # The plugin finds it next to itself in the bundle's lib/ (the executable's $ORIGIN/lib does not apply to the
+  # plugin's own dependencies).
+  set_target_properties(${PLUGIN_NAME} PROPERTIES BUILD_RPATH "\$ORIGIN")
 else()
   # When using system library, don't bundle it
   set(bundled_libs "")
