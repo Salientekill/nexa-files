@@ -889,6 +889,99 @@
   "browserOpenInNewTab": "Open in new tab",
   "browserOpenWith": "Open with…",
   "browserCopyPath": "Copy path",
+  "compareTitle": "Compare folders",
+  "compareWith": "Compare with…",
+  "compareWithHint": "See what's missing or changed in the other folder",
+  "comparePickTitle": "Compare with which folder?",
+  "compareNested": "One folder is inside the other. Pick two separate folders.",
+  "compareReading": "{count, plural, =0{Reading the folders…} =1{Reading the folders… {count} item} other{Reading the folders… {count} items}}",
+  "@compareReading": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "compareCheckingContent": "Checking contents byte by byte. Large folders can take a while.",
+  "compareIdentical": "The folders match",
+  "compareSame": "{count, plural, =0{No matching files} =1{{count} matching file ({size})} other{{count} matching files ({size})}}",
+  "@compareSame": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "compareBySize": "Compared by name and size. To be sure no copy is corrupted, check the contents.",
+  "compareByContent": "Contents checked byte by byte.",
+  "compareCheckContent": "Check contents",
+  "compareOnlyIn": "Only in {name}",
+  "@compareOnlyIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDifferent": "Same name, different content",
+  "compareDifferentHint": "These are never copied or replaced. Tap to open the folder and decide which to keep.",
+  "compareCopyTo": "Copy to {name}",
+  "@compareCopyTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareCopyConfirmTitle": "Copy what's missing?",
+  "compareCopyConfirm": "{count, plural, =0{Nothing to copy.} =1{{count} file ({size}) goes to {name}. Nothing is replaced or deleted.} other{{count} files ({size}) go to {name}. Nothing is replaced or deleted.}}",
+  "@compareCopyConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "compareNoSpace": "Not enough space: needs {need}, {free} free",
+  "@compareNoSpace": {
+    "placeholders": {
+      "need": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "compareCopyStarted": "Copying. The comparison refreshes when it's done.",
+  "compareFailed": "Couldn't compare: {error}",
+  "@compareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "compareTargetGone": "This folder no longer exists: {path}",
+  "@compareTargetGone": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "browserOpenAs": "Open as…",
   "browserAddToPlaylist": "Add to playlist",
   "browserSetAsRingtone": "Set as ringtone",
@@ -1775,6 +1868,11 @@
   "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
   "analysisSelectedFirst": "Selected the first {shown} of {total}. After deleting, select again.",
   "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "compareUnreadable": "Couldn't read {path}. Was the card or USB drive removed?",
+  "@compareUnreadable": {"placeholders": {"path": {"type": "String"}}},
+  "compareCheckingContentCount": "Checking content byte by byte: {done} of {total}",
+  "@compareCheckingContentCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "compareIsFolder": "folder",
   "netCheckCodeTitle": "Check the code",
   "netCheckCodeBody": "Check that the other device ({peer}, {host}) shows this code:\n\n{code}\n\nIf it differs, cancel: another device may be pretending to be it.",
   "settingsQuick": "Quick settings",

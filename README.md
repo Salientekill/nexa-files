@@ -24,6 +24,7 @@
 - Copiar, recortar, colar (com escolha em conflitos: manter os dois, substituir ou pular), renomear, excluir
 - Progresso em segundo plano com cancelamento; mover entre volumes (interno ↔ cartão SD) copia e apaga com segurança
 - Lixeira própria: tudo que é excluído pode ser restaurado
+- **Comparar pastas** (ex.: fotos do celular × backup no cartão SD ou no PC): o que só existe de cada lado, o que mudou e, se quiser, conferência byte a byte; copia o que falta sem substituir nem apagar nada
 - Busca na pasta (instantânea) e em todas as subpastas
 - Favoritos, acesso rápido (Downloads, Câmera, Documentos…), arquivos ocultos opcionais
 - Compartilhar, abrir com outro app, detalhes (tamanho de pastas calculado)
