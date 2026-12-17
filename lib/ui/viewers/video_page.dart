@@ -69,7 +69,7 @@ class _VideoPageState extends State<VideoPage> {
   (double, double, double) _colors = (0, 0, 0);
   Timer? _sleepTimer;
   bool _sleepAtEnd = false, _loop = false;
-  bool _software = !AppState.instance.settings.hwDecoder;
+  bool _software = _hwStuck || !AppState.instance.settings.hwDecoder;
   bool _background = AppState.instance.settings.playInBackground;
   Duration? _a, _b; // repetição A-B
 
@@ -175,13 +175,28 @@ class _VideoPageState extends State<VideoPage> {
     _hideTimer?.cancel();
     _feedbackTimer?.cancel();
     _sleepTimer?.cancel();
-    _ctrl?.dispose();
+    unawaited(_release(_ctrl));
     keepScreenOn(false);
     setAutoPip(false);
     setScreenBrightness(-1); // devolve o brilho do sistema
     SystemChrome.setPreferredOrientations(const []);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  // Com a PR #413 do fvp (packages/fvp), um MediaCodec empacado não trava mais o app, mas aquele
+  // player nunca termina de ser liberado. Daí em diante a sessão usa o decodificador por software.
+  static bool _hwStuck = false;
+
+  static Future<void> _release(VideoPlayerController? c) async {
+    if (c == null) return;
+    await c.dispose().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {
+        _hwStuck = true;
+        PerfLog.instance.log('player: liberação não terminou em 3 s; software até reiniciar o app');
+      },
+    );
   }
 
   void _onPip() => setState(() => _pip = pipMode.value);
@@ -263,7 +278,7 @@ class _VideoPageState extends State<VideoPage> {
     });
     final dev = PerfLog.instance.dev;
     dev('player: abrindo ${baseName(path)} (${_software ? 'software' : 'hardware'})');
-    await old?.dispose();
+    await _release(old);
     c.addListener(() => _onTick(c));
     try {
       await c.initialize();

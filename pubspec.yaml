@@ -65,7 +65,11 @@ dependencies:
   pro_video_editor: ^2.61.0
   pdfrx: ^3.7.0
   image: ^4.13.1
-  fvp: ^0.40.0
+  # Cópia local do fvp 0.40.0 com a PR #413 (wang-bin/fvp): libera o player fora da thread
+  # principal, senão um MediaCodec empacado trava o app ao fechar o vídeo (issue #412).
+  # shortcut: voltar para o pub.dev quando a #413 sair numa versão.
+  fvp:
+    path: packages/fvp
   local_auth: ^3.0.3
   flutter_secure_storage: ^11.2.0
   flutter_quill: ^11.6.0
