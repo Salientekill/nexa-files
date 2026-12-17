@@ -127,31 +127,47 @@ class _MediaPlayerState extends State<MediaPlayer> {
     if (m != null) _np.setSleep(m);
   }
 
-  Widget _audioArt(ColorScheme scheme) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 200,
-        height: 200,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(40),
-          gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary]),
+  Widget _audioArt(ColorScheme scheme) {
+    final art = _np.art;
+    final text = Theme.of(context).textTheme;
+    final sub = _np.subtitle;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: art != null
+              ? Image.memory(art, width: 260, height: 260, fit: BoxFit.cover, gaplessPlayback: true)
+              : Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary])),
+                  child: Icon(Icons.music_note_rounded, size: 96, color: scheme.onPrimary),
+                ),
         ),
-        child: Icon(Icons.music_note_rounded, size: 96, color: scheme.onPrimary),
-      ),
-      const SizedBox(height: 24),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Text(baseName(_current), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-      ),
-      Text(
-        _queue.length > 1
-            ? context.l10n.viewerTrackOf(_index + 1, _queue.length)
-            : formatBytes(File(_current).lengthSync()),
-        style: TextStyle(color: scheme.onSurfaceVariant),
-      ),
-    ],
-  );
+        const SizedBox(height: 24),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(_np.title, textAlign: TextAlign.center, style: text.titleLarge),
+        ),
+        if (sub != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+            child: Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: text.titleSmall?.copyWith(color: scheme.primary),
+            ),
+          ),
+        Text(
+          _queue.length > 1
+              ? context.l10n.viewerTrackOf(_index + 1, _queue.length)
+              : formatBytes(File(_current).lengthSync()),
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
 
   Widget _controls(VideoPlayerController c, VideoPlayerValue v, ColorScheme scheme) {
     final fg = scheme.onSurface;

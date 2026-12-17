@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fvp/fvp.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import '../../core/fs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/play_queue.dart';
+import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
 
 /// Navegador do app, para o mini player abrir a tela do player de qualquer lugar.
@@ -35,13 +37,25 @@ class NowPlaying extends ChangeNotifier {
   double boost = 1;
   Timer? _sleep;
   bool sleepAtEnd = false;
-  (bool, int, int)? _sent; // último estado enviado à MediaSession
+  (bool, int, int, bool, double)? _sent; // último estado enviado à MediaSession
+
+  /// Tags da faixa atual (chaves em minúsculas: title, artist, album…) e a capa embutida.
+  Map<String, String> tags = const {};
+  Uint8List? art;
 
   /// Telas que cobrem o mini player (a do próprio player e a de vídeo).
   final covers = ValueNotifier(0);
 
   bool get active => queue != null && ctrl != null;
   String get current => queue!.current;
+  String get title => tags['title'] ?? baseName(current);
+
+  /// "Artista • Álbum", quando o arquivo tem essas tags.
+  String? get subtitle {
+    final parts = [?tags['artist'] ?? tags['album_artist'], ?tags['album']];
+    return parts.isEmpty ? null : parts.join(' • ');
+  }
+
   bool get sleeping => sleepAtEnd || (_sleep?.isActive ?? false);
 
   /// Toca [path]. Sem [list], a fila vira as músicas da mesma pasta. Se já está tocando, só continua.
@@ -80,6 +94,8 @@ class NowPlaying extends ChangeNotifier {
     ctrl = c;
     _ended = false;
     error = null;
+    tags = const {};
+    art = null;
     notifyListeners();
     old?.dispose();
     c.addListener(() => _onTick(c));
@@ -87,6 +103,8 @@ class NowPlaying extends ChangeNotifier {
         .initialize()
         .then((_) {
           if (!identical(c, ctrl)) return null;
+          tags = _readTags(c);
+          _loadArt(c);
           _tune(c);
           return c.play();
         })
@@ -104,6 +122,31 @@ class NowPlaying extends ChangeNotifier {
         });
   }
 
+  static Map<String, String> _readTags(VideoPlayerController c) {
+    try {
+      final info = c.getMediaInfo();
+      final all = {...?info?.metadata, ...?info?.audio?.firstOrNull?.metadata};
+      return {
+        for (final e in all.entries)
+          if (e.value.trim().isNotEmpty) e.key.toLowerCase(): e.value.trim(),
+      };
+    } on Object {
+      return const {}; // sem fvp: fica o nome do arquivo
+    }
+  }
+
+  void _loadArt(VideoPlayerController c) {
+    final path = current;
+    if (!hasMediaThumb(path)) return;
+    mediaThumb(path, 512).then((b) {
+      if (b == null || !identical(c, ctrl)) return;
+      art = b;
+      _sent = null; // reenvia à tela de bloqueio com a capa
+      _syncMedia(c.value);
+      notifyListeners();
+    });
+  }
+
   void _tune(VideoPlayerController c) {
     c.setPlaybackSpeed(speed);
     try {
@@ -116,6 +159,7 @@ class NowPlaying extends ChangeNotifier {
   void setSpeed(double s) {
     speed = s;
     ctrl?.setPlaybackSpeed(s);
+    _sent = null;
     notifyListeners();
   }
 
@@ -164,12 +208,14 @@ class NowPlaying extends ChangeNotifier {
   void _syncMedia(VideoPlayerValue v) {
     if (!v.isInitialized) return;
     final q = queue!;
-    final key = (v.isPlaying, q.index, v.duration.inMilliseconds);
+    final key = (v.isPlaying, q.index, v.duration.inMilliseconds, art != null, speed);
     if (key == _sent) return; // o sistema extrapola a posição; só manda quando algo muda
     _sent = key;
     Notifications.media(
-      title: baseName(q.current),
-      artist: q.items.length > 1 ? currentL10n.viewerTrackOf(q.index + 1, q.items.length) : 'Nexa Files',
+      title: title,
+      artist: subtitle ?? (q.items.length > 1 ? currentL10n.viewerTrackOf(q.index + 1, q.items.length) : 'Nexa Files'),
+      speed: speed,
+      art: art,
       playing: v.isPlaying,
       duration: v.duration,
       position: v.position,

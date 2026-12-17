@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import 'media_player.dart';
 import 'now_playing.dart';
@@ -62,14 +61,35 @@ class _MiniPlayer extends StatelessWidget {
                 child: Row(
                   children: [
                     const SizedBox(width: 16),
-                    Icon(Icons.music_note_rounded, color: scheme.primary),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: np.art != null
+                          ? Image.memory(np.art!, width: 40, height: 40, fit: BoxFit.cover, gaplessPlayback: true)
+                          : SizedBox.square(
+                              dimension: 40,
+                              child: Icon(Icons.music_note_rounded, color: scheme.primary),
+                            ),
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        baseName(np.current),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            np.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          if (np.subtitle case final sub?)
+                            Text(
+                              sub,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                            ),
+                        ],
                       ),
                     ),
                     IconButton(
