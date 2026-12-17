@@ -73,6 +73,7 @@ class _TextEditorState extends State<TextEditor> {
   bool get _projectOk => !_readOnly && !VaultOpen.contains(widget.path) && !widget.path.startsWith('/data/');
 
   final _scaffold = GlobalKey<ScaffoldState>();
+  bool get _hasDrawer => _projectOk && !_loading && _error == null;
   late final String? _comment = commentPrefix(_language?.$1);
 
   Object? _saveError; // da última gravação
@@ -475,7 +476,7 @@ class _TextEditorState extends State<TextEditor> {
         },
         child: Scaffold(
           key: _scaffold,
-          drawer: _projectOk && !_loading && _error == null
+          drawer: _hasDrawer
               ? ProjectDrawer(
                   current: widget.path,
                   onOpen: (p) {
@@ -489,6 +490,20 @@ class _TextEditorState extends State<TextEditor> {
                 )
               : null,
           appBar: AppBar(
+            // Com a gaveta do projeto o Flutter troca a seta pelo ☰; no computador não há gesto de voltar.
+            leadingWidth: _hasDrawer ? 96 : null,
+            leading: _hasDrawer
+                ? Row(
+                    children: [
+                      const BackButton(),
+                      IconButton(
+                        tooltip: context.l10n.editorProject,
+                        icon: const Icon(Icons.account_tree_rounded),
+                        onPressed: () => _scaffold.currentState?.openDrawer(),
+                      ),
+                    ],
+                  )
+                : null,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -497,13 +512,18 @@ class _TextEditorState extends State<TextEditor> {
                   style: const TextStyle(fontSize: 17),
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  [
-                    _language?.$1 ?? context.l10n.viewerPlainText,
-                    if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
-                    if (_readOnly) context.l10n.viewerReadOnly,
-                  ].join(' • '),
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                // Com muitos botões na barra, encolhe em vez de cortar ("JavaScript • …").
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    [
+                      _language?.$1 ?? context.l10n.viewerPlainText,
+                      if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
+                      if (_readOnly) context.l10n.viewerReadOnly,
+                    ].join(' • '),
+                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
                 ),
               ],
             ),
@@ -537,7 +557,8 @@ class _TextEditorState extends State<TextEditor> {
   }
 
   List<Widget> _actions() => [
-    if (!_readOnly && !_preview) ...[
+    // No Android desfazer/refazer ficam na barra de teclas (abre espaço para o nome do arquivo).
+    if (!_readOnly && !_preview && !Platform.isAndroid) ...[
       IconButton(
         tooltip: context.l10n.viewerUndo,
         icon: const Icon(Icons.undo_rounded),
@@ -678,11 +699,11 @@ class _TextEditorState extends State<TextEditor> {
     ),
   ];
 
-  /// No celular, com o teclado aberto, a faixa de teclas rápidas fica logo acima dele.
+  /// No celular, a faixa de teclas rápidas fica embaixo do editor (acima do teclado, quando aberto).
   Widget _withQuickKeys(Widget editor) {
     // shortcut: só no Android; no computador o teclado físico já tem as teclas.
     // A Column fica sempre: trocar o pai do editor quando o teclado abre o recriaria e fecharia o teclado.
-    final show = !_readOnly && Platform.isAndroid && MediaQuery.viewInsetsOf(context).bottom > 0;
+    final show = !_readOnly && Platform.isAndroid; // sempre, como no Acode: também sem o teclado
     return Column(
       children: [
         Expanded(child: editor),
