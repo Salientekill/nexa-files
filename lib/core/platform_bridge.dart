@@ -146,7 +146,6 @@ Future<(int, int)> _androidStat(String path) async {
 typedef _FreeSpaceNative = Int32 Function(Pointer<Utf16>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>);
 typedef _FreeSpaceDart = int Function(Pointer<Utf16>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>);
 
-/// (raiz como "C:\", total, livre para o usuário) de cada unidade com tamanho. Roda fora da thread da interface.
 /// (raiz "C:\\", total, livre para o usuário) de cada unidade com tamanho. Roda fora da thread da interface.
 List<(String, int, int)> _windowsVolumes() {
   final k32 = DynamicLibrary.open('kernel32.dll');

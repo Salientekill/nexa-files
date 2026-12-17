@@ -231,8 +231,9 @@ Future<void> writeAtomic(String path, List<int> bytes) async {
   try {
     // O temporário nasce com as permissões padrão (0644): sem isto, salvar um script perdia o "executável" e
     // salvar um arquivo privado (0600, ex.: chave, .env) o deixava legível por todos os usuários do PC.
-    if (await File(target).exists()) copyPermissions(target, tmp.path);
     await tmp.writeAsBytes(bytes, flush: true);
+    // Depois de gravar: copiar antes deixava o temporário somente leitura (0444) e a gravação falhava.
+    if (await File(target).exists()) copyPermissions(target, tmp.path);
     await tmp.rename(target);
   } on Object {
     await tmp.delete().catchError((_) => tmp);

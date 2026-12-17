@@ -24,6 +24,14 @@ void main() {
     expect(File('${dir.path}/a.txt/dentro').existsSync(), isTrue);
   });
 
+  test('grava por cima de arquivo somente leitura e mantém 0444', () async {
+    final f = File('${dir.path}/ro.txt')..writeAsStringSync('antigo');
+    await Process.run('chmod', ['444', f.path]);
+    await writeAtomic(f.path, 'novo'.codeUnits);
+    expect(f.readAsStringSync(), 'novo');
+    expect(f.statSync().mode & 0x1FF, 0x124); // 0444
+  }, skip: !Platform.isLinux);
+
   test('receber: apaga pedaços antigos, e só eles', () async {
     final old = DateTime.now().subtract(const Duration(days: 1));
     Directory('${dir.path}/sub').createSync();
