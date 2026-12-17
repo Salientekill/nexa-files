@@ -23,6 +23,7 @@ class WifiServer {
   String? address;
 
   bool get running => _server != null;
+  int? get port => _server?.port;
   String? get url => address == null || _server == null
       ? null
       : 'http://$address:${_server!.port}/$token/${apk == null ? '' : apkName}';

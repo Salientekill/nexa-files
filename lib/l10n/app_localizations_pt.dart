@@ -37,7 +37,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replace => 'Substituir';
 
   @override
-  String get details => 'Detalhes';
+  String get details => 'Propriedades';
 
   @override
   String get clear => 'Limpar';
@@ -100,7 +100,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nFiles(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -115,7 +116,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nItems(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -130,7 +132,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nFolders(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -145,7 +148,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nSubfolders(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -160,7 +164,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nSelected(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -175,7 +180,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nApps(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -190,7 +196,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nImages(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -205,7 +212,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nVideos(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -220,7 +228,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nTracks(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -235,7 +244,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nDays(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -250,7 +260,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String nGroups(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -336,7 +347,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisLoading => 'Carregando…';
 
   @override
-  String get analysisAppStorageInvite => 'Quanto cada app ocupa com app, dados e cache';
+  String get analysisAppStorageInvite =>
+      'Quanto cada app ocupa com app, dados e cache';
 
   @override
   String analysisAppsUse(String size) {
@@ -351,7 +363,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisAnalyzedMinutes(int minutes) {
-    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String minutesString = minutesNumberFormat.format(minutes);
 
     return 'analisado há $minutesString min';
@@ -359,7 +372,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisAnalyzedHours(int hours) {
-    final intl.NumberFormat hoursNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat hoursNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String hoursString = hoursNumberFormat.format(hours);
 
     return 'analisado há $hoursString h';
@@ -367,7 +381,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisAnalyzedDays(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -415,10 +431,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisUnavailableDevice => 'Indisponível neste aparelho';
 
   @override
-  String get analysisAppStorageNeedsAndroid8 => 'O espaço por app precisa do Android 8 ou mais novo.';
+  String get analysisAppStorageNeedsAndroid8 =>
+      'O espaço por app precisa do Android 8 ou mais novo.';
 
   @override
-  String get analysisAppStorageReadFailed => 'Não foi possível ler o espaço dos apps';
+  String get analysisAppStorageReadFailed =>
+      'Não foi possível ler o espaço dos apps';
 
   @override
   String get analysisShowSystemApps => 'Mostrar apps do sistema';
@@ -438,10 +456,12 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisClearCacheHint => 'Limpar cache: abra as informações do app';
+  String get analysisClearCacheHint =>
+      'Limpar cache: abra as informações do app';
 
   @override
-  String get analysisClearCacheExplain => 'O Android não deixa outros apps limparem o cache de um app.';
+  String get analysisClearCacheExplain =>
+      'O Android não deixa outros apps limparem o cache de um app.';
 
   @override
   String get analysisUsageAccessExplain =>
@@ -452,7 +472,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisNAppsUse(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -477,7 +498,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisCleanConfirmMessage(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -497,7 +519,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisInUseSkipped(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -520,7 +543,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisNFilesChecked(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -540,7 +564,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisNoJunk => 'Nenhum lixo encontrado.';
 
   @override
-  String get analysisSelectRangeHint => 'Selecione o primeiro e o último item do intervalo';
+  String get analysisSelectRangeHint =>
+      'Selecione o primeiro e o último item do intervalo';
 
   @override
   String get analysisAllFiles => 'Todos os arquivos';
@@ -579,7 +604,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisFree => 'Livre';
 
   @override
-  String get analysisHistoryStartsToday => 'O histórico começa hoje. Volte em alguns dias para ver como o uso muda.';
+  String get analysisHistoryStartsToday =>
+      'O histórico começa hoje. Volte em alguns dias para ver como o uso muda.';
 
   @override
   String analysisGrewLast30(String size) {
@@ -608,10 +634,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisNoRecordsPeriod => 'Sem registros neste período';
 
   @override
-  String get analysisUsedSpaceHint => 'Espaço usado • toque e segure para ver um dia';
+  String get analysisUsedSpaceHint =>
+      'Espaço usado • toque e segure para ver um dia';
 
   @override
-  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay) {
+  String analysisHistoryChartLabel(
+    String fromSize,
+    String fromDay,
+    String toSize,
+    String toDay,
+  ) {
     return 'Gráfico do espaço usado: de $fromSize em $fromDay para $toSize em $toDay';
   }
 
@@ -619,7 +651,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisSeeAll => 'Ver tudo';
 
   @override
-  String get analysisAllFilesWhy => 'Pastas e arquivos pelo espaço que ocupam. Entre nas pastas para ver o que pesa.';
+  String get analysisAllFilesWhy =>
+      'Pastas e arquivos pelo espaço que ocupam. Entre nas pastas para ver o que pesa.';
 
   @override
   String analysisShareOfStorage(String share) {
@@ -631,17 +664,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisRecentWhy(int count, int days) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString arquivos novos ou alterados nos últimos $daysString dias.',
-      one: '$countString arquivo novo ou alterado nos últimos $daysString dias.',
-      zero: '$countString arquivos novos ou alterados nos últimos $daysString dias.',
+      other:
+          '$countString arquivos novos ou alterados nos últimos $daysString dias.',
+      one:
+          '$countString arquivo novo ou alterado nos últimos $daysString dias.',
+      zero:
+          '$countString arquivos novos ou alterados nos últimos $daysString dias.',
     );
     return '$_temp0';
   }
@@ -650,19 +689,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisAppFolders => 'Pastas de apps';
 
   @override
-  String get analysisAppFoldersWhy => 'Pastas criadas pelos seus apps. Confira e apague o que não usa mais.';
+  String get analysisAppFoldersWhy =>
+      'Pastas criadas pelos seus apps. Confira e apague o que não usa mais.';
 
   @override
   String get analysisRecJunk => 'Lixo e cache';
 
   @override
-  String get analysisRecJunkWhy => 'Miniaturas, temporários, logs e restos de apps desinstalados.';
+  String get analysisRecJunkWhy =>
+      'Miniaturas, temporários, logs e restos de apps desinstalados.';
 
   @override
-  String get analysisRecDuplicatesEstimateWhy => 'Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.';
+  String get analysisRecDuplicatesEstimateWhy =>
+      'Arquivos com o mesmo tamanho. Toque para conferir o conteúdo.';
 
   @override
-  String get analysisRecDuplicatesWhy => 'Cópias idênticas; a mais antiga de cada grupo é mantida.';
+  String get analysisRecDuplicatesWhy =>
+      'Cópias idênticas; a mais antiga de cada grupo é mantida.';
 
   @override
   String get analysisCheck => 'Conferir';
@@ -685,7 +728,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisRecOldDownloadsWhy(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     return 'Na pasta Download e sem alteração há mais de $daysString dias.';
@@ -695,19 +740,22 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisRecInstalledApks => 'APKs já instalados';
 
   @override
-  String get analysisRecInstalledApksWhy => 'O app já está no aparelho; o instalador não é mais necessário.';
+  String get analysisRecInstalledApksWhy =>
+      'O app já está no aparelho; o instalador não é mais necessário.';
 
   @override
   String get analysisRecScreenshots => 'Capturas de tela';
 
   @override
-  String get analysisRecScreenshotsWhy => 'Prints e gravações de tela acumulados.';
+  String get analysisRecScreenshotsWhy =>
+      'Prints e gravações de tela acumulados.';
 
   @override
   String get analysisRecMessengers => 'Mídias do WhatsApp e Telegram';
 
   @override
-  String get analysisRecMessengersWhy => 'Fotos, vídeos, áudios e documentos recebidos e enviados.';
+  String get analysisRecMessengersWhy =>
+      'Fotos, vídeos, áudios e documentos recebidos e enviados.';
 
   @override
   String get analysisRecOldFiles => 'Arquivos antigos';
@@ -721,7 +769,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisRecTrash => 'Lixeira do Nexa';
 
   @override
-  String get analysisRecTrashWhy => 'Itens excluídos ainda ocupam espaço até a lixeira ser esvaziada.';
+  String get analysisRecTrashWhy =>
+      'Itens excluídos ainda ocupam espaço até a lixeira ser esvaziada.';
 
   @override
   String analysisUpTo(String size) {
@@ -769,7 +818,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisChangedInDays(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -802,11 +853,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisNothingToRemove => 'Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.';
+  String get analysisNothingToRemove =>
+      'Nada a remover: a cópia marcada como Original de cada grupo é sempre mantida.';
 
   @override
   String analysisTrashCopiesTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -829,7 +882,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisCopiesTrashed(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -844,7 +898,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisCopiesSkipped(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -859,6 +914,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analysisAlbums => 'Álbuns';
+
+  @override
+  String get galleryFavorites => 'Favoritos';
+
+  @override
+  String get galleryFavoriteAdd => 'Favoritar';
+
+  @override
+  String get galleryFavoriteRemove => 'Tirar dos favoritos';
+
+  @override
+  String get galleryFavoritesHint => 'Toque no coração ao ver uma foto';
 
   @override
   String get analysisWhichCopyToKeep => 'Qual cópia manter';
@@ -886,7 +953,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisLargeSummary(int count, String minSize, String total) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -909,7 +977,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisSimilarGroup(int count, String group) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -924,7 +993,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisDuplicateGroup(int count, String group, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -970,11 +1040,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisAnalyzingStorage => 'Analisando o armazenamento…';
 
   @override
-  String get analysisNotAnalyzedYet => 'Ainda não analisado. Toque em atualizar para começar.';
+  String get analysisNotAnalyzedYet =>
+      'Ainda não analisado. Toque em atualizar para começar.';
 
   @override
   String analysisFirstScanProgress(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -989,7 +1061,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisUpdatingProgress(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -1018,7 +1091,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisCurrentFolder => 'Pasta atual';
 
   @override
-  String get analysisCurrentFolderHint => 'Analisar a pasta aberta na aba Arquivos';
+  String get analysisCurrentFolderHint =>
+      'Analisar a pasta aberta na aba Arquivos';
 
   @override
   String analysisDonutLabel(String share, String breakdown) {
@@ -1036,7 +1110,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisNFilesAnalyzed(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -1054,9 +1129,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisRecentSummary(int count, int days, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     return '$countString nos últimos $daysString dias • $size';
@@ -1077,11 +1155,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisDuplicateFiles => 'Arquivos duplicados';
 
   @override
-  String get analysisDuplicateFilesHint => 'Compara o conteúdo dos arquivos (pode demorar)';
+  String get analysisDuplicateFilesHint =>
+      'Compara o conteúdo dos arquivos (pode demorar)';
 
   @override
   String analysisLargeCardSummary(int count, String minSize, String total) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return '$countString com $minSize ou mais • $total';
@@ -1092,7 +1172,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisRedundantSummary(int count, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -1106,7 +1187,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisRedundantHint => 'Temporários, logs, arquivos e pastas vazios';
+  String get analysisRedundantHint =>
+      'Temporários, logs, arquivos e pastas vazios';
 
   @override
   String get analysisAppLinkedFolders => 'Pastas associadas a aplicativos';
@@ -1122,7 +1204,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisSizeInItems(int count, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -1143,7 +1226,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisSmallerItems(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return '+$countString menores';
@@ -1179,7 +1263,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerApkTitle => 'Instalar app';
 
   @override
-  String get viewerApkUnreadable => 'Não foi possível ler este APK (pode estar corrompido).';
+  String get viewerApkUnreadable =>
+      'Não foi possível ler este APK (pode estar corrompido).';
 
   @override
   String get viewerApkVersion => 'Versão';
@@ -1227,7 +1312,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerSlideshowEvery(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
 
     return 'Slideshow a cada $secondsString s';
@@ -1241,16 +1327,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerTrackOf(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
     return 'Faixa $currentString de $totalString';
   }
 
   @override
-  String get viewerUnsupportedFormat => 'Formato não suportado pelo player embutido.';
+  String get viewerUnsupportedFormat =>
+      'Formato não suportado pelo player embutido.';
 
   @override
   String get viewerNowPlaying => 'Tocando agora';
@@ -1275,7 +1364,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerSeekBack(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
 
     return 'Voltar $secondsString s';
@@ -1283,7 +1373,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerSeekForward(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
 
     return 'Avançar $secondsString s';
@@ -1334,7 +1425,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerNoPlaylists => 'Nenhuma playlist ainda';
 
   @override
-  String get viewerNoPlaylistsHint => 'Use \"Adicionar à playlist\" no menu de uma música ou salve a fila do player.';
+  String get viewerNoPlaylistsHint =>
+      'Use \"Adicionar à playlist\" no menu de uma música ou salve a fila do player.';
 
   @override
   String get viewerOptions => 'Opções';
@@ -1416,9 +1508,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerPageOf(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
     return 'Página $currentString de $totalString';
@@ -1440,7 +1534,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerPdfOpenError => 'Não foi possível abrir o PDF';
 
   @override
-  String get viewerPdfOpenErrorHint => 'O arquivo pode estar corrompido ou protegido por senha.';
+  String get viewerPdfOpenErrorHint =>
+      'O arquivo pode estar corrompido ou protegido por senha.';
 
   @override
   String get viewerReset => 'Zerar';
@@ -1453,7 +1548,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerSizePercent(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Tamanho: $percentString%';
@@ -1467,7 +1563,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerVolumePercent(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Volume: $percentString%';
@@ -1475,7 +1572,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerVolumeBoosted(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Volume: $percentString% (reforçado)';
@@ -1498,7 +1596,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerNMinutes(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -1518,7 +1617,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerSleepTurnOff => 'Desligar timer';
 
   @override
-  String get viewerFileTooLarge => 'Arquivo grande demais para o editor (máximo 5 MB).';
+  String get viewerFileTooLarge =>
+      'Arquivo grande demais para o editor (máximo 5 MB).';
 
   @override
   String viewerOpenError(String error) {
@@ -1687,7 +1787,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerTrackN(int n) {
-    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat nNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String nString = nNumberFormat.format(n);
 
     return 'Faixa $nString';
@@ -1712,13 +1814,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerImportSubtitleItem => 'Importar legenda…';
 
   @override
-  String get viewerImportSubtitleHint => 'Arquivo .srt ou .vtt de qualquer pasta';
+  String get viewerImportSubtitleHint =>
+      'Arquivo .srt ou .vtt de qualquer pasta';
 
   @override
   String viewerVideoOf(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
     return 'Vídeo $currentString de $totalString';
@@ -1728,7 +1833,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerImportSubtitle => 'Importar legenda';
 
   @override
-  String get viewerStreamError => 'Não foi possível abrir o stream. Confira o link e a conexão.';
+  String get viewerStreamError =>
+      'Não foi possível abrir o stream. Confira o link e a conexão.';
 
   @override
   String viewerResumingFrom(String time) {
@@ -1743,7 +1849,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerZoomPercent(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Zoom $percentString%';
@@ -1751,7 +1858,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerBrightnessPercent(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Brilho $percentString%';
@@ -1759,9 +1867,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerVolumeLevel(int current, int total) {
-    final intl.NumberFormat currentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String currentString = currentNumberFormat.format(current);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
     return 'Volume $currentString/$totalString';
@@ -1831,7 +1941,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerBackground => 'Tocar em segundo plano';
 
   @override
-  String get viewerBackgroundHint => 'Continua o som com a tela desligada ou em outro app';
+  String get viewerBackgroundHint =>
+      'Continua o som com a tela desligada ou em outro app';
 
   @override
   String get viewerDecoderSw => 'Decodificador: software (SW)';
@@ -1840,13 +1951,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerDecoderHw => 'Decodificador: hardware (HW)';
 
   @override
-  String get viewerDecoderHint => 'Troque se o vídeo travar ou a imagem ficar errada';
+  String get viewerDecoderHint =>
+      'Troque se o vídeo travar ou a imagem ficar errada';
 
   @override
-  String get viewerSubDelayHint => 'Positivo: a legenda aparece mais tarde. Negativo: mais cedo.';
+  String get viewerSubDelayHint =>
+      'Positivo: a legenda aparece mais tarde. Negativo: mais cedo.';
 
   @override
-  String get viewerAudioDelayHint => 'Atrasa o som quando ele chega antes da imagem.';
+  String get viewerAudioDelayHint =>
+      'Atrasa o som quando ele chega antes da imagem.';
 
   @override
   String get viewerTimerPaused => 'Timer: pausado';
@@ -1859,7 +1973,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerStopInMinutes(int minutes) {
-    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String minutesString = minutesNumberFormat.format(minutes);
 
     return 'Para em $minutesString min';
@@ -1956,7 +2071,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get viewerPasswordProtected => 'Protegido por senha';
 
   @override
-  String get viewerArchiveInvalid => 'Arquivo inválido, corrompido ou formato não suportado';
+  String get viewerArchiveInvalid =>
+      'Arquivo inválido, corrompido ou formato não suportado';
 
   @override
   String get viewerEnterPassword => 'Digitar senha';
@@ -1970,10 +2086,12 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get viewerArchiveHint => 'Toque para abrir; toque longo para selecionar';
+  String get viewerArchiveHint =>
+      'Toque para abrir; toque longo para selecionar';
 
   @override
-  String get vaultPasswordTooShort => 'Use pelo menos 8 caracteres (não há como recuperar)';
+  String get vaultPasswordTooShort =>
+      'Use pelo menos 8 caracteres (não há como recuperar)';
 
   @override
   String get vaultCreatePasswordTitle => 'Criar senha do cofre';
@@ -2025,15 +2143,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String vaultMoveManyMessage(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
-      one: '$countString item será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.',
-      zero: '$countString itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
+      other:
+          '$countString itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
+      one:
+          '$countString item será criptografado (AES-256) e removido daqui. Só volta com a senha do cofre.',
+      zero:
+          '$countString itens serão criptografados (AES-256) e removidos daqui. Só voltam com a senha do cofre.',
     );
     return '$_temp0';
   }
@@ -2046,7 +2168,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String vaultFilesInVault(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -2100,10 +2223,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get vaultEncrypted => 'Cofre criptografado';
 
   @override
-  String get vaultLockedMessage => 'Digite a senha para ver seus arquivos protegidos.';
+  String get vaultLockedMessage =>
+      'Digite a senha para ver seus arquivos protegidos.';
 
   @override
-  String get vaultIntroMessage => 'Guarde fotos e documentos com criptografia AES-256.';
+  String get vaultIntroMessage =>
+      'Guarde fotos e documentos com criptografia AES-256.';
 
   @override
   String get vaultUnlock => 'Destrancar';
@@ -2112,7 +2237,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get vaultEmpty => 'Cofre vazio';
 
   @override
-  String get vaultEmptyMessage => 'Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.';
+  String get vaultEmptyMessage =>
+      'Em Arquivos, selecione itens e toque em Mais › Mover para o cofre.';
 
   @override
   String get vaultFingerprintOn => 'Digital ativada para o cofre';
@@ -2130,7 +2256,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get vaultBiometricReason => 'Destrancar o cofre do Nexa Files';
 
   @override
-  String get netBackupNeedServer => 'Cadastre um servidor em Rede primeiro (SFTP, WebDAV, S3…).';
+  String get netBackupNeedServer =>
+      'Cadastre um servidor em Rede primeiro (SFTP, WebDAV, S3…).';
 
   @override
   String get netBackupPickFolder => 'Pasta para fazer backup';
@@ -2142,7 +2269,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netBackupRemoveTitle => 'Remover este backup?';
 
   @override
-  String get netBackupRemoveMessage => 'Os arquivos já enviados continuam no servidor.';
+  String get netBackupRemoveMessage =>
+      'Os arquivos já enviados continuam no servidor.';
 
   @override
   String netPasswordFor(String server) {
@@ -2162,9 +2290,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netProgressOf(int done, int total, String name) {
-    final intl.NumberFormat doneNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat doneNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String doneString = doneNumberFormat.format(done);
-    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
     return '$doneString de $totalString • $name';
@@ -2213,7 +2344,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netEveryHours(int hours) {
-    final intl.NumberFormat hoursNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat hoursNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String hoursString = hoursNumberFormat.format(hours);
 
     return 'A cada $hoursString h';
@@ -2334,7 +2466,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netScanTitle => 'Procurar na rede';
 
   @override
-  String get netUnreachable => 'Não foi possível conectar. Veja se o aparelho está ligado e na mesma rede.';
+  String get netUnreachable =>
+      'Não foi possível conectar. Veja se o aparelho está ligado e na mesma rede.';
 
   @override
   String get netSendTo => 'Enviar para';
@@ -2380,7 +2513,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netSyncRemoteHint => 'Pasta atual do servidor';
 
   @override
-  String get netSyncNote => 'Copia só o que falta do outro lado. Nada é apagado nem sobrescrito.';
+  String get netSyncNote =>
+      'Copia só o que falta do outro lado. Nada é apagado nem sobrescrito.';
 
   @override
   String get netCompare => 'Comparar';
@@ -2393,7 +2527,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netSyncToUpload(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return '$countString para enviar';
@@ -2401,7 +2536,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netSyncToDownload(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return '$countString para baixar';
@@ -2412,7 +2548,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netSyncConflicts(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -2435,7 +2572,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netSyncDoneWithFailures(int count, String names) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -2499,7 +2637,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netAndMore(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'e mais $countString…';
@@ -2510,7 +2649,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netReceivedCount(int count, String peer) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'Recebidos $countString de $peer';
@@ -2575,7 +2715,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get netWifiScanQr => 'Leia o QR ou abra no navegador do outro celular:';
+  String get netWifiScanQr =>
+      'Leia o QR ou abra no navegador do outro celular:';
 
   @override
   String get netWifiOpenBrowser => 'Abra no navegador do outro aparelho:';
@@ -2600,7 +2741,8 @@ class AppLocalizationsPt extends AppLocalizations {
       'O endereço tem um código aleatório novo a cada início, só funciona na sua rede e o servidor desliga ao sair desta tela.';
 
   @override
-  String get netNoScreenLock => 'O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.';
+  String get netNoScreenLock =>
+      'O aparelho não tem bloqueio de tela: servidores abrem sem desbloqueio.';
 
   @override
   String get netUnlockReason => 'Desbloquear para abrir o servidor';
@@ -2623,13 +2765,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netSectionTransfer => 'Transferir e fazer backup';
 
   @override
-  String get netNearbySubtitle => 'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.';
+  String get netNearbySubtitle =>
+      'Para outro celular ou PC com o Nexa, na mesma rede Wi-Fi.';
 
   @override
-  String get netAutoBackupSubtitle => 'Envia fotos e pastas sozinho para um servidor seu.';
+  String get netAutoBackupSubtitle =>
+      'Envia fotos e pastas sozinho para um servidor seu.';
 
   @override
-  String get netFtpSubtitle => 'Abra a pasta no Explorador do Windows ou no FileZilla.';
+  String get netFtpSubtitle =>
+      'Abra a pasta no Explorador do Windows ou no FileZilla.';
 
   @override
   String get netSectionServers => 'Servidores e nuvens';
@@ -2638,7 +2783,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netNoServers => 'Nenhum servidor salvo';
 
   @override
-  String get netNoServersHint => 'Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.';
+  String get netNoServersHint =>
+      'Conecte um PC, NAS ou nuvem por SFTP, WebDAV (Nextcloud), SMB, FTP ou S3.';
 
   @override
   String get netServerOptions => 'Opções do servidor';
@@ -2657,7 +2803,8 @@ class AppLocalizationsPt extends AppLocalizations {
       'A senha fica no cofre criptografado do sistema depois da primeira conexão; use \"Esquecer senha\" para apagá-la. O suporte a SMB ainda é experimental.';
 
   @override
-  String get netWifiSubtitle => 'Abra a pasta atual de Arquivos no navegador do PC, sem cabo.';
+  String get netWifiSubtitle =>
+      'Abra a pasta atual de Arquivos no navegador do PC, sem cabo.';
 
   @override
   String get netHostChangedTitle => 'A identidade do servidor mudou';
@@ -2684,10 +2831,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netTrustConnect => 'Confiar e conectar';
 
   @override
-  String get netPresetNextcloud => 'https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/';
+  String get netPresetNextcloud =>
+      'https://SEU-SERVIDOR/remote.php/dav/files/USUARIO/';
 
   @override
-  String get netPresetR2 => 'https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET';
+  String get netPresetR2 =>
+      'https://ID-DA-CONTA.r2.cloudflarestorage.com/BUCKET';
 
   @override
   String get netNewServer => 'Novo servidor';
@@ -2696,10 +2845,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netEditServer => 'Editar servidor';
 
   @override
-  String get netSftpHint => 'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.';
+  String get netSftpHint =>
+      'Servidores Linux, Raspberry Pi, NAS e VPS (SSH). Criptografado.';
 
   @override
-  String get netWebdavHint => 'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.';
+  String get netWebdavHint =>
+      'Nextcloud, ownCloud, NAS e serviços com WebDAV. Use https.';
 
   @override
   String get netSmbHint => 'Pastas compartilhadas do Windows (experimental).';
@@ -2708,19 +2859,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netFtpPlainHint => 'FTP comum.';
 
   @override
-  String get netFtpTlsHint => 'FTP com TLS: criptografado, mas o certificado do servidor não é conferido.';
+  String get netFtpTlsHint =>
+      'FTP com TLS: criptografado, mas o certificado do servidor não é conferido.';
 
   @override
-  String get netS3Hint => 'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.';
+  String get netS3Hint =>
+      'Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.';
 
   @override
   String get netGdriveHint => 'Ao salvar, abre o login da sua conta Google.';
 
   @override
-  String get netAddressWebdav => 'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)';
+  String get netAddressWebdav =>
+      'Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)';
 
   @override
-  String get netAddressS3 => 'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)';
+  String get netAddressS3 =>
+      'Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)';
 
   @override
   String get netAddressExample => 'Endereço (ex.: 192.168.0.10)';
@@ -2749,7 +2904,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netActiveMode => 'Modo ativo';
 
   @override
-  String get netActiveModeHint => 'Use só se o modo passivo (padrão) não listar as pastas.';
+  String get netActiveModeHint =>
+      'Use só se o modo passivo (padrão) não listar as pastas.';
 
   @override
   String get netDomain => 'Domínio ou grupo de trabalho (opcional)';
@@ -2797,7 +2953,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get netGoogleOneAccount => 'No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.';
+  String get netGoogleOneAccount =>
+      'No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.';
 
   @override
   String netDriveFailed(String error) {
@@ -2838,7 +2995,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get netFileChangedTitle => 'O arquivo foi alterado. Enviar a nova versão para o servidor?';
+  String get netFileChangedTitle =>
+      'O arquivo foi alterado. Enviar a nova versão para o servidor?';
 
   @override
   String netFileChangedMessage(String name, String folder) {
@@ -2852,11 +3010,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netNewVersionSent => 'Nova versão enviada';
 
   @override
-  String get netCopyFirst => 'Copie arquivos na aba Arquivos e volte aqui para enviar.';
+  String get netCopyFirst =>
+      'Copie arquivos na aba Arquivos e volte aqui para enviar.';
 
   @override
   String netFilesUploaded(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -2942,7 +3102,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserWindowsCount(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'Janelas ($countString)';
@@ -2994,14 +3155,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserNothingFound => 'Nada encontrado nesta pasta';
 
   @override
-  String get browserNothingFoundHint => 'Toque em 🔍 para buscar também nas subpastas.';
+  String get browserNothingFoundHint =>
+      'Toque em 🔍 para buscar também nas subpastas.';
 
   @override
   String get browserWindows => 'Janelas';
 
   @override
   String browserPasteToMove(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3016,7 +3179,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserPasteToCopy(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3057,7 +3221,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserSelectRange => 'Selecionar intervalo';
 
   @override
-  String get browserSelectRangeHint => 'Marca tudo entre o primeiro e o último selecionado';
+  String get browserSelectRangeHint =>
+      'Marca tudo entre o primeiro e o último selecionado';
 
   @override
   String get browserSendToDevice => 'Enviar para aparelho';
@@ -3099,7 +3264,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserFullStorageAnalysis => 'Análise completa do armazenamento';
 
   @override
-  String get browserClipboardHint => 'Toque num conjunto para colar nesta pasta';
+  String get browserClipboardHint =>
+      'Toque num conjunto para colar nesta pasta';
 
   @override
   String get browserClipCut => 'Recortado';
@@ -3108,10 +3274,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserClipCopied => 'Copiado';
 
   @override
-  String get browserClipGone => 'Esses itens não existem mais no lugar de origem';
+  String get browserClipGone =>
+      'Esses itens não existem mais no lugar de origem';
 
   @override
-  String get browserPasteIntoItself => 'Não dá para colar uma pasta dentro dela mesma';
+  String get browserPasteIntoItself =>
+      'Não dá para colar uma pasta dentro dela mesma';
 
   @override
   String get browserMoveToTitle => 'Mover para';
@@ -3126,37 +3294,45 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserCopyHere => 'Copiar aqui';
 
   @override
-  String get browserPutIntoItself => 'Não dá para colocar uma pasta dentro dela mesma';
+  String get browserPutIntoItself =>
+      'Não dá para colocar uma pasta dentro dela mesma';
 
   @override
   String get browserAlreadyHere => 'Já está nesta pasta';
 
   @override
   String browserHiddenMarked(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString itens marcados — some quando \"Mostrar ocultos\" estiver desligado',
-      one: '$countString item marcado — some quando \"Mostrar ocultos\" estiver desligado',
-      zero: '$countString itens marcados — some quando \"Mostrar ocultos\" estiver desligado',
+      other:
+          '$countString itens marcados — some quando \"Mostrar ocultos\" estiver desligado',
+      one:
+          '$countString item marcado — some quando \"Mostrar ocultos\" estiver desligado',
+      zero:
+          '$countString itens marcados — some quando \"Mostrar ocultos\" estiver desligado',
     );
     return '$_temp0';
   }
 
   @override
   String browserHiddenFromList(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString itens ocultos da lista • Configurações › Itens ocultos',
+      other:
+          '$countString itens ocultos da lista • Configurações › Itens ocultos',
       one: '$countString item oculto da lista • Configurações › Itens ocultos',
-      zero: '$countString itens ocultos da lista • Configurações › Itens ocultos',
+      zero:
+          '$countString itens ocultos da lista • Configurações › Itens ocultos',
     );
     return '$_temp0';
   }
@@ -3176,7 +3352,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get browserNoShortcuts => 'O launcher deste aparelho não aceita atalhos';
+  String get browserNoShortcuts =>
+      'O launcher deste aparelho não aceita atalhos';
 
   @override
   String get browserOpenAsText => 'Texto';
@@ -3214,7 +3391,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserStartupKeepSnack => 'Estas janelas abrem ao iniciar o app';
 
   @override
-  String get browserStartupLastSnack => 'Ao iniciar, reabre as janelas da última vez';
+  String get browserStartupLastSnack =>
+      'Ao iniciar, reabre as janelas da última vez';
 
   @override
   String get browserStartupKeep => 'Abrir estas janelas ao iniciar';
@@ -3224,6 +3402,36 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get browserCloseWindow => 'Fechar janela';
+
+  @override
+  String get browserKeyboardShortcuts => 'Atalhos de teclado';
+
+  @override
+  String get browserKeyDeleteForever => 'Excluir sem passar pela lixeira';
+
+  @override
+  String get browserKeySwitchWindow => 'Janela seguinte / anterior';
+
+  @override
+  String get browserKeyClearSelection => 'Limpar seleção ou fechar a busca';
+
+  @override
+  String get browserKeyOpenSelected => 'Abrir o item selecionado';
+
+  @override
+  String get browserKeyClickSelect =>
+      'Ctrl+clique marca um a um; Shift+clique marca o intervalo';
+
+  @override
+  String get browserKeyMouseButtons =>
+      'Botões laterais do mouse: voltar e avançar';
+
+  @override
+  String get browserKeyDrop =>
+      'Arraste arquivos do sistema para cá para copiá-los';
+
+  @override
+  String get browserDropHere => 'Solte para copiar para esta pasta';
 
   @override
   String get browserDetailType => 'Tipo';
@@ -3341,7 +3549,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get browserNoAppToOpen => 'Nenhum app instalado abre este tipo de arquivo';
+  String get browserNoAppToOpen =>
+      'Nenhum app instalado abre este tipo de arquivo';
 
   @override
   String browserCannotReadFolder(String message) {
@@ -3349,7 +3558,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get browserNothingToShare => 'Nada para compartilhar: a pasta está vazia';
+  String get browserNothingToShare =>
+      'Nada para compartilhar: a pasta está vazia';
 
   @override
   String browserTooManyToShare(int limit) {
@@ -3385,7 +3595,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserMovedToTrash(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3400,7 +3611,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserDeletedCount(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3415,7 +3627,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserDoneWithFailures(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3430,7 +3643,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserConflicts(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3464,7 +3678,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get browserPasswordTooShort => 'A senha precisa de pelo menos 4 caracteres';
+  String get browserPasswordTooShort =>
+      'A senha precisa de pelo menos 4 caracteres';
 
   @override
   String get browserPasswordsMismatch => 'As senhas não conferem';
@@ -3473,7 +3688,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserZipHint => 'Abre em qualquer aparelho, sem app extra.';
 
   @override
-  String get browser7zHint => 'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.';
+  String get browser7zHint =>
+      'Arquivos menores (LZMA2). Precisa de 7-Zip ou similar para abrir.';
 
   @override
   String get browserTarHint => 'Junta sem comprimir; comum em Linux e backups.';
@@ -3545,11 +3761,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get comparePickTitle => 'Comparar com qual pasta?';
 
   @override
-  String get compareNested => 'Uma pasta está dentro da outra. Escolha duas pastas separadas.';
+  String get compareNested =>
+      'Uma pasta está dentro da outra. Escolha duas pastas separadas.';
 
   @override
   String compareReading(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3563,14 +3781,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get compareCheckingContent => 'Conferindo o conteúdo byte a byte. Em pastas grandes pode demorar.';
+  String get compareCheckingContent =>
+      'Conferindo o conteúdo byte a byte. Em pastas grandes pode demorar.';
 
   @override
   String get compareIdentical => 'As pastas são iguais';
 
   @override
   String compareSame(int count, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3615,14 +3835,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String compareCopyConfirm(int count, String size, String name) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString arquivos ($size) vão para $name. Nada é substituído nem apagado.',
-      one: '$countString arquivo ($size) vai para $name. Nada é substituído nem apagado.',
+      other:
+          '$countString arquivos ($size) vão para $name. Nada é substituído nem apagado.',
+      one:
+          '$countString arquivo ($size) vai para $name. Nada é substituído nem apagado.',
       zero: 'Nada a copiar.',
     );
     return '$_temp0';
@@ -3634,7 +3857,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get compareCopyStarted => 'Copiando. Quando terminar, a comparação é refeita.';
+  String get compareCopyStarted =>
+      'Copiando. Quando terminar, a comparação é refeita.';
 
   @override
   String compareFailed(String error) {
@@ -3708,7 +3932,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsBackupsIn(int count, String path) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3739,7 +3964,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsFoldersDeleted(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3754,17 +3980,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsFoldersDeletedPartial(int count, int failed) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
-    final intl.NumberFormat failedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat failedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String failedString = failedNumberFormat.format(failed);
 
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString pastas apagadas; o Android não deixou apagar $failedString',
-      one: '$countString pasta apagada; o Android não deixou apagar $failedString',
-      zero: '$countString pastas apagadas; o Android não deixou apagar $failedString',
+      other:
+          '$countString pastas apagadas; o Android não deixou apagar $failedString',
+      one:
+          '$countString pasta apagada; o Android não deixou apagar $failedString',
+      zero:
+          '$countString pastas apagadas; o Android não deixou apagar $failedString',
     );
     return '$_temp0';
   }
@@ -3797,7 +4028,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsBackupsSavedTo(int count, String path) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3811,11 +4043,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get appsSystemCannotUninstall => 'Apps do sistema não podem ser desinstalados.';
+  String get appsSystemCannotUninstall =>
+      'Apps do sistema não podem ser desinstalados.';
 
   @override
   String appsUninstallTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3841,7 +4075,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsParts(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3872,7 +4107,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appsSystemDetails => 'Detalhes no sistema';
 
   @override
-  String get appsSystemDetailsHint => 'Permissões, armazenamento, forçar parada';
+  String get appsSystemDetailsHint =>
+      'Permissões, armazenamento, forçar parada';
 
   @override
   String get appsClearSelection => 'Limpar seleção';
@@ -3906,7 +4142,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String appsSummary(int count, String size) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -3993,7 +4230,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorSaveEditTitle => 'Salvar edição';
 
   @override
-  String get editorSaveEditMessage => 'Substituir o original ou salvar como uma cópia nova?';
+  String get editorSaveEditMessage =>
+      'Substituir o original ou salvar como uma cópia nova?';
 
   @override
   String get editorReplaceOriginal => 'Substituir original';
@@ -4002,7 +4240,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorSaveCopy => 'Salvar cópia';
 
   @override
-  String get editorWholeVideoMarked => 'O trecho marcado é o vídeo inteiro: não sobraria nada';
+  String get editorWholeVideoMarked =>
+      'O trecho marcado é o vídeo inteiro: não sobraria nada';
 
   @override
   String editorVideoSavedTo(String path) {
@@ -4019,7 +4258,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get editorRemoveSegment => 'Remover o trecho';
 
   @override
-  String get editorRemoveSegmentHint => 'Junta o início e o fim, sem o trecho marcado';
+  String get editorRemoveSegmentHint =>
+      'Junta o início e o fim, sem o trecho marcado';
 
   @override
   String get editorKeepSegmentHint => 'Exporta só o trecho marcado';
@@ -4053,7 +4293,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String editorMergeVideosTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4081,7 +4322,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get editorVideoOpenFailed => 'Não foi possível abrir este vídeo no editor.';
+  String get editorVideoOpenFailed =>
+      'Não foi possível abrir este vídeo no editor.';
 
   @override
   String get homeCategoryFiles => 'Gerenciar arquivos';
@@ -4202,7 +4444,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeMyTools => 'Minhas ferramentas';
 
   @override
-  String get homeMyToolsEditing => 'Minhas ferramentas (toque para tirar do início)';
+  String get homeMyToolsEditing =>
+      'Minhas ferramentas (toque para tirar do início)';
 
   @override
   String get homeSectionPlaces => 'Locais';
@@ -4278,7 +4521,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String homeMinutesAgo(int minutes) {
-    final intl.NumberFormat minutesNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat minutesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String minutesString = minutesNumberFormat.format(minutes);
 
     return 'há $minutesString min';
@@ -4286,7 +4530,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String homeHoursAgo(int hours) {
-    final intl.NumberFormat hoursNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat hoursNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String hoursString = hoursNumberFormat.format(hours);
 
     return 'há $hoursString h';
@@ -4309,7 +4554,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String homeRecentImagesIn(int count, String folder) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4324,7 +4570,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String homeRecentFilesIn(int count, String folder) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4341,14 +4588,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeBookmarks => 'Favoritos';
 
   @override
-  String get homeBookmarksEmpty => 'No menu ⋮ de uma pasta ou arquivo, toque em \"Adicionar aos favoritos\".';
+  String get homeBookmarksEmpty =>
+      'No menu ⋮ de uma pasta ou arquivo, toque em \"Adicionar aos favoritos\".';
 
   @override
   String get toolsDefaultBaseName => 'Arquivo';
 
   @override
   String toolsItemsRenamed(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4413,7 +4662,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsFixNames(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4428,7 +4678,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsRenameItems(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4451,7 +4702,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get toolsUrlHint => 'https://exemplo.com/arquivo.zip';
 
   @override
-  String get toolsFileNameHint => 'Nome do arquivo (opcional, senão vem do link)';
+  String get toolsFileNameHint =>
+      'Nome do arquivo (opcional, senão vem do link)';
 
   @override
   String get toolsDestination => 'Destino';
@@ -4509,7 +4761,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsMergePdfsTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4533,7 +4786,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsCreatePdfTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4560,7 +4814,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsExtractTitle(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'Extrair páginas ($countString no total)';
@@ -4606,7 +4861,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsGifDuration(int seconds) {
-    final intl.NumberFormat secondsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat secondsNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
 
     return 'Duração: $secondsString s';
@@ -4617,7 +4873,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsGifFps(int fps) {
-    final intl.NumberFormat fpsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat fpsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String fpsString = fpsNumberFormat.format(fps);
 
     return '$fpsString qps';
@@ -4679,31 +4937,37 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsUseTrash => 'Usar a lixeira';
 
   @override
-  String get settingsUseTrashHint => 'Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar';
+  String get settingsUseTrashHint =>
+      'Excluir move para a Lixeira do Nexa Files, de onde dá para restaurar';
 
   @override
   String get settingsAppLock => 'Bloquear o app';
 
   @override
-  String get settingsAppLockHint => 'Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files';
+  String get settingsAppLockHint =>
+      'Pede digital, rosto ou PIN do aparelho ao abrir o Nexa Files';
 
   @override
-  String get settingsAppLockConfirmReason => 'Confirmar o bloqueio do Nexa Files';
+  String get settingsAppLockConfirmReason =>
+      'Confirmar o bloqueio do Nexa Files';
 
   @override
-  String get settingsAppLockNoCredential => 'Configure uma digital ou PIN no aparelho antes.';
+  String get settingsAppLockNoCredential =>
+      'Configure uma digital ou PIN no aparelho antes.';
 
   @override
   String get settingsLockServers => 'Pedir desbloqueio para abrir servidores';
 
   @override
-  String get settingsLockServersHint => 'Digital, rosto ou PIN antes de conectar a um servidor salvo';
+  String get settingsLockServersHint =>
+      'Digital, rosto ou PIN antes de conectar a um servidor salvo';
 
   @override
   String get settingsExportSettings => 'Salvar configurações';
 
   @override
-  String get settingsExportSettingsHint => 'Favoritos, servidores e preferências (senhas não vão junto)';
+  String get settingsExportSettingsHint =>
+      'Favoritos, servidores e preferências (senhas não vão junto)';
 
   @override
   String get settingsImportSettings => 'Restaurar configurações';
@@ -4712,7 +4976,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsRestoreDefaults => 'Restaurar configurações padrão';
 
   @override
-  String get settingsRestoreDefaultsHint => 'Mantém favoritos, servidores, senhas e o bloqueio do app';
+  String get settingsRestoreDefaultsHint =>
+      'Mantém favoritos, servidores, senhas e o bloqueio do app';
 
   @override
   String settingsAboutVersion(String version) {
@@ -4727,7 +4992,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsCheckUpdates => 'Verificar atualizações ao abrir';
 
   @override
-  String get settingsCheckUpdatesHint => 'Consulta o GitHub do Nexa no máximo a cada 12 horas';
+  String get settingsCheckUpdatesHint =>
+      'Consulta o GitHub do Nexa no máximo a cada 12 horas';
 
   @override
   String get settingsCheckUpdatesNow => 'Procurar atualização agora';
@@ -4738,6 +5004,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settingsExportDiagnosticsHint =>
       'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)';
+
+  @override
+  String get settingsDevMode => 'Modo desenvolvedor';
+
+  @override
+  String get settingsDevModeHint =>
+      'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal';
+
+  @override
+  String get galleryNoDate => 'Sem data';
 
   @override
   String settingsDiagnosticsSaved(String path) {
@@ -4756,7 +5032,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String settingsAutoCleanHint(int days) {
-    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String daysString = daysNumberFormat.format(days);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4831,7 +5109,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String settingsHiddenItemsCount(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -4857,7 +5136,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsFolderAppIcons => 'Ícone do app nas pastas';
 
   @override
-  String get settingsFolderAppIconsHint => 'WhatsApp, Telegram e outras pastas criadas por apps';
+  String get settingsFolderAppIconsHint =>
+      'WhatsApp, Telegram e outras pastas criadas por apps';
 
   @override
   String get settingsFolderCounts => 'Quantidade de itens nas pastas';
@@ -4875,7 +5155,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsRespectNomedia => 'Respeitar .nomedia';
 
   @override
-  String get settingsRespectNomediaHint => 'Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias';
+  String get settingsRespectNomediaHint =>
+      'Imagens, Vídeos e Áudio ignoram pastas marcadas, como nas galerias';
 
   @override
   String get settingsHomeDir => 'Pasta inicial';
@@ -4901,13 +5182,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsResumePlayback => 'Continuar de onde parou';
 
   @override
-  String get settingsResumePlaybackHint => 'Reabre o vídeo no ponto em que você saiu';
+  String get settingsResumePlaybackHint =>
+      'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu';
 
   @override
   String get settingsHwDecoder => 'Decodificação por hardware';
 
   @override
-  String get settingsHwDecoderHint => 'Mais leve na bateria; desligue se o vídeo travar';
+  String get settingsHwDecoderHint =>
+      'Mais leve na bateria; desligue se o vídeo travar';
 
   @override
   String get settingsPlayInBackground => 'Tocar em segundo plano';
@@ -4920,7 +5203,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String settingsSubtitlesSummary(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Tamanho $percentString%';
@@ -4928,7 +5212,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String settingsSubtitlesSummaryBox(int percent) {
-    final intl.NumberFormat percentNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Tamanho $percentString%, com fundo escuro';
@@ -4938,13 +5223,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsDefaultSpeed => 'Velocidade padrão';
 
   @override
-  String get settingsDefaultSpeedHint => 'No player, o menu de velocidade muda só o vídeo aberto';
+  String get settingsDefaultSpeedHint =>
+      'No player, o menu de velocidade muda só o vídeo aberto';
 
   @override
   String get settingsDoubleTapSeek => 'Avanço do toque duplo';
 
   @override
-  String get settingsDoubleTapSeekHint => 'Toque duas vezes nas laterais do vídeo';
+  String get settingsDoubleTapSeekHint =>
+      'Toque duas vezes nas laterais do vídeo';
 
   @override
   String get settingsVideoEnd => 'Ao terminar o vídeo';
@@ -4953,13 +5240,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsPlayerGestures => 'Gestos de brilho e volume';
 
   @override
-  String get settingsPlayerGesturesHint => 'Arrastar na vertical: esquerda brilho, direita volume';
+  String get settingsPlayerGesturesHint =>
+      'Arrastar na vertical: esquerda brilho, direita volume';
 
   @override
   String get settingsOpenLandscape => 'Abrir na horizontal';
 
   @override
-  String get settingsOpenLandscapeHint => 'Gira a tela conforme o vídeo; desligado, abre em pé';
+  String get settingsOpenLandscapeHint =>
+      'Gira a tela conforme o vídeo; desligado, abre em pé';
 
   @override
   String get settingsPauseOnNoisy => 'Pausar ao desconectar o fone';
@@ -4974,19 +5263,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsDefaultZipLevel => 'Compressão padrão do ZIP';
 
   @override
-  String get settingsBackupBeforeUninstall => 'Copiar o APK antes de desinstalar';
+  String get settingsBackupBeforeUninstall =>
+      'Copiar o APK antes de desinstalar';
 
   @override
-  String get settingsBackupBeforeUninstallHint => 'Dá para reinstalar depois, mesmo sem a loja';
+  String get settingsBackupBeforeUninstallHint =>
+      'Dá para reinstalar depois, mesmo sem a loja';
 
   @override
   String get settingsAppBackupDir => 'Pasta de backup de apps';
 
   @override
-  String get settingsOfferCleanAppFolders => 'Oferecer limpar as pastas do app ao desinstalar';
+  String get settingsOfferCleanAppFolders =>
+      'Oferecer limpar as pastas do app ao desinstalar';
 
   @override
-  String get settingsOfferCleanAppFoldersHint => 'Android/data, media e obb que o app deixou para trás';
+  String get settingsOfferCleanAppFoldersHint =>
+      'Android/data, media e obb que o app deixou para trás';
 
   @override
   String get settingsEditorFontSize => 'Tamanho da fonte do editor';
@@ -4995,7 +5288,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsEditorWrap => 'Quebrar linhas';
 
   @override
-  String get settingsEditorWrapHint => 'Linhas longas continuam embaixo, sem rolar para o lado';
+  String get settingsEditorWrapHint =>
+      'Linhas longas continuam embaixo, sem rolar para o lado';
 
   @override
   String get settingsEditorLineNumbers => 'Números de linha';
@@ -5004,7 +5298,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsEditorAutoSave => 'Salvar automaticamente';
 
   @override
-  String get settingsEditorAutoSaveHint => 'Grava o arquivo alguns segundos depois de cada mudança';
+  String get settingsEditorAutoSaveHint =>
+      'Grava o arquivo alguns segundos depois de cada mudança';
 
   @override
   String get settingsFtpPort => 'Porta do servidor FTP';
@@ -5025,7 +5320,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsSyncEdited => 'Enviar de volta arquivos editados';
 
   @override
-  String get settingsSyncEditedHint => 'Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado';
+  String get settingsSyncEditedHint =>
+      'Ao voltar de outro app, oferece enviar ao servidor o arquivo remoto alterado';
 
   @override
   String get settingsFtpPasswordRandom => 'Senha aleatória a cada início';
@@ -5084,20 +5380,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsTrashDays => 'Dias na lixeira';
 
   @override
-  String get settingsTrashDaysHint => 'Depois disso, a limpeza automática apaga de vez';
+  String get settingsTrashDaysHint =>
+      'Depois disso, a limpeza automática apaga de vez';
 
   @override
   String get settingsClearHistory => 'Limpar histórico de reprodução';
 
   @override
-  String get settingsClearHistoryHint => 'Esquece onde você parou em cada vídeo';
+  String get settingsClearHistoryHint =>
+      'Esquece onde você parou em cada vídeo';
 
   @override
   String get settingsHistoryAlreadyEmpty => 'O histórico já estava vazio';
 
   @override
   String settingsHistoryCleared(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -5148,7 +5447,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get commonChecksumMismatch => '✗ Não confere: arquivo diferente ou corrompido';
+  String get commonChecksumMismatch =>
+      '✗ Não confere: arquivo diferente ou corrompido';
 
   @override
   String get commonChecksumVerify => 'Verificar integridade (MD5/SHA)';
@@ -5174,7 +5474,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String commonUseCount(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'Usar $countString';
@@ -5191,7 +5492,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String commonLabelWithCount(int count, String label) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return '$label $countString';
@@ -5228,13 +5530,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonTheme => 'Tema';
 
   @override
-  String get commonThemeOledHint => 'Em telas OLED/AMOLED, pixel preto fica apagado e gasta menos bateria.';
+  String get commonThemeOledHint =>
+      'Em telas OLED/AMOLED, pixel preto fica apagado e gasta menos bateria.';
 
   @override
-  String get commonThemeSystemHintOled => 'Segue o aparelho; no modo escuro usa preto OLED.';
+  String get commonThemeSystemHintOled =>
+      'Segue o aparelho; no modo escuro usa preto OLED.';
 
   @override
-  String get commonThemeSystemHintGray => 'Segue o aparelho; no modo escuro usa cinza escuro.';
+  String get commonThemeSystemHintGray =>
+      'Segue o aparelho; no modo escuro usa cinza escuro.';
 
   @override
   String get commonAppColor => 'Cor do app';
@@ -5286,13 +5591,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get uiUnlock => 'Desbloquear';
 
   @override
-  String get uiHiddenNotice => 'Só somem da lista do Nexa. Não é proteção: para isso use o Cofre.';
+  String get uiHiddenNotice =>
+      'Só somem da lista do Nexa. Não é proteção: para isso use o Cofre.';
 
   @override
   String get uiHiddenEmpty => 'Nenhum item oculto';
 
   @override
-  String get uiHiddenEmptyHint => 'Use \"Ocultar da lista\" no menu de um arquivo ou pasta.';
+  String get uiHiddenEmptyHint =>
+      'Use \"Ocultar da lista\" no menu de um arquivo ou pasta.';
 
   @override
   String get uiOptions => 'Opções';
@@ -5345,7 +5652,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String uiReceivedFiles(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -5360,7 +5668,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String uiAndMore(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     return 'e mais $countString…';
@@ -5441,7 +5750,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String uiTrashEmptyBody(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -5467,7 +5777,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get uiTrashIsEmpty => 'Lixeira vazia';
 
   @override
-  String get uiTrashIsEmptyHint => 'Itens excluídos ficam aqui até você restaurar ou esvaziar.';
+  String get uiTrashIsEmptyHint =>
+      'Itens excluídos ficam aqui até você restaurar ou esvaziar.';
 
   @override
   String uiTrashDeletedAt(String date, String size) {
@@ -5559,7 +5870,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coreVideoEndRepeat => 'Repetir';
 
   @override
-  String get coreNotSettingsBackup => 'Não é um backup de configurações do Nexa Files';
+  String get coreNotSettingsBackup =>
+      'Não é um backup de configurações do Nexa Files';
 
   @override
   String get coreKeepOldest => 'Mais antiga';
@@ -5584,25 +5896,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coreJunkThumbsTitle => 'Miniaturas em cache';
 
   @override
-  String get coreJunkThumbsDesc => 'Prévias geradas pela galeria; são recriadas quando necessário.';
+  String get coreJunkThumbsDesc =>
+      'Prévias geradas pela galeria; são recriadas quando necessário.';
 
   @override
   String get coreJunkCacheTitle => 'Cache temporário';
 
   @override
-  String get coreJunkCacheDesc => 'Pastas temporárias do sistema e deste app, sem uso há mais de um dia.';
+  String get coreJunkCacheDesc =>
+      'Pastas temporárias do sistema e deste app, sem uso há mais de um dia.';
 
   @override
   String get coreJunkLooseTitle => 'Logs e temporários soltos';
 
   @override
-  String get coreJunkLooseDesc => 'Arquivos .tmp e .log fora das pastas de apps. Revise antes de marcar.';
+  String get coreJunkLooseDesc =>
+      'Arquivos .tmp e .log fora das pastas de apps. Revise antes de marcar.';
 
   @override
   String get coreJunkApksTitle => 'Instaladores APK';
 
   @override
-  String get coreJunkApksDesc => 'APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.';
+  String get coreJunkApksDesc =>
+      'APKs baixados. Depois de instalar o app, o arquivo não é mais necessário.';
 
   @override
   String get coreArchiveTooManyItems => 'Arquivo com itens demais';
@@ -5797,7 +6113,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coreCopying => 'Copiando';
 
   @override
-  String get coreCopyIntoItself => 'Não é possível copiar uma pasta para dentro dela mesma';
+  String get coreCopyIntoItself =>
+      'Não é possível copiar uma pasta para dentro dela mesma';
 
   @override
   String get coreAlreadyInTrash => 'O item já está na lixeira';
@@ -5819,7 +6136,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coreDownloadCancelled => 'Download cancelado';
 
   @override
-  String get coreUpdateSumMismatch => 'O arquivo baixado não confere com a soma SHA-256 da release';
+  String get coreUpdateSumMismatch =>
+      'O arquivo baixado não confere com a soma SHA-256 da release';
 
   @override
   String get coreVaultCorrupt => 'Arquivo do cofre corrompido ou alterado';
@@ -5840,7 +6158,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get coreVaultIncomplete => 'Arquivo do cofre incompleto';
 
   @override
-  String get coreVaultOwnItems => 'Itens do próprio cofre não podem ir para o cofre';
+  String get coreVaultOwnItems =>
+      'Itens do próprio cofre não podem ir para o cofre';
 
   @override
   String coreVaultVerifyFailed(String name) {
@@ -5884,7 +6203,8 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String networkBackupSent(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
     String _temp0 = intl.Intl.pluralLogic(
@@ -5899,14 +6219,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String networkBackupWithFailures(String sent, int failed) {
-    final intl.NumberFormat failedNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat failedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
     final String failedString = failedNumberFormat.format(failed);
 
     return '$sent, $failedString com falha';
   }
 
   @override
-  String get networkBackupFailedNoPassword => 'Falhou: abra o servidor uma vez no app para salvar a senha';
+  String get networkBackupFailedNoPassword =>
+      'Falhou: abra o servidor uma vez no app para salvar a senha';
 
   @override
   String networkBackupFailed(String error) {
@@ -5929,7 +6251,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get networkDriveNotFound => 'Não encontrado no Drive';
 
   @override
-  String get networkDriveCannotDownload => 'Este tipo de item do Google não pode ser baixado';
+  String get networkDriveCannotDownload =>
+      'Este tipo de item do Google não pode ser baixado';
 
   @override
   String get networkDriveUploadNotStarted => 'Google Drive não abriu o envio';
@@ -5938,13 +6261,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get networkGoogleNoKey => 'Build sem a chave do Google Drive';
 
   @override
-  String get networkGoogleLoginIncomplete => 'O login no Google não foi concluído';
+  String get networkGoogleLoginIncomplete =>
+      'O login no Google não foi concluído';
 
   @override
-  String get networkGoogleNoAuthorization => 'O Google não devolveu a autorização';
+  String get networkGoogleNoAuthorization =>
+      'O Google não devolveu a autorização';
 
   @override
-  String get networkGoogleLoginDonePage => 'Pronto! Pode fechar esta janela e voltar ao Nexa Files.';
+  String get networkGoogleLoginDonePage =>
+      'Pronto! Pode fechar esta janela e voltar ao Nexa Files.';
 
   @override
   String get networkGoogleLoginCanceledPage => 'Login cancelado.';
@@ -5983,7 +6309,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get networkPrivateKeyNotFound => 'Chave privada não encontrada. Edite o servidor e escolha a chave.';
+  String get networkPrivateKeyNotFound =>
+      'Chave privada não encontrada. Edite o servidor e escolha a chave.';
 
   @override
   String get networkFtpLoginFailed => 'Não foi possível entrar no servidor FTP';
@@ -6010,7 +6337,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get networkS3OpenBucket => 'Abra um bucket para enviar arquivos';
 
   @override
-  String get networkS3RenameFilesOnly => 'No S3 só é possível renomear arquivos';
+  String get networkS3RenameFilesOnly =>
+      'No S3 só é possível renomear arquivos';
 
   @override
   String get networkS3CopyFailed => 'S3: falha ao copiar';
@@ -6044,7 +6372,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get networkFolderSameName => 'Já existe uma pasta com esse nome no servidor';
+  String get networkFolderSameName =>
+      'Já existe uma pasta com esse nome no servidor';
 
   @override
   String get uiTaskUploaded => 'Enviado';
@@ -6131,7 +6460,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get timelineSplit => 'Dividir';
 
   @override
-  String get timelineSplitHint => 'Coloque a linha no meio de um trecho para dividir';
+  String get timelineSplitHint =>
+      'Coloque a linha no meio de um trecho para dividir';
 
   @override
   String get timelineVolume => 'Volume';
@@ -6155,7 +6485,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get timelineDuck => 'Abaixar durante os sons do vídeo';
 
   @override
-  String get timelineDuckHint => 'A música diminui quando alguém fala e volta depois. Só no vídeo exportado.';
+  String get timelineDuckHint =>
+      'A música diminui quando alguém fala e volta depois. Só no vídeo exportado.';
 
   @override
   String get timelineTransition => 'Transição';
@@ -6200,7 +6531,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get timelineTransitionLength => 'Duração';
 
   @override
-  String get timelineTransitionHint => 'A transição aparece no vídeo exportado; a prévia mostra um corte simples.';
+  String get timelineTransitionHint =>
+      'A transição aparece no vídeo exportado; a prévia mostra um corte simples.';
 
   @override
   String get timelineTool => 'Criar vídeo';
@@ -6217,7 +6549,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkTitle => 'Conectar a um aparelho';
 
   @override
-  String get linkSubtitle => 'Abra os arquivos do PC ou de outro celular com o Nexa.';
+  String get linkSubtitle =>
+      'Abra os arquivos do PC ou de outro celular com o Nexa.';
 
   @override
   String get linkDevices => 'Aparelhos com o Nexa';
@@ -6232,7 +6565,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkNone => 'Nenhum aparelho com o Nexa por perto';
 
   @override
-  String get linkNoneHint => 'Abra o Nexa no outro aparelho, na mesma rede Wi-Fi, e procure de novo.';
+  String get linkNoneHint =>
+      'Abra o Nexa no outro aparelho, na mesma rede Wi-Fi, e procure de novo.';
 
   @override
   String get linkSearchAgain => 'Procurar de novo';
@@ -6284,13 +6618,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkVisible => 'Aparecer para outros aparelhos';
 
   @override
-  String get linkVisibleHint => 'Com o Nexa aberto. Ninguém abre nada sem você permitir.';
+  String get linkVisibleHint =>
+      'Com o Nexa aberto. Ninguém abre nada sem você permitir.';
 
   @override
   String get linkFirewall => 'O celular não acha este PC?';
 
   @override
-  String get linkFirewallHint => 'Libera o Nexa no Firewall do Windows, em redes privadas.';
+  String get linkFirewallHint =>
+      'Libera o Nexa no Firewall do Windows, em redes privadas.';
 
   @override
   String get linkFirewallDone => 'Nexa liberado no firewall';
@@ -6299,7 +6635,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkFirewallFailed => 'O firewall não foi alterado';
 
   @override
-  String get networkNotSftp => 'O servidor não respondeu como SFTP. Confira o tipo (FTP ou SFTP) e a porta';
+  String get networkNotSftp =>
+      'O servidor não respondeu como SFTP. Confira o tipo (FTP ou SFTP) e a porta';
 
   @override
   String linkAskBack(String name) {
@@ -6307,7 +6644,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get linkAskBackHint => 'A permissão aparece na tela do outro aparelho.';
+  String get linkAskBackHint =>
+      'A permissão aparece na tela do outro aparelho.';
 
   @override
   String get linkSeeTheirs => 'Ver os arquivos dele também';
@@ -6319,7 +6657,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkRadarNone => 'Nenhum aparelho por perto';
 
   @override
-  String get linkRadarHint => 'Abra o Nexa no PC ou em outro celular, no mesmo Wi-Fi. Ele aparece aqui sozinho.';
+  String get linkRadarHint =>
+      'Abra o Nexa no PC ou em outro celular, no mesmo Wi-Fi. Ele aparece aqui sozinho.';
 
   @override
   String linkVisibleAs(String name) {
@@ -6342,7 +6681,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get docCannotOpen => 'Não deu para mostrar este arquivo aqui';
 
   @override
-  String get docCannotOpenHint => 'Ele pode estar danificado, protegido por senha ou em um formato mais antigo.';
+  String get docCannotOpenHint =>
+      'Ele pode estar danificado, protegido por senha ou em um formato mais antigo.';
 
   @override
   String get docEmpty => 'Nada para mostrar';
@@ -6360,7 +6700,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get docNext => 'Próximo';
 
   @override
-  String get docSlidesHint => 'Prévia com textos e imagens, sem as cores, os gráficos e as animações.';
+  String get docSlidesHint =>
+      'Prévia com textos e imagens, sem as cores, os gráficos e as animações.';
 
   @override
   String docPart(int number) {
@@ -6369,14 +6710,17 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String docSheetCut(int rows) {
-    final intl.NumberFormat rowsNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final intl.NumberFormat rowsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
     final String rowsString = rowsNumberFormat.format(rows);
 
     return 'Planilha grande: só aparecem as primeiras $rowsString linhas e 200 colunas.';
   }
 
   @override
-  String get vaultPasswordWeak => 'Fácil de adivinhar. Use uma frase ou misture palavras e números';
+  String get vaultPasswordWeak =>
+      'Fácil de adivinhar. Use uma frase ou misture palavras e números';
 
   @override
   String get vaultCurrentPassword => 'Senha atual';
@@ -6388,7 +6732,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get vaultPasswordChanged => 'Senha trocada';
 
   @override
-  String get vaultPasswordChangedFingerprint => 'Senha trocada. Ative a digital de novo para usá-la.';
+  String get vaultPasswordChangedFingerprint =>
+      'Senha trocada. Ative a digital de novo para usá-la.';
 
   @override
   String homeFree(String size) {
@@ -6401,7 +6746,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get vaultDeleteFromList => 'Para apagar do cofre, volte e use o menu ⋮ do arquivo';
+  String get vaultDeleteFromList =>
+      'Para apagar do cofre, volte e use o menu ⋮ do arquivo';
 
   @override
   String get vaultFolderDeleteTitle => 'Isto apaga arquivos do seu cofre';
@@ -6436,7 +6782,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get linkRenameHint => 'Vazio = nome do sistema';
 
   @override
-  String get netStreamImageError => 'Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.';
+  String get netStreamImageError =>
+      'Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.';
 
   @override
   String get netStreamMeteredTitle => 'Você está nos dados móveis';
@@ -6450,7 +6797,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get netStreamNoSeek => 'Este servidor não deixa abrir sem baixar.';
 
   @override
-  String get networkFtpCertUntrusted => 'A identidade do servidor não foi confirmada. A senha não foi enviada.';
+  String get networkFtpCertUntrusted =>
+      'A identidade do servidor não foi confirmada. A senha não foi enviada.';
 
   @override
   String get wormSendTitle => 'Enviar por código';
@@ -6471,13 +6819,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get wormGettingCode => 'Pedindo um código…';
 
   @override
-  String get wormWaiting => 'Esperando a outra pessoa digitar o código. Deixe o app aberto.';
+  String get wormWaiting =>
+      'Esperando a outra pessoa digitar o código. Deixe o app aberto.';
 
   @override
   String get wormConnected => 'Conectando os dois aparelhos…';
 
   @override
-  String get wormTellCode => 'Na outra ponta, abra Receber > Receber por código e digite:';
+  String get wormTellCode =>
+      'Na outra ponta, abra Receber > Receber por código e digite:';
 
   @override
   String get wormCodeLabel => 'Código';
@@ -6492,28 +6842,34 @@ class AppLocalizationsPt extends AppLocalizations {
   String get wormReceiveAsk => 'Receber este arquivo?';
 
   @override
-  String get wormWrongCode => 'O código não bate. Por segurança ele foi cancelado: peça um novo.';
+  String get wormWrongCode =>
+      'O código não bate. Por segurança ele foi cancelado: peça um novo.';
 
   @override
-  String get wormNotFound => 'Ninguém está enviando com esse código. Confira e tente de novo.';
+  String get wormNotFound =>
+      'Ninguém está enviando com esse código. Confira e tente de novo.';
 
   @override
   String get wormDeclined => 'O envio foi recusado.';
 
   @override
-  String get wormUnreachable => 'Os dois aparelhos não conseguiram se conectar. Tente de novo em outra rede.';
+  String get wormUnreachable =>
+      'Os dois aparelhos não conseguiram se conectar. Tente de novo em outra rede.';
 
   @override
-  String get wormService => 'O serviço de códigos não respondeu. Confira a internet e tente mais tarde.';
+  String get wormService =>
+      'O serviço de códigos não respondeu. Confira a internet e tente mais tarde.';
 
   @override
-  String get wormInterrupted => 'A conexão caiu no meio. Peça um código novo e tente outra vez.';
+  String get wormInterrupted =>
+      'A conexão caiu no meio. Peça um código novo e tente outra vez.';
 
   @override
   String get wormLeaveTitle => 'Cancelar a transferência?';
 
   @override
-  String get wormLeaveBody => 'Sair desta tela interrompe o envio ou o recebimento.';
+  String get wormLeaveBody =>
+      'Sair desta tela interrompe o envio ou o recebimento.';
 
   @override
   String get wormPrivacy =>
@@ -6538,7 +6894,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get greenTitle => 'Fundo verde';
 
   @override
-  String get greenNotFound => 'Não achei uma cor lisa nas bordas do vídeo. Escolha a cor do fundo abaixo.';
+  String get greenNotFound =>
+      'Não achei uma cor lisa nas bordas do vídeo. Escolha a cor do fundo abaixo.';
 
   @override
   String get greenColor => 'Cor a remover';
@@ -6556,7 +6913,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get greenStrength => 'Força';
 
   @override
-  String get greenStrengthHint => 'Aumente se sobrar fundo; diminua se a pessoa começar a sumir.';
+  String get greenStrengthHint =>
+      'Aumente se sobrar fundo; diminua se a pessoa começar a sumir.';
 
   @override
   String get greenBackdrop => 'Novo fundo';
@@ -6689,7 +7047,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get analysisLeaveHint => 'Se sair desta tela, a busca para, mas o que já foi lido fica guardado.';
+  String get analysisLeaveHint =>
+      'Se sair desta tela, a busca para, mas o que já foi lido fica guardado.';
 
   @override
   String get showPassword => 'Mostrar senha';
@@ -6698,10 +7057,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hidePassword => 'Ocultar senha';
 
   @override
-  String get vaultForgetWarning => 'Se esquecer a senha, não há como recuperar os arquivos.';
+  String get vaultForgetWarning =>
+      'Se esquecer a senha, não há como recuperar os arquivos.';
 
   @override
-  String get netFtpPlainWarning => 'A senha e os arquivos trafegam sem criptografia.';
+  String get netFtpPlainWarning =>
+      'A senha e os arquivos trafegam sem criptografia.';
 
   @override
   String get sortLargest => 'Maiores primeiro';
@@ -6749,9 +7110,12 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
-      one: 'Em $count grupo você marcou todas as cópias: não vai sobrar nenhuma.',
-      zero: 'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
+      other:
+          'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
+      one:
+          'Em $count grupo você marcou todas as cópias: não vai sobrar nenhuma.',
+      zero:
+          'Em $count grupos você marcou todas as cópias: não vai sobrar nenhuma.',
     );
     return '$_temp0';
   }
@@ -6788,4 +7152,103 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get compareIsFolder => 'pasta';
+
+  @override
+  String get settingsQuick => 'Rápidas';
+
+  @override
+  String get settingsAllTopics => 'Todas as configurações';
+
+  @override
+  String get settingsTopicAppearanceHint => 'Tema, cores e idioma';
+
+  @override
+  String get settingsTopicDisplayHint =>
+      'Arquivos ocultos, miniaturas e contagem nas pastas';
+
+  @override
+  String get settingsTopicFoldersHint =>
+      'Pasta inicial, de downloads e de recebidos';
+
+  @override
+  String get settingsTopicPlayerHint =>
+      'Retomar, legendas, velocidade e gestos';
+
+  @override
+  String get settingsTopicArchivesHint =>
+      'Formato e nível de compactação padrão';
+
+  @override
+  String get settingsTopicEditorHint =>
+      'Tamanho da letra, quebra de linha e salvamento';
+
+  @override
+  String get settingsTopicNetworkHint =>
+      'Servidor FTP e envio de arquivos editados';
+
+  @override
+  String get settingsTopicAppsHint =>
+      'Backup antes de desinstalar e restos de apps';
+
+  @override
+  String get settingsTopicSecurityHint =>
+      'Lixeira, bloqueio do app e dos servidores';
+
+  @override
+  String get settingsTopicCleanupHint =>
+      'Limpeza automática, cache, lixeira e histórico';
+
+  @override
+  String get settingsTopicBackupHint =>
+      'Exportar, importar ou restaurar as configurações';
+
+  @override
+  String get settingsTopicAboutHint =>
+      'Versão, atualizações, licenças e diagnóstico';
+
+  @override
+  String get settingsHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get settingsHideStickersHint =>
+      'Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros';
+
+  @override
+  String get analysisShowStickers => 'Mostrar figurinhas';
+
+  @override
+  String get analysisHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get analysisStickersShown => 'Figurinhas visíveis em Imagens';
+
+  @override
+  String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
+
+  @override
+  String get viewerSleepEndOfTrack => 'No fim desta música';
+
+  @override
+  String get viewerStopMusic => 'Parar música';
+
+  @override
+  String get viewerLyrics => 'Letra';
+
+  @override
+  String get viewerMediaInfo => 'Informações do arquivo';
+
+  @override
+  String get viewerInfoFile => 'Arquivo';
+
+  @override
+  String get viewerInfoFormat => 'Formato';
+
+  @override
+  String get viewerInfoVideo => 'Vídeo';
+
+  @override
+  String get viewerInfoAudio => 'Áudio';
+
+  @override
+  String get viewerInfoSubtitle => 'Legenda';
 }

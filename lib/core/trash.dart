@@ -62,6 +62,8 @@ class Trash {
     if (isWithin(root, path)) throw FileSystemException(currentL10n.coreAlreadyInTrash, path);
     await Directory(joinPath(root, 'files')).create(recursive: true);
     await Directory(joinPath(root, 'info')).create(recursive: true);
+    // Como no cofre: galerias e outros apps que varrem o armazenamento não mostram fotos/vídeos excluídos.
+    if (Platform.isAndroid) await File(joinPath(root, '.nomedia')).create().catchError((_) => File(root));
     final type = await FileSystemEntity.type(path, followLinks: false);
     final (size, _) = await measure(path);
     final item = TrashItem(
@@ -82,7 +84,7 @@ class Trash {
       }),
     );
     try {
-      item.isDir ? await Directory(path).rename(item.storedPath) : await File(path).rename(item.storedPath);
+      await renameAny(path, item.storedPath);
     } on FileSystemException {
       await File(item.infoPath).delete().catchError((_) => File(item.infoPath));
       rethrow;
@@ -126,7 +128,7 @@ class Trash {
     final parent = parentOf(item.originalPath);
     await Directory(parent).create(recursive: true);
     final target = await uniquePath(parent, item.name);
-    item.isDir ? await Directory(item.storedPath).rename(target) : await File(item.storedPath).rename(target);
+    await renameAny(item.storedPath, target);
     await File(item.infoPath).delete();
     await scanMedia([target]);
     return target;

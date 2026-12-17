@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.graphics.BitmapFactory
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -70,6 +71,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
     fun dispose() {
         activity.unregisterReceiver(receiver)
         shown.forEach { nm.cancel(it) }
+        PlaybackService.stop(activity)
         nm.cancel(MEDIA_ID)
         session?.release()
         session = null
@@ -94,6 +96,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
                     result.success(null)
                 }
                 "mediaStop" -> {
+                    PlaybackService.stop(activity)
                     nm.cancel(MEDIA_ID)
                     session?.release()
                     session = null
@@ -178,11 +181,14 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
         val artist = call.argument<String>("artist") ?: ""
         val duration = (call.argument<Number>("duration") ?: 0).toLong()
         val position = (call.argument<Number>("position") ?: 0).toLong()
+        val speed = (call.argument<Number>("speed") ?: 1).toFloat()
+        val art = call.argument<ByteArray>("art")?.let { runCatching { BitmapFactory.decodeByteArray(it, 0, it.size) }.getOrNull() }
         s.setMetadata(
             MediaMetadataCompat.Builder()
                 .putString(MediaMetadataCompat.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, artist)
                 .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, duration)
+                .apply { if (art != null) putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art) }
                 .build(),
         )
         s.setPlaybackState(
@@ -195,7 +201,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
                 )
                 .setState(
                     if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
-                    position, if (playing) 1f else 0f,
+                    position, if (playing) speed else 0f,
                 )
                 .build(),
         )
@@ -203,6 +209,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             .setSmallIcon(R.drawable.ic_stat_nexa)
             .setContentTitle(title)
             .setContentText(artist)
+            .setLargeIcon(art)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(playing)
             .setOnlyAlertOnce(true)
@@ -217,7 +224,13 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             .addAction(android.R.drawable.ic_media_next, activity.getString(R.string.media_next), pending(ACTION_MEDIA, MEDIA_ID, "next"))
             .setStyle(MediaNotificationCompat.MediaStyle().setMediaSession(s.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
-        nm.notify(MEDIA_ID, n)
+        if (playing) {
+            // Sem o serviço o Android fecha o app com a tela desligada; se não deixar iniciar, fica só a notificação.
+            if (!PlaybackService.playing(activity, MEDIA_ID, n)) nm.notify(MEDIA_ID, n)
+        } else {
+            PlaybackService.paused(activity, n)
+            nm.notify(MEDIA_ID, n)
+        }
     }
 
     private fun canWriteSettings() = Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.System.canWrite(activity)

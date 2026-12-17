@@ -62,7 +62,8 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('pt'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -146,7 +152,7 @@ abstract class AppLocalizations {
   /// No description provided for @details.
   ///
   /// In pt, this message translates to:
-  /// **'Detalhes'**
+  /// **'Propriedades'**
   String get details;
 
   /// No description provided for @clear.
@@ -837,7 +843,12 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
+  String analysisHistoryChartLabel(
+    String fromSize,
+    String fromDay,
+    String toSize,
+    String toDay,
+  );
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -1138,6 +1149,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Álbuns'**
   String get analysisAlbums;
+
+  /// No description provided for @galleryFavorites.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos'**
+  String get galleryFavorites;
+
+  /// No description provided for @galleryFavoriteAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritar'**
+  String get galleryFavoriteAdd;
+
+  /// No description provided for @galleryFavoriteRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar dos favoritos'**
+  String get galleryFavoriteRemove;
+
+  /// No description provided for @galleryFavoritesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no coração ao ver uma foto'**
+  String get galleryFavoritesHint;
 
   /// No description provided for @analysisWhichCopyToKeep.
   ///
@@ -4877,6 +4912,60 @@ abstract class AppLocalizations {
   /// **'Fechar janela'**
   String get browserCloseWindow;
 
+  /// No description provided for @browserKeyboardShortcuts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atalhos de teclado'**
+  String get browserKeyboardShortcuts;
+
+  /// No description provided for @browserKeyDeleteForever.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir sem passar pela lixeira'**
+  String get browserKeyDeleteForever;
+
+  /// No description provided for @browserKeySwitchWindow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Janela seguinte / anterior'**
+  String get browserKeySwitchWindow;
+
+  /// No description provided for @browserKeyClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção ou fechar a busca'**
+  String get browserKeyClearSelection;
+
+  /// No description provided for @browserKeyOpenSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir o item selecionado'**
+  String get browserKeyOpenSelected;
+
+  /// No description provided for @browserKeyClickSelect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ctrl+clique marca um a um; Shift+clique marca o intervalo'**
+  String get browserKeyClickSelect;
+
+  /// No description provided for @browserKeyMouseButtons.
+  ///
+  /// In pt, this message translates to:
+  /// **'Botões laterais do mouse: voltar e avançar'**
+  String get browserKeyMouseButtons;
+
+  /// No description provided for @browserKeyDrop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste arquivos do sistema para cá para copiá-los'**
+  String get browserKeyDrop;
+
+  /// No description provided for @browserDropHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para copiar para esta pasta'**
+  String get browserDropHere;
+
   /// No description provided for @browserDetailType.
   ///
   /// In pt, this message translates to:
@@ -7115,6 +7204,24 @@ abstract class AppLocalizations {
   /// **'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)'**
   String get settingsExportDiagnosticsHint;
 
+  /// No description provided for @settingsDevMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo desenvolvedor'**
+  String get settingsDevMode;
+
+  /// No description provided for @settingsDevModeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal'**
+  String get settingsDevModeHint;
+
+  /// No description provided for @galleryNoDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem data'**
+  String get galleryNoDate;
+
   /// No description provided for @settingsDiagnosticsSaved.
   ///
   /// In pt, this message translates to:
@@ -7358,7 +7465,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsResumePlaybackHint.
   ///
   /// In pt, this message translates to:
-  /// **'Reabre o vídeo no ponto em que você saiu'**
+  /// **'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu'**
   String get settingsResumePlaybackHint;
 
   /// No description provided for @settingsHwDecoder.
@@ -10564,9 +10671,184 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'pasta'**
   String get compareIsFolder;
+
+  /// No description provided for @settingsQuick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rápidas'**
+  String get settingsQuick;
+
+  /// No description provided for @settingsAllTopics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas as configurações'**
+  String get settingsAllTopics;
+
+  /// No description provided for @settingsTopicAppearanceHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tema, cores e idioma'**
+  String get settingsTopicAppearanceHint;
+
+  /// No description provided for @settingsTopicDisplayHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivos ocultos, miniaturas e contagem nas pastas'**
+  String get settingsTopicDisplayHint;
+
+  /// No description provided for @settingsTopicFoldersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta inicial, de downloads e de recebidos'**
+  String get settingsTopicFoldersHint;
+
+  /// No description provided for @settingsTopicPlayerHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Retomar, legendas, velocidade e gestos'**
+  String get settingsTopicPlayerHint;
+
+  /// No description provided for @settingsTopicArchivesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato e nível de compactação padrão'**
+  String get settingsTopicArchivesHint;
+
+  /// No description provided for @settingsTopicEditorHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho da letra, quebra de linha e salvamento'**
+  String get settingsTopicEditorHint;
+
+  /// No description provided for @settingsTopicNetworkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Servidor FTP e envio de arquivos editados'**
+  String get settingsTopicNetworkHint;
+
+  /// No description provided for @settingsTopicAppsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Backup antes de desinstalar e restos de apps'**
+  String get settingsTopicAppsHint;
+
+  /// No description provided for @settingsTopicSecurityHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lixeira, bloqueio do app e dos servidores'**
+  String get settingsTopicSecurityHint;
+
+  /// No description provided for @settingsTopicCleanupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpeza automática, cache, lixeira e histórico'**
+  String get settingsTopicCleanupHint;
+
+  /// No description provided for @settingsTopicBackupHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar, importar ou restaurar as configurações'**
+  String get settingsTopicBackupHint;
+
+  /// No description provided for @settingsTopicAboutHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão, atualizações, licenças e diagnóstico'**
+  String get settingsTopicAboutHint;
+
+  /// No description provided for @settingsHideStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar figurinhas'**
+  String get settingsHideStickers;
+
+  /// No description provided for @settingsHideStickersHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros'**
+  String get settingsHideStickersHint;
+
+  /// No description provided for @analysisShowStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar figurinhas'**
+  String get analysisShowStickers;
+
+  /// No description provided for @analysisHideStickers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ocultar figurinhas'**
+  String get analysisHideStickers;
+
+  /// No description provided for @analysisStickersShown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinhas visíveis em Imagens'**
+  String get analysisStickersShown;
+
+  /// No description provided for @analysisStickersHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'Figurinhas ocultas de Imagens'**
+  String get analysisStickersHidden;
+
+  /// No description provided for @viewerSleepEndOfTrack.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim desta música'**
+  String get viewerSleepEndOfTrack;
+
+  /// No description provided for @viewerStopMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar música'**
+  String get viewerStopMusic;
+
+  /// No description provided for @viewerLyrics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Letra'**
+  String get viewerLyrics;
+
+  /// No description provided for @viewerMediaInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informações do arquivo'**
+  String get viewerMediaInfo;
+
+  /// No description provided for @viewerInfoFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo'**
+  String get viewerInfoFile;
+
+  /// No description provided for @viewerInfoFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato'**
+  String get viewerInfoFormat;
+
+  /// No description provided for @viewerInfoVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get viewerInfoVideo;
+
+  /// No description provided for @viewerInfoAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio'**
+  String get viewerInfoAudio;
+
+  /// No description provided for @viewerInfoSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda'**
+  String get viewerInfoSubtitle;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -10575,7 +10857,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

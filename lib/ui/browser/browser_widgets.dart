@@ -610,9 +610,10 @@ class EntryGridTile extends StatelessWidget {
 
 /// Linha ".." que sobe uma pasta.
 class UpListTile extends StatelessWidget {
-  const UpListTile({super.key, required this.onTap, this.compact = false});
+  const UpListTile({super.key, required this.onTap, this.compact = false, this.info});
   final VoidCallback onTap;
   final bool compact;
+  final Widget? info; // "16 itens • 315 MB" da pasta aberta
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -626,6 +627,7 @@ class UpListTile extends StatelessWidget {
           FolderIcon(emblem: Icons.arrow_upward_rounded, size: compact ? 32 : 44),
           const SizedBox(width: 14),
           Text('..', style: Theme.of(context).textTheme.titleMedium),
+          if (info case final i?) ...[const SizedBox(width: 16), Expanded(child: i)],
         ],
       ),
     ),
@@ -633,8 +635,9 @@ class UpListTile extends StatelessWidget {
 }
 
 class UpGridTile extends StatelessWidget {
-  const UpGridTile({super.key, required this.onTap});
+  const UpGridTile({super.key, required this.onTap, this.info});
   final VoidCallback onTap;
+  final Widget? info;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -643,12 +646,13 @@ class UpGridTile extends StatelessWidget {
     child: InkWell(
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
-      child: const Column(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64),
-          SizedBox(height: 8),
-          Text('..'),
+          const Flexible(child: FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64)),
+          const SizedBox(height: 8),
+          const Text('..'),
+          if (info case final i?) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: i),
         ],
       ),
     ),
@@ -713,7 +717,7 @@ class FolderCountText extends StatelessWidget {
   final TextStyle style;
 
   // Estático: a closure vai para o isolate do índice. Uma consulta por pasta aberta, não por linha.
-  static Map<String, int> Function(StorageIndex) _sizesIn(String dir) =>
+  static Map<String, int> Function(StorageIndex) sizesIn(String dir) =>
       (i) => {for (final d in i.nodeAt(dir)?.dirs ?? const <IndexDir>[]) joinPath(dir, d.name): d.size};
 
   @override
@@ -723,7 +727,7 @@ class FolderCountText extends StatelessWidget {
       listenable: StorageIndexService.instance,
       builder: (context, _) {
         final dir = parentOf(entry.path);
-        final size = StorageIndexService.instance.watch('sizes:$dir', dir, _sizesIn(dir))?[entry.path] ?? 0;
+        final size = StorageIndexService.instance.watch('sizes:$dir', dir, sizesIn(dir))?[entry.path] ?? 0;
         return Text(
           [
             if (snap.data case final n?) context.l10n.nItems(n),
@@ -736,5 +740,51 @@ class FolderCountText extends StatelessWidget {
         );
       },
     ),
+  );
+}
+
+/// Tamanho de uma pasta segundo a análise já feita (0 se ainda não analisada). Escuta o índice.
+int indexedSize(String path) {
+  final dir = parentOf(path);
+  return StorageIndexService.instance.watch('sizes:$dir', dir, FolderCountText.sizesIn(dir))?[path] ?? 0;
+}
+
+/// "16 itens • 315 MB" da pasta aberta; o tamanho só aparece se a análise já passou por ela.
+class FolderInfoText extends StatelessWidget {
+  const FolderInfoText({super.key, required this.path, required this.count});
+  final String path;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: StorageIndexService.instance,
+    builder: (context, _) {
+      final size = indexedSize(path);
+      return Text(
+        [context.l10n.nItems(count), if (size > 0) formatBytes(size)].join(' • '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
+      );
+    },
+  );
+}
+
+/// "3 selecionados • 1,2 GB": pastas entram com o tamanho da análise, quando já existe.
+class SelectionTitle extends StatelessWidget {
+  const SelectionTitle({super.key, required this.entries});
+  final List<FsEntry> entries;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: StorageIndexService.instance,
+    builder: (context, _) {
+      var bytes = 0;
+      for (final e in entries) {
+        bytes += e.isDir ? indexedSize(e.path) : e.size;
+      }
+      final n = context.l10n.nSelected(entries.length);
+      return Text(bytes > 0 ? '$n • ${formatBytes(bytes)}' : n, maxLines: 1, overflow: TextOverflow.ellipsis);
+    },
   );
 }

@@ -139,6 +139,16 @@ class _RecRowState extends State<_RecRow> {
     // Listas pequenas montadas aqui (APKs instalados); as do índice vêm em páginas do isolate.
     RecKind.installedApks => ItemsPage.list(root, s.title, s.why, rec.items),
     RecKind.screenshots => ItemsPage.insight(root, rec.kind, s.title, s.why, kind: FileKind.image),
+    // Mensageiros: primeiro as pastas ("WhatsApp Stickers" com 200 mil figurinhas não afoga as fotos).
+    RecKind.messengers when rec.breakdown.isNotEmpty => _MessengerFoldersPage(
+      root: root,
+      title: s.title,
+      shares: rec.breakdown,
+      count: rec.count,
+      all: () => rec.items.isNotEmpty
+          ? ItemsPage.list(root, s.title, s.why, rec.items)
+          : ItemsPage.insight(root, rec.kind, s.title, s.why),
+    ),
     _ =>
       rec.items.isNotEmpty
           ? ItemsPage.list(root, s.title, s.why, rec.items)
@@ -152,7 +162,7 @@ class _RecRowState extends State<_RecRow> {
     final what = rec.kind == RecKind.trash ? l.nItems(rec.count) : l.nFiles(rec.count);
     // Mensageiros: as subpastas ("WhatsApp Video"…) dizem mais que os arquivos soltos.
     final rows = rec.kind == RecKind.messengers
-        ? [for (final share in rec.breakdown.take(3)) _shareRow(context, share)]
+        ? [for (final share in rec.breakdown.take(3)) _shareRow(context, root, share)]
         : [
             for (final i in rec.preview)
               rec.kind == RecKind.trash ||
@@ -244,23 +254,60 @@ class _RecRowState extends State<_RecRow> {
   String _detail(AnalysisItem i) => rec.kind == RecKind.trash
       ? currentL10n.analysisDeletedAgo(formatRelativeDate(i.modified!))
       : AppState.instance.friendlyPath(parentOf(i.path));
+}
 
-  /// Uma subpasta do mensageiro (ex.: "WhatsApp Video"): toque revisa só ela.
-  Widget _shareRow(BuildContext context, FolderShare share) => PreviewRow(
-    item: AnalysisItem(path: share.path, size: share.size, isDir: true, label: share.label),
-    leading: FolderIcon(path: share.path, size: 40),
-    subtitle: [
-      context.l10n.nFiles(share.count),
-      if (share.sent > 0) context.l10n.analysisSent(formatBytes(share.sent)),
-    ].join(' • '),
-    onTap: () => _push(
-      context,
-      ItemsPage.under(
+/// Uma subpasta do mensageiro (ex.: "WhatsApp Video"): toque revisa só ela.
+Widget _shareRow(BuildContext context, String root, FolderShare share) => PreviewRow(
+  item: AnalysisItem(path: share.path, size: share.size, isDir: true, label: share.label),
+  leading: FolderIcon(path: share.path, size: 40),
+  subtitle: [
+    context.l10n.nFiles(share.count),
+    if (share.sent > 0) context.l10n.analysisSent(formatBytes(share.sent)),
+  ].join(' • '),
+  onTap: () => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ItemsPage.under(
         root,
         share.path,
         share.label,
         share.sent > 0 ? context.l10n.analysisSentByYou(formatBytes(share.sent)) : context.l10n.analysisReceived,
       ),
+    ),
+  ),
+);
+
+/// "Ver tudo" dos mensageiros: cada subpasta com o seu tamanho; no fim, todos os arquivos juntos.
+class _MessengerFoldersPage extends StatelessWidget {
+  const _MessengerFoldersPage({
+    required this.root,
+    required this.title,
+    required this.shares,
+    required this.count,
+    required this.all,
+  });
+  final String root;
+  final String title;
+  final List<FolderShare> shares;
+  final int count;
+  final Widget Function() all;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+      children: [
+        for (final share in shares) _shareRow(context, root, share),
+        const Divider(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.list_rounded),
+          title: Text(context.l10n.analysisAllFiles),
+          subtitle: Text(context.l10n.nFiles(count)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => all())),
+        ),
+      ],
     ),
   );
 }

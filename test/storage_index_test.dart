@@ -62,6 +62,12 @@ void main() {
         [for (final i in idx.filesOfKind(root, FileKind.image, skipNomedia: skip)) i.name]..sort();
     expect(images(skip: false), ['deep.jpg', 'st.jpg', 'x.jpg', 'y.png', 'z.jpg']);
     expect(images(skip: true), ['x.jpg', 'y.png', 'z.jpg']);
+    // Figurinhas: a pasta "Stickers" sai mesmo sem olhar o .nomedia.
+    expect([for (final i in idx.filesOfKind(root, FileKind.image, skipStickers: true)) i.name]..sort(), [
+      'x.jpg',
+      'y.png',
+      'z.jpg',
+    ]);
     expect(idx.recent(root, 1).length, 9); // tudo é novo, menos o oculto .nomedia
     expect(idx.olderThan(root, 1, now: DateTime.now().add(const Duration(days: 3))).length, 10);
     final same = idx.sizeGroups(root);
