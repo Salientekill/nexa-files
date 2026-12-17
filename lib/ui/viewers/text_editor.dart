@@ -13,10 +13,13 @@ import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../../core/text_encoding.dart';
 import '../../l10n/l10n.dart';
+import '../editors/bracket_match.dart';
 import '../editors/code_languages.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
 import '../editors/markdown_style.dart';
+import '../editors/quick_keys.dart';
+import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 
@@ -47,7 +50,8 @@ class _TextEditorState extends State<TextEditor> {
   TextEnc _enc = TextEnc.utf8;
   Uint8List _bytes = Uint8List(0); // conteúdo lido, para "Reabrir com codificação"
   bool _formatChanged = false; // codificação ou fim de linha trocados: salvar regrava mesmo sem editar
-  Timer? _autoSave;
+  Timer? _autoSave, _wordsTimer;
+  CodeAutocompletePromptsBuilder? _prompts; // palavras-chave da linguagem + palavras do arquivo
   String? _error;
   bool _loading = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
   // Valores iniciais vêm das Configurações; o menu muda só o arquivo aberto.
@@ -77,6 +81,7 @@ class _TextEditorState extends State<TextEditor> {
     VaultOpen.unsaved.remove(_saveForVault);
     _ctrl.removeListener(_onChanged);
     _autoSave?.cancel();
+    _wordsTimer?.cancel();
     _find.dispose();
     _ctrl.dispose();
     super.dispose();
@@ -88,6 +93,10 @@ class _TextEditorState extends State<TextEditor> {
     if (dirty && !_readOnly && AppState.instance.settings.editorAutoSave) {
       _autoSave?.cancel();
       _autoSave = Timer(const Duration(seconds: 3), () => _save(quiet: true));
+    }
+    if (_prompts != null) {
+      _wordsTimer?.cancel();
+      _wordsTimer = Timer(const Duration(seconds: 2), () => mounted ? setState(_refreshWords) : null);
     }
     final undo = _ctrl.canUndo, redo = _ctrl.canRedo;
     if (dirty == _dirty && undo == _canUndo && redo == _canRedo) return;
@@ -148,6 +157,16 @@ class _TextEditorState extends State<TextEditor> {
     _ctrl.clearHistory(); // "desfazer" não pode voltar ao editor vazio
     _saved = _ctrl.text;
     _dirty = false;
+    _refreshWords();
+  }
+
+  void _refreshWords() {
+    final lang = _language;
+    if (lang == null || _readOnly) return; // texto comum: sugestão no meio de frases mais atrapalha
+    _prompts = DefaultCodeAutocompletePromptsBuilder(
+      language: lang.$2,
+      directPrompts: [for (final w in fileWords(_ctrl.text)) CodeKeywordPrompt(word: w)],
+    );
   }
 
   Future<void> _chooseEncoding() async {
@@ -352,7 +371,7 @@ class _TextEditorState extends State<TextEditor> {
                     : _localImage(uri, alt),
                 padding: const EdgeInsets.all(20),
               )
-            : _editor(),
+            : _withQuickKeys(_editor()),
       ),
     );
   }
@@ -453,7 +472,30 @@ class _TextEditorState extends State<TextEditor> {
     ),
   ];
 
+  /// No celular, com o teclado aberto, a faixa de teclas rápidas fica logo acima dele.
+  Widget _withQuickKeys(Widget editor) {
+    // shortcut: só no Android; no computador o teclado físico já tem as teclas.
+    // A Column fica sempre: trocar o pai do editor quando o teclado abre o recriaria e fecharia o teclado.
+    final show = !_readOnly && Platform.isAndroid && MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Column(
+      children: [
+        Expanded(child: editor),
+        if (show) QuickKeysBar(controller: _ctrl, onSave: _save, onFind: _find.findMode),
+      ],
+    );
+  }
+
   Widget _editor() {
+    final prompts = _prompts;
+    if (prompts == null) return _codeEditor();
+    return CodeAutocomplete(
+      viewBuilder: (context, notifier, onSelected) => WordPromptsView(notifier: notifier, onSelected: onSelected),
+      promptsBuilder: prompts,
+      child: _codeEditor(),
+    );
+  }
+
+  Widget _codeEditor() {
     final scheme = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return CodeEditor(
@@ -477,6 +519,7 @@ class _TextEditorState extends State<TextEditor> {
           if (AppState.instance.settings.editorLineNumbers)
             DefaultCodeLineNumber(controller: editing, notifier: notifier),
           DefaultCodeChunkIndicator(width: 18, controller: chunk, notifier: notifier),
+          BracketGuide(controller: editing, notifier: notifier),
         ],
       ),
       findBuilder: (context, controller, readOnly) =>
