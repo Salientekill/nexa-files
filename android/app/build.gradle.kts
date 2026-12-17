@@ -79,7 +79,7 @@ flutter {
 
 dependencies {
     // Temas AppCompat exigidos pelo local_auth (BiometricPrompt).
-    implementation("androidx.appcompat:appcompat:1.7.1")
+    implementation("androidx.appcompat:appcompat:1.8.0")
     // MediaSessionCompat e MediaStyle: controles na tela de bloqueio, notificação e botões do fone.
-    implementation("androidx.media:media:1.7.0")
+    implementation("androidx.media:media:1.8.0")
 }
