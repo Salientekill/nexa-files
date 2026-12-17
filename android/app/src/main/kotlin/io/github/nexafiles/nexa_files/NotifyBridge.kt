@@ -228,7 +228,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             // Sem o serviço o Android fecha o app com a tela desligada; se não deixar iniciar, fica só a notificação.
             if (!PlaybackService.playing(activity, MEDIA_ID, n)) nm.notify(MEDIA_ID, n)
         } else {
-            PlaybackService.paused(activity)
+            PlaybackService.paused(activity, n)
             nm.notify(MEDIA_ID, n)
         }
     }
