@@ -289,6 +289,12 @@ Future<int?> pickSleepTimer(BuildContext context, {required bool active, String?
     );
 
 /// Informações técnicas do arquivo (formato, codecs, resolução, faixas), como no MX Player.
+String? _formatName(String? format, String name) {
+  if (format == null || !format.contains(',')) return format?.toUpperCase();
+  final dot = name.lastIndexOf('.');
+  return dot < 0 ? format.split(',').first.toUpperCase() : name.substring(dot + 1).toUpperCase();
+}
+
 Future<void> showMediaInfoSheet(BuildContext context, fvp.MediaInfo? info, String name) {
   final l = context.l10n;
   String? lang(Map<String, String> m) => m['language'] ?? m['LANGUAGE'];
@@ -299,7 +305,8 @@ Future<void> showMediaInfoSheet(BuildContext context, fvp.MediaInfo? info, Strin
     if (info != null) ...[
       (
         l.viewerInfoFormat,
-        join([info.format?.toUpperCase(), formatClock(Duration(milliseconds: info.duration)), kbps(info.bitRate)]),
+        // O ffmpeg dá a família inteira ("mov,mp4,m4a,…"): mostra a extensão. A taxa total do libmdk vem errada.
+        join([_formatName(info.format, name), formatClock(Duration(milliseconds: info.duration))]),
       ),
       for (final v in info.video ?? const <fvp.VideoStreamInfo>[])
         (

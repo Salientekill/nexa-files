@@ -42,7 +42,7 @@ enum VideoFit {
 
 const playbackSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0];
 
-/// Barras de controle sobre o vídeo (topo, centro, rodapé). Sem estado: tudo vem por parâmetro.
+/// Barras de controle sobre o vídeo (topo, centro, rodapé). Só o painel que desce tem estado próprio.
 class VideoControls extends StatefulWidget {
   const VideoControls({
     super.key,
@@ -66,6 +66,7 @@ class VideoControls extends StatefulWidget {
     required this.onLock,
     this.onEdit,
     this.onMore,
+    this.onPanel,
   });
 
   final String title;
@@ -78,6 +79,7 @@ class VideoControls extends StatefulWidget {
   final ValueChanged<double> onSpeed;
   final VoidCallback? onEdit; // null em streams: só arquivos locais podem ser editados
   final VoidCallback? onMore; // menu com atraso de legenda/áudio, equalizador, timer, A-B…
+  final ValueChanged<bool>? onPanel; // avisa a tela para não esconder os controles com o painel aberto
 
   @override
   State<VideoControls> createState() => _VideoControlsState();
@@ -85,6 +87,17 @@ class VideoControls extends StatefulWidget {
 
 class _VideoControlsState extends State<VideoControls> {
   bool _panel = false; // painel de botões aberto (desce da barra de cima)
+
+  void _setPanel(bool open) {
+    setState(() => _panel = open);
+    widget.onPanel?.call(open);
+  }
+
+  @override
+  void dispose() {
+    if (_panel) widget.onPanel?.call(false);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,80 +153,95 @@ class _VideoControlsState extends State<VideoControls> {
                       duration: const Duration(milliseconds: 200),
                       child: const Icon(Icons.expand_more_rounded, size: 30),
                     ),
-                    onPressed: () => setState(() => _panel = !_panel),
+                    onPressed: () => _setPanel(!_panel),
                   ),
                 ],
               ),
             ),
-            // Painel que desce: os botões se reorganizam em linhas, em pé ou deitado.
-            AnimatedSize(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              alignment: Alignment.topCenter,
-              child: !_panel
-                  ? const SizedBox(width: double.infinity)
-                  : Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(20)),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        children: [
-                          if (hasSubtitles)
-                            _PanelButton(
-                              icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_rounded,
-                              label: l.viewerAudioSubtitles,
-                              onTap: onSubtitles,
-                            ),
-                          PopupMenuButton<double>(
-                            tooltip: l.viewerSpeed,
-                            initialValue: speed,
-                            onSelected: onSpeed,
-                            itemBuilder: (_) => [
-                              for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x')),
-                            ],
-                            child: _PanelButton(icon: Icons.speed_rounded, label: '${l.viewerSpeed} ${speed}x'),
-                          ),
-                          _PanelButton(icon: fit.icon, label: fit.label(l), onTap: onFit),
-                          _PanelButton(
-                            icon: Icons.screen_rotation_rounded,
-                            label: l.viewerRotateScreen,
-                            onTap: onRotate,
-                          ),
-                          _PanelButton(icon: Icons.picture_in_picture_alt_rounded, label: l.viewerPip, onTap: onPip),
-                          if (onEdit != null)
-                            _PanelButton(icon: Icons.movie_edit, label: l.viewerEditVideo, onTap: onEdit),
-                          if (onMore != null)
-                            _PanelButton(icon: Icons.more_horiz_rounded, label: l.viewerMore, onTap: onMore),
-                        ],
-                      ),
-                    ),
-            ),
+            // Painel que desce por cima do vídeo: os botões se reorganizam em linhas, em pé ou deitado.
             Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Stack(
                 children: [
-                  IconButton(
-                    iconSize: 40,
-                    tooltip: context.l10n.viewerPrevVideo,
-                    icon: const Icon(Icons.skip_previous_rounded),
-                    onPressed: hasPrevious ? onPrevious : null,
+                  Center(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          iconSize: 40,
+                          tooltip: context.l10n.viewerPrevVideo,
+                          icon: const Icon(Icons.skip_previous_rounded),
+                          onPressed: hasPrevious ? onPrevious : null,
+                        ),
+                        const SizedBox(width: 28),
+                        IconButton.filled(
+                          iconSize: 48,
+                          style: IconButton.styleFrom(backgroundColor: Colors.white24),
+                          tooltip: value.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
+                          icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: fg),
+                          onPressed: onPlayPause,
+                        ),
+                        const SizedBox(width: 28),
+                        IconButton(
+                          iconSize: 40,
+                          tooltip: context.l10n.viewerNextVideo,
+                          icon: const Icon(Icons.skip_next_rounded),
+                          onPressed: hasNext ? onNext : null,
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 28),
-                  IconButton.filled(
-                    iconSize: 48,
-                    style: IconButton.styleFrom(backgroundColor: Colors.white24),
-                    tooltip: value.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
-                    icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: fg),
-                    onPressed: onPlayPause,
-                  ),
-                  const SizedBox(width: 28),
-                  IconButton(
-                    iconSize: 40,
-                    tooltip: context.l10n.viewerNextVideo,
-                    icon: const Icon(Icons.skip_next_rounded),
-                    onPressed: hasNext ? onNext : null,
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: !_panel
+                          ? const SizedBox(width: double.infinity)
+                          : Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(20)),
+                              child: Wrap(
+                                alignment: WrapAlignment.center,
+                                children: [
+                                  if (hasSubtitles)
+                                    _PanelButton(
+                                      icon: subtitlesOn
+                                          ? Icons.closed_caption_rounded
+                                          : Icons.closed_caption_off_rounded,
+                                      label: l.viewerAudioSubtitles,
+                                      onTap: onSubtitles,
+                                    ),
+                                  PopupMenuButton<double>(
+                                    tooltip: l.viewerSpeed,
+                                    initialValue: speed,
+                                    onSelected: onSpeed,
+                                    itemBuilder: (_) => [
+                                      for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x')),
+                                    ],
+                                    child: _PanelButton(icon: Icons.speed_rounded, label: '${l.viewerSpeed} ${speed}x'),
+                                  ),
+                                  _PanelButton(icon: fit.icon, label: fit.label(l), onTap: onFit),
+                                  _PanelButton(
+                                    icon: Icons.screen_rotation_rounded,
+                                    label: l.viewerRotateScreen,
+                                    onTap: onRotate,
+                                  ),
+                                  _PanelButton(
+                                    icon: Icons.picture_in_picture_alt_rounded,
+                                    label: l.viewerPip,
+                                    onTap: onPip,
+                                  ),
+                                  if (onEdit != null)
+                                    _PanelButton(icon: Icons.movie_edit, label: l.viewerEditVideo, onTap: onEdit),
+                                  if (onMore != null)
+                                    _PanelButton(icon: Icons.more_horiz_rounded, label: l.viewerMore, onTap: onMore),
+                                ],
+                              ),
+                            ),
+                    ),
                   ),
                 ],
               ),

@@ -56,6 +56,7 @@ class _VideoPageState extends State<VideoPage> {
   bool _controls = true, _locked = false, _wasPlaying = false, _ended = false, _landscape = true;
   bool _pip = false;
   Timer? _hideTimer, _feedbackTimer;
+  bool _panelOpen = false; // com o painel de opções aberto, os controles não somem sozinhos
   String? _feedback, _error;
   VideoFit _fit = VideoFit.fit;
   double _speed = AppState.instance.settings.defaultSpeed, _zoom = 1, _zoomStart = 1;
@@ -409,7 +410,7 @@ class _VideoPageState extends State<VideoPage> {
   void _scheduleHide() {
     _hideTimer?.cancel();
     _hideTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && (_ctrl?.value.isPlaying ?? false)) setState(() => _controls = false);
+      if (mounted && !_panelOpen && (_ctrl?.value.isPlaying ?? false)) setState(() => _controls = false);
     });
   }
 
@@ -654,6 +655,10 @@ class _VideoPageState extends State<VideoPage> {
     hasPrevious: _index > 0,
     hasNext: _index < _queue.length - 1,
     onPlayPause: _togglePlay,
+    onPanel: (open) {
+      _panelOpen = open;
+      if (!open) _scheduleHide();
+    },
     onSeek: (d) {
       _ctrl?.seekTo(d);
       _scheduleHide();
