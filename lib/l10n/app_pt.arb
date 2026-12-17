@@ -1665,6 +1665,14 @@
       }
     }
   },
+  "netConfirmCode": "Código de confirmação: {code}\nConfira se é o mesmo nos dois aparelhos.",
+  "@netConfirmCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "netSendingTo": "Enviando para {peer}",
   "@netSendingTo": {
     "placeholders": {
@@ -3935,6 +3943,7 @@
   "networkNearbyNothingToSend": "Nada para enviar",
   "networkNearbyDeclined": "O outro aparelho recusou",
   "networkNearbyBusy": "O outro aparelho está ocupado",
+  "networkNearbyOutdated": "O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia",
   "networkNearbyFailedCode": "Falha ({code})",
   "@networkNearbyFailedCode": {
     "placeholders": {
@@ -4257,6 +4266,9 @@
   "compareCheckingContentCount": "Conferindo o conteúdo byte a byte: {done} de {total}",
   "@compareCheckingContentCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
   "compareIsFolder": "pasta",
+  "netCheckCodeTitle": "Confira o código",
+  "netCheckCodeBody": "Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.",
+  "@netCheckCodeBody": {"placeholders": {"peer": {"type": "String"}, "host": {"type": "String"}, "code": {"type": "String"}}},
   "settingsQuick": "Rápidas",
   "settingsAllTopics": "Todas as configurações",
   "settingsTopicAppearanceHint": "Tema, cores e idioma",

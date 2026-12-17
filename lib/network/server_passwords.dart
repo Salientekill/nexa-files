@@ -14,8 +14,13 @@ class ServerPasswords {
   static String _key(RemoteServer s) =>
       'srv:${s.kind.name}${s.kind == RemoteKind.ftp ? '+${s.ftpSecurity}' : ''}://${_address(s)}';
 
+  static Future<void>? _migration;
+
   /// Até a 1.7 a chave do FTP não dizia a criptografia: passa a senha para a do servidor já salvo e apaga a antiga.
-  static Future<void> migrate(List<RemoteServer> servers) async {
+  /// Roda fora do caminho da abertura (o primeiro acesso ao Keystore custa caro); [read] e [save] esperam por ela.
+  static Future<void> migrate(List<RemoteServer> servers) => _migration = _migrate(servers);
+
+  static Future<void> _migrate(List<RemoteServer> servers) async {
     for (final s in servers.where((s) => s.kind == RemoteKind.ftp)) {
       final old = 'srv:ftp://${_address(s)}';
       try {
@@ -31,13 +36,17 @@ class ServerPasswords {
 
   static Future<String?> read(RemoteServer s) async {
     try {
+      await _migration;
       return await _storage.read(key: _key(s));
     } on Object {
       return null; // cofre indisponível/corrompido: pede a senha de novo
     }
   }
 
-  static Future<void> save(RemoteServer s, String password) => _storage.write(key: _key(s), value: password);
+  static Future<void> save(RemoteServer s, String password) async {
+    await _migration; // senão a migração ainda em curso gravaria a senha antiga por cima da nova
+    await _storage.write(key: _key(s), value: password);
+  }
 
   static Future<void> forget(RemoteServer s) => _storage.delete(key: _key(s));
 

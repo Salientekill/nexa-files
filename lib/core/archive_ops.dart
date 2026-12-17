@@ -48,8 +48,15 @@ bool isZipPath(String path) {
 /// true se a entrada [name] foi escolhida em [only] (ela mesma ou uma pasta que a contém). null = tudo.
 bool isEntrySelected(String name, Set<String>? only) {
   if (only == null) return true;
-  final n = name.endsWith('/') ? name.substring(0, name.length - 1) : name;
-  return only.any((s) => n == s || n.startsWith('$s/'));
+  var n = name.endsWith('/') ? name.substring(0, name.length - 1) : name;
+  // Sobe pelas pastas do próprio caminho: O(profundidade) por entrada. Antes era O(itens escolhidos):
+  // 2 mil escolhidos num compactado de 200 mil entradas = 400 milhões de comparações.
+  while (true) {
+    if (only.contains(n)) return true;
+    final slash = n.lastIndexOf('/');
+    if (slash < 0) return false;
+    n = n.substring(0, slash);
+  }
 }
 
 /// Conteúdo imediato da pasta [dir] ('' = raiz) de um compactado: pastas (inclusive as que só
@@ -59,9 +66,12 @@ List<ZipEntryInfo> archiveChildren(List<ZipEntryInfo> entries, String dir) {
   final dirs = <String, int>{};
   final files = <ZipEntryInfo>[];
   for (final e in entries) {
-    final name = e.name.replaceAll(r'\', '/');
+    final name = e.name.contains(r'\') ? e.name.replaceAll(r'\', '/') : e.name;
     if (!name.startsWith(prefix)) continue;
-    final rest = name.substring(prefix.length).replaceAll(RegExp(r'/+$'), '');
+    var rest = name.substring(prefix.length);
+    while (rest.endsWith('/')) {
+      rest = rest.substring(0, rest.length - 1);
+    }
     if (rest.isEmpty) continue;
     final slash = rest.indexOf('/');
     if (slash >= 0 || e.isDir) {

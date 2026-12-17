@@ -241,7 +241,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
   Widget? _thumb(RemoteEntry e) {
     final fs = widget.fs;
     if (fs is! DriveFs || e.thumb == null || !AppState.instance.settings.thumbnails) return null;
-    final icon = FileIcon(path: e.name, isDir: false, size: 40);
+    final icon = FileIcon(path: e.name, isDir: false, size: 40, local: false);
     return FutureBuilder(
       future: _thumbs[e.thumb!] ??= fs.thumbnail(e),
       builder: (_, s) => s.data == null
@@ -521,7 +521,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                 return ListTile(
                   selected: selected,
                   onLongPress: toggle,
-                  leading: _thumb(e) ?? FileIcon(path: e.name, isDir: e.isDir, size: 40),
+                  leading: _thumb(e) ?? FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
                   title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
                     [

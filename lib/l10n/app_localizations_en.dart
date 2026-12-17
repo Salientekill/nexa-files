@@ -2487,6 +2487,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String netConfirmCode(String code) {
+    return 'Confirmation code: $code\nCheck that both devices show the same code.';
+  }
+
+  @override
   String netSendingTo(String peer) {
     return 'Sending to $peer';
   }
@@ -6024,6 +6029,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkNearbyBusy => 'The other device is busy';
 
   @override
+  String get networkNearbyOutdated => 'The other device has an old Nexa version: update both to send encrypted';
+
+  @override
   String networkNearbyFailedCode(String code) {
     return 'Failed ($code)';
   }
@@ -6834,6 +6842,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get compareIsFolder => 'folder';
+
+  @override
+  String get netCheckCodeTitle => 'Check the code';
+
+  @override
+  String netCheckCodeBody(String peer, String host, String code) {
+    return 'Check that the other device ($peer, $host) shows this code:\n\n$code\n\nIf it differs, cancel: another device may be pretending to be it.';
+  }
 
   @override
   String get settingsQuick => 'Quick settings';

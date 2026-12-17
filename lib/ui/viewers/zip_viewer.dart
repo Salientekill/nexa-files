@@ -206,10 +206,31 @@ class _ZipViewerState extends State<ZipViewer> {
     );
   }
 
+  // Calculados uma vez por lista/pasta: o build roda a cada toque (selecionar um item) e varria o
+  // compactado inteiro de novo (100 mil entradas: centenas de ms de travada por toque).
+  List<ZipEntryInfo>? _all;
+  (int, int) _summary = (0, 0); // arquivos, bytes
+  String? _childrenDir;
+  List<ZipEntryInfo> _children = const [];
+
   Widget _list(List<ZipEntryInfo> all) {
-    final items = archiveChildren(all, _dir);
-    final files = all.where((e) => !e.isDir);
-    final total = files.fold<int>(0, (s, e) => s + e.size);
+    if (!identical(all, _all)) {
+      _all = all;
+      _childrenDir = null;
+      var n = 0, bytes = 0;
+      for (final e in all) {
+        if (e.isDir) continue;
+        n++;
+        bytes += e.size;
+      }
+      _summary = (n, bytes);
+    }
+    if (_childrenDir != _dir) {
+      _childrenDir = _dir;
+      _children = archiveChildren(all, _dir);
+    }
+    final items = _children;
+    final (fileCount, total) = _summary;
     final scheme = Theme.of(context).colorScheme;
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 96),
@@ -226,7 +247,7 @@ class _ZipViewerState extends State<ZipViewer> {
                   ),
             title: Text(
               _dir.isEmpty
-                  ? context.l10n.viewerArchiveSummary(context.l10n.nFiles(files.length), formatBytes(total))
+                  ? context.l10n.viewerArchiveSummary(context.l10n.nFiles(fileCount), formatBytes(total))
                   : '/$_dir',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -238,7 +259,7 @@ class _ZipViewerState extends State<ZipViewer> {
         final selected = _selected.contains(e.name);
         return ListTile(
           selected: selected,
-          leading: FileIcon(path: e.name, isDir: e.isDir, size: 40),
+          leading: FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
           title: Text(baseName(e.name), maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: selected ? const Icon(Icons.check_circle_rounded) : Text(formatBytes(e.size)),
           onTap: () => _tap(e),
