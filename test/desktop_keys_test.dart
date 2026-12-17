@@ -100,6 +100,12 @@ void main() {
       await t.pump();
     }
 
+    // Sem pumpAndSettle: com a barra fina de carregamento (indeterminada) a tela pode não assentar nunca.
+    Future<void> openDialog(WidgetTester t) async {
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+    }
+
     Set<String> selectedNames() => {for (final p in ctrl.tab.selected) baseName(p)};
 
     testWidgets('Ctrl+A, Esc, Ctrl+clique e Shift+clique', (t) async {
@@ -144,7 +150,7 @@ void main() {
       ctrl.toggleSelect(joinPath(dir, 'b.txt'));
       await t.pump();
       await t.sendKeyEvent(LogicalKeyboardKey.f2);
-      await t.pumpAndSettle();
+      await openDialog(t);
       expect(find.byType(TextField), findsOneWidget, reason: 'diálogo de renomear');
       expect(find.text('b.txt'), findsWidgets);
 
@@ -153,15 +159,15 @@ void main() {
       await t.pump();
       expect(ctrl.tab.path, dir);
       await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Cancelar')));
-      await t.pumpAndSettle();
+      await openDialog(t);
 
       ctrl.toggleSelect(joinPath(dir, 'c.txt'));
       await t.pump();
       await t.sendKeyEvent(LogicalKeyboardKey.delete);
-      await t.pumpAndSettle();
+      await openDialog(t);
       expect(find.byType(AlertDialog), findsOneWidget, reason: 'Delete pede confirmação como o botão');
       await t.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Cancelar')));
-      await t.pumpAndSettle();
+      await openDialog(t);
       expect(File(joinPath(dir, 'c.txt')).existsSync(), isTrue);
     });
 

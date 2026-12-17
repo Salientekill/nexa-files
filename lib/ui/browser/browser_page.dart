@@ -47,7 +47,8 @@ class _BrowserPageState extends State<BrowserPage> {
     _ctrl.ensureLoaded();
     // No HardwareKeyboard, e não num Focus: funciona sem depender de onde o foco ficou depois de trocar de aba
     // ou fechar um diálogo. [_onKey] confere se o navegador é mesmo o que está na frente.
-    HardwareKeyboard.instance.addHandler(_onKey);
+    // Só no computador: no Android um teclado Bluetooth faria o Delete abrir a exclusão e o Backspace voltar pasta.
+    if (_desktop) HardwareKeyboard.instance.addHandler(_onKey);
   }
 
   @override
