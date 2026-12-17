@@ -6,25 +6,29 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:fvp/fvp.dart';
+import 'package:fvp/mdk.dart' as fvp;
 import 'package:video_player/video_player.dart';
 
 import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/perf_log.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
+import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
 import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import 'now_playing.dart';
 import 'player_menu.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
 
-enum _Drag { none, seek, brightness, volume }
+enum _Drag { none, seek, brightness, volume, pan }
 
 /// Player de vídeo no estilo MX Player: gestos (arrastar = avançar/brilho/volume, toque duplo ±N s,
 /// pinça = zoom), velocidade, travar, modos de tela, legendas .srt/.vtt, retomar, playlist da pasta
@@ -54,6 +58,7 @@ class _VideoPageState extends State<VideoPage> {
   bool _controls = true, _locked = false, _wasPlaying = false, _ended = false, _landscape = true;
   bool _pip = false;
   Timer? _hideTimer, _feedbackTimer;
+  bool _panelOpen = false; // com o painel de opções aberto, os controles não somem sozinhos
   String? _feedback, _error;
   VideoFit _fit = VideoFit.fit;
   double _speed = AppState.instance.settings.defaultSpeed, _zoom = 1, _zoomStart = 1;
@@ -64,12 +69,14 @@ class _VideoPageState extends State<VideoPage> {
   (double, double, double) _colors = (0, 0, 0);
   Timer? _sleepTimer;
   bool _sleepAtEnd = false, _loop = false;
-  bool _software = !AppState.instance.settings.hwDecoder;
+  bool _software = _hwStuck || !AppState.instance.settings.hwDecoder;
   bool _background = AppState.instance.settings.playInBackground;
   Duration? _a, _b; // repetição A-B
 
   // Gesto de arrastar em andamento.
   Offset _dragStart = Offset.zero;
+  Offset _pan = Offset.zero, _panStart = Offset.zero; // deslocamento da imagem com zoom
+  double? _speedHeld; // velocidade de antes de segurar o dedo (2×)
   _Drag _drag = _Drag.none;
   Duration _seekFrom = Duration.zero, _seekTo = Duration.zero;
   double _bright = .5, _brightStart = .5;
@@ -91,6 +98,7 @@ class _VideoPageState extends State<VideoPage> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     pipMode.addListener(_onPip);
     audioNoisy.addListener(_onNoisy);
+    NowPlaying.instance.cover(true, pause: true);
     if (!AppState.instance.settings.openLandscape) _setLandscape(false);
     _queue = [widget.path];
     _load(0);
@@ -158,20 +166,37 @@ class _VideoPageState extends State<VideoPage> {
 
   @override
   void dispose() {
+    PerfLog.instance.dev('player: fechando ${baseName(_current)}');
     if (_sentMedia != null) _stopMedia();
+    NowPlaying.instance.cover(false);
     _saveResume();
     pipMode.removeListener(_onPip);
     audioNoisy.removeListener(_onNoisy);
     _hideTimer?.cancel();
     _feedbackTimer?.cancel();
     _sleepTimer?.cancel();
-    _ctrl?.dispose();
+    unawaited(_release(_ctrl));
     keepScreenOn(false);
     setAutoPip(false);
     setScreenBrightness(-1); // devolve o brilho do sistema
     SystemChrome.setPreferredOrientations(const []);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
+  }
+
+  // Com a PR #413 do fvp (packages/fvp), um MediaCodec empacado não trava mais o app, mas aquele
+  // player nunca termina de ser liberado. Daí em diante a sessão usa o decodificador por software.
+  static bool _hwStuck = false;
+
+  static Future<void> _release(VideoPlayerController? c) async {
+    if (c == null) return;
+    await c.dispose().timeout(
+      const Duration(seconds: 3),
+      onTimeout: () {
+        _hwStuck = true;
+        PerfLog.instance.log('player: liberação não terminou em 3 s; software até reiniciar o app');
+      },
+    );
   }
 
   void _onPip() => setState(() => _pip = pipMode.value);
@@ -249,12 +274,16 @@ class _VideoPageState extends State<VideoPage> {
       _ended = false;
       _error = null;
       _zoom = 1;
+      _pan = Offset.zero;
     });
-    await old?.dispose();
+    final dev = PerfLog.instance.dev;
+    dev('player: abrindo ${baseName(path)} (${_software ? 'software' : 'hardware'})');
+    await _release(old);
     c.addListener(() => _onTick(c));
     try {
       await c.initialize();
-    } on Object {
+    } on Object catch (e) {
+      dev('player: falha ao abrir: $e');
       if (mounted && identical(c, _ctrl)) {
         // Sem isso a tela de bloqueio continua mostrando o vídeo anterior.
         if (_sentMedia != null) _stopMedia();
@@ -265,14 +294,20 @@ class _VideoPageState extends State<VideoPage> {
       return;
     }
     if (!mounted || !identical(c, _ctrl)) return;
-    _readTracks(c);
+    await _readTracks(c);
+    if (!mounted || !identical(c, _ctrl)) return;
     final size = c.value.size;
+    dev(
+      'player: aberto ${size.width.toInt()}×${size.height.toInt()}, ${c.value.duration}, '
+      'áudio ${_tracks.audio.length}, legendas ${_tracks.subtitles.length}',
+    );
     if (AppState.instance.settings.openLandscape) _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
     _applyTuning(c);
     final resume = at == null && AppState.instance.settings.resumePlayback ? await ResumeStore.get(path) : null;
     if (at != null) await c.seekTo(at);
     if (resume != null && resume < c.value.duration) {
+      dev('player: retomando em $resume');
       await c.seekTo(resume);
       if (mounted) _offerRestart(resume);
     } else if (at == null && _software) {
@@ -283,7 +318,7 @@ class _VideoPageState extends State<VideoPage> {
   }
 
   /// Lê as faixas do arquivo (fvp) e escolhe áudio/legenda em português quando houver.
-  void _readTracks(VideoPlayerController c) {
+  Future<void> _readTracks(VideoPlayerController c) async {
     MediaTracks tracks;
     try {
       tracks = MediaTracks.of(c.getMediaInfo());
@@ -298,6 +333,10 @@ class _VideoPageState extends State<VideoPage> {
       });
     });
     _tracks = tracks;
+    // A escolha feita à mão neste vídeo vale mais que a regra do português.
+    final saved = tracks.saved(await TrackStore.get(_current), hasExternal: _hasExternalSubs);
+    if (!mounted || !identical(c, _ctrl)) return;
+    if (saved != null) return _applyTracks(c, saved.$1, saved.$2);
     final audio = tracks.audio.length > 1 ? MediaTracks.preferred(tracks.audio) : 0;
     final subtitle = _hasExternalSubs
         ? subtitleExternal
@@ -332,7 +371,9 @@ class _VideoPageState extends State<VideoPage> {
       externalName: _hasExternalSubs ? _externalSubName : null,
     );
     if (choice == null || !mounted || !identical(c, _ctrl)) return;
-    choice.$2 == subtitleImport ? await _importSubtitle(c) : _applyTracks(c, choice.$1, choice.$2);
+    if (choice.$2 == subtitleImport) return _importSubtitle(c);
+    _applyTracks(c, choice.$1, choice.$2);
+    unawaited(TrackStore.save(_current, choice.$1, choice.$2));
   }
 
   String _captionText(VideoPlayerValue v) => switch (_subtitle) {
@@ -405,7 +446,7 @@ class _VideoPageState extends State<VideoPage> {
     // trazê-los de volta é um gesto que quem não vê a tela não tem como mirar.
     if (!mounted || MediaQuery.accessibleNavigationOf(context)) return;
     _hideTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && (_ctrl?.value.isPlaying ?? false)) setState(() => _controls = false);
+      if (mounted && !_panelOpen && (_ctrl?.value.isPlaying ?? false)) setState(() => _controls = false);
     });
   }
 
@@ -460,19 +501,50 @@ class _VideoPageState extends State<VideoPage> {
     _dragStart = d.localFocalPoint;
     _drag = _Drag.none;
     _zoomStart = _zoom;
+    _panStart = _pan;
+  }
+
+  /// Com zoom, a imagem não pode sair da tela: limita o deslocamento à sobra de cada lado.
+  Offset _clampPan(Offset o) {
+    final size = MediaQuery.sizeOf(context);
+    final mx = size.width * (_zoom - 1) / 2, my = size.height * (_zoom - 1) / 2;
+    return Offset(o.dx.clamp(-mx, mx), o.dy.clamp(-my, my));
+  }
+
+  // Segurar o dedo: 2× enquanto estiver pressionado, como no MX Player.
+  void _onLongPressStart(LongPressStartDetails d) {
+    final c = _ctrl;
+    if (_locked || c == null || !c.value.isPlaying || _speedHeld != null) return;
+    _speedHeld = _speed;
+    c.setPlaybackSpeed(2);
+    _feedbackTimer?.cancel();
+    setState(() => _feedback = '2× ▸▸');
+  }
+
+  void _onLongPressEnd(LongPressEndDetails d) {
+    final before = _speedHeld;
+    if (before == null) return;
+    _speedHeld = null;
+    _ctrl?.setPlaybackSpeed(before);
+    setState(() => _feedback = null);
   }
 
   void _onScaleUpdate(ScaleUpdateDetails d) {
     if (_locked) return;
     if (d.pointerCount >= 2) {
-      setState(() => _zoom = (_zoomStart * d.scale).clamp(1.0, 4.0));
+      setState(() {
+        _zoom = (_zoomStart * d.scale).clamp(1.0, 4.0);
+        _pan = _clampPan(_pan);
+      });
       return _show(context.l10n.viewerZoomPercent((_zoom * 100).round()));
     }
     final size = MediaQuery.sizeOf(context);
     final delta = d.localFocalPoint - _dragStart;
     if (_drag == _Drag.none) {
       if (delta.distance < 24) return;
-      if (delta.dx.abs() > delta.dy.abs()) {
+      if (_zoom > 1) {
+        _drag = _Drag.pan; // com zoom, um dedo arrasta a imagem
+      } else if (delta.dx.abs() > delta.dy.abs()) {
         _drag = _Drag.seek;
         _seekFrom = _ctrl?.value.position ?? Duration.zero;
       } else if (!AppState.instance.settings.playerGestures) {
@@ -504,6 +576,8 @@ class _VideoPageState extends State<VideoPage> {
         final v = (_volStart + vertical * _volMax).round().clamp(0, _volMax);
         if (v != _vol) setMediaVolume(_vol = v);
         _show(context.l10n.viewerVolumeLevel(_vol, _volMax));
+      case _Drag.pan:
+        setState(() => _pan = _clampPan(_panStart + delta));
       case _Drag.none:
         break;
     }
@@ -541,6 +615,8 @@ class _VideoPageState extends State<VideoPage> {
             onScaleStart: _onScaleStart,
             onScaleUpdate: _onScaleUpdate,
             onScaleEnd: _onScaleEnd,
+            onLongPressStart: _onLongPressStart,
+            onLongPressEnd: _onLongPressEnd,
             child: ClipRect(child: _video(v, c)),
           ),
           if (_captionText(v).isNotEmpty)
@@ -575,14 +651,21 @@ class _VideoPageState extends State<VideoPage> {
       );
     }
     if (!v.isInitialized) return const Center(child: CircularProgressIndicator());
-    return Transform.scale(
-      scale: _zoom,
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: _fit.box,
-          child: SizedBox(width: v.size.width, height: v.size.height, child: VideoPlayer(c)),
-        ),
+    Widget picture = SizedBox.expand(
+      child: FittedBox(
+        fit: _fit.box,
+        child: SizedBox(width: v.size.width, height: v.size.height, child: VideoPlayer(c)),
       ),
+    );
+    final ratio = _fit.ratio;
+    if (ratio != null) {
+      picture = Center(
+        child: AspectRatio(aspectRatio: ratio, child: picture),
+      );
+    }
+    return Transform.translate(
+      offset: _pan,
+      child: Transform.scale(scale: _zoom, child: picture),
     );
   }
 
@@ -614,6 +697,11 @@ class _VideoPageState extends State<VideoPage> {
     hasPrevious: _index > 0,
     hasNext: _index < _queue.length - 1,
     onPlayPause: _togglePlay,
+    previewFrame: widget.isStream ? null : (at) => videoFrameAt(_current, at),
+    onPanel: (open) {
+      _panelOpen = open;
+      if (!open) _scheduleHide();
+    },
     onSeek: (d) {
       _ctrl?.seekTo(d);
       _scheduleHide();
@@ -629,6 +717,7 @@ class _VideoPageState extends State<VideoPage> {
       setState(() {
         _fit = _fit.next;
         _zoom = 1;
+        _pan = Offset.zero;
       });
       _show(_fit.label(context.l10n));
       _scheduleHide();
@@ -739,6 +828,7 @@ class _VideoPageState extends State<VideoPage> {
                   _a == null ? null : '${formatClock(_a!)}${_b == null ? '' : ' → ${formatClock(_b!)}'}',
                 ),
                 if (!widget.isStream) item('cast', Icons.cast_rounded, l.viewerCast, 'DLNA: Samsung, LG, Sony…'),
+                item('info', Icons.info_outline_rounded, l.viewerMediaInfo),
                 item('shot', Icons.photo_camera_rounded, l.viewerSnapshot, l.viewerSnapshotHint),
                 item('frame', Icons.skip_next_rounded, l.viewerFrameStep),
                 item(
@@ -837,6 +927,14 @@ class _VideoPageState extends State<VideoPage> {
             builder: (_) => CastPage(path: _current, startAt: c.value.position),
           ),
         );
+      case 'info':
+        fvp.MediaInfo? info;
+        try {
+          info = c.getMediaInfo();
+        } on Object {
+          info = null; // sem fvp: mostra só o nome
+        }
+        await showMediaInfoSheet(context, info, _title);
       case 'shot':
         await _snapshot(c);
       case 'frame':

@@ -97,6 +97,8 @@ class Settings {
     this.shownName = '',
     this.syncEdited = true,
     this.checkUpdates = true,
+    this.devMode = false,
+    this.galleryColumns = 0,
     this.packLevel = PackLevel.normal,
     this.seedColor = defaultSeedColor,
     this.language = '',
@@ -152,6 +154,8 @@ class Settings {
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
+  final bool devMode; // modo desenvolvedor: log detalhado em diag/dev.log (desligado por padrão)
+  final int galleryColumns; // colunas da grade de fotos (pinça); 0 = automático pela largura
   final PackLevel packLevel; // compressão já marcada ao criar ZIP
   final int seedColor; // cor do app quando não usa as cores do papel de parede
   final String language; // '' = automático (segue o sistema); senão 'pt' ou 'en'
@@ -205,6 +209,8 @@ class Settings {
     String? shownName,
     bool? syncEdited,
     bool? checkUpdates,
+    bool? devMode,
+    int? galleryColumns,
     PackLevel? packLevel,
     int? seedColor,
     String? language,
@@ -257,6 +263,8 @@ class Settings {
     shownName: shownName ?? this.shownName,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
+    devMode: devMode ?? this.devMode,
+    galleryColumns: galleryColumns ?? this.galleryColumns,
     packLevel: packLevel ?? this.packLevel,
     seedColor: seedColor ?? this.seedColor,
     language: language ?? this.language,
@@ -311,6 +319,8 @@ class Settings {
     'shownName': shownName,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
+    'devMode': devMode,
+    'galleryColumns': galleryColumns,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
     'language': language,
@@ -369,6 +379,8 @@ class Settings {
       shownName: j['shownName'] as String? ?? d.shownName,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
+      devMode: j['devMode'] as bool? ?? d.devMode,
+      galleryColumns: (j['galleryColumns'] as num?)?.toInt() ?? d.galleryColumns,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
       seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,
@@ -484,6 +496,7 @@ class AppState extends ChangeNotifier {
 
   Settings settings = const Settings();
   List<String> bookmarks = const [];
+  List<String> favoritePhotos = const []; // coração na galeria (separado dos favoritos do menu)
   List<String> openTabs = const []; // janelas do navegador, reabertas ao iniciar
   List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
   List<String> tabRoots = const []; // o local que abriu cada janela de [openTabs]
@@ -533,6 +546,7 @@ class AppState extends ChangeNotifier {
         hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
         List<String> strings(String k) => List<String>.from(j[k] as List? ?? const []);
         pinnedPaths = strings('pinnedPaths');
+        favoritePhotos = strings('favoritePhotos');
         recentDirs = strings('recentDirs');
         recentFiles = strings('recentFiles');
         defaultTabs = strings('defaultTabs');
@@ -576,6 +590,7 @@ class AppState extends ChangeNotifier {
       'bookmarks': bookmarks,
       'hiddenPaths': hiddenPaths,
       'pinnedPaths': pinnedPaths,
+      'favoritePhotos': favoritePhotos,
       'recentDirs': recentDirs,
       'recentFiles': recentFiles,
       'defaultTabs': defaultTabs,
@@ -644,6 +659,7 @@ class AppState extends ChangeNotifier {
     'settings': settings.toJson(),
     'bookmarks': bookmarks,
     'hiddenPaths': hiddenPaths,
+    'favoritePhotos': favoritePhotos,
     'servers': [for (final s in servers) s.toJson()],
     'homeTools': ?homeTools,
   });
@@ -659,6 +675,7 @@ class AppState extends ChangeNotifier {
         .copyWith(appLock: settings.appLock, lockServers: settings.lockServers, shownName: settings.shownName);
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
     hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
+    favoritePhotos = List<String>.from(j['favoritePhotos'] as List? ?? const []);
     servers = [
       for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
     ];
@@ -685,6 +702,14 @@ class AppState extends ChangeNotifier {
 
   void toggleBookmark(String path) {
     bookmarks = isBookmarked(path) ? [...bookmarks.where((b) => b != path)] : [...bookmarks, path];
+    notifyListeners();
+    _save();
+  }
+
+  bool isFavoritePhoto(String path) => favoritePhotos.contains(path);
+
+  void toggleFavoritePhoto(String path) {
+    favoritePhotos = isFavoritePhoto(path) ? [...favoritePhotos.where((p) => p != path)] : [path, ...favoritePhotos];
     notifyListeners();
     _save();
   }

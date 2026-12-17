@@ -317,6 +317,13 @@ List<Widget> _about(BuildContext context, Settings s) {
             subtitle: Text(l.settingsExportDiagnosticsHint),
             onTap: () => _exportDiagnostics(context),
           ),
+          SwitchListTile(
+            secondary: const IconBadge(Icons.developer_mode_rounded, Color(0xFF455A64), size: 36),
+            title: Text(l.settingsDevMode),
+            subtitle: Text(l.settingsDevModeHint),
+            value: s.devMode,
+            onChanged: (v) => app.updateSettings(app.settings.copyWith(devMode: v)),
+          ),
         ],
       ),
     ),

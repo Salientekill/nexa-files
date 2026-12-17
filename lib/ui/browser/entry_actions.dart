@@ -172,10 +172,11 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
 }
 
 /// Exclui (para a lixeira por padrão). Devolve o que foi mesmo removido.
-Future<Set<String>> deleteFlow(BuildContext context, List<String> paths) async {
+/// [permanent]: apaga de vez mesmo com a lixeira ligada (Shift+Delete).
+Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool permanent = false}) async {
   if (paths.isEmpty) return const {};
   final app = AppState.instance;
-  final toTrash = app.settings.useTrash;
+  final toTrash = app.settings.useTrash && !permanent;
   final what = paths.length == 1
       ? context.l10n.browserQuotedName(baseName(paths.first))
       : context.l10n.nItems(paths.length);
