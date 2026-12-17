@@ -18,17 +18,29 @@ bool hasMediaThumb(String path) {
 }
 
 Future<Uint8List?> mediaThumb(String path, int px) {
-  final hit = _cache.remove(path);
-  if (hit != null) return _cache[path] = hit;
+  // Tamanho na chave: a capa grande do player não pode reaproveitar a miniatura pequena da lista.
+  final key = px > 256 ? '$path@big' : path;
+  final hit = _cache.remove(key);
+  if (hit != null) return _cache[key] = hit;
   final kind = extensionOf(path) == 'apk' ? 'apk' : FileKind.of(path).name;
   final f = _channel
       .invokeMethod<Uint8List>('thumb', {'path': path, 'kind': kind, 'size': px.clamp(96, 512)})
       .catchError((Object e) {
         // Descartada porque a fila andou (item saiu da tela): esquece, para pedir de novo se voltar.
-        if (e is PlatformException && e.code == 'thumb_dropped') _cache.remove(path);
+        if (e is PlatformException && e.code == 'thumb_dropped') _cache.remove(key);
         return null;
       });
-  _cache[path] = f;
+  _cache[key] = f;
   if (_cache.length > _maxEntries) _cache.remove(_cache.keys.first);
   return f;
+}
+
+/// Quadro do vídeo perto de [at], para a prévia ao arrastar a barra. Só no Android; null se falhar.
+Future<Uint8List?> videoFrameAt(String path, Duration at, {int px = 240}) async {
+  if (!Platform.isAndroid) return null; // shortcut: Windows/Linux sem prévia; daria com um 2º player do fvp
+  try {
+    return await _channel.invokeMethod<Uint8List>('frameAt', {'path': path, 'ms': at.inMilliseconds, 'size': px});
+  } on PlatformException {
+    return null;
+  }
 }

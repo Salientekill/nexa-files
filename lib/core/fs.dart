@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+
+import 'package:ffi/ffi.dart';
 
 import 'file_kinds.dart';
 import '../l10n/l10n.dart';
@@ -199,11 +202,20 @@ String? validateName(String name) {
   if (n == '.' || n == '..') return currentL10n.coreNameInvalid;
   if (RegExp(r'[<>:"/\\|?*\x00-\x1F]').hasMatch(n)) return currentL10n.coreNameBadChars;
   if (n.endsWith('.') || n.endsWith(' ')) return currentL10n.coreNameTrailing;
-  const reserved = {'CON', 'PRN', 'AUX', 'NUL', 'COM1', 'COM2', 'COM3', 'LPT1', 'LPT2', 'LPT3'};
-  if (reserved.contains(n.split('.').first.toUpperCase())) return currentL10n.coreNameReserved;
-  if (n.length > 255) return currentL10n.coreNameTooLong;
+  if (_reservedNames.contains(n.split('.').first.toUpperCase())) return currentL10n.coreNameReserved;
+  // Windows conta 255 caracteres (UTF-16); ext4, f2fs e o armazenamento do Android contam 255 bytes (UTF-8):
+  // "ç" e "ã" valem 2 bytes, emoji 4. Nome que passava aqui falhava no rename com um erro do sistema.
+  if ((Platform.isWindows ? n.length : utf8.encode(n).length) > 255) return currentL10n.coreNameTooLong;
   return null;
 }
+
+/// Nomes de dispositivo do Windows, também com extensão ("NUL.txt"). Lista da Microsoft ("Naming Files,
+/// Paths, and Namespaces"): COM1–9 e LPT1–9, mais os sobrescritos ¹²³, que o Windows lê como dígitos.
+final _reservedNames = {
+  'CON', 'PRN', 'AUX', 'NUL', //
+  for (final port in ['COM', 'LPT'])
+    for (final d in ['1', '2', '3', '4', '5', '6', '7', '8', '9', '¹', '²', '³']) '$port$d',
+};
 
 /// Grava ao lado e troca: falha no meio (app fechado, disco cheio) não estraga o arquivo que já existe.
 Future<void> writeAtomic(String path, List<int> bytes) async {
@@ -217,7 +229,11 @@ Future<void> writeAtomic(String path, List<int> bytes) async {
     return File(target).writeAsBytes(bytes, flush: true).then((_) {});
   }
   try {
+    // O temporário nasce com as permissões padrão (0644): sem isto, salvar um script perdia o "executável" e
+    // salvar um arquivo privado (0600, ex.: chave, .env) o deixava legível por todos os usuários do PC.
     await tmp.writeAsBytes(bytes, flush: true);
+    // Depois de gravar: copiar antes deixava o temporário somente leitura (0444) e a gravação falhava.
+    if (await File(target).exists()) copyPermissions(target, tmp.path);
     await tmp.rename(target);
   } on Object {
     await tmp.delete().catchError((_) => tmp);
@@ -275,11 +291,45 @@ Future<String> renameEntry(String path, String newName) async {
       !(target.toLowerCase() == path.toLowerCase() && await FileSystemEntity.identical(path, target))) {
     throw FileSystemException(currentL10n.coreNameExists, target);
   }
-  final type = await FileSystemEntity.type(path, followLinks: false);
-  final renamed = type == FileSystemEntityType.directory
-      ? await Directory(path).rename(target)
-      : await File(path).rename(target);
+  return renameAny(path, target);
+}
+
+/// Renomeia/move [from] para [to] no mesmo volume, seja arquivo, pasta ou link. File.rename e File.delete
+/// seguem o link para decidir o tipo: num link para pasta davam "Is a directory" e num link quebrado
+/// "No such file", e o item não podia ser renomeado, movido nem apagado.
+Future<String> renameAny(String from, String to) async {
+  final renamed = switch (await FileSystemEntity.type(from, followLinks: false)) {
+    FileSystemEntityType.directory => await Directory(from).rename(to),
+    FileSystemEntityType.link => await Link(from).rename(to),
+    _ => await File(from).rename(to),
+  };
   return renamed.path;
+}
+
+typedef _ChmodC = Int32 Function(Pointer<Utf8>, Uint32);
+typedef _ChmodDart = int Function(Pointer<Utf8>, int);
+final _chmod = Platform.isLinux ? DynamicLibrary.process().lookupFunction<_ChmodC, _ChmodDart>('chmod') : null;
+
+/// Linux: dá a [to] as permissões (rwx de dono, grupo e outros) de [from]. Arquivo novo nasce 0644 pelo umask:
+/// copiar ou salvar por cima sem isto tirava o "executável" de scripts e expunha arquivos 0600 aos outros
+/// usuários. Sem setuid/setgid de propósito. Em outros sistemas (e se falhar) não faz nada: é melhor esforço.
+void copyPermissions(String from, String to) {
+  final chmod = _chmod;
+  if (chmod == null) return;
+  final FileStat st;
+  try {
+    st = FileStat.statSync(from);
+  } on FileSystemException {
+    return;
+  }
+  if (st.type == FileSystemEntityType.notFound) return;
+  final mode = st.mode & 0x1FF; // 0777
+  final c = to.toNativeUtf8();
+  try {
+    chmod(c, mode);
+  } finally {
+    malloc.free(c);
+  }
 }
 
 /// Soma recursiva de tamanho e quantidade de arquivos.
@@ -320,6 +370,8 @@ Future<void> deletePermanently(String path) async {
   final type = await FileSystemEntity.type(path, followLinks: false);
   if (type == FileSystemEntityType.directory) {
     await Directory(path).delete(recursive: true);
+  } else if (type == FileSystemEntityType.link) {
+    await Link(path).delete(); // só o link: File.delete falhava em link para pasta ou quebrado
   } else if (type != FileSystemEntityType.notFound) {
     await File(path).delete();
   }
