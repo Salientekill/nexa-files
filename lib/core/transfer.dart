@@ -49,6 +49,10 @@ class TransferTask extends ChangeNotifier {
   @mustCallSuper
   void cancel() => _cancel = true;
 
+  /// Testes: faz o "mover" ignorar o rename, como entre volumes diferentes (interno -> cartão SD).
+  @visibleForTesting
+  static bool debugForceCopyMove = false;
+
   /// Caminhos locais que mudaram, para atualizar o índice: destinos (inclusive os sobrescritos, que não
   /// mudam o mtime da pasta) e, ao mover, as origens.
   List<String> get touched => [for (final s in sources) joinPath(targetDir, baseName(s)), if (move) ...sources];
@@ -90,7 +94,10 @@ class TransferTask extends ChangeNotifier {
   Future<void> run() async {
     try {
       for (final s in sources) {
-        if (isWithin(s, targetDir)) {
+        // Também pelo caminho real: "/sdcard/DCIM" e "/storage/emulated/0/DCIM" são a mesma pasta, e copiar
+        // uma para dentro da outra só pararia com o disco cheio. A origem em si não é resolvida: mover um
+        // link para dentro da pasta que ele aponta é legítimo.
+        if (isWithin(s, targetDir) || isWithin(joinPath(_real(parentOf(s)), baseName(s)), _real(targetDir))) {
           throw FileSystemException(currentL10n.coreCopyIntoItself, s);
         }
       }
@@ -120,8 +127,17 @@ class TransferTask extends ChangeNotifier {
     tick(force: true);
   }
 
+  static String _real(String path) {
+    try {
+      return Directory(path).resolveSymbolicLinksSync();
+    } on FileSystemException {
+      return path; // ainda não existe: fica o caminho como veio
+    }
+  }
+
   /// "Substituir". Pasta sobre pasta junta o conteúdo, como no Windows: o que só existe no destino fica.
-  /// Arquivo: grava ao lado e só troca quando deu certo; se falhar, o destino antigo continua intacto.
+  /// Arquivo: grava ao lado e troca num rename só (atômico); se falhar, o destino antigo continua intacto. No
+  /// "mover", a origem só sai depois que a troca deu certo.
   Future<bool> _replace(String source, String dest) async {
     // Sem seguir links: juntar "dentro" de um link gravaria (ou moveria) arquivos de outro lugar.
     bool isRealDir(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.directory;
@@ -141,23 +157,23 @@ class TransferTask extends ChangeNotifier {
     if (isRealDir(source) != isRealDir(dest)) {
       return _transfer(source, await uniquePath(parentOf(dest), baseName(dest)));
     }
+    // Mesmo volume: um rename troca o destino de uma vez (rename do POSIX e MoveFileEx com REPLACE_EXISTING
+    // no Windows substituem atomicamente). Nunca há um momento sem nenhuma das duas versões.
+    if (move && await _renameInto(source, dest)) return true;
     final staging = await uniquePath(parentOf(dest), '.${baseName(dest)}.nexa-tmp');
-    if (!await _transfer(source, staging)) {
-      await deletePermanently(staging);
+    final copied = move ? <String>[] : null;
+    if (!await _copy(source, staging, copied) || _cancel) {
+      await deletePermanently(staging).catchError((_) {});
       return false;
     }
     try {
-      await deletePermanently(dest);
+      // Sem apagar o destino antes: se a troca falhar (arquivo em uso, sem permissão), ele fica como estava.
       await File(staging).rename(dest);
     } on FileSystemException {
-      // Destino em uso ou sem permissão: devolve o que foi movido, em vez de deixá-lo num nome escondido.
-      if (move && !await File(source).exists()) {
-        await File(staging).rename(source);
-      } else if (await File(source).exists()) {
-        await deletePermanently(staging);
-      }
+      await deletePermanently(staging).catchError((_) {});
       rethrow;
     }
+    if (move) await _removeMoved(source, copied!);
     return true;
   }
 
@@ -167,7 +183,7 @@ class TransferTask extends ChangeNotifier {
     final dest = joinPath(targetDir, name);
     final exists = await FileSystemEntity.type(dest, followLinks: false) != FileSystemEntityType.notFound;
     if (!exists) return (dest, false);
-    if (isWithin(dest, source) && isWithin(source, dest)) {
+    if ((isWithin(dest, source) && isWithin(source, dest)) || await _sameItem(source, dest)) {
       // Mesmo lugar: copiar vira "nome (1)", mover não faz nada.
       return move ? null : (await uniquePath(targetDir, name), false);
     }
@@ -187,34 +203,67 @@ class TransferTask extends ChangeNotifier {
     }
   }
 
+  /// O mesmo item por outro caminho (link, "/sdcard" x "/storage/emulated/0"). Substituir um pelo outro o
+  /// apagaria; o "manter os dois" vira cópia com outro nome e o mover não faz nada.
+  static Future<bool> _sameItem(String a, String b) async {
+    try {
+      return await FileSystemEntity.identical(a, b);
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  /// Mover no mesmo volume: só renomeia (instantâneo, não gasta espaço). false = não deu (outro volume).
+  Future<bool> _renameInto(String source, String dest) async {
+    if (debugForceCopyMove) return false;
+    try {
+      await renameAny(source, dest);
+    } on FileSystemException {
+      return false; // volumes diferentes (ex.: interno -> cartão SD): copiar e apagar
+    }
+    doneBytes += _sizes[source] ?? (await measure(dest)).$1;
+    doneFiles++;
+    tick();
+    return true;
+  }
+
   /// Retorna true se concluiu (no "mover", a origem só é apagada nesse caso).
   Future<bool> _transfer(String source, String dest) async {
-    if (move) {
-      try {
-        // Mesmo volume: renomear é instantâneo e não gasta espaço.
-        await renameAny(source, dest);
-        doneBytes += _sizes[source] ?? (await measure(dest)).$1;
-        doneFiles++;
-        tick();
-        return true;
-      } on FileSystemException {
-        // Volumes diferentes (ex.: interno -> cartão SD): cai para copiar e apagar.
-      }
-    }
-    final ok = await _copy(source, dest) && !_cancel;
-    if (move && ok) await deletePermanently(source);
+    if (move && await _renameInto(source, dest)) return true;
+    final copied = move ? <String>[] : null;
+    final ok = await _copy(source, dest, copied) && !_cancel;
+    if (move && ok) await _removeMoved(source, copied!);
     return ok;
   }
 
+  /// Fim do "mover" entre volumes: apaga da origem só os arquivos que foram copiados, e as pastas que
+  /// ficaram vazias. Um arquivo que chegou na pasta durante a cópia (download, câmera) não some junto.
+  Future<void> _removeMoved(String source, List<String> copied) async {
+    for (final f in copied) {
+      await File(f).delete(); // falha (cartão só leitura) aparece como erro da tarefa, como antes
+    }
+    if (await FileSystemEntity.type(source, followLinks: false) != FileSystemEntityType.directory) return;
+    final dirs = [
+      ...(await Directory(
+        source,
+      ).list(recursive: true, followLinks: false).toList()).whereType<Directory>().map((d) => d.path),
+      source,
+    ]..sort((a, b) => b.length.compareTo(a.length)); // mais fundas primeiro
+    for (final d in dirs) {
+      await Directory(d).delete().catchError((_) => Directory(d)); // sem recursive: só se estiver vazia
+    }
+  }
+
   /// Retorna false se algo falhou (nesse caso a origem não é apagada num "mover").
-  Future<bool> _copy(String source, String dest) async {
+  /// [copied]: recebe as origens copiadas por inteiro (para o "mover" apagar só essas).
+  Future<bool> _copy(String source, String dest, [List<String>? copied]) async {
     final type = await FileSystemEntity.type(source, followLinks: false);
     if (type == FileSystemEntityType.directory) {
       await Directory(dest).create(recursive: true);
       var ok = true;
       await for (final e in Directory(source).list(followLinks: false)) {
         if (_cancel) break;
-        ok = await _copy(e.path, joinPath(dest, baseName(e.path))) && ok;
+        ok = await _copy(e.path, joinPath(dest, baseName(e.path)), copied) && ok;
       }
       if (!_cancel) return ok;
       // Cancelou: não deixa pasta vazia criada por esta cópia ("BigTest (1)"). delete() sem recursive
@@ -229,8 +278,13 @@ class TransferTask extends ChangeNotifier {
     }
     current = baseName(source);
     RandomAccessFile? input, out;
+    var created = false; // só apaga o destino em caso de erro se foi esta cópia que o criou
     try {
       input = await File(source).open();
+      // Exclusivo: o destino é sempre um nome livre. Se outro processo (ou outra colagem ao mesmo tempo)
+      // o ocupou depois da checagem, falha em vez de truncar e misturar dois arquivos num só.
+      await File(dest).create(exclusive: true);
+      created = true;
       out = await File(dest).open(mode: FileMode.write);
       // Lê e grava um bloco por vez: ler mais rápido do que grava (interno -> cartão SD) juntava
       // gigabytes na RAM.
@@ -256,11 +310,12 @@ class TransferTask extends ChangeNotifier {
         // Alguns cartões/pendrives não deixam mudar a data: a cópia está completa mesmo assim.
       }
       doneFiles++;
+      copied?.add(source);
       return true;
     } on Object catch (e) {
       await out?.close().catchError((_) {});
       // Não deixa uma cópia pela metade que pareça um arquivo válido.
-      await File(dest).delete().catchError((_) => File(dest));
+      if (created) await File(dest).delete().catchError((_) => File(dest));
       errors.add(e is FileSystemException ? '${e.message}: ${e.path ?? source}' : '$e');
       return false;
     } finally {

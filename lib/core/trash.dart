@@ -82,6 +82,7 @@ class Trash {
         'isDir': item.isDir,
         'size': item.size,
       }),
+      flush: true, // sem o .json o item some da lista (fica no disco, mas ninguém acha para restaurar)
     );
     try {
       await renameAny(path, item.storedPath);
