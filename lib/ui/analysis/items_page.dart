@@ -836,7 +836,15 @@ class _ItemsPageState extends State<ItemsPage> {
 
   Widget _draggable(Widget list) => ScrollConfiguration(
     behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false), // no PC já viria uma
-    child: Scrollbar(controller: _scroll, interactive: true, thumbVisibility: true, child: list),
+    // Barra fácil de pegar no dedo: mais comprida e engrossa enquanto é arrastada.
+    child: ScrollbarTheme(
+      data: ScrollbarTheme.of(context).copyWith(
+        thickness: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.dragged) ? 14 : 8),
+        radius: const Radius.circular(8),
+        minThumbLength: 56,
+      ),
+      child: Scrollbar(controller: _scroll, interactive: true, thumbVisibility: true, child: list),
+    ),
   );
 
   /// O item abre um grupo (leva o título do grupo em cima)?
