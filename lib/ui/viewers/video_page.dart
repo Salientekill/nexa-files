@@ -16,6 +16,7 @@ import '../../core/fs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
+import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
 import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
@@ -662,6 +663,7 @@ class _VideoPageState extends State<VideoPage> {
     hasPrevious: _index > 0,
     hasNext: _index < _queue.length - 1,
     onPlayPause: _togglePlay,
+    previewFrame: widget.isStream ? null : (at) => videoFrameAt(_current, at),
     onPanel: (open) {
       _panelOpen = open;
       if (!open) _scheduleHide();

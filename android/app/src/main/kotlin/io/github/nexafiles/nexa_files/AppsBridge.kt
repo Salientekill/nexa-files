@@ -40,6 +40,8 @@ import java.util.concurrent.TimeUnit
 /** Gerenciador de apps: lista, ícones e ações que só o Android sabe fazer. */
 class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandler {
     private val io = Executors.newSingleThreadExecutor()
+    // Prévia ao arrastar a barra do vídeo: uma thread só, um quadro por vez.
+    private val frameRunner = Executors.newSingleThreadExecutor()
 
     // Ler um .apk grande leva segundos: fora da fila dos ícones e tamanhos, e vários de uma vez.
     private val apkReaders = Executors.newFixedThreadPool(4)
@@ -61,6 +63,13 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 thumbs.submit({ reply(result, runCatching { thumb(path, kind, size) }) }) {
                     main.post { result.error(THUMB_DROPPED, "fila de miniaturas cheia", null) }
                 }
+            }
+            "frameAt" -> background(result, frameRunner) {
+                frameAt(
+                    requireNotNull(call.argument<String>("path")),
+                    call.argument<Number>("ms")?.toLong() ?: 0L,
+                    call.argument<Int>("size") ?: 240,
+                )
             }
             "pinShortcut" -> result.success(pinShortcut(call))
             "installedAmong" -> background(result, apkReaders) {
@@ -247,6 +256,27 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
         bitmap.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, if (png) 100 else 82, out)
         out.toByteArray()
     }
+
+    /** Quadro mais próximo (keyframe, rápido) do tempo [ms], com o lado maior em [size] px. */
+    // Abre e solta o decodificador a cada quadro: nada fica preso enquanto o player usa o MediaCodec.
+    private fun frameAt(path: String, ms: Long, size: Int): ByteArray? = MediaMetadataRetriever().run {
+        try {
+            setDataSource(path)
+            frameOf(this, ms * 1000, size)?.let { encode(it, png = false) }
+        } finally {
+            release()
+        }
+    }
+
+    private fun frameOf(r: MediaMetadataRetriever, us: Long, size: Int): Bitmap? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            r.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, size, size)
+        } else {
+            r.getFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let {
+                val k = size.toFloat() / maxOf(it.width, it.height)
+                Bitmap.createScaledBitmap(it, (it.width * k).toInt().coerceAtLeast(1), (it.height * k).toInt().coerceAtLeast(1), true)
+            }
+        }
 
     /** Miniatura de vídeo (quadro), capa embutida da música ou ícone do APK; null se não houver. */
     private fun thumb(path: String, kind: String, size: Int): ByteArray? = runCatching {

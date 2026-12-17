@@ -34,3 +34,13 @@ Future<Uint8List?> mediaThumb(String path, int px) {
   if (_cache.length > _maxEntries) _cache.remove(_cache.keys.first);
   return f;
 }
+
+/// Quadro do vídeo perto de [at], para a prévia ao arrastar a barra. Só no Android; null se falhar.
+Future<Uint8List?> videoFrameAt(String path, Duration at, {int px = 240}) async {
+  if (!Platform.isAndroid) return null; // shortcut: Windows/Linux sem prévia; daria com um 2º player do fvp
+  try {
+    return await _channel.invokeMethod<Uint8List>('frameAt', {'path': path, 'ms': at.inMilliseconds, 'size': px});
+  } on PlatformException {
+    return null;
+  }
+}

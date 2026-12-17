@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
@@ -67,6 +70,7 @@ class VideoControls extends StatefulWidget {
     this.onEdit,
     this.onMore,
     this.onPanel,
+    this.previewFrame,
   });
 
   final String title;
@@ -79,6 +83,8 @@ class VideoControls extends StatefulWidget {
   final ValueChanged<double> onSpeed;
   final VoidCallback? onEdit; // null em streams: só arquivos locais podem ser editados
   final VoidCallback? onMore; // menu com atraso de legenda/áudio, equalizador, timer, A-B…
+  /// Quadro do vídeo num tempo, para a prévia ao arrastar a barra; null = sem prévia (streams, desktop).
+  final Future<Uint8List?> Function(Duration at)? previewFrame;
   final ValueChanged<bool>? onPanel; // avisa a tela para não esconder os controles com o painel aberto
 
   @override
@@ -87,6 +93,22 @@ class VideoControls extends StatefulWidget {
 
 class _VideoControlsState extends State<VideoControls> {
   bool _panel = false; // painel de botões aberto (desce da barra de cima)
+
+  Duration? _dragAt; // tempo sob o dedo enquanto arrasta a barra
+  Uint8List? _frame;
+  bool _fetching = false;
+
+  /// Um pedido por vez; ao terminar, pede de novo se o dedo já andou.
+  Future<void> _fetchFrame() async {
+    final get = widget.previewFrame, at = _dragAt;
+    if (get == null || at == null || _fetching) return;
+    _fetching = true;
+    final f = await get(at);
+    _fetching = false;
+    if (!mounted || _dragAt == null) return;
+    if (f != null) setState(() => _frame = f);
+    if (_dragAt != at) unawaited(_fetchFrame());
+  }
 
   void _setPanel(bool open) {
     setState(() => _panel = open);
@@ -257,10 +279,34 @@ class _VideoControlsState extends State<VideoControls> {
                   ),
                   Text(formatClock(value.position)),
                   Expanded(
-                    child: Slider(
-                      value: value.position.inMilliseconds.clamp(0, max).toDouble(),
-                      max: max <= 0 ? 1 : max,
-                      onChanged: (ms) => onSeek(Duration(milliseconds: ms.round())),
+                    child: LayoutBuilder(
+                      builder: (context, box) => Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Slider(
+                            value: value.position.inMilliseconds.clamp(0, max).toDouble(),
+                            max: max <= 0 ? 1 : max,
+                            onChangeStart: (_) => _frame = null,
+                            onChanged: (ms) {
+                              final at = Duration(milliseconds: ms.round());
+                              setState(() => _dragAt = at);
+                              unawaited(_fetchFrame());
+                              onSeek(at);
+                            },
+                            onChangeEnd: (_) => setState(() => _dragAt = null),
+                          ),
+                          if (_dragAt case final at? when widget.previewFrame != null)
+                            Positioned(
+                              bottom: 52,
+                              // Segue o dedo, sem sair da barra nas pontas.
+                              left: (box.maxWidth * (max <= 0 ? 0 : at.inMilliseconds / max) - _previewW / 2).clamp(
+                                0,
+                                (box.maxWidth - _previewW).clamp(0, double.infinity),
+                              ),
+                              child: _SeekPreview(frame: _frame, at: at),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   Text(formatClock(value.duration)),
@@ -273,6 +319,42 @@ class _VideoControlsState extends State<VideoControls> {
       ),
     );
   }
+}
+
+const _previewW = 168.0;
+
+/// Quadro e tempo mostrados acima da barra enquanto ela é arrastada.
+class _SeekPreview extends StatelessWidget {
+  const _SeekPreview({required this.frame, required this.at});
+  final Uint8List? frame;
+  final Duration at;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: _previewW,
+    padding: const EdgeInsets.all(3),
+    decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(10)),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (frame case final f?)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              f,
+              width: _previewW,
+              height: _previewW * 9 / 16,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(formatClock(at), style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Faixa com degradê para os controles ficarem legíveis sobre qualquer vídeo.
