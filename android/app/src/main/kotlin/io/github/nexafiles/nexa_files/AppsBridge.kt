@@ -102,6 +102,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "storageAccess" -> result.success(storageAccess())
             "usageAccessSettings" -> openUsageAccess(result)
             "storageStats" -> background(result) { storageStats() }
+            "musicLibrary" -> background(result) { musicLibrary() }
             // "Compartilhar o Nexa": o base.apk instalado, servido pela página Wi-Fi.
             "ownApk" -> result.success(activity.applicationInfo.sourceDir)
             else -> result.notImplemented()
@@ -173,6 +174,31 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
     }
 
     /** App, dados e cache de cada app instalado (como em Configurações > Apps); {"denied": true} sem permissão. */
+    /** Músicas que o sistema já indexou, com as tags (o MediaStore lê uma vez; aqui é só consulta). */
+    private fun musicLibrary(): List<Map<String, Any?>> {
+        val cols = arrayOf(
+            MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.TRACK,
+            MediaStore.Audio.Media.DURATION,
+        )
+        val out = ArrayList<Map<String, Any?>>()
+        activity.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols, "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val path = c.getString(0) ?: continue
+                out.add(mapOf(
+                    "path" to path, "title" to c.getString(1), "artist" to c.getString(2),
+                    "album" to c.getString(3), "track" to c.getInt(4), "ms" to c.getLong(5),
+                ))
+            }
+        }
+        return out
+    }
+
     private fun storageStats(): Map<String, Any?> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return mapOf("unsupported" to true)
         val ssm = activity.getSystemService(Context.STORAGE_STATS_SERVICE) as StorageStatsManager

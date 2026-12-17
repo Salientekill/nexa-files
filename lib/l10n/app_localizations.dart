@@ -4631,6 +4631,42 @@ abstract class AppLocalizations {
   /// **'NOVO'**
   String get videoNewBadge;
 
+  /// No description provided for @musicArtists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Artistas'**
+  String get musicArtists;
+
+  /// No description provided for @musicAlbums.
+  ///
+  /// In pt, this message translates to:
+  /// **'Álbuns de música'**
+  String get musicAlbums;
+
+  /// No description provided for @musicUnknown.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desconhecido'**
+  String get musicUnknown;
+
+  /// No description provided for @musicPlayAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar tudo'**
+  String get musicPlayAll;
+
+  /// No description provided for @musicEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma música encontrada'**
+  String get musicEmpty;
+
+  /// No description provided for @musicSongs.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 música} other{{count} músicas}}'**
+  String musicSongs(int count);
+
   /// No description provided for @browserSelectRange.
   ///
   /// In pt, this message translates to:

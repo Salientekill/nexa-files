@@ -3080,6 +3080,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoNewBadge => 'NEW';
 
   @override
+  String get musicArtists => 'Artists';
+
+  @override
+  String get musicAlbums => 'Music albums';
+
+  @override
+  String get musicUnknown => 'Unknown';
+
+  @override
+  String get musicPlayAll => 'Play all';
+
+  @override
+  String get musicEmpty => 'No music found';
+
+  @override
+  String musicSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count songs', one: '1 song');
+    return '$_temp0';
+  }
+
+  @override
   String get browserSelectRange => 'Select range';
 
   @override

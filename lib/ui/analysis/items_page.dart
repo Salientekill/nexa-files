@@ -15,6 +15,7 @@ import '../../core/insights.dart';
 import '../../core/insights_service.dart';
 import '../../core/job_builders.dart';
 import '../../core/jobs.dart';
+import '../../core/music_library.dart';
 import '../../core/search_filter.dart';
 
 import '../../core/storage_index.dart';
@@ -24,6 +25,7 @@ import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
+import '../viewers/music_library_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/run_each.dart';
@@ -718,6 +720,15 @@ class _ItemsPageState extends State<ItemsPage> {
                   ),
                 ),
               ),
+            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.audio && musicLibrarySupported)
+              for (final byAlbum in const [false, true])
+                IconButton(
+                  tooltip: byAlbum ? context.l10n.musicAlbums : context.l10n.musicArtists,
+                  icon: Icon(byAlbum ? Icons.album_rounded : Icons.person_rounded),
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .push(MaterialPageRoute<void>(builder: (_) => MusicLibraryPage(byAlbum: byAlbum))),
+                ),
             if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
               PopupMenuButton<KeepRule>(
                 tooltip: context.l10n.analysisWhichCopyToKeep,

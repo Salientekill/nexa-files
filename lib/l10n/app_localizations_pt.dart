@@ -3077,6 +3077,27 @@ class AppLocalizationsPt extends AppLocalizations {
   String get videoNewBadge => 'NOVO';
 
   @override
+  String get musicArtists => 'Artistas';
+
+  @override
+  String get musicAlbums => 'Álbuns de música';
+
+  @override
+  String get musicUnknown => 'Desconhecido';
+
+  @override
+  String get musicPlayAll => 'Tocar tudo';
+
+  @override
+  String get musicEmpty => 'Nenhuma música encontrada';
+
+  @override
+  String musicSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count músicas', one: '1 música');
+    return '$_temp0';
+  }
+
+  @override
   String get browserSelectRange => 'Selecionar intervalo';
 
   @override
