@@ -21,6 +21,7 @@ import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
 import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
+import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'now_playing.dart';
@@ -137,9 +138,11 @@ class _VideoPageState extends State<VideoPage> {
     if (key == _sentMedia) return; // o sistema extrapola a posição; só manda quando algo muda
     if (_sentMedia == null) Notifications.setMediaHandler(_onMediaCommand);
     _sentMedia = key;
+    // Do cofre: a tela de bloqueio é pública, então o nome do vídeo não aparece nela.
+    final private = VaultOpen.contains(_current);
     Notifications.media(
-      title: _title,
-      artist: _queue.length > 1 ? context.l10n.viewerVideoOf(_index + 1, _queue.length) : 'Nexa Files',
+      title: private ? context.l10n.vaultTitle : _title,
+      artist: !private && _queue.length > 1 ? context.l10n.viewerVideoOf(_index + 1, _queue.length) : 'Nexa Files',
       playing: v.isPlaying,
       duration: v.duration,
       position: v.position,
@@ -213,7 +216,9 @@ class _VideoPageState extends State<VideoPage> {
 
   void _saveResume() {
     final v = _ctrl?.value;
-    if (v != null && v.isInitialized) ResumeStore.save(_current, v.position, v.duration);
+    // Vídeo do cofre: o nome decifrado não pode ir para o JSON de posições, que não é cifrado.
+    if (v == null || !v.isInitialized || VaultOpen.contains(_current)) return;
+    ResumeStore.save(_current, v.position, v.duration);
   }
 
   /// Legenda com o mesmo nome do vídeo (filme.srt, .vtt, .ass, .ssa, .smi), se existir.
@@ -387,7 +392,7 @@ class _VideoPageState extends State<VideoPage> {
     if (choice == null || !mounted || !identical(c, _ctrl)) return;
     if (choice.$2 == subtitleImport) return _importSubtitle(c);
     _applyTracks(c, choice.$1, choice.$2);
-    unawaited(TrackStore.save(_current, choice.$1, choice.$2));
+    if (!VaultOpen.contains(_current)) unawaited(TrackStore.save(_current, choice.$1, choice.$2)); // idem
   }
 
   String _captionText(VideoPlayerValue v) => switch (_subtitle) {
@@ -422,7 +427,8 @@ class _VideoPageState extends State<VideoPage> {
     final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
     if (finished && !_ended) {
       _ended = true;
-      ResumeStore.save(_current, v.duration, v.duration); // assistido até o fim: esquece a posição
+      // Assistido até o fim: esquece a posição (o cofre nunca entra no arquivo).
+      if (!VaultOpen.contains(_current)) ResumeStore.save(_current, v.duration, v.duration);
       if (_sleepAtEnd) {
         _sleepAtEnd = false;
         _show(context.l10n.viewerTimerEndReached);

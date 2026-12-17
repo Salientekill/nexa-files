@@ -16,6 +16,7 @@ import '../../core/play_queue.dart';
 import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
+import '../vault/vault_open.dart';
 
 /// Navegador do app, para o mini player abrir a tela do player de qualquer lugar.
 final appNavigator = GlobalKey<NavigatorState>();
@@ -61,12 +62,30 @@ class NowPlaying extends ChangeNotifier {
 
   Duration _savedAt = Duration.zero;
 
+  /// Faixa decifrada do cofre: o nome não sai do app (tela de bloqueio, posição salva) e a música
+  /// para antes de o cofre apagar a cópia ao trancar.
+  bool get _private => _path != null && VaultOpen.contains(_path!);
+  Future<void> Function()? _vaultCloser;
+
+  /// Registra (ou tira) o fechamento junto com os editores do cofre: [VaultOpen.finish] espera por
+  /// ele antes de apagar a cópia decifrada, então trancar para o som e solta o arquivo (no Windows,
+  /// arquivo aberto não pode ser apagado).
+  void _watchVault() {
+    final closer = _vaultCloser;
+    if (_private && closer == null) {
+      VaultOpen.unsaved.add(_vaultCloser = stop);
+    } else if (!_private && closer != null) {
+      VaultOpen.unsaved.remove(closer);
+      _vaultCloser = null;
+    }
+  }
+
   /// Só faixas longas (audiolivro, podcast, aula) lembram a posição; música curta começa do início.
   static const resumeMin = Duration(minutes: 10);
 
   void _saveResume() {
     final c = ctrl, path = _path;
-    if (c == null || path == null || !c.value.isInitialized || c.value.duration < resumeMin) return;
+    if (c == null || path == null || _private || !c.value.isInitialized || c.value.duration < resumeMin) return;
     _savedAt = c.value.position;
     ResumeStore.save(path, c.value.position, c.value.duration);
   }
@@ -130,6 +149,7 @@ class NowPlaying extends ChangeNotifier {
     queue = queue!.jump(i);
     ctrl = c;
     _path = queue!.current;
+    _watchVault();
     _savedAt = Duration.zero;
     _ended = false;
     error = null;
@@ -152,7 +172,7 @@ class NowPlaying extends ChangeNotifier {
           });
           _tune(c);
           final d = c.value.duration;
-          if (d >= resumeMin && AppState.instance.settings.resumePlayback) {
+          if (d >= resumeMin && AppState.instance.settings.resumePlayback && !_private) {
             final at = await ResumeStore.get(_path!);
             if (at != null && at < d && identical(c, ctrl)) await c.seekTo(at);
           }
@@ -242,7 +262,7 @@ class NowPlaying extends ChangeNotifier {
     final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
     if (finished && !_ended) {
       _ended = true;
-      if (v.duration >= resumeMin) ResumeStore.save(_path!, v.duration, v.duration); // ouviu tudo: esquece
+      if (v.duration >= resumeMin && !_private) ResumeStore.save(_path!, v.duration, v.duration); // ouviu tudo: esquece
       _savedAt = v.position;
       if (sleepAtEnd) {
         sleepAtEnd = false;
@@ -284,11 +304,15 @@ class NowPlaying extends ChangeNotifier {
     final key = (v.isPlaying, q.index, v.duration.inMilliseconds, art != null, speed);
     if (key == _sent) return; // o sistema extrapola a posição; só manda quando algo muda
     _sent = key;
+    // Do cofre: a tela de bloqueio é pública (qualquer um vê sem desbloquear), então nada de nome ou capa.
+    final private = _private;
     Notifications.media(
-      title: title,
-      artist: subtitle ?? (q.items.length > 1 ? currentL10n.viewerTrackOf(q.index + 1, q.items.length) : 'Nexa Files'),
+      title: private ? currentL10n.vaultTitle : title,
+      artist: private
+          ? 'Nexa Files'
+          : subtitle ?? (q.items.length > 1 ? currentL10n.viewerTrackOf(q.index + 1, q.items.length) : 'Nexa Files'),
       speed: speed,
-      art: art,
+      art: private ? null : art,
       playing: v.isPlaying,
       duration: v.duration,
       position: v.position,
@@ -344,20 +368,23 @@ class NowPlaying extends ChangeNotifier {
     }
   }
 
-  /// Para tudo e esconde o mini player.
-  void stop() {
+  /// Para tudo e esconde o mini player. Termina quando o player soltou o arquivo.
+  Future<void> stop() async {
     _saveResume();
     _sleep?.cancel();
     sleepAtEnd = false;
-    ctrl?.dispose();
+    final c = ctrl;
     ctrl = null;
     _dropNext();
     _path = null;
+    _watchVault();
     queue = null;
     _sent = null;
     Notifications.setMediaHandler(null);
     Notifications.mediaStop();
     notifyListeners();
+    // Sem esperar para sempre: um decodificador empacado não pode segurar o trancamento do cofre.
+    await c?.dispose().timeout(const Duration(seconds: 3), onTimeout: () {}).catchError((Object _) {});
   }
 
   /// Uma tela que cobre o mini player abriu ([on]) ou fechou. O vídeo pausa a música.
