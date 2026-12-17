@@ -377,18 +377,13 @@ class MdkVideoPlayerPlatform extends VideoPlayerPlatform {
     //player.setProperty("keep_open", "1");
     player.setProperty('video.decoder', 'shader_resource=0');
     player.setProperty('avformat.strict', 'experimental');
-    player.setProperty('avformat.safe', '0');
     player.setProperty('avio.reconnect', '1');
     player.setProperty('avio.reconnect_delay_max', '7');
     player.setProperty('avformat.rtsp_transport', 'tcp');
-    player.setProperty('avformat.extension_picky', '0');
-    player.setProperty('avformat.allowed_segment_extensions', 'ALL');
     if (dataSource.sourceType != DataSourceType.network) {
-      // for m3u8 local file etc.
-      player.setProperty(
-        'avio.protocol_whitelist',
-        'file,ftp,rtmp,http,https,tls,rtp,tcp,udp,crypto,httpproxy,data,concatf,concat,subfile',
-      );
+      // Nexa: arquivo local só lê arquivo local. Com http/concat/subfile liberados (padrão do fvp),
+      // um .m3u8/.ffconcat malicioso podia ler outros arquivos do aparelho e mandar para a internet.
+      player.setProperty('avio.protocol_whitelist', 'file,crypto,data');
     }
     _playerOpts?.forEach((key, value) {
       player.setProperty(key, value);
