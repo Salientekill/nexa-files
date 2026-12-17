@@ -273,7 +273,8 @@ class _VideoPageState extends State<VideoPage> {
       return;
     }
     if (!mounted || !identical(c, _ctrl)) return;
-    _readTracks(c);
+    await _readTracks(c);
+    if (!mounted || !identical(c, _ctrl)) return;
     final size = c.value.size;
     if (AppState.instance.settings.openLandscape) _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
@@ -291,7 +292,7 @@ class _VideoPageState extends State<VideoPage> {
   }
 
   /// Lê as faixas do arquivo (fvp) e escolhe áudio/legenda em português quando houver.
-  void _readTracks(VideoPlayerController c) {
+  Future<void> _readTracks(VideoPlayerController c) async {
     MediaTracks tracks;
     try {
       tracks = MediaTracks.of(c.getMediaInfo());
@@ -306,6 +307,10 @@ class _VideoPageState extends State<VideoPage> {
       });
     });
     _tracks = tracks;
+    // A escolha feita à mão neste vídeo vale mais que a regra do português.
+    final saved = tracks.saved(await TrackStore.get(_current), hasExternal: _hasExternalSubs);
+    if (!mounted || !identical(c, _ctrl)) return;
+    if (saved != null) return _applyTracks(c, saved.$1, saved.$2);
     final audio = tracks.audio.length > 1 ? MediaTracks.preferred(tracks.audio) : 0;
     final subtitle = _hasExternalSubs
         ? subtitleExternal
@@ -340,7 +345,9 @@ class _VideoPageState extends State<VideoPage> {
       externalName: _hasExternalSubs ? _externalSubName : null,
     );
     if (choice == null || !mounted || !identical(c, _ctrl)) return;
-    choice.$2 == subtitleImport ? await _importSubtitle(c) : _applyTracks(c, choice.$1, choice.$2);
+    if (choice.$2 == subtitleImport) return _importSubtitle(c);
+    _applyTracks(c, choice.$1, choice.$2);
+    unawaited(TrackStore.save(_current, choice.$1, choice.$2));
   }
 
   String _captionText(VideoPlayerValue v) => switch (_subtitle) {
