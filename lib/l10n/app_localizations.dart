@@ -4613,6 +4613,12 @@ abstract class AppLocalizations {
   /// **'Mais'**
   String get browserMore;
 
+  /// No description provided for @browserPlayInOrder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tocar em sequência'**
+  String get browserPlayInOrder;
+
   /// No description provided for @browserSelectRange.
   ///
   /// In pt, this message translates to:

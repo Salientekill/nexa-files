@@ -2049,6 +2049,7 @@
   "browserCut": "Recortar",
   "browserSend": "Enviar",
   "browserMore": "Mais",
+  "browserPlayInOrder": "Tocar em sequência",
   "browserSelectRange": "Selecionar intervalo",
   "browserSelectRangeHint": "Marca tudo entre o primeiro e o último selecionado",
   "browserSendToDevice": "Enviar para aparelho",

@@ -35,8 +35,11 @@ enum _Drag { none, seek, brightness, volume, pan }
 /// pinça = zoom), velocidade, travar, modos de tela, legendas .srt/.vtt, retomar, playlist da pasta
 /// e janela flutuante. [path] pode ser um arquivo ou um link http(s) (stream: MP4, HLS .m3u8, DASH, rádio).
 class VideoPage extends StatefulWidget {
-  const VideoPage({super.key, required this.path});
+  const VideoPage({super.key, required this.path, this.queue});
   final String path;
+
+  /// Vídeos escolhidos para tocar em sequência; sem ela, a fila é a pasta do vídeo.
+  final List<String>? queue;
 
   bool get isStream => path.startsWith('http://') || path.startsWith('https://');
 
@@ -101,9 +104,11 @@ class _VideoPageState extends State<VideoPage> {
     audioNoisy.addListener(_onNoisy);
     NowPlaying.instance.cover(true, pause: true);
     if (!AppState.instance.settings.openLandscape) _setLandscape(false);
-    _queue = [widget.path];
-    _load(0);
-    if (!widget.isStream) _loadQueue();
+    final picked = widget.queue;
+    _queue = picked != null && picked.contains(widget.path) ? picked : [widget.path];
+    _index = _queue.indexOf(widget.path);
+    _load(_index);
+    if (!widget.isStream && picked == null) _loadQueue();
     screenBrightness().then((b) => _bright = b);
     mediaVolume().then((v) {
       _vol = v.$1;
@@ -803,6 +808,8 @@ class _VideoPageState extends State<VideoPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (_queue.length > 1)
+                  item('queue', Icons.playlist_play_rounded, l.viewerQueue, l.viewerVideoOf(_index + 1, _queue.length)),
                 item('subdelay', Icons.subtitles_rounded, l.viewerSyncSubtitle, formatDelay(_subDelay)),
                 item('substyle', Icons.format_size_rounded, l.viewerSubtitleStyle),
                 item('audiodelay', Icons.graphic_eq_rounded, l.viewerSyncAudio, formatDelay(_audioDelay)),
@@ -851,6 +858,29 @@ class _VideoPageState extends State<VideoPage> {
     );
     if (!mounted || pick == null || !identical(c, _ctrl)) return;
     switch (pick) {
+      case 'queue':
+        final i = await showModalBottomSheet<int>(
+          context: context,
+          showDragHandle: true,
+          isScrollControlled: true,
+          builder: (ctx) => SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .8),
+              child: ListView.builder(
+                shrinkWrap: true,
+                controller: ScrollController(initialScrollOffset: (_index * 56.0 - 112).clamp(0, double.infinity)),
+                itemCount: _queue.length,
+                itemBuilder: (_, i) => ListTile(
+                  leading: Icon(i == _index ? Icons.play_arrow_rounded : Icons.movie_outlined),
+                  title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  selected: i == _index,
+                  onTap: () => Navigator.pop(ctx, i),
+                ),
+              ),
+            ),
+          ),
+        );
+        if (i != null && i != _index && mounted && identical(c, _ctrl)) await _load(i);
       case 'subdelay':
         await showDelayDialog(
           context,

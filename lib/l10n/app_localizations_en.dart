@@ -3069,6 +3069,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserMore => 'More';
 
   @override
+  String get browserPlayInOrder => 'Play in order';
+
+  @override
   String get browserSelectRange => 'Select range';
 
   @override

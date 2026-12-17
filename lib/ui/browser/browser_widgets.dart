@@ -15,6 +15,8 @@ import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
+import '../viewers/media_player.dart';
+import '../viewers/video_page.dart';
 import '../analysis/analysis_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
@@ -245,6 +247,24 @@ class SelectionActions extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (entries.length > 1 &&
+                  (entries.every((e) => !e.isDir && e.kind == FileKind.video) ||
+                      entries.every((e) => !e.isDir && e.kind == FileKind.audio)))
+                ListTile(
+                  leading: const Icon(Icons.playlist_play_rounded),
+                  title: Text(context.l10n.browserPlayInOrder),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    Navigator.of(outer).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => entries.first.kind == FileKind.video
+                            ? VideoPage(path: paths.first, queue: paths)
+                            : MediaPlayer(path: paths.first, queue: paths),
+                      ),
+                    );
+                  },
+                ),
               if (controller.canSelectRange)
                 ListTile(
                   leading: const Icon(Icons.linear_scale_rounded),

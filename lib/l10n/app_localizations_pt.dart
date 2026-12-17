@@ -3066,6 +3066,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserMore => 'Mais';
 
   @override
+  String get browserPlayInOrder => 'Tocar em sequência';
+
+  @override
   String get browserSelectRange => 'Selecionar intervalo';
 
   @override
