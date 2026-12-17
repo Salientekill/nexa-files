@@ -71,6 +71,16 @@ class MediaTracks {
     final i = labels.indexWhere((l) => l.startsWith(pt) || l.startsWith('Português'));
     return i < 0 ? 0 : i;
   }
+
+  /// Escolha (áudio, legenda) salva para o vídeo, se as faixas ainda existirem; senão null.
+  (int, int)? saved(List<int>? s, {required bool hasExternal}) {
+    if (s == null || s.length != 2) return null;
+    final [a, sub] = s;
+    final audioOk = a >= 0 && a < (audio.isEmpty ? 1 : audio.length);
+    final subOk =
+        sub == subtitleOff || (sub == subtitleExternal && hasExternal) || (sub >= 0 && sub < subtitles.length);
+    return audioOk && subOk ? (a, sub) : null;
+  }
 }
 
 /// Folha "Áudio e legendas". Devolve (áudio, legenda) escolhidos, ou null se fechou.

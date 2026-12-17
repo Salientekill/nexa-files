@@ -35,8 +35,11 @@ class _TaskCard extends StatelessWidget {
   const _TaskCard({required this.task});
   final TransferTask task;
 
+  // O progresso avisa só o cartão: o estado do app avisa quando a tarefa muda de fase.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: task, builder: _card);
+
+  Widget _card(BuildContext context, Widget? _) {
     final scheme = Theme.of(context).colorScheme;
     final (icon, title) = switch (task.state) {
       TransferState.measuring => (Icons.hourglass_top_rounded, context.l10n.uiTaskPreparing),

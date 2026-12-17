@@ -170,10 +170,11 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
 }
 
 /// Exclui (para a lixeira por padrão). Devolve o que foi mesmo removido.
-Future<Set<String>> deleteFlow(BuildContext context, List<String> paths) async {
+/// [permanent]: apaga de vez mesmo com a lixeira ligada (Shift+Delete).
+Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool permanent = false}) async {
   if (paths.isEmpty) return const {};
   final app = AppState.instance;
-  final toTrash = app.settings.useTrash;
+  final toTrash = app.settings.useTrash && !permanent;
   final what = paths.length == 1
       ? context.l10n.browserQuotedName(baseName(paths.first))
       : context.l10n.nItems(paths.length);
@@ -510,6 +511,19 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                       children: [Text(entrySubtitle(e)), apkSubtitle(e.path, null)],
                     )
                   : Text(entrySubtitle(e)),
+              // Propriedades à vista no topo (antes só no fim da lista, fácil de não achar).
+              trailing: IconButton(
+                tooltip: context.l10n.details,
+                icon: const Icon(Icons.info_outline_rounded),
+                onPressed: () {
+                  close();
+                  showDetails(context, e);
+                },
+              ),
+              onTap: () {
+                close();
+                showDetails(context, e);
+              },
             ),
             const Divider(),
             if (e.isDir)

@@ -8,6 +8,7 @@ import 'package:fvp/fvp.dart' as fvp;
 import 'package:path_provider/path_provider.dart';
 
 import 'core/app_state.dart';
+import 'core/launch_args.dart';
 import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
@@ -15,6 +16,8 @@ import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
 import 'l10n/l10n.dart';
 import 'network/server_passwords.dart';
+import 'ui/viewers/mini_player.dart';
+import 'ui/viewers/now_playing.dart';
 import 'ui/app_lock.dart';
 import 'ui/incoming_handler.dart';
 import 'ui/network/device_link_gate.dart';
@@ -25,7 +28,7 @@ import 'ui/update_prompt.dart';
 import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
   // e vídeo também no Windows.
@@ -35,6 +38,9 @@ Future<void> main() async {
   final support = (await getApplicationSupportDirectory()).path;
   PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
+  void syncDev() => PerfLog.instance.setDev(AppState.instance.settings.devMode);
+  syncDev();
+  AppState.instance.addListener(syncDev);
   // Sobrou cópia aberta do cofre (o sistema encerrou o app)? Some já ao abrir.
   VaultOpen.finish().ignore();
   // Fora do caminho da abertura: quem lê ou grava uma senha espera a migração terminar.
@@ -54,6 +60,10 @@ Future<void> main() async {
   unawaited(_scheduleAutoClean());
   unawaited(runOverdueBackups()); // só faz algo no Windows (no Android é o WorkManager)
   runApp(const NexaApp());
+  // Windows/Linux: o caminho passado na linha de comando abre direto em Arquivos.
+  if (!Platform.isAndroid) {
+    if (folderFromArgs(args) case final dir?) Nav.instance.openFolder(dir);
+  }
 }
 
 Future<void> _scheduleAutoClean() async {
@@ -118,13 +128,16 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
               FlutterQuillLocalizations.delegate,
             ],
             onGenerateTitle: (context) => context.l10n.appTitle,
+            navigatorKey: appNavigator,
             navigatorObservers: [PerfLog.instance.observer],
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,
             theme: buildTheme(light),
             darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
-            builder: (context, child) => SystemBarInset(child: AppLock(child: child ?? const SizedBox.shrink())),
+            builder: (context, child) => SystemBarInset(
+              child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),
+            ),
             home: const PermissionGate(
               child: IncomingHandler(
                 child: DeviceLinkGate(child: UpdateOnStart(child: Shell())),

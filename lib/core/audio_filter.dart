@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../l10n/l10n.dart';
 
 // Filtro de áudio do FFmpeg aplicado pelo player (propriedade "audio.avfilter" do MDK):
@@ -45,4 +47,16 @@ String audioFilterGraph({List<int> gains = const [0, 0, 0, 0, 0], double boost =
     if (boost > 1) 'alimiter=limit=0.95',
   ];
   return parts.join(',');
+}
+
+/// Fator de volume do ReplayGain da faixa ("-6.5 dB"), para músicas soarem com o mesmo volume.
+/// Sem a tag, 1. Limitado a ±15 dB contra tags estragadas.
+double replayGainFactor(Map<String, String> tags) {
+  final raw = tags['replaygain_track_gain'] ?? tags['r128_track_gain'];
+  if (raw == null) return 1;
+  final m = RegExp(r'[-+]?\d+(?:[.,]\d+)?').firstMatch(raw);
+  if (m == null) return 1;
+  var db = double.parse(m.group(0)!.replaceAll(',', '.'));
+  if (!tags.containsKey('replaygain_track_gain')) db /= 256; // R128 (Opus): inteiro em 1/256 dB
+  return math.pow(10, db.clamp(-15, 15) / 20).toDouble();
 }
