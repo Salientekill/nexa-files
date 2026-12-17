@@ -13,7 +13,7 @@ final _cache = <String, Future<Uint8List?>>{};
 /// Tipos com miniatura gerada pelo Android (vídeo, capa de música, ícone de APK).
 bool hasMediaThumb(String path) {
   if (!Platform.isAndroid) return false; // shortcut: no Windows ficam os ícones; daria para usar o fvp/shell do Windows
-  final kind = FileKind.of(path);
+  final kind = FileKind.ofFile(path);
   return kind == FileKind.video || kind == FileKind.audio || extensionOf(path) == 'apk';
 }
 

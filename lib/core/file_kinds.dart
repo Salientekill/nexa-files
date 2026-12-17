@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
@@ -70,6 +72,16 @@ enum FileKind {
   };
 
   static FileKind of(String path) => _byExt[extensionOf(path)] ?? FileKind.other;
+
+  /// Como [of], mas um .ts de vídeo (MPEG-TS) dá [video] em vez de código (TypeScript).
+  static FileKind ofFile(String path) {
+    final k = of(path);
+    if (extensionOf(path) != 'ts') return k;
+    return (_tsCache[path] ??= isMpegTs(path)) ? video : k;
+  }
+
+  // shortcut: cache sem limite nem invalidação; .ts são poucos. Limitar se aparecer pasta com milhares.
+  static final _tsCache = <String, bool>{};
 
   /// Extensões de texto que o editor embutido abre.
   static const textExts = {
@@ -149,3 +161,18 @@ String extensionOf(String path) {
 
 const folderColorLight = Color(0xFF5B7BB0);
 const folderColorDark = Color(0xFF7C9CD6);
+
+/// .ts é TypeScript ou vídeo MPEG-TS: o vídeo começa com o byte 0x47 e o repete a cada pacote de 188 bytes.
+bool isMpegTs(String path) {
+  try {
+    final f = File(path).openSync();
+    try {
+      final b = f.readSync(189);
+      return b.length == 189 && b[0] == 0x47 && b[188] == 0x47;
+    } finally {
+      f.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
+}

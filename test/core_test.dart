@@ -429,6 +429,18 @@ void main() {
     expect(list.map(baseName), ['a.flac', 'b.mp3', 'c.ogg']);
   });
 
+  test('fila de .ts de vídeo: não inclui código nem TypeScript; .m3u8 fica sozinho', () async {
+    final ts = List.generate(376, (i) => i % 188 == 0 ? 0x47 : 0);
+    File('${tmp.path}/v0.ts').writeAsBytesSync(ts);
+    File('${tmp.path}/v1.ts').writeAsBytesSync(ts);
+    File('${tmp.path}/app.ts').writeAsStringSync('export const x = 1;\n' * 20);
+    File('${tmp.path}/app.js').writeAsStringSync('x');
+    File('${tmp.path}/lista.m3u8').writeAsStringSync('#EXTM3U');
+    File('${tmp.path}/notas.bin').writeAsStringSync('x');
+    expect((await siblingsOfKind('${tmp.path}/v0.ts')).map(baseName), ['v0.ts', 'v1.ts']);
+    expect(await siblingsOfKind('${tmp.path}/lista.m3u8'), ['${tmp.path}/lista.m3u8']);
+  });
+
   test('retomar vídeo: guarda só no meio e esquece perto do início/fim', () {
     const total = Duration(minutes: 10);
     var m = updateResume({}, 'a.mp4', const Duration(minutes: 3), total);

@@ -316,7 +316,7 @@ class FileIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isDir) return local ? FolderIcon(path: path, size: size) : FolderIcon(emblem: folderEmblem(path), size: size);
     final b = Theme.of(context).brightness;
-    final kind = FileKind.of(path);
+    final kind = FileKind.ofFile(path);
     final pdf = extensionOf(path) == 'pdf';
     final color = _extColors[extensionOf(path)] ?? kind.color(b);
     final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;

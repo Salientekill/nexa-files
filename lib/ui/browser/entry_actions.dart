@@ -42,13 +42,13 @@ import 'details_sheet.dart';
 import 'entry_more_actions.dart';
 import '../widgets/error_text.dart';
 
-/// .ts é TypeScript ou vídeo MPEG-TS: o vídeo começa com o byte 0x47 e o repete a cada pacote de 188 bytes.
-bool isMpegTs(String path) {
+/// Playlist HLS (.m3u8) só com pedaços locais. Lista de canais/IPTV ou com links da internet abre fora.
+bool isLocalHls(String path) {
   try {
     final f = File(path).openSync();
     try {
-      final b = f.readSync(189);
-      return b.length == 189 && b[0] == 0x47 && b[188] == 0x47;
+      final text = String.fromCharCodes(f.readSync(64 * 1024));
+      return text.startsWith('#EXTM3U') && text.contains('#EXT-X-') && !text.contains('://');
     } finally {
       f.closeSync();
     }
@@ -60,8 +60,7 @@ bool isMpegTs(String path) {
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
 Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
   final ext = e.ext;
-  // FileKind.of('ts') dá código (TypeScript); o vídeo MPEG-TS é reconhecido pelo conteúdo.
-  final mpegTs = ext == 'ts' && isMpegTs(e.path);
+  final mpegTs = ext == 'ts' && FileKind.ofFile(e.path) == FileKind.video;
   Widget? page;
   if (viewableDocuments.contains(ext)) {
     page = DocumentViewerPage(path: e.path);
@@ -79,7 +78,7 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
     page = PdfViewerPage(path: e.path);
   } else if (isArchivePath(e.path)) {
     page = ZipViewer(path: e.path);
-  } else if ((e.kind == FileKind.video || mpegTs) && MediaPlayer.supported) {
+  } else if ((e.kind == FileKind.video || mpegTs || (ext == 'm3u8' && isLocalHls(e.path))) && MediaPlayer.supported) {
     page = VideoPage(path: e.path);
   } else if (e.kind == FileKind.audio && MediaPlayer.supported) {
     page = MediaPlayer(path: e.path);
