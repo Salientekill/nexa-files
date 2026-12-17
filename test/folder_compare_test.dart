@@ -181,4 +181,53 @@ void main() {
     expect(find.text('Conferir conteúdo'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('pasta raiz que não dá para ler é erro, não uma pasta vazia', () {
+    expect(() => compareFolders(a, joinPath(tmp.path, 'cartao_removido')), throwsA(isA<String>()));
+  });
+
+  test('subpasta sem permissão fica de fora dos dois lados', () {
+    final t = DateTime(2024);
+    final ta = FolderTree(
+      {'Android/data/app/x.db': (size: 1, modified: t), 'ok.txt': (size: 1, modified: t)},
+      {'Android', 'Android/data', 'Android/data/app'},
+    );
+    final tb = FolderTree({'ok.txt': (size: 1, modified: t)}, {'Android', 'Android/data'}, {'Android/data'});
+    final r = compareTrees(ta, tb);
+    expect(r.identical, isTrue);
+    expect(r.same, 1);
+  });
+
+  test('arquivo de um lado e pasta do outro vai para diferentes e não é copiado', () {
+    put(a, 'Fotos', 'sou arquivo');
+    put(b, 'Fotos/1.jpg', '1');
+    put(b, 'Fotos/2.jpg', '2');
+    put(b, 'outra.txt', 'x');
+    final r = compareFolders(a, b);
+    expect(r.onlyA, isEmpty);
+    expect([for (final o in r.onlyB) o.rel], ['outra.txt']);
+    final d = r.different.single;
+    expect(d.rel, 'Fotos');
+    expect(d.a, isNotNull);
+    expect(d.b, isNull);
+  });
+
+  test('conferência byte a byte informa o andamento por par', () {
+    put(a, '1.txt', 'abc');
+    put(b, '1.txt', 'abc');
+    put(a, '2.txt', 'xyz');
+    put(b, '2.txt', 'xyw');
+    put(a, '3.txt', 'a');
+    put(b, '3.txt', 'ab');
+    final calls = <(int, int)>[];
+    final r = compareTrees(
+      FolderTree.scan(a),
+      FolderTree.scan(b),
+      sameContent: (x, y) => read(a, x) == read(b, y),
+      onContent: (done, total) => calls.add((done, total)),
+    );
+    expect(calls, [(1, 2), (2, 2)]);
+    expect(r.same, 1);
+    expect(r.different.length, 2);
+  });
 }

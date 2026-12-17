@@ -147,6 +147,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
   Widget build(BuildContext context) {
     final r = _result;
     final busy = _job != null;
+    final content = contentProgress(_scanned);
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.compareTitle)),
       body: ListView(
@@ -156,9 +157,15 @@ class _FolderComparePageState extends State<FolderComparePage> {
           _folderTile(context, widget.b, _nameB, 'B'),
           const SizedBox(height: 8),
           if (busy) ...[
-            const LinearProgressIndicator(),
+            LinearProgressIndicator(value: content == null ? null : content.done / content.total),
             const SizedBox(height: 8),
-            Text(_deep ? context.l10n.compareCheckingContent : context.l10n.compareReading(_scanned)),
+            Text(
+              content != null
+                  ? context.l10n.compareCheckingContentCount(content.done, content.total)
+                  : _deep && _scanned == 0
+                  ? context.l10n.compareCheckingContent
+                  : context.l10n.compareReading(_scanned),
+            ),
           ] else if (_error != null)
             WarningText(context.l10n.compareFailed(_error!))
           else if (r != null)
@@ -167,6 +174,8 @@ class _FolderComparePageState extends State<FolderComparePage> {
       ),
     );
   }
+
+  String _sizeOrFolder(TreeFile? f) => f == null ? context.l10n.compareIsFolder : formatBytes(f.size);
 
   Widget _folderTile(BuildContext context, String path, String name, String letter) => ListTile(
     contentPadding: EdgeInsets.zero,
@@ -227,7 +236,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
             leading: const Icon(Icons.insert_drive_file_outlined),
             title: Text(d.rel, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              '$_nameA: ${formatBytes(d.a.size)} • $_nameB: ${formatBytes(d.b.size)}',
+              '$_nameA: ${_sizeOrFolder(d.a)} • $_nameB: ${_sizeOrFolder(d.b)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

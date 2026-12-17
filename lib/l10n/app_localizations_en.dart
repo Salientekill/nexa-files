@@ -6772,4 +6772,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Selected the first $shown of $total. After deleting, select again.';
   }
+
+  @override
+  String compareUnreadable(String path) {
+    return 'Couldn\'t read $path. Was the card or USB drive removed?';
+  }
+
+  @override
+  String compareCheckingContentCount(int done, int total) {
+    return 'Checking content byte by byte: $done of $total';
+  }
+
+  @override
+  String get compareIsFolder => 'folder';
 }

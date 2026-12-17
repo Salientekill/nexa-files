@@ -1850,5 +1850,10 @@
   "analysisChangedSkipped": "{count, plural, =0{{count} items changed since the analysis and were kept} =1{{count} item changed since the analysis and was kept} other{{count} items changed since the analysis and were kept}}",
   "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
   "analysisSelectedFirst": "Selected the first {shown} of {total}. After deleting, select again.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}}
+  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "compareUnreadable": "Couldn't read {path}. Was the card or USB drive removed?",
+  "@compareUnreadable": {"placeholders": {"path": {"type": "String"}}},
+  "compareCheckingContentCount": "Checking content byte by byte: {done} of {total}",
+  "@compareCheckingContentCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "compareIsFolder": "folder"
 }

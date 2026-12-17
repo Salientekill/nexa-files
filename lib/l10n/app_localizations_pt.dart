@@ -6775,4 +6775,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Marcados os primeiros $shown de $total. Depois de excluir, marque de novo.';
   }
+
+  @override
+  String compareUnreadable(String path) {
+    return 'Não deu para ler $path. O cartão ou pendrive foi removido?';
+  }
+
+  @override
+  String compareCheckingContentCount(int done, int total) {
+    return 'Conferindo o conteúdo byte a byte: $done de $total';
+  }
+
+  @override
+  String get compareIsFolder => 'pasta';
 }

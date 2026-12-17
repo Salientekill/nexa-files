@@ -16,19 +16,27 @@ typedef TreeFile = ({int size, DateTime modified});
 /// Arquivos e pastas sob [root], com caminhos relativos ("DCIM/a.jpg"). Não segue links (podem apontar para fora
 /// ou formar laços) e pula a lixeira e o cofre do app, que não são conteúdo do usuário.
 class FolderTree {
-  FolderTree(this.files, this.dirs);
+  FolderTree(this.files, this.dirs, [this.unreadable = const {}]);
   final Map<String, TreeFile> files;
   final Set<String> dirs;
 
+  /// Subpastas que não deu para ler (Android/data, pastas do sistema): o que estiver sob elas fica de fora dos dois
+  /// lados, senão o outro lado mostraria tudo ali como "só em B".
+  final Set<String> unreadable;
+
+  /// Lança uma mensagem se não der para ler [root]: cartão/pendrive removido não pode parecer uma pasta vazia (a tela
+  /// ofereceria copiar tudo).
   static FolderTree scan(String root, [Report? report]) {
-    final files = <String, TreeFile>{}, dirs = <String>{};
+    final files = <String, TreeFile>{}, dirs = <String>{}, unreadable = <String>{};
     var seen = 0;
     void walk(String dir, String rel) {
       final List<FileSystemEntity> list;
       try {
         list = Directory(dir).listSync(followLinks: false);
       } on FileSystemException {
-        return; // sem permissão (Android/data, pastas do sistema): fica de fora dos dois lados
+        if (rel.isEmpty) throw currentL10n.compareUnreadable(root);
+        unreadable.add(rel);
+        return;
       }
       for (final e in list) {
         final name = baseName(e.path);
@@ -51,7 +59,7 @@ class FolderTree {
 
     walk(root, '');
     report?.call(seen);
-    return FolderTree(files, dirs);
+    return FolderTree(files, dirs, unreadable);
   }
 }
 
@@ -63,11 +71,12 @@ class OnlyItem {
   final bool dir;
 }
 
-/// Arquivo com o mesmo caminho nos dois lados e conteúdo diferente (ou tamanho diferente).
+/// Arquivo com o mesmo caminho nos dois lados e conteúdo diferente (ou tamanho diferente). [a] ou [b] null: desse
+/// lado o nome é uma pasta (arquivo de um lado e pasta do outro não dá para copiar nenhum dos dois).
 class DiffItem {
   const DiffItem(this.rel, this.a, this.b);
   final String rel;
-  final TreeFile a, b;
+  final TreeFile? a, b;
 }
 
 class FolderComparison {
@@ -103,24 +112,59 @@ class FolderComparison {
 /// Compara as árvores. Nomes que só diferem em maiúsculas ("Foto.JPG" e "foto.jpg") contam como o mesmo arquivo:
 /// no Android, no Windows e em cartões FAT/exFAT copiar um para o lado do outro gravaria por cima.
 ///
-/// [sameContent]: confere o conteúdo dos pares com o mesmo tamanho (null = só pelo tamanho).
-FolderComparison compareTrees(FolderTree a, FolderTree b, {bool Function(String rel, String relB)? sameContent}) {
-  final bByLower = {for (final k in b.files.keys) k.toLowerCase(): k};
-  final aLower = {for (final k in a.files.keys) k.toLowerCase()};
+/// [sameContent]: confere o conteúdo dos pares com o mesmo tamanho (null = só pelo tamanho); [onContent] recebe
+/// quantos desses pares já foram conferidos, de quantos.
+FolderComparison compareTrees(
+  FolderTree a,
+  FolderTree b, {
+  bool Function(String rel, String relB)? sameContent,
+  void Function(int done, int total)? onContent,
+}) {
   final aDirs = {for (final d in a.dirs) d.toLowerCase(): d}, bDirs = {for (final d in b.dirs) d.toLowerCase(): d};
-  final different = <DiffItem>[];
-  final missingInB = <String>[], missingInA = <String>[];
-  var same = 0, sameSize = 0;
-  for (final MapEntry(key: rel, value: fa) in a.files.entries) {
-    final relB = b.files.containsKey(rel) ? rel : bByLower[rel.toLowerCase()];
-    if (relB == null) {
-      missingInB.add(rel);
-      continue;
-    }
-    final fb = b.files[relB]!;
+  // Mesmo nome, arquivo de um lado e pasta do outro: vai para "diferentes" e o que há dentro da pasta fica de fora.
+  final clash = {
+    for (final k in a.files.keys)
+      if (bDirs.containsKey(k.toLowerCase())) k.toLowerCase(),
+    for (final k in b.files.keys)
+      if (aDirs.containsKey(k.toLowerCase())) k.toLowerCase(),
+  };
+  final unreadable = {
+    for (final d in [...a.unreadable, ...b.unreadable]) d.toLowerCase(),
+  };
+  bool skip(String lower) => unreadable.contains(lower) || _under(lower, unreadable) || _under(lower, clash);
+  Map<String, TreeFile> keep(FolderTree t) => {
+    for (final MapEntry(:key, :value) in t.files.entries)
+      if (!skip(key.toLowerCase())) key: value,
+  };
+  final aFiles = keep(a), bFiles = keep(b);
+  final bByLower = {for (final k in bFiles.keys) k.toLowerCase(): k};
+  final aLower = {for (final k in aFiles.keys) k.toLowerCase()};
+  final different = [
+    for (final MapEntry(:key, :value) in aFiles.entries)
+      if (clash.contains(key.toLowerCase())) DiffItem(key, value, null),
+    for (final MapEntry(:key, :value) in bFiles.entries)
+      if (clash.contains(key.toLowerCase())) DiffItem(key, null, value),
+  ];
+  final missingInB = <String>[], missingInA = <String>[], pairs = <(String, String)>[];
+  for (final rel in aFiles.keys) {
+    if (clash.contains(rel.toLowerCase())) continue;
+    final relB = bFiles.containsKey(rel) ? rel : bByLower[rel.toLowerCase()];
+    relB == null ? missingInB.add(rel) : pairs.add((rel, relB));
+  }
+  for (final rel in bFiles.keys) {
+    final lower = rel.toLowerCase();
+    if (!clash.contains(lower) && !aLower.contains(lower)) missingInA.add(rel);
+  }
+  final toCheck = sameContent == null ? 0 : pairs.where((p) => aFiles[p.$1]!.size == bFiles[p.$2]!.size).length;
+  var same = 0, sameSize = 0, checked = 0;
+  for (final (rel, relB) in pairs) {
+    final fa = aFiles[rel]!, fb = bFiles[relB]!;
     var equal = fa.size == fb.size;
     // Erro de leitura conta como diferente: o usuário vai olhar, em vez de achar que o backup está bom.
-    if (equal && sameContent != null) equal = sameContent(rel, relB);
+    if (equal && sameContent != null) {
+      equal = sameContent(rel, relB);
+      onContent?.call(++checked, toCheck);
+    }
     if (equal) {
       same++;
       sameSize += fa.size;
@@ -128,13 +172,10 @@ FolderComparison compareTrees(FolderTree a, FolderTree b, {bool Function(String 
       different.add(DiffItem(rel, fa, fb));
     }
   }
-  for (final rel in b.files.keys) {
-    if (!aLower.contains(rel.toLowerCase())) missingInA.add(rel);
-  }
   different.sort((x, y) => x.rel.toLowerCase().compareTo(y.rel.toLowerCase()));
   return FolderComparison(
-    onlyA: _collapse(missingInB, a.files, bDirs.keys.toSet()),
-    onlyB: _collapse(missingInA, b.files, aDirs.keys.toSet()),
+    onlyA: _collapse(missingInB, aFiles, bDirs.keys.toSet()),
+    onlyB: _collapse(missingInA, bFiles, aDirs.keys.toSet()),
     different: different,
     same: same,
     sameBytes: sameSize,
@@ -142,6 +183,15 @@ FolderComparison compareTrees(FolderTree a, FolderTree b, {bool Function(String 
     dirsA: aDirs,
     dirsB: bDirs,
   );
+}
+
+/// [lower] está dentro de alguma pasta de [dirs] (tudo em minúsculas)?
+bool _under(String lower, Set<String> dirs) {
+  if (dirs.isEmpty) return false;
+  for (var i = lower.indexOf('/'); i >= 0; i = lower.indexOf('/', i + 1)) {
+    if (dirs.contains(lower.substring(0, i))) return true;
+  }
+  return false;
 }
 
 /// Junta os arquivos que faltam do outro lado na pasta mais alta que também falta lá ("Viagem/" em vez de 300 fotos).
@@ -183,8 +233,22 @@ FolderComparison compareFolders(String a, String b, {bool deep = false, Report? 
   final ta = FolderTree.scan(a, (n) => report?.call(n));
   base = ta.files.length + ta.dirs.length;
   final tb = FolderTree.scan(b, (n) => report?.call(base + n));
-  return compareTrees(ta, tb, sameContent: deep ? (relA, relB) => sameBytes(_abs(a, relA), _abs(b, relB)) : null);
+  return compareTrees(
+    ta,
+    tb,
+    sameContent: deep ? (relA, relB) => sameBytes(_abs(a, relA), _abs(b, relB)) : null,
+    onContent: (done, total) => report?.call(_packContent(done, total)),
+  );
 }
+
+// O Job só leva um inteiro de andamento: na conferência byte a byte ele vai negativo, com feitos e total juntos.
+const _pairsBase = 1 << 31;
+int _packContent(int done, int total) => -(done * _pairsBase + total) - 1;
+
+/// Andamento recebido de [compareFoldersJob]: null enquanto lê as pastas (o número é de itens vistos), ou quantos
+/// pares de arquivos já foram conferidos byte a byte, de quantos.
+({int done, int total})? contentProgress(int n) =>
+    n >= 0 ? null : (done: (-n - 1) ~/ _pairsBase, total: (-n - 1) % _pairsBase);
 
 Job<FolderComparison> compareFoldersJob(String a, String b, {bool deep = false, void Function(int)? onProgress}) =>
     Job.start(

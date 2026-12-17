@@ -10546,6 +10546,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.'**
   String analysisSelectedFirst(String shown, String total);
+
+  /// No description provided for @compareUnreadable.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para ler {path}. O cartão ou pendrive foi removido?'**
+  String compareUnreadable(String path);
+
+  /// No description provided for @compareCheckingContentCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conferindo o conteúdo byte a byte: {done} de {total}'**
+  String compareCheckingContentCount(int done, int total);
+
+  /// No description provided for @compareIsFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'pasta'**
+  String get compareIsFolder;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
