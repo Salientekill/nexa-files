@@ -79,3 +79,39 @@ class ResumeStore {
     }
   }
 }
+
+/// Faixa de áudio e legenda que a pessoa escolheu em cada vídeo: [áudio, legenda].
+class TrackStore {
+  static Map<String, List<int>>? _cache;
+
+  static Future<File> _file() async =>
+      File(joinPath((await getApplicationSupportDirectory()).path, 'video_tracks.json'));
+
+  static Future<Map<String, List<int>>> _load() async {
+    if (_cache != null) return _cache!;
+    try {
+      final j = jsonDecode(await (await _file()).readAsString()) as Map<String, dynamic>;
+      _cache = j.map((k, v) => MapEntry(k, [for (final n in v as List) (n as num).toInt()]));
+    } on Object {
+      _cache = {}; // primeiro uso ou arquivo danificado
+    }
+    return _cache!;
+  }
+
+  static Future<List<int>?> get(String path) async => (await _load())[path];
+
+  static Future<void> save(String path, int audio, int subtitle) async {
+    final next = Map.of(await _load())
+      ..remove(path)
+      ..[path] = [audio, subtitle]; // mais recente por último
+    while (next.length > _maxEntries) {
+      next.remove(next.keys.first);
+    }
+    _cache = next;
+    try {
+      await (await _file()).writeAsString(jsonEncode(next));
+    } on FileSystemException {
+      // Sem onde salvar: só não lembra a escolha.
+    }
+  }
+}

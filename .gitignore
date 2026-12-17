@@ -57,3 +57,8 @@ app.*.map.json
 # Segredo do cliente OAuth do Google (app para computador)
 secrets.json
 .impeccable/
+
+# fvp local (packages/fvp): o SDK do libmdk é baixado no build
+packages/fvp/**/mdk-sdk*
+packages/fvp/**/.cxx/
+packages/fvp/**/fvp-deps.lock

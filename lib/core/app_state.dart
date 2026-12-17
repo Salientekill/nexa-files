@@ -82,6 +82,7 @@ class Settings {
     this.openLandscape = true,
     this.pauseOnNoisy = true,
     this.respectNomedia = true,
+    this.hideStickers = true,
     this.backupBeforeUninstall = false,
     this.appBackupDir = '',
     this.offerCleanAppFolders = true,
@@ -96,6 +97,8 @@ class Settings {
     this.shownName = '',
     this.syncEdited = true,
     this.checkUpdates = true,
+    this.devMode = false,
+    this.galleryColumns = 0,
     this.packLevel = PackLevel.normal,
     this.seedColor = defaultSeedColor,
     this.language = '',
@@ -136,6 +139,7 @@ class Settings {
   final bool openLandscape; // gira para a horizontal conforme o vídeo; desligado = abre em retrato
   final bool pauseOnNoisy; // pausa ao desconectar o fone (Android)
   final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
+  final bool hideStickers; // Imagens sem as pastas de figurinhas (WhatsApp Stickers…), que lotam a lista
   final bool backupBeforeUninstall; // copia o APK antes de desinstalar
   final String appBackupDir; // '' = Download/Nexa Files Apps
   final bool offerCleanAppFolders; // pergunta se apaga Android/data|media|obb do app removido
@@ -150,6 +154,8 @@ class Settings {
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
+  final bool devMode; // modo desenvolvedor: log detalhado em diag/dev.log (desligado por padrão)
+  final int galleryColumns; // colunas da grade de fotos (pinça); 0 = automático pela largura
   final PackLevel packLevel; // compressão já marcada ao criar ZIP
   final int seedColor; // cor do app quando não usa as cores do papel de parede
   final String language; // '' = automático (segue o sistema); senão 'pt' ou 'en'
@@ -188,6 +194,7 @@ class Settings {
     bool? openLandscape,
     bool? pauseOnNoisy,
     bool? respectNomedia,
+    bool? hideStickers,
     bool? backupBeforeUninstall,
     String? appBackupDir,
     bool? offerCleanAppFolders,
@@ -202,6 +209,8 @@ class Settings {
     String? shownName,
     bool? syncEdited,
     bool? checkUpdates,
+    bool? devMode,
+    int? galleryColumns,
     PackLevel? packLevel,
     int? seedColor,
     String? language,
@@ -239,6 +248,7 @@ class Settings {
     openLandscape: openLandscape ?? this.openLandscape,
     pauseOnNoisy: pauseOnNoisy ?? this.pauseOnNoisy,
     respectNomedia: respectNomedia ?? this.respectNomedia,
+    hideStickers: hideStickers ?? this.hideStickers,
     backupBeforeUninstall: backupBeforeUninstall ?? this.backupBeforeUninstall,
     appBackupDir: appBackupDir ?? this.appBackupDir,
     offerCleanAppFolders: offerCleanAppFolders ?? this.offerCleanAppFolders,
@@ -253,6 +263,8 @@ class Settings {
     shownName: shownName ?? this.shownName,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
+    devMode: devMode ?? this.devMode,
+    galleryColumns: galleryColumns ?? this.galleryColumns,
     packLevel: packLevel ?? this.packLevel,
     seedColor: seedColor ?? this.seedColor,
     language: language ?? this.language,
@@ -292,6 +304,7 @@ class Settings {
     'openLandscape': openLandscape,
     'pauseOnNoisy': pauseOnNoisy,
     'respectNomedia': respectNomedia,
+    'hideStickers': hideStickers,
     'backupBeforeUninstall': backupBeforeUninstall,
     'appBackupDir': appBackupDir,
     'offerCleanAppFolders': offerCleanAppFolders,
@@ -306,6 +319,8 @@ class Settings {
     'shownName': shownName,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
+    'devMode': devMode,
+    'galleryColumns': galleryColumns,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
     'language': language,
@@ -349,6 +364,7 @@ class Settings {
       openLandscape: j['openLandscape'] as bool? ?? d.openLandscape,
       pauseOnNoisy: j['pauseOnNoisy'] as bool? ?? d.pauseOnNoisy,
       respectNomedia: j['respectNomedia'] as bool? ?? d.respectNomedia,
+      hideStickers: j['hideStickers'] as bool? ?? d.hideStickers,
       backupBeforeUninstall: j['backupBeforeUninstall'] as bool? ?? d.backupBeforeUninstall,
       appBackupDir: j['appBackupDir'] as String? ?? d.appBackupDir,
       offerCleanAppFolders: j['offerCleanAppFolders'] as bool? ?? d.offerCleanAppFolders,
@@ -363,6 +379,8 @@ class Settings {
       shownName: j['shownName'] as String? ?? d.shownName,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
+      devMode: j['devMode'] as bool? ?? d.devMode,
+      galleryColumns: (j['galleryColumns'] as num?)?.toInt() ?? d.galleryColumns,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
       seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,
@@ -478,6 +496,7 @@ class AppState extends ChangeNotifier {
 
   Settings settings = const Settings();
   List<String> bookmarks = const [];
+  List<String> favoritePhotos = const []; // coração na galeria (separado dos favoritos do menu)
   List<String> openTabs = const []; // janelas do navegador, reabertas ao iniciar
   List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
   List<String> tabRoots = const []; // o local que abriu cada janela de [openTabs]
@@ -527,6 +546,7 @@ class AppState extends ChangeNotifier {
         hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
         List<String> strings(String k) => List<String>.from(j[k] as List? ?? const []);
         pinnedPaths = strings('pinnedPaths');
+        favoritePhotos = strings('favoritePhotos');
         recentDirs = strings('recentDirs');
         recentFiles = strings('recentFiles');
         defaultTabs = strings('defaultTabs');
@@ -570,6 +590,7 @@ class AppState extends ChangeNotifier {
       'bookmarks': bookmarks,
       'hiddenPaths': hiddenPaths,
       'pinnedPaths': pinnedPaths,
+      'favoritePhotos': favoritePhotos,
       'recentDirs': recentDirs,
       'recentFiles': recentFiles,
       'defaultTabs': defaultTabs,
@@ -638,6 +659,7 @@ class AppState extends ChangeNotifier {
     'settings': settings.toJson(),
     'bookmarks': bookmarks,
     'hiddenPaths': hiddenPaths,
+    'favoritePhotos': favoritePhotos,
     'servers': [for (final s in servers) s.toJson()],
     'homeTools': ?homeTools,
   });
@@ -653,6 +675,7 @@ class AppState extends ChangeNotifier {
         .copyWith(appLock: settings.appLock, lockServers: settings.lockServers, shownName: settings.shownName);
     bookmarks = List<String>.from(j['bookmarks'] as List? ?? const []);
     hiddenPaths = List<String>.from(j['hiddenPaths'] as List? ?? const []);
+    favoritePhotos = List<String>.from(j['favoritePhotos'] as List? ?? const []);
     servers = [
       for (final s in j['servers'] as List? ?? const []) RemoteServer.fromJson((s as Map).cast<String, dynamic>()),
     ];
@@ -679,6 +702,14 @@ class AppState extends ChangeNotifier {
 
   void toggleBookmark(String path) {
     bookmarks = isBookmarked(path) ? [...bookmarks.where((b) => b != path)] : [...bookmarks, path];
+    notifyListeners();
+    _save();
+  }
+
+  bool isFavoritePhoto(String path) => favoritePhotos.contains(path);
+
+  void toggleFavoritePhoto(String path) {
+    favoritePhotos = isFavoritePhoto(path) ? [...favoritePhotos.where((p) => p != path)] : [path, ...favoritePhotos];
     notifyListeners();
     _save();
   }
@@ -775,9 +806,21 @@ class AppState extends ChangeNotifier {
   }
 
   /// Roda [task] em segundo plano, com cartão de progresso e notificação.
+  final _taskListeners = <TransferTask, VoidCallback>{};
+
   void startTask(TransferTask task) {
     tasks.add(task);
-    task.addListener(notifyListeners);
+    // Só mudanças de fase (preparando, copiando, terminou): o progresso, várias vezes por segundo,
+    // redesenharia todas as telas que ouvem o app.
+    var phase = task.state;
+    void onTask() {
+      if (task.state == phase) return;
+      phase = task.state;
+      notifyListeners();
+    }
+
+    _taskListeners[task] = onTask;
+    task.addListener(onTask);
     notifyTransfer(task);
     notifyListeners();
     task.run().then((_) {
@@ -792,7 +835,7 @@ class AppState extends ChangeNotifier {
 
   void dismissTask(TransferTask task) {
     tasks.remove(task);
-    task.removeListener(notifyListeners);
+    if (_taskListeners.remove(task) case final l?) task.removeListener(l);
     notifyListeners();
   }
 }

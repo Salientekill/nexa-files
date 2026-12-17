@@ -103,10 +103,14 @@ abstract final class Notifications {
     required bool playing,
     required Duration duration,
     required Duration position,
+    double speed = 1,
+    Uint8List? art,
   }) async {
     if (!supported) return;
     _wire();
     await _invoke('media', {
+      'speed': speed,
+      'art': ?art,
       'title': title,
       'artist': artist,
       'playing': playing,

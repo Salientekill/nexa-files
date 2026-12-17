@@ -217,11 +217,7 @@ class TransferTask extends ChangeNotifier {
   Future<bool> _renameInto(String source, String dest) async {
     if (debugForceCopyMove) return false;
     try {
-      await switch (await FileSystemEntity.type(source, followLinks: false)) {
-        FileSystemEntityType.directory => Directory(source).rename(dest),
-        FileSystemEntityType.link => Link(source).rename(dest), // o link em si, não o que ele aponta
-        _ => File(source).rename(dest),
-      };
+      await renameAny(source, dest);
     } on FileSystemException {
       return false; // volumes diferentes (ex.: interno -> cartão SD): copiar e apagar
     }
@@ -303,6 +299,7 @@ class TransferTask extends ChangeNotifier {
       await out.flush();
       await out.close();
       out = null;
+      copyPermissions(source, dest);
       if (_cancel) {
         await File(dest).delete(); // não deixa arquivo pela metade
         return false;
