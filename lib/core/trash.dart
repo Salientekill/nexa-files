@@ -84,7 +84,7 @@ class Trash {
       }),
     );
     try {
-      item.isDir ? await Directory(path).rename(item.storedPath) : await File(path).rename(item.storedPath);
+      await renameAny(path, item.storedPath);
     } on FileSystemException {
       await File(item.infoPath).delete().catchError((_) => File(item.infoPath));
       rethrow;
@@ -128,7 +128,7 @@ class Trash {
     final parent = parentOf(item.originalPath);
     await Directory(parent).create(recursive: true);
     final target = await uniquePath(parent, item.name);
-    item.isDir ? await Directory(item.storedPath).rename(target) : await File(item.storedPath).rename(target);
+    await renameAny(item.storedPath, target);
     await File(item.infoPath).delete();
     await scanMedia([target]);
     return target;

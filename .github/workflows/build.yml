@@ -103,6 +103,15 @@ jobs:
         env:
           GDRIVE_DESKTOP_SECRET: ${{ secrets.GDRIVE_DESKTOP_SECRET }}
         run: flutter build windows --release --split-debug-info=build/symbols --dart-define=GDRIVE_DESKTOP_SECRET=$env:GDRIVE_DESKTOP_SECRET
+      # Sem o runtime do Visual C++ ao lado do .exe, o app não abre num Windows que não tenha o
+      # "Visual C++ Redistributable" instalado ("VCRUNTIME140_1.dll não foi encontrado"). A documentação do
+      # Flutter manda copiar estas três DLLs para a pasta do app (implantação local permitida pela Microsoft).
+      - name: Runtime do Visual C++
+        shell: pwsh
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item -Path "$env:SystemRoot\System32\$dll" -Destination build/windows/x64/runner/Release/ -ErrorAction Stop
+          }
       - name: Compactar
         shell: pwsh
         run: |
