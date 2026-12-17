@@ -200,18 +200,20 @@ class _ImageViewerState extends State<ImageViewer> {
                         PopupMenuItem(value: s, child: Text(context.l10n.viewerSlideshowEvery(s))),
                     ],
                   ),
-                ListenableBuilder(
-                  listenable: AppState.instance,
-                  builder: (context, _) {
-                    final fav = AppState.instance.isFavoritePhoto(path);
-                    return IconButton(
-                      tooltip: fav ? context.l10n.galleryFavoriteRemove : context.l10n.galleryFavoriteAdd,
-                      isSelected: fav,
-                      icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
-                      onPressed: () => AppState.instance.toggleFavoritePhoto(path),
-                    );
-                  },
-                ),
+                // Foto do cofre: o nome não pode ir para as configurações, que não são cifradas.
+                if (!VaultOpen.contains(path))
+                  ListenableBuilder(
+                    listenable: AppState.instance,
+                    builder: (context, _) {
+                      final fav = AppState.instance.isFavoritePhoto(path);
+                      return IconButton(
+                        tooltip: fav ? context.l10n.galleryFavoriteRemove : context.l10n.galleryFavoriteAdd,
+                        isSelected: fav,
+                        icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+                        onPressed: () => AppState.instance.toggleFavoritePhoto(path),
+                      );
+                    },
+                  ),
                 IconButton(
                   tooltip: context.l10n.share,
                   icon: const Icon(Icons.share_rounded),
