@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/ui/editors/bracket_match.dart';
+import 'package:nexa_files/ui/editors/editor_commands.dart';
 import 'package:nexa_files/ui/editors/quick_keys.dart';
 import 'package:nexa_files/ui/editors/word_complete.dart';
 import 'package:re_editor/re_editor.dart';
@@ -33,12 +34,17 @@ void main() {
     expect(c.text, 'x(;)');
     duplicateLineDown(c);
     expect(c.text, 'x(;)\nx(;)');
-    expect(runCtrlShortcut(c, 'Z'), isTrue);
-    expect(c.text, 'x(;)');
-    expect(runCtrlShortcut(c, 'q'), isFalse);
     var saved = false;
-    runCtrlShortcut(c, 's', onSave: () => saved = true);
+    final ctrl = editorCtrlActions(c, comment: '//', screen: {'s': () => saved = true});
+    ctrl['z']!();
+    expect(c.text, 'x(;)');
+    expect(ctrl['q'], isNull);
+    ctrl['s']!();
     expect(saved, isTrue);
+    ctrl['/']!();
+    expect(c.text, '// x(;)');
+    ctrl['/']!();
+    expect(c.text, 'x(;)');
     c.dispose();
   });
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
@@ -15,11 +15,13 @@ import '../../core/text_encoding.dart';
 import '../../l10n/l10n.dart';
 import '../editors/bracket_match.dart';
 import '../editors/code_languages.dart';
+import '../editors/editor_commands.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
 import '../editors/markdown_style.dart';
 import '../editors/problems.dart';
 import '../editors/problems_view.dart';
+import '../editors/project_panel.dart';
 import '../editors/quick_keys.dart';
 import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
@@ -33,8 +35,11 @@ const _maxEditableBytes = 5 * 1024 * 1024;
 /// [copyTo]: arquivo recebido de outro app (cópia temporária): abre só para leitura e oferece
 /// "Salvar cópia" nessa pasta.
 class TextEditor extends StatefulWidget {
-  const TextEditor({super.key, required this.path, this.copyTo});
+  const TextEditor({super.key, required this.path, this.copyTo, this.line});
   final String path;
+
+  /// Linha (desde 0) onde o cursor começa, ex.: resultado da busca em arquivos.
+  final int? line;
   final String? copyTo;
 
   @override
@@ -63,6 +68,12 @@ class _TextEditorState extends State<TextEditor> {
 
   bool get _readOnly => widget.copyTo != null;
 
+  // Pasta do projeto e abas: não para cofre nem cópia temporária (listaria arquivos que não são do usuário).
+  bool get _projectOk => !_readOnly && !VaultOpen.contains(widget.path) && !widget.path.startsWith('/data/');
+
+  final _scaffold = GlobalKey<ScaffoldState>();
+  late final String? _comment = commentPrefix(_language?.$1);
+
   Object? _saveError; // da última gravação
 
   Future<void> _saveForVault() async {
@@ -75,6 +86,7 @@ class _TextEditorState extends State<TextEditor> {
   void initState() {
     super.initState();
     if (VaultOpen.contains(widget.path)) VaultOpen.unsaved.add(_saveForVault);
+    if (_projectOk) EditorSession.opened(widget.path);
     _load();
     _ctrl.addListener(_onChanged);
   }
@@ -143,6 +155,9 @@ class _TextEditorState extends State<TextEditor> {
           AppState.instance.addRecentFile(widget.path);
         }
         _preview = _isMarkdown && _readOnly;
+        if (widget.line case final n? when n < _ctrl.lineCount) {
+          _goTo((line: n, col: 0, message: ''));
+        }
       }
     } on FileSystemException catch (e) {
       _error = currentL10n.viewerOpenError(e.message);
@@ -269,10 +284,97 @@ class _TextEditorState extends State<TextEditor> {
         ),
       ),
     );
-    if (picked == null || !mounted) return;
+    if (picked != null) await _switchTo(picked);
+  }
+
+  /// Troca de arquivo (aba, projeto, busca): salva o atual antes; sem salvar, fica nele.
+  Future<void> _switchTo(String path, {int? line}) async {
+    if (!mounted) return;
+    if (path == widget.path) {
+      if (line != null) _goTo((line: line, col: 0, message: ''));
+      return;
+    }
     if (_dirty) await _save(quiet: true);
-    if (!mounted || _dirty) return; // não salvou: fica no arquivo atual
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => TextEditor(path: picked)));
+    if (!mounted || _dirty) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => TextEditor(path: path, line: line),
+      ),
+    );
+  }
+
+  Future<void> _closeTab(String path) async {
+    EditorSession.open.remove(path);
+    if (path != widget.path) return setState(() {});
+    if (EditorSession.open.isNotEmpty) return _switchTo(EditorSession.open.last);
+    if (_dirty) await _save(quiet: true);
+    if (mounted && !_dirty) Navigator.of(context).pop();
+  }
+
+  String get _root => EditorSession.root ?? parentOf(widget.path);
+
+  Future<void> _quickOpen() async {
+    if (!_projectOk) return;
+    final p = await showQuickOpen(context, _root);
+    if (p != null) await _switchTo(p);
+  }
+
+  Future<void> _searchFiles() async {
+    if (!_projectOk) return;
+    final h = await showSearchInFiles(context, _root);
+    if (h != null) await _switchTo(h.path, line: h.line);
+  }
+
+  Map<String, void Function()> get _ctrlActions => editorCtrlActions(
+    _ctrl,
+    comment: _comment,
+    screen: {
+      's': _save,
+      'f': _find.findMode,
+      if (!_readOnly) 'h': _find.replaceMode,
+      'g': _goToLine,
+      if (_projectOk) 'p': _quickOpen,
+    },
+  );
+
+  void _showShortcuts() {
+    final l = context.l10n;
+    final rows = [
+      ('Ctrl+S', l.save),
+      ('Ctrl+F', l.viewerFind),
+      ('Ctrl+H', l.replace),
+      ('Ctrl+G', l.viewerGoToLine),
+      ('Ctrl+P', l.editorQuickOpen),
+      ('Ctrl+Shift+F', l.editorSearchInFiles),
+      ('Ctrl+/', l.editorToggleComment),
+      ('Ctrl+D', l.editorDuplicateLine),
+      ('Ctrl+K', l.editorDeleteLine),
+      ('Ctrl+L', l.editorSelectLine),
+      ('Ctrl+Z / Ctrl+Y', '${l.viewerUndo} / ${l.viewerRedo}'),
+      ('Alt+↑ / Alt+↓', '↑↓'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            SectionHeader(l.editorShortcuts),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(l.editorShortcutsHint, style: Theme.of(ctx).textTheme.bodySmall),
+            ),
+            for (final (k, v) in rows)
+              ListTile(
+                dense: true,
+                title: Text(v),
+                trailing: Text(k, style: const TextStyle(fontFamily: 'monospace')),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _saveCopy() async {
@@ -353,44 +455,75 @@ class _TextEditorState extends State<TextEditor> {
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, _) => _onPop(didPop),
-      child: Scaffold(
-        appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                baseName(widget.path) + (_dirty ? ' •' : ''),
-                style: const TextStyle(fontSize: 17),
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                [
-                  _language?.$1 ?? context.l10n.viewerPlainText,
-                  if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
-                  if (_readOnly) context.l10n.viewerReadOnly,
-                ].join(' • '),
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
-            ],
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.keyP, control: true): _quickOpen,
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true, shift: true): _searchFiles,
+          const SingleActivator(LogicalKeyboardKey.keyG, control: true): _goToLine,
+          const SingleActivator(LogicalKeyboardKey.keyH, control: true): _find.replaceMode,
+          const SingleActivator(LogicalKeyboardKey.keyD, control: true): () => _ctrlActions['d']!(),
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => _ctrlActions['k']!(),
+          const SingleActivator(LogicalKeyboardKey.keyL, control: true): () => _ctrlActions['l']!(),
+        },
+        child: Scaffold(
+          key: _scaffold,
+          drawer: _projectOk && !_loading && _error == null
+              ? ProjectDrawer(
+                  current: widget.path,
+                  onOpen: (p) {
+                    Navigator.pop(context); // fecha a gaveta
+                    _switchTo(p);
+                  },
+                  onSearch: () {
+                    Navigator.pop(context);
+                    _searchFiles();
+                  },
+                )
+              : null,
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  baseName(widget.path) + (_dirty ? ' •' : ''),
+                  style: const TextStyle(fontSize: 17),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  [
+                    _language?.$1 ?? context.l10n.viewerPlainText,
+                    if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
+                    if (_readOnly) context.l10n.viewerReadOnly,
+                  ].join(' • '),
+                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+            actions: _loading || _error != null ? null : _actions(),
           ),
-          actions: _loading || _error != null ? null : _actions(),
+          body: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+              ? EmptyState(icon: Icons.text_snippet_rounded, title: _error!)
+              : _preview
+              ? Markdown(
+                  data: _ctrl.text,
+                  selectable: true,
+                  styleSheet: markdownStyle(context),
+                  // Imagem da internet num .md recebido avisaria o autor de que o arquivo foi aberto (e de onde).
+                  imageBuilder: (uri, title, alt) => uri.isScheme('http') || uri.isScheme('https')
+                      ? Text('🖼 ${alt ?? title ?? context.l10n.viewerWebImageBlocked}')
+                      : _localImage(uri, alt),
+                  padding: const EdgeInsets.all(20),
+                )
+              : Column(
+                  children: [
+                    if (_projectOk && EditorSession.open.length > 1)
+                      EditorTabs(current: widget.path, onSwitch: _switchTo, onClose: _closeTab),
+                    Expanded(child: _withQuickKeys(_editor())),
+                  ],
+                ),
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-            ? EmptyState(icon: Icons.text_snippet_rounded, title: _error!)
-            : _preview
-            ? Markdown(
-                data: _ctrl.text,
-                selectable: true,
-                styleSheet: markdownStyle(context),
-                // Imagem da internet num .md recebido avisaria o autor de que o arquivo foi aberto (e de onde).
-                imageBuilder: (uri, title, alt) => uri.isScheme('http') || uri.isScheme('https')
-                    ? Text('🖼 ${alt ?? title ?? context.l10n.viewerWebImageBlocked}')
-                    : _localImage(uri, alt),
-                padding: const EdgeInsets.all(20),
-              )
-            : _withQuickKeys(_editor()),
       ),
     );
   }
@@ -435,6 +568,11 @@ class _TextEditorState extends State<TextEditor> {
         'encoding' => _chooseEncoding(),
         'eol' => _toggleLineEnding(),
         'recent' => _recentFiles(),
+        'project' => _scaffold.currentState?.openDrawer(),
+        'quick' => _quickOpen(),
+        'search' => _searchFiles(),
+        'comment' => toggleLineComment(_ctrl, _comment!),
+        'keys' => _showShortcuts(),
         'wrap' => setState(() => _wrap = !_wrap),
         'bigger' => setState(() => _fontSize = (_fontSize + 2).clamp(10, 32)),
         'smaller' => setState(() => _fontSize = (_fontSize - 2).clamp(10, 32)),
@@ -473,11 +611,43 @@ class _TextEditorState extends State<TextEditor> {
               subtitle: Text(_crlf ? context.l10n.viewerNowCrlf : context.l10n.viewerNowLf),
             ),
           ),
+          if (_projectOk) ...[
+            PopupMenuItem(
+              value: 'project',
+              child: ListTile(leading: const Icon(Icons.account_tree_rounded), title: Text(context.l10n.editorProject)),
+            ),
+            PopupMenuItem(
+              value: 'quick',
+              child: ListTile(
+                leading: const Icon(Icons.find_in_page_rounded),
+                title: Text(context.l10n.editorQuickOpen),
+              ),
+            ),
+            PopupMenuItem(
+              value: 'search',
+              child: ListTile(
+                leading: const Icon(Icons.manage_search_rounded),
+                title: Text(context.l10n.editorSearchInFiles),
+              ),
+            ),
+          ],
+          if (_comment != null && !_preview)
+            PopupMenuItem(
+              value: 'comment',
+              child: ListTile(
+                leading: const Icon(Icons.code_off_rounded),
+                title: Text(context.l10n.editorToggleComment),
+              ),
+            ),
           PopupMenuItem(
             value: 'recent',
             child: ListTile(leading: const Icon(Icons.history_rounded), title: Text(context.l10n.viewerRecent)),
           ),
         ],
+        PopupMenuItem(
+          value: 'keys',
+          child: ListTile(leading: const Icon(Icons.keyboard_rounded), title: Text(context.l10n.editorShortcuts)),
+        ),
         PopupMenuItem(
           value: 'wrap',
           child: ListTile(
@@ -508,7 +678,7 @@ class _TextEditorState extends State<TextEditor> {
     return Column(
       children: [
         Expanded(child: editor),
-        if (show) QuickKeysBar(controller: _ctrl, onSave: _save, onFind: _find.findMode),
+        if (show) QuickKeysBar(controller: _ctrl, onSave: _save, onFind: _find.findMode, ctrlActions: _ctrlActions),
       ],
     );
   }
@@ -528,6 +698,10 @@ class _TextEditorState extends State<TextEditor> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return CodeEditor(
       controller: _ctrl,
+      commentFormatter: _comment == null ? null : DefaultCodeCommentFormatter(singleLinePrefix: _comment),
+      shortcutOverrideActions: {
+        CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => _readOnly ? null : _save()),
+      },
       findController: _find,
       readOnly: _readOnly,
       autofocus: false,

@@ -21,41 +21,21 @@ void duplicateLineDown(CodeLineEditingController c) {
   c.replaceSelection('\n$text', CodeLineSelection.collapsed(index: i, offset: text.length));
 }
 
-/// CTRL + letra do teclado do celular. Devolve false se a letra não é atalho.
-bool runCtrlShortcut(CodeLineEditingController c, String letter, {VoidCallback? onSave, VoidCallback? onFind}) {
-  switch (letter.toLowerCase()) {
-    case 'a':
-      c.selectAll();
-    case 'c':
-      c.copy();
-    case 'x':
-      c.cut();
-    case 'v':
-      c.paste();
-    case 'z':
-      c.undo();
-    case 'y':
-      c.redo();
-    case 'd':
-      duplicateLineDown(c);
-    case 'l':
-      c.selectLine(c.selection.extentIndex);
-    case 's':
-      onSave?.call();
-    case 'f':
-      onFind?.call();
-    default:
-      return false;
-  }
-  return true;
-}
-
 /// Barra de teclas acima do teclado do celular, no jeito do Acode: SHIFT faz as setas selecionarem,
 /// CTRL faz a próxima letra digitada virar atalho (Ctrl+S, Ctrl+Z…). Arraste para o lado: símbolos.
 class QuickKeysBar extends StatefulWidget {
-  const QuickKeysBar({super.key, required this.controller, required this.onSave, required this.onFind});
+  const QuickKeysBar({
+    super.key,
+    required this.controller,
+    required this.onSave,
+    required this.onFind,
+    required this.ctrlActions,
+  });
   final CodeLineEditingController controller;
   final VoidCallback onSave, onFind;
+
+  /// CTRL + letra: ver editorCtrlActions.
+  final Map<String, void Function()> ctrlActions;
 
   @override
   State<QuickKeysBar> createState() => _QuickKeysBarState();
@@ -93,9 +73,8 @@ class _QuickKeysBarState extends State<QuickKeysBar> {
     if (text.length != _before.length + 1 || !sel.isCollapsed || sel.extentOffset == 0) return;
     final letter = _c.codeLines[sel.extentIndex].text[sel.extentOffset - 1];
     _c.deleteBackward();
-    if (!runCtrlShortcut(_c, letter, onSave: widget.onSave, onFind: widget.onFind)) {
-      insertQuickSymbol(_c, letter); // não é atalho: devolve a letra
-    }
+    final action = widget.ctrlActions[letter.toLowerCase()];
+    action == null ? insertQuickSymbol(_c, letter) : action(); // não é atalho: devolve a letra
   }
 
   void _arrow(AxisDirection d) => _shift ? _c.extendSelection(d) : _c.moveCursor(d);
