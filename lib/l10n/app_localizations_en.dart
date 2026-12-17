@@ -6667,4 +6667,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Selected the first $shown of $total. After deleting, select again.';
   }
+
+  @override
+  String get netCheckCodeTitle => 'Check the code';
+
+  @override
+  String netCheckCodeBody(String peer, String host, String code) {
+    return 'Check that the other device ($peer, $host) shows this code:\n\n$code\n\nIf it differs, cancel: another device may be pretending to be it.';
+  }
 }

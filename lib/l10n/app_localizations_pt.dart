@@ -5864,7 +5864,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get networkNearbyBusy => 'O outro aparelho está ocupado';
 
   @override
-  String get networkNearbyOutdated => 'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia';
+  String get networkNearbyOutdated =>
+      'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia';
 
   @override
   String networkNearbyFailedCode(String code) {
@@ -6668,5 +6669,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String analysisSelectedFirst(String shown, String total) {
     return 'Marcados os primeiros $shown de $total. Depois de excluir, marque de novo.';
+  }
+
+  @override
+  String get netCheckCodeTitle => 'Confira o código';
+
+  @override
+  String netCheckCodeBody(String peer, String host, String code) {
+    return 'Confira se o outro aparelho ($peer, $host) mostra este código:\n\n$code\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.';
   }
 }

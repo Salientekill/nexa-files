@@ -12,12 +12,13 @@ import 'remote_fs.dart' show partSuffix;
 
 // "Remetente" (como no ES): envia arquivos para outro aparelho com o Nexa na mesma rede Wi-Fi
 // (celular ↔ celular ou celular ↔ PC). Descoberta por broadcast UDP; transferência por HTTP, com oferta e
-// arquivos cifrados de ponta a ponta (nearby_crypto.dart). Quem recebe sempre confirma a oferta, vendo o mesmo
-// código de confirmação que aparece na tela de quem envia, antes de qualquer byte ser gravado.
+// arquivos cifrados de ponta a ponta (nearby_crypto.dart). As duas telas mostram o mesmo código de confirmação:
+// quem envia confere antes de mandar a lista de arquivos; quem recebe confere ao aceitar a oferta.
 
 const nearbyDiscoveryPort = 45454;
 const _probe = 'NEXA-NEARBY?';
 const _maxFiles = 20000;
+const _handshakeTtl = Duration(minutes: 5);
 
 class NearbyPeer {
   const NearbyPeer(this.name, this.host, this.port, {this.desktop = false});
@@ -92,6 +93,7 @@ class _Handshake {
   final List<int> commitment;
   final keys = NearbyKeys.generate();
   final at = DateTime.now();
+  ({SecretBox box, String code})? session; // depois de /key
 }
 
 class _Session {
@@ -114,6 +116,9 @@ class NearbyReceiver {
   final Future<bool> Function(NearbyOffer offer) accept;
   void Function(int received, int total, String current)? onProgress;
   void Function(NearbyOffer offer, List<String> saved)? onDone;
+
+  /// Código de uma troca de chaves que chegou em /key: mostrar já, pois quem envia confere antes de ofertar.
+  void Function(String host, String code)? onCode;
 
   HttpServer? _http;
   RawDatagramSocket? _udp;
@@ -157,6 +162,8 @@ class NearbyReceiver {
       switch ((req.method, req.uri.path)) {
         case ('POST', '/hello'):
           await _hello(req);
+        case ('POST', '/key'):
+          await _key(req);
         case ('POST', '/offer'):
           await _offer(req);
         case ('PUT', '/file'):
@@ -212,33 +219,57 @@ class NearbyReceiver {
     final commitment = base64.decode(j['commit'] as String);
     if (commitment.length != 32) throw const FormatException('compromisso inválido');
     final now = DateTime.now();
-    _handshakes.removeWhere((_, h) => now.difference(h.at) > const Duration(minutes: 2));
+    final host = _host(req);
+    // Uma troca pendente por endereço (a nova substitui a anterior): quem está no meio não junta várias tentativas
+    // para multiplicar a chance de acertar o código. Prazo longo: quem envia ainda vai conferir o código na tela.
+    _handshakes.removeWhere((_, h) => h.host == host || now.difference(h.at) > _handshakeTtl);
     if (_handshakes.length >= 16) _handshakes.remove(_handshakes.keys.first); // a mais antiga
     final id = randomToken(24);
-    final h = _handshakes[id] = _Handshake(_host(req), commitment);
+    final h = _handshakes[id] = _Handshake(host, commitment);
     res.headers.contentType = ContentType.json;
     res.write(jsonEncode({'v': nearbyProtocol, 'id': id, 'pk': base64.encode(h.keys.public)}));
   }
 
-  /// 2º passo: a chave de quem envia (conferida com o compromisso) e a oferta cifrada.
-  Future<void> _offer(HttpRequest req) async {
-    final res = req.response;
+  _Handshake? _pending(HttpRequest req) {
     final id = req.uri.queryParameters['id'];
     final h = id == null ? null : _handshakes[id];
+    if (h != null && h.host == _host(req) && DateTime.now().difference(h.at) <= _handshakeTtl) return h;
     // Sem /hello antes: remetente de versão antiga, que mandaria tudo em texto puro.
-    if (h == null || h.host != _host(req)) {
-      res.statusCode = id == null ? HttpStatus.upgradeRequired : HttpStatus.forbidden;
+    req.response.statusCode = id == null ? HttpStatus.upgradeRequired : HttpStatus.forbidden;
+    return null;
+  }
+
+  /// 2º passo: a chave de quem envia, conferida com o compromisso. Daqui sai o código das duas telas.
+  Future<void> _key(HttpRequest req) async {
+    final h = _pending(req);
+    if (h == null || h.session != null) {
+      if (h != null) req.response.statusCode = HttpStatus.forbidden; // só uma chave por troca
+      return;
+    }
+    final j = jsonDecode(utf8.decode(await _readBody(req, 4096))) as Map<String, dynamic>;
+    final theirs = base64.decode(j['pk'] as String);
+    if (!_sameBytes(nearbyCommitment(theirs), h.commitment)) throw const FormatException('chave não confere');
+    h.session = nearbySession(h.keys.agree(theirs), theirs, h.keys.public);
+    onCode?.call(h.host, h.session!.code);
+  }
+
+  /// 3º passo (só depois que quem envia conferiu o código): a oferta cifrada.
+  Future<void> _offer(HttpRequest req) async {
+    final res = req.response;
+    final h = _pending(req);
+    if (h == null) return;
+    final session = h.session;
+    if (session == null) {
+      res.statusCode = HttpStatus.forbidden;
       return;
     }
     if (_busy) {
       res.statusCode = HttpStatus.conflict; // já recebendo de alguém
       return;
     }
+    final id = req.uri.queryParameters['id']!;
     _handshakes.remove(id); // uma oferta por troca de chaves
     final j = jsonDecode(utf8.decode(await _readBody(req, 8 * 1024 * 1024))) as Map<String, dynamic>;
-    final theirs = base64.decode(j['pk'] as String);
-    if (!_sameBytes(nearbyCommitment(theirs), h.commitment)) throw const FormatException('chave não confere');
-    final session = nearbySession(h.keys.agree(theirs), theirs, h.keys.public);
     final o = jsonDecode(utf8.decode(openRecord(session.box, 0, 0, base64.decode(j['offer'] as String))));
     final files = [for (final f in o['files'] as List) NearbyFile(f['name'] as String, (f['size'] as num).toInt())];
     if (files.isEmpty || files.length > _maxFiles || files.any((f) => !isSafeRelativeName(f.name) || f.size < 0)) {
@@ -251,7 +282,7 @@ class NearbyReceiver {
       res.statusCode = HttpStatus.forbidden;
       return;
     }
-    _session = _Session(id!, offer, session.box);
+    _session = _Session(id, offer, session.box);
   }
 
   static bool _sameBytes(List<int> a, List<int> b) {
@@ -398,12 +429,14 @@ class NearbyRejected implements Exception {
 }
 
 /// Envia [paths] para [peer]. Lança [NearbyRejected] se o outro lado recusar, estiver ocupado ou for antigo.
-/// [onCode]: código de confirmação para mostrar enquanto o outro lado decide; ele vê o mesmo.
-Future<void> sendToPeer(
+/// [confirmCode]: mostra o código de confirmação (o outro lado vê o mesmo) e diz se a pessoa conferiu. Só depois
+/// disso a lista de arquivos sai daqui: quem se passar pelo outro aparelho não recebe nada. Devolve false se a
+/// pessoa cancelou nessa hora.
+Future<bool> sendToPeer(
   NearbyPeer peer,
   List<String> paths, {
   required String senderName,
-  void Function(String code)? onCode,
+  required Future<bool> Function(String code) confirmCode,
   void Function(int sent, int total, String current)? onProgress,
 }) async {
   final items = await expandForSending(paths);
@@ -438,7 +471,14 @@ Future<void> sendToPeer(
     final id = hello['id'] as String;
     final theirs = base64.decode(hello['pk'] as String);
     final session = nearbySession(keys.agree(theirs), keys.public, theirs);
-    onCode?.call(session.code);
+    final keyReq = await client.postUrl(base.replace(path: '/key', queryParameters: {'id': id}));
+    keyReq.headers.contentType = ContentType.json;
+    keyReq.write(jsonEncode({'pk': base64.encode(keys.public)}));
+    final keyRes = await keyReq.close().timeout(const Duration(seconds: 15));
+    await keyRes.drain<void>();
+    check(keyRes);
+    // Sem protocolo para avisar a desistência: a troca pendente expira sozinha do outro lado.
+    if (!await confirmCode(session.code)) return false;
 
     final offer = utf8.encode(
       jsonEncode({
@@ -450,9 +490,7 @@ Future<void> sendToPeer(
     );
     final offerReq = await client.postUrl(base.replace(path: '/offer', queryParameters: {'id': id}));
     offerReq.headers.contentType = ContentType.json;
-    offerReq.write(
-      jsonEncode({'pk': base64.encode(keys.public), 'offer': base64.encode(sealRecord(session.box, 0, 0, offer))}),
-    );
+    offerReq.write(jsonEncode({'offer': base64.encode(sealRecord(session.box, 0, 0, offer))}));
     // A pessoa do outro lado ainda vai responder: espera, mas não para sempre.
     final offerRes = await offerReq.close().timeout(const Duration(minutes: 2));
     await offerRes.drain<void>();
@@ -476,6 +514,7 @@ Future<void> sendToPeer(
     final done = await client.postUrl(base.replace(path: '/done', queryParameters: {'id': id}));
     done.add(sealRecord(session.box, 0, 1, utf8.encode('done')));
     await (await done.close()).drain<void>();
+    return true;
   } finally {
     client.close(force: true);
   }

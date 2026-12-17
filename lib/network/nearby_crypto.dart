@@ -12,9 +12,11 @@ import 'spake2.dart' show hkdfBytes;
 // Canal cifrado do Remetente. X25519 efêmero a cada envio + XSalsa20-Poly1305 (o mesmo SecretBox do Wormhole).
 //
 // Ordem: quem envia manda só o hash da sua chave (/hello), recebe a chave de quem recebe e só então revela a sua
-// (/offer). Assim ninguém no meio consegue escolher chaves depois de ver as do outro lado para forçar o mesmo
-// código de confirmação: cada tentativa de interceptar acerta o código de 6 dígitos com chance de 1 em 1 milhão.
-// O código aparece nas duas telas; se for igual, não há ninguém no meio.
+// (/key). Assim ninguém no meio consegue escolher chaves depois de ver as do outro lado para forçar o mesmo
+// código de confirmação: cada tentativa acerta o código de 6 dígitos com chance de 1 em 1 milhão, e quem recebe
+// guarda só uma troca pendente por endereço. As duas pessoas conferem o código antes de qualquer arquivo sair:
+// quem envia antes de mandar a oferta (/offer), quem recebe antes de aceitá-la. Cada código errado e cancelado
+// queima a tentativa.
 
 const nearbyProtocol = 2;
 

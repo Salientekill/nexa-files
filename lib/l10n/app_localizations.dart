@@ -10426,6 +10426,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.'**
   String analysisSelectedFirst(String shown, String total);
+
+  /// No description provided for @netCheckCodeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira o código'**
+  String get netCheckCodeTitle;
+
+  /// No description provided for @netCheckCodeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.'**
+  String netCheckCodeBody(String peer, String host, String code);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

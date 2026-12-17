@@ -90,22 +90,30 @@ void main() {
       return (j['id'] as String, keys, s.box);
     }
 
-    List<int> offerBody(NearbyKeys keys, SecretBox box) => utf8.encode(
-      jsonEncode({'pk': base64.encode(keys.public), 'offer': base64.encode(sealRecord(box, 0, 0, offerJson))}),
-    );
+    List<int> keyBody(NearbyKeys keys) => utf8.encode(jsonEncode({'pk': base64.encode(keys.public)}));
+    List<int> offerBody(SecretBox box) =>
+        utf8.encode(jsonEncode({'offer': base64.encode(sealRecord(box, 0, 0, offerJson))}));
 
     // Compromisso com outra chave: quem está no meio tentando escolher a chave depois.
-    final (liarId, liarKeys, liar) = await hello('127.0.0.1', lie: NearbyKeys.generate());
-    expect((await raw('127.0.0.1', 'POST', '/offer?id=$liarId', offerBody(liarKeys, liar))).$1, 400);
+    final (liarId, liarKeys, _) = await hello('127.0.0.1', lie: NearbyKeys.generate());
+    expect((await raw('127.0.0.1', 'POST', '/key?id=$liarId', keyBody(liarKeys))).$1, 400);
 
-    // Troca de chaves de um endereço, oferta de outro.
+    // Uma troca pendente por endereço: a /hello seguinte do mesmo endereço derruba a anterior.
+    final (oldId, oldKeys, _) = await hello('127.0.0.1');
     final (otherId, otherKeys, other) = await hello('127.0.0.1');
-    expect((await raw('127.0.0.2', 'POST', '/offer?id=$otherId', offerBody(otherKeys, other))).$1, 403);
+    expect((await raw('127.0.0.1', 'POST', '/key?id=$oldId', keyBody(oldKeys))).$1, 403);
+
+    // Troca de chaves de um endereço, chave e oferta de outro.
+    expect((await raw('127.0.0.2', 'POST', '/key?id=$otherId', keyBody(otherKeys))).$1, 403);
+    expect((await raw('127.0.0.2', 'POST', '/offer?id=$otherId', offerBody(other))).$1, 403);
+    // Oferta sem a chave revelada antes: recusada.
+    expect((await raw('127.0.0.1', 'POST', '/offer?id=$otherId', offerBody(other))).$1, 403);
 
     final (id, keys, s) = await hello('127.0.0.1');
-    expect((await raw('127.0.0.1', 'POST', '/offer?id=$id', offerBody(keys, s))).$1, 200);
+    expect((await raw('127.0.0.1', 'POST', '/key?id=$id', keyBody(keys))).$1, 200);
+    expect((await raw('127.0.0.1', 'POST', '/offer?id=$id', offerBody(s))).$1, 200);
     // A mesma troca de chaves não vale para uma segunda oferta.
-    expect((await raw('127.0.0.1', 'POST', '/offer?id=$id', offerBody(keys, s))).$1, 403);
+    expect((await raw('127.0.0.1', 'POST', '/offer?id=$id', offerBody(s))).$1, 403);
 
     final file = sealRecord(s, 1, 0, utf8.encode('ok'));
     final done = sealRecord(s, 0, 1, utf8.encode('done'));

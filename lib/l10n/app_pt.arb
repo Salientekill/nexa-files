@@ -4151,5 +4151,8 @@
   "analysisChangedSkipped": "{count, plural, =0{{count} itens mudaram desde a análise e ficaram} =1{{count} item mudou desde a análise e ficou} other{{count} itens mudaram desde a análise e ficaram}}",
   "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
   "analysisSelectedFirst": "Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}}
+  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "netCheckCodeTitle": "Confira o código",
+  "netCheckCodeBody": "Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.",
+  "@netCheckCodeBody": {"placeholders": {"peer": {"type": "String"}, "host": {"type": "String"}, "code": {"type": "String"}}}
 }

@@ -798,7 +798,10 @@ void main() {
       peers.single,
       [album.path, joinPath(src.path, 'nota.txt')],
       senderName: 'Eu',
-      onCode: (c) => code = c,
+      confirmCode: (c) async {
+        code = c;
+        return true;
+      },
     );
     final saved = await done.future;
     expect(code, matches(RegExp(r'^\d{3} \d{3}$')));
@@ -810,9 +813,22 @@ void main() {
     expect(File(joinPath(inbox, 'nota.txt')).readAsStringSync(), 'oi');
     allow = false;
     await expectLater(
-      sendToPeer(peers.single, [joinPath(src.path, 'nota.txt')], senderName: 'Eu'),
+      sendToPeer(peers.single, [joinPath(src.path, 'nota.txt')], senderName: 'Eu', confirmCode: (_) async => true),
       throwsA(isA<NearbyRejected>()),
     );
+    // Quem envia não confirmou o código: nem a lista de arquivos sai daqui.
+    seen = null;
+    allow = true;
+    expect(
+      await sendToPeer(
+        peers.single,
+        [joinPath(src.path, 'nota.txt')],
+        senderName: 'Eu',
+        confirmCode: (_) async => false,
+      ),
+      isFalse,
+    );
+    expect(seen, isNull);
     expect(isSafeRelativeName('../fora.txt'), isFalse);
     expect(isSafeRelativeName('/etc/passwd'), isFalse);
     expect(isSafeRelativeName('C:/x'), isFalse);
