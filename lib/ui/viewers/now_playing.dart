@@ -47,6 +47,18 @@ class NowPlaying extends ChangeNotifier {
   List<LyricLine> lyrics = const [];
 
   String? _path; // arquivo do [ctrl]
+
+  /// Próxima faixa já aberta nos últimos segundos da atual: a troca não espera abrir o arquivo (quase gapless).
+  // shortcut: ainda há o instante da troca de player; gapless exato pede o setNext do libmdk num player só.
+  ({String path, VideoPlayerController ctrl, Future<void> ready})? _next;
+
+  static const _preloadBefore = Duration(seconds: 4);
+
+  void _dropNext() {
+    _next?.ctrl.dispose();
+    _next = null;
+  }
+
   Duration _savedAt = Duration.zero;
 
   /// Só faixas longas (audiolivro, podcast, aula) lembram a posição; música curta começa do início.
@@ -106,10 +118,15 @@ class NowPlaying extends ChangeNotifier {
   void load(int i) {
     _saveResume();
     final old = ctrl;
-    final c = VideoPlayerController.file(
-      File(queue!.items[i]),
-      videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
-    );
+    final pre = _next?.path == queue!.items[i] ? _next : null;
+    if (pre == null) _dropNext();
+    _next = null;
+    final c =
+        pre?.ctrl ??
+        VideoPlayerController.file(
+          File(queue!.items[i]),
+          videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
+        );
     queue = queue!.jump(i);
     ctrl = c;
     _path = queue!.current;
@@ -122,8 +139,7 @@ class NowPlaying extends ChangeNotifier {
     notifyListeners();
     old?.dispose();
     c.addListener(() => _onTick(c));
-    c
-        .initialize()
+    (pre?.ready ?? c.initialize())
         .then((_) async {
           if (!identical(c, ctrl)) return;
           tags = _readTags(c);
@@ -240,10 +256,26 @@ class NowPlaying extends ChangeNotifier {
         }
       }
     }
+    if (v.isPlaying && _next == null && v.duration - v.position <= _preloadBefore) _preloadNext();
     // Salva de tempos em tempos: se o sistema fechar o app, a posição não se perde.
     if (v.isPlaying && (v.position - _savedAt).abs() > const Duration(seconds: 30)) _saveResume();
     _syncMedia(v);
     notifyListeners();
+  }
+
+  void _preloadNext() {
+    final n = queue!.nextIndex(auto: true);
+    if (n == null || n == queue!.index) return;
+    final path = queue!.items[n];
+    final c = VideoPlayerController.file(
+      File(path),
+      videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: true),
+    );
+    // Falhou ao abrir: na troca, load() tenta de novo do jeito normal e mostra o erro.
+    _next = (path: path, ctrl: c, ready: c.initialize());
+    _next!.ready.catchError((Object _) {
+      if (identical(_next?.ctrl, c)) _dropNext();
+    });
   }
 
   void _syncMedia(VideoPlayerValue v) {
@@ -319,6 +351,7 @@ class NowPlaying extends ChangeNotifier {
     sleepAtEnd = false;
     ctrl?.dispose();
     ctrl = null;
+    _dropNext();
     _path = null;
     queue = null;
     _sent = null;
