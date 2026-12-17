@@ -3069,6 +3069,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserPlayInOrder => 'Tocar em sequência';
 
   @override
+  String get videoNewBadge => 'NOVO';
+
+  @override
   String get browserSelectRange => 'Selecionar intervalo';
 
   @override

@@ -914,7 +914,7 @@ class _ItemsPageState extends State<ItemsPage> {
       contentPadding: const EdgeInsets.only(left: 16, right: 24), // espaço para o polegar da rolagem
       selected: selected,
       selectedTileColor: scheme.secondaryContainer,
-      leading: FileIcon(path: i.path, isDir: i.isDir),
+      leading: FileIcon(path: i.path, isDir: i.isDir, modified: i.modified),
       title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: i.snippet == null
           ? Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis)

@@ -55,6 +55,7 @@ Future<void> main(List<String> args) async {
     );
   StorageHistory.instance.dir = (await getApplicationSupportDirectory()).path;
   unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
+  unawaited(VideoSeen.preload()); // marca "NOVO" nos vídeos
   await initAutoClean();
   final days = AppState.instance.settings.autoCleanDays;
   // Reagenda com os volumes atuais (cartão SD pode ter mudado); no Windows, roda se estiver atrasada.

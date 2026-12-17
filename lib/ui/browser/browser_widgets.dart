@@ -449,7 +449,7 @@ class EntryListTile extends StatelessWidget {
               const SizedBox(width: 10),
               Stack(
                 children: [
-                  FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44),
+                  FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44, modified: entry.modified),
                   if (selected)
                     Positioned.fill(
                       child: Container(
@@ -567,12 +567,22 @@ class EntryGridTile extends StatelessWidget {
                             child: FittedBox(
                               fit: BoxFit.cover,
                               clipBehavior: Clip.hardEdge,
-                              child: FileIcon(path: entry.path, isDir: false, size: c.maxWidth),
+                              child: FileIcon(
+                                path: entry.path,
+                                isDir: false,
+                                size: c.maxWidth,
+                                modified: entry.modified,
+                              ),
                             ),
                           ),
                         )
                       else
-                        FileIcon(path: entry.path, isDir: entry.isDir, size: c.maxHeight.clamp(40, 76)),
+                        FileIcon(
+                          path: entry.path,
+                          isDir: entry.isDir,
+                          size: c.maxHeight.clamp(40, 76),
+                          modified: entry.modified,
+                        ),
                       if (AppState.instance.isPinned(entry.path))
                         Positioned(
                           top: 0,

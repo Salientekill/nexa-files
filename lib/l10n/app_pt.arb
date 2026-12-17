@@ -2050,6 +2050,7 @@
   "browserSend": "Enviar",
   "browserMore": "Mais",
   "browserPlayInOrder": "Tocar em sequência",
+  "videoNewBadge": "NOVO",
   "browserSelectRange": "Selecionar intervalo",
   "browserSelectRangeHint": "Marca tudo entre o primeiro e o último selecionado",
   "browserSendToDevice": "Enviar para aparelho",

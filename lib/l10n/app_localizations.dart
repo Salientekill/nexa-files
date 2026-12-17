@@ -4619,6 +4619,12 @@ abstract class AppLocalizations {
   /// **'Tocar em sequência'**
   String get browserPlayInOrder;
 
+  /// No description provided for @videoNewBadge.
+  ///
+  /// In pt, this message translates to:
+  /// **'NOVO'**
+  String get videoNewBadge;
+
   /// No description provided for @browserSelectRange.
   ///
   /// In pt, this message translates to:

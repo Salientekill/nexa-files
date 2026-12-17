@@ -755,6 +755,7 @@
   "browserSend": "Send",
   "browserMore": "More",
   "browserPlayInOrder": "Play in order",
+  "videoNewBadge": "NEW",
   "browserSelectRange": "Select range",
   "browserSelectRangeHint": "Selects everything between the first and last selected",
   "browserSendToDevice": "Send to device",

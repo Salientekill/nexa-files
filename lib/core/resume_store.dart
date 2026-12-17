@@ -80,6 +80,51 @@ class ResumeStore {
   }
 }
 
+/// Vídeos já abertos, para a marca "NOVO" (como no MX Player). Só conta o que chegou depois do primeiro
+/// uso: ao atualizar o app, os vídeos que já estavam no aparelho não aparecem todos como novos.
+class VideoSeen {
+  static DateTime? _since;
+  static Set<String> _seen = {};
+
+  static Future<File> _file() async => File(joinPath((await getApplicationSupportDirectory()).path, 'video_seen.json'));
+
+  static Future<void> preload() async {
+    if (_since != null) return;
+    try {
+      final j = jsonDecode(await (await _file()).readAsString()) as Map<String, dynamic>;
+      _seen = {...(j['seen'] as List).cast<String>()};
+      _since = DateTime.fromMillisecondsSinceEpoch((j['since'] as num).toInt());
+    } on Object {
+      _since = DateTime.now(); // primeiro uso (ou arquivo danificado): só o que chegar daqui em diante é novo
+      await _write();
+    }
+  }
+
+  /// Chegou depois do primeiro uso e nunca foi aberto. false enquanto não carregou.
+  static bool isNew(String path, DateTime modified) =>
+      _since != null && modified.isAfter(_since!) && !_seen.contains(path);
+
+  static Future<void> markSeen(String path) async {
+    await preload();
+    if (!_seen.add(path)) return;
+    if (_seen.length > 3000) _seen = {..._seen.skip(_seen.length - 3000)}; // os mais antigos saem primeiro
+    await _write();
+  }
+
+  static Future<void> _write() async {
+    try {
+      await (await _file()).writeAsString(
+        jsonEncode({
+          'since': _since!.millisecondsSinceEpoch,
+          'seen': [..._seen],
+        }),
+      );
+    } on FileSystemException {
+      // Sem onde salvar: a marca só não some depois de reabrir o app.
+    }
+  }
+}
+
 /// Faixa de áudio e legenda que a pessoa escolheu em cada vídeo: [áudio, legenda].
 class TrackStore {
   static Map<String, List<int>>? _cache;

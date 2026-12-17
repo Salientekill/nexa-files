@@ -3072,6 +3072,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserPlayInOrder => 'Play in order';
 
   @override
+  String get videoNewBadge => 'NEW';
+
+  @override
   String get browserSelectRange => 'Select range';
 
   @override

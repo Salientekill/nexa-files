@@ -244,10 +244,13 @@ const _word = Color(0xFF2F6FDE), _sheet = Color(0xFF1E8E4E), _slides = Color(0xF
 
 /// Ícone do arquivo: miniatura real para imagens, ícone colorido por categoria para o resto.
 class FileIcon extends StatelessWidget {
-  const FileIcon({super.key, required this.path, required this.isDir, this.size = 44});
+  const FileIcon({super.key, required this.path, required this.isDir, this.size = 44, this.modified});
   final String path;
   final bool isDir;
   final double size;
+
+  /// Data do arquivo, quando quem desenha já a tem: vídeo que chegou e não foi aberto ganha "NOVO".
+  final DateTime? modified;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +296,19 @@ class FileIcon extends StatelessWidget {
           children: [
             img,
             Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
+            if (modified != null && VideoSeen.isNew(path, modified!))
+              Positioned(
+                left: 2,
+                top: 2,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                  decoration: BoxDecoration(color: Colors.redAccent, borderRadius: BorderRadius.circular(4)),
+                  child: Text(
+                    context.l10n.videoNewBadge,
+                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
             if (watched != null)
               Positioned(
                 left: 0,
