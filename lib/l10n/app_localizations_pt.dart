@@ -4626,6 +4626,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)';
 
   @override
+  String get settingsDevMode => 'Modo desenvolvedor';
+
+  @override
+  String get settingsDevModeHint =>
+      'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnóstico salvo em $path';
   }

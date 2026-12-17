@@ -1149,6 +1149,8 @@
   "settingsCheckUpdatesNow": "Check for updates now",
   "settingsExportDiagnostics": "Export diagnostics",
   "settingsExportDiagnosticsHint": "Slowdown and crash logs to Download (no file contents)",
+  "settingsDevMode": "Developer mode",
+  "settingsDevModeHint": "Keeps a detailed log (errors, video player and system logs) that goes with the diagnostics. It may include file names. Leave it off for normal use",
   "settingsDiagnosticsSaved": "Diagnostics saved to {path}",
   "settingsDiagnosticsFailed": "Couldn’t export diagnostics: {error}",
   "settingsAutoCleanScheduleFailed": "Couldn’t schedule: {error}",

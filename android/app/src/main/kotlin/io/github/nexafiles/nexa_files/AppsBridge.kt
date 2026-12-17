@@ -64,6 +64,11 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                     main.post { result.error(THUMB_DROPPED, "fila de miniaturas cheia", null) }
                 }
             }
+            // Modo desenvolvedor: as últimas linhas do logcat deste processo (mdk, MediaCodec, erros nativos).
+            "logcat" -> background(result) {
+                ProcessBuilder("logcat", "-d", "-t", "4000", "--pid", android.os.Process.myPid().toString())
+                    .redirectErrorStream(true).start().inputStream.bufferedReader().use { it.readText() }
+            }
             "frameAt" -> background(result, frameRunner) {
                 frameAt(
                     requireNotNull(call.argument<String>("path")),

@@ -13,6 +13,7 @@ import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/perf_log.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/resume_store.dart';
@@ -165,6 +166,7 @@ class _VideoPageState extends State<VideoPage> {
 
   @override
   void dispose() {
+    PerfLog.instance.dev('player: fechando ${baseName(_current)}');
     if (_sentMedia != null) _stopMedia();
     NowPlaying.instance.cover(false);
     _saveResume();
@@ -259,11 +261,14 @@ class _VideoPageState extends State<VideoPage> {
       _zoom = 1;
       _pan = Offset.zero;
     });
+    final dev = PerfLog.instance.dev;
+    dev('player: abrindo ${baseName(path)} (${_software ? 'software' : 'hardware'})');
     await old?.dispose();
     c.addListener(() => _onTick(c));
     try {
       await c.initialize();
-    } on Object {
+    } on Object catch (e) {
+      dev('player: falha ao abrir: $e');
       if (mounted && identical(c, _ctrl)) {
         // Sem isso a tela de bloqueio continua mostrando o vídeo anterior.
         if (_sentMedia != null) _stopMedia();
@@ -277,12 +282,17 @@ class _VideoPageState extends State<VideoPage> {
     await _readTracks(c);
     if (!mounted || !identical(c, _ctrl)) return;
     final size = c.value.size;
+    dev(
+      'player: aberto ${size.width.toInt()}×${size.height.toInt()}, ${c.value.duration}, '
+      'áudio ${_tracks.audio.length}, legendas ${_tracks.subtitles.length}',
+    );
     if (AppState.instance.settings.openLandscape) _setLandscape(size.width >= size.height);
     await c.setPlaybackSpeed(_speed);
     _applyTuning(c);
     final resume = at == null && AppState.instance.settings.resumePlayback ? await ResumeStore.get(path) : null;
     if (at != null) await c.seekTo(at);
     if (resume != null && resume < c.value.duration) {
+      dev('player: retomando em $resume');
       await c.seekTo(resume);
       if (mounted) _offerRestart(resume);
     } else if (at == null && _software) {

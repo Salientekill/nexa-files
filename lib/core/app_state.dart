@@ -97,6 +97,7 @@ class Settings {
     this.shownName = '',
     this.syncEdited = true,
     this.checkUpdates = true,
+    this.devMode = false,
     this.packLevel = PackLevel.normal,
     this.seedColor = defaultSeedColor,
     this.language = '',
@@ -152,6 +153,7 @@ class Settings {
   final bool lockServers; // pede digital/PIN antes de abrir um servidor salvo
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
+  final bool devMode; // modo desenvolvedor: log detalhado em diag/dev.log (desligado por padrão)
   final PackLevel packLevel; // compressão já marcada ao criar ZIP
   final int seedColor; // cor do app quando não usa as cores do papel de parede
   final String language; // '' = automático (segue o sistema); senão 'pt' ou 'en'
@@ -205,6 +207,7 @@ class Settings {
     String? shownName,
     bool? syncEdited,
     bool? checkUpdates,
+    bool? devMode,
     PackLevel? packLevel,
     int? seedColor,
     String? language,
@@ -257,6 +260,7 @@ class Settings {
     shownName: shownName ?? this.shownName,
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
+    devMode: devMode ?? this.devMode,
     packLevel: packLevel ?? this.packLevel,
     seedColor: seedColor ?? this.seedColor,
     language: language ?? this.language,
@@ -311,6 +315,7 @@ class Settings {
     'shownName': shownName,
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
+    'devMode': devMode,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
     'language': language,
@@ -369,6 +374,7 @@ class Settings {
       shownName: j['shownName'] as String? ?? d.shownName,
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
+      devMode: j['devMode'] as bool? ?? d.devMode,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
       seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,

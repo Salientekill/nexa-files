@@ -37,6 +37,9 @@ Future<void> main() async {
   final support = (await getApplicationSupportDirectory()).path;
   PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
+  void syncDev() => PerfLog.instance.setDev(AppState.instance.settings.devMode);
+  syncDev();
+  AppState.instance.addListener(syncDev);
   // Sobrou cópia aberta do cofre (o sistema encerrou o app)? Some já ao abrir.
   VaultOpen.finish().ignore();
   await ServerPasswords.migrate(AppState.instance.servers);

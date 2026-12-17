@@ -4628,6 +4628,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsExportDiagnosticsHint => 'Slowdown and crash logs to Download (no file contents)';
 
   @override
+  String get settingsDevMode => 'Developer mode';
+
+  @override
+  String get settingsDevModeHint =>
+      'Keeps a detailed log (errors, video player and system logs) that goes with the diagnostics. It may include file names. Leave it off for normal use';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnostics saved to $path';
   }

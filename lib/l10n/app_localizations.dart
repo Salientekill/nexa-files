@@ -6983,6 +6983,18 @@ abstract class AppLocalizations {
   /// **'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)'**
   String get settingsExportDiagnosticsHint;
 
+  /// No description provided for @settingsDevMode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo desenvolvedor'**
+  String get settingsDevMode;
+
+  /// No description provided for @settingsDevModeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal'**
+  String get settingsDevModeHint;
+
   /// No description provided for @settingsDiagnosticsSaved.
   ///
   /// In pt, this message translates to:
