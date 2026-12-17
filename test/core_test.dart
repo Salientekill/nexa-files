@@ -415,6 +415,10 @@ void main() {
     expect(s.resolve('a/../../fora'), isNull);
     expect(s.resolve('C:/Windows'), isNull);
     expect(s.resolve('.nexavault/vault.json'), isNull);
+    expect(s.resolve('.NexaTrash'), isNull);
+    expect(s.resolve('.nexatrash/abc/foto.jpg'), isNull);
+    expect(s.resolve('docs/.NexaTrash/x'), isNull);
+    expect(s.resolve('docs/NexaTrash.txt'), p('docs/NexaTrash.txt'));
   });
 
   test('playlist: músicas da mesma pasta, em ordem de nome', () async {
@@ -806,6 +810,60 @@ void main() {
     expect(isSafeRelativeName('C:/x'), isFalse);
     expect(isSafeRelativeName('pasta/ok.txt'), isTrue);
   });
+
+  test('remetente: arquivo e fim só valem do mesmo endereço que fez a oferta', () async {
+    final dst = await Directory.systemTemp.createTemp('nexa_recv_ip');
+    addTearDown(() => dst.delete(recursive: true));
+    final inbox = joinPath(dst.path, 'in');
+    var doneCalls = 0;
+    final receiver = NearbyReceiver(name: 'Teste', saveDir: inbox, accept: (_) async => true)
+      ..onDone = (_, _) => doneCalls++;
+    await receiver.start(udpPort: 45998);
+    addTearDown(receiver.stop);
+    final port = receiver.port!;
+
+    // HTTP cru para escolher o endereço de origem (127.0.0.1 x 127.0.0.2, ambos loopback no Linux).
+    Future<(int, String)> raw(String from, String method, String path, List<int> body) async {
+      final s = await Socket.connect(InternetAddress.loopbackIPv4, port, sourceAddress: InternetAddress(from));
+      s.add(
+        utf8.encode('$method $path HTTP/1.1\r\nHost: x\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n'),
+      );
+      s.add(body);
+      await s.flush();
+      final resp = utf8.decode(await s.expand((c) => c).toList(), allowMalformed: true);
+      s.destroy();
+      final code = int.parse(resp.split(' ')[1]);
+      return (code, RegExp(r'\{.*\}').firstMatch(resp)?.group(0) ?? ''); // corpo pode vir em chunks
+    }
+
+    final (offerCode, offerBody) = await raw(
+      '127.0.0.1',
+      'POST',
+      '/offer',
+      utf8.encode(
+        jsonEncode({
+          'sender': 'Eu',
+          'files': [
+            {'name': 'a.txt', 'size': 2},
+          ],
+        }),
+      ),
+    );
+    expect(offerCode, 200);
+    final token = (jsonDecode(offerBody) as Map)['token'] as String;
+    final q = 'token=$token&name=a.txt';
+
+    // Outro aparelho com o token copiado: recusado, e o arquivo continua pendente para o remetente certo.
+    expect((await raw('127.0.0.2', 'PUT', '/file?$q', utf8.encode('xx'))).$1, 403);
+    expect((await raw('127.0.0.2', 'POST', '/done?token=$token', const [])).$1, 403);
+    expect(doneCalls, 0);
+    expect(File(joinPath(inbox, 'a.txt')).existsSync(), isFalse);
+
+    expect((await raw('127.0.0.1', 'PUT', '/file?$q', utf8.encode('ok'))).$1, 200);
+    expect((await raw('127.0.0.1', 'POST', '/done?token=$token', const [])).$1, 200);
+    expect(doneCalls, 1);
+    expect(File(joinPath(inbox, 'a.txt')).readAsStringSync(), 'ok');
+  }, skip: Platform.isMacOS ? 'macOS não tem 127.0.0.2 no loopback por padrão' : false);
 
   test('S3: assinatura SigV4 confere com os exemplos da AWS', () {
     const key = 'AKIAIOSFODNN7EXAMPLE', secret = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';

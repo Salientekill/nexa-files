@@ -64,6 +64,23 @@ void main() {
     await ftp.disconnect();
   });
 
+  test('cofre e lixeira ficam fora do FTP', () async {
+    await File('${root.path}/.NexaTrash/x1/foto.jpg').create(recursive: true);
+    await File('${root.path}/.NexaVault/vault.json').create(recursive: true);
+    final ftp = client();
+    await ftp.connect();
+    final names = (await ftp.listDirectoryContent()).map((e) => e.name).toSet();
+    expect(names, contains('a.txt'));
+    expect(names, isNot(contains('.NexaTrash')));
+    expect(names, isNot(contains('.NexaVault')));
+    expect(await ftp.changeDirectory('.NexaTrash'), isFalse);
+    expect((await ftp.sendCustomCommand('RETR .NexaTrash/x1/foto.jpg')).code, 550);
+    expect((await ftp.sendCustomCommand('DELE /.nexatrash/x1/foto.jpg')).code, 550);
+    expect((await ftp.sendCustomCommand('RMD .NexaTrash')).code, 550);
+    expect(File('${root.path}/.NexaTrash/x1/foto.jpg').existsSync(), isTrue);
+    await ftp.disconnect();
+  });
+
   // Entra e abre uma conexão de dados para [command], sem cliente FTP: dá para parar no meio.
   Future<(Socket ctrl, Socket data)> startTransfer(FtpServer server, String command) async {
     final ctrl = await Socket.connect('127.0.0.1', server.port!);

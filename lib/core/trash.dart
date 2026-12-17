@@ -6,7 +6,7 @@ import 'fs.dart';
 import 'platform_bridge.dart';
 import '../l10n/l10n.dart';
 
-const trashFolderName = '.NexaTrash';
+export 'fs.dart' show trashFolderName;
 
 class TrashItem {
   const TrashItem({

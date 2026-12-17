@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Mantém as actions fixadas por SHA atualizadas (o comentário "# vX.Y.Z" é atualizado junto).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

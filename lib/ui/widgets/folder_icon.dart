@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/fs.dart';
-import '../../core/trash.dart';
 
 // Pastas amarelas com emblema (câmera no DCIM, nota em Music…) e ícone do app nas pastas criadas
 // por apps (WhatsApp, Telegram, Android/data/<pacote>), como no ES File Explorer.
