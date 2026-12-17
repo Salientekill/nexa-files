@@ -25,6 +25,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'now_playing.dart';
 import 'player_menu.dart';
+import 'subtitle_files.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
 
@@ -210,11 +211,13 @@ class _VideoPageState extends State<VideoPage> {
     if (v != null && v.isInitialized) ResumeStore.save(_current, v.position, v.duration);
   }
 
-  /// Legenda com o mesmo nome do vídeo (filme.srt / filme.vtt), se existir.
+  /// Legenda com o mesmo nome do vídeo (filme.srt, .vtt, .ass, .ssa, .smi), se existir.
   Future<ClosedCaptionFile>? _subtitleFor(String path) {
     final dot = path.lastIndexOf('.');
     final stem = dot > 0 ? path.substring(0, dot) : path;
-    for (final ext in ['srt', 'vtt', 'SRT', 'VTT']) {
+    for (final ext in [
+      for (final e in subtitleExts) ...[e, e.toUpperCase()],
+    ]) {
       final f = File('$stem.$ext');
       if (!f.existsSync()) continue;
       _externalSubName = baseName(f.path);
@@ -227,15 +230,20 @@ class _VideoPageState extends State<VideoPage> {
     // Muitas legendas brasileiras antigas são Latin-1, não UTF-8.
     final text = utf8.decode(bytes, allowMalformed: true);
     final fixed = text.contains('�') ? latin1.decode(bytes) : text;
-    return extensionOf(f.path) == 'vtt' ? WebVTTCaptionFile(fixed) : SubRipCaptionFile(fixed);
+    return switch (extensionOf(f.path)) {
+      'vtt' => WebVTTCaptionFile(fixed),
+      'ass' || 'ssa' => AssCaptionFile(fixed),
+      'smi' || 'sami' => SmiCaptionFile(fixed),
+      _ => SubRipCaptionFile(fixed),
+    };
   });
 
-  /// "Importar legenda…": .srt/.vtt de qualquer pasta, aplicada sem reabrir o vídeo.
+  /// "Importar legenda…": .srt/.vtt/.ass/.smi de qualquer pasta, aplicada sem reabrir o vídeo.
   Future<void> _importSubtitle(VideoPlayerController c) async {
     final picked = await pickFilesInFolders(
       context,
       title: context.l10n.viewerImportSubtitle,
-      accept: (p) => const {'srt', 'vtt'}.contains(extensionOf(p)),
+      accept: (p) => subtitleExts.contains(extensionOf(p)),
       start: parentOf(_current),
     );
     final path = picked?.firstOrNull;

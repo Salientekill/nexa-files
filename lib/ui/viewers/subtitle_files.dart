@@ -1,0 +1,106 @@
+import 'package:video_player/video_player.dart';
+
+import 'video_tracks.dart' show cleanSubtitleLine;
+
+/// Legendas externas que o player lê (ao lado do vídeo ou por "Importar legenda").
+const subtitleExts = {'srt', 'vtt', 'ass', 'ssa', 'smi', 'sami'};
+
+/// Legenda .ass/.ssa: só o texto dos "Dialogue:" (estilos, posição e efeitos ficam de fora).
+// shortcut: linhas simultâneas (placas, karaokê) mostram só a primeira; juntar se alguém pedir.
+class AssCaptionFile extends ClosedCaptionFile {
+  AssCaptionFile(String text) : captions = _parse(text);
+
+  @override
+  final List<Caption> captions;
+
+  static final _time = RegExp(r'^(\d+):(\d{1,2}):(\d{1,2})[.:](\d{1,3})$');
+
+  static Duration? _at(String s) {
+    final m = _time.firstMatch(s.trim());
+    if (m == null) return null;
+    final frac = m[4]!.padRight(3, '0'); // centésimos (ASS) viram milésimos
+    return Duration(
+      hours: int.parse(m[1]!),
+      minutes: int.parse(m[2]!),
+      seconds: int.parse(m[3]!),
+      milliseconds: int.parse(frac),
+    );
+  }
+
+  static List<Caption> _parse(String text) {
+    var fields = const ['layer', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'];
+    final out = <Caption>[];
+    for (final raw in text.split('\n')) {
+      final line = raw.trim();
+      final lower = line.toLowerCase();
+      if (lower.startsWith('format:') && lower.contains('text')) {
+        fields = [for (final f in line.substring(7).split(',')) f.trim().toLowerCase()];
+        continue;
+      }
+      if (!lower.startsWith('dialogue:')) continue;
+      // O texto é o último campo e pode ter vírgulas: corta só as primeiras.
+      final parts = line.substring(9).split(',');
+      if (parts.length < fields.length) continue;
+      final values = [...parts.take(fields.length - 1), parts.skip(fields.length - 1).join(',')];
+      final start = _at(values[fields.indexOf('start')]);
+      final end = _at(values[fields.indexOf('end')]);
+      final body = cleanSubtitleLine(values.last);
+      if (start == null || end == null || body.isEmpty) continue;
+      out.add(Caption(number: out.length + 1, start: start, end: end, text: body));
+    }
+    out.sort((a, b) => a.start.compareTo(b.start));
+    return out;
+  }
+}
+
+/// Legenda .smi/.sami: cada `<SYNC Start=ms>` vale até o próximo; "&nbsp;" sozinho apaga a tela.
+class SmiCaptionFile extends ClosedCaptionFile {
+  SmiCaptionFile(String text) : captions = _parse(text);
+
+  @override
+  final List<Caption> captions;
+
+  static final _sync = RegExp(r'<sync[^>]*start\s*=\s*"?(\d+)[^>]*>', caseSensitive: false);
+  static final _br = RegExp(r'<br\s*/?>', caseSensitive: false);
+  static final _tag = RegExp(r'<[^>]*>');
+
+  static String _clean(String s) => s
+      .replaceAll(RegExp(r'\s*\n\s*'), ' ')
+      .replaceAll(_br, '\n')
+      .replaceAll(_tag, '')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&amp;', '&')
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .join('\n');
+
+  static List<Caption> _parse(String text) {
+    final body = text.split(RegExp(r'</body>', caseSensitive: false)).first;
+    final syncs = _sync.allMatches(body).toList();
+    final out = <Caption>[];
+    int ms(RegExpMatch m) => int.parse(m[1]!);
+    for (var i = 0; i < syncs.length; i++) {
+      final s = syncs[i];
+      // Arquivos com dois idiomas repetem o mesmo Start: fica o primeiro (o idioma de cima).
+      if (out.isNotEmpty && out.last.start.inMilliseconds == ms(s)) continue;
+      final line = _clean(body.substring(s.end, i + 1 < syncs.length ? syncs[i + 1].start : body.length));
+      if (line.isEmpty) continue;
+      final later = syncs.skip(i + 1).where((n) => ms(n) > ms(s)).firstOrNull;
+      // Último bloco sem fim marcado: fica 5 s na tela.
+      final end = later != null ? ms(later) : ms(s) + 5000;
+      out.add(
+        Caption(
+          number: out.length + 1,
+          start: Duration(milliseconds: ms(s)),
+          end: Duration(milliseconds: end),
+          text: line,
+        ),
+      );
+    }
+    return out;
+  }
+}
