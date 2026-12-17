@@ -8,6 +8,7 @@ import '../../core/notifications.dart';
 import '../../core/play_queue.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/error_text.dart';
 
 /// Playlists salvas, "Adicionar à playlist" e "Definir como toque" (player e menu do arquivo).
 Future<PlaylistStore> playlistStore() async =>
@@ -53,7 +54,7 @@ Future<void> addToPlaylist(BuildContext context, List<String> paths) async {
     await store.addTo(name.trim(), paths);
     if (context.mounted) showSnack(context, context.l10n.viewerAddedTo(name.trim()));
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.viewerPlaylistSaveError('$e'));
+    if (context.mounted) showSnack(context, context.l10n.viewerPlaylistSaveError(describeError(e)));
   }
 }
 
@@ -165,6 +166,6 @@ Future<void> setAsRingtone(BuildContext context, String path) async {
       _ => context.l10n.viewerRingtoneSetPhone,
     });
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.viewerSetError('$e'));
+    if (context.mounted) showSnack(context, context.l10n.viewerSetError(describeError(e)));
   }
 }

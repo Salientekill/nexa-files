@@ -15,6 +15,7 @@ import '../browser/browser_controller.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/error_text.dart';
 
 /// DOCX -> Delta do Quill (texto com atributos; o "\n" de cada parágrafo leva título/lista/alinhamento).
 Delta docxToDelta(DocxDocument doc) {
@@ -134,7 +135,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
         _lossy = doc.lossy;
       });
     } on Object catch (e) {
-      if (mounted) setState(() => _error = context.l10n.editorOpenDocFailed('$e'));
+      if (mounted) setState(() => _error = context.l10n.editorOpenDocFailed(describeError(e)));
     }
   }
 

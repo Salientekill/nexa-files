@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../network/folder_sync.dart';
 import '../../network/remote_fs.dart';
 import '../browser/browser_controller.dart';
+import '../widgets/error_text.dart';
 
 /// Sincroniza a pasta aberta em Arquivos com [remoteDir]: compara, mostra o plano e copia o que falta.
 Future<void> syncFlow(BuildContext context, RemoteFs fs, String remoteDir) async {
@@ -122,7 +123,7 @@ class _SyncProgressState extends State<_SyncProgress> {
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
-        _status = context.l10n.netSyncCompareFailed('$e');
+        _status = context.l10n.netSyncCompareFailed(describeError(e));
         _finished = true;
       });
     }

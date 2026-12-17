@@ -2271,15 +2271,6 @@
       }
     }
   },
-  "browserDoneWithFailures": "{count, plural, =0{Concluído com {count} falhas — verifique as permissões} =1{Concluído com {count} falha — verifique as permissões} other{Concluído com {count} falhas — verifique as permissões}}",
-  "@browserDoneWithFailures": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "browserConflicts": "{count, plural, =0{{count} itens já existem aqui} =1{{count} item já existe aqui} other{{count} itens já existem aqui}}",
   "@browserConflicts": {
     "placeholders": {
@@ -4191,6 +4182,39 @@
   "analysisHideStickers": "Ocultar figurinhas",
   "analysisStickersShown": "Figurinhas visíveis em Imagens",
   "analysisStickersHidden": "Figurinhas ocultas de Imagens",
+  "errorNoSpace": "Sem espaço livre no armazenamento",
+  "errorNoPermission": "Sem permissão para acessar este local",
+  "errorNotFound": "O arquivo ou a pasta não existe mais",
+  "errorAlreadyExists": "Já existe um item com esse nome",
+  "errorReadOnly": "O armazenamento está protegido contra gravação",
+  "errorInUse": "O arquivo está em uso por outro programa",
+  "errorNameTooLong": "Nome ou caminho longo demais",
+  "errorNetwork": "Não foi possível falar com o outro aparelho ou servidor",
+  "errorTimeout": "Demorou demais para responder",
+  "browserUndoFailed": "{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}",
+  "@browserUndoFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserUndoRenamed": "{count, plural, =1{{count} item voltou com outro nome} other{{count} itens voltaram com outro nome}}",
+  "@browserUndoRenamed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "browserUpFolder": "Pasta acima",
+  "browserCloseSearch": "Fechar busca",
+  "browserClearSelection": "Limpar seleção",
+  "browserSelectHint": "selecionar",
+  "browserFailedWithReason": "{count, plural, =1{{count} item falhou: {reason}} other{{count} itens falharam: {reason}}}",
+  "@browserFailedWithReason": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "reason": {"type": "String"}}},
   "viewerSleepEndOfTrack": "No fim desta música",
   "viewerStopMusic": "Parar música",
   "viewerLyrics": "Letra",

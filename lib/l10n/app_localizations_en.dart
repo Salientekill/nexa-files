@@ -3461,21 +3461,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String browserDoneWithFailures(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Finished with $countString failures — check permissions',
-      one: 'Finished with $countString failure — check permissions',
-      zero: 'Finished with $countString failures — check permissions',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String browserConflicts(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -6784,6 +6769,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisStickersHidden => 'Stickers hidden from Images';
 
   @override
+  String get errorNoSpace => 'Not enough free storage space';
+
+  @override
+  String get errorNoPermission => 'No permission to access this location';
+
+  @override
+  String get errorNotFound => 'The file or folder no longer exists';
+
+  @override
+  String get errorAlreadyExists => 'An item with that name already exists';
+
+  @override
+  String get errorReadOnly => 'The storage is write-protected';
+
+  @override
+  String get errorInUse => 'The file is in use by another program';
+
+  @override
+  String get errorNameTooLong => 'Name or path is too long';
+
+  @override
+  String get errorNetwork => 'Couldn’t reach the other device or server';
+
+  @override
+  String get errorTimeout => 'Took too long to respond';
+
+  @override
+  String browserUndoFailed(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString items could not be restored and are still in the Trash',
+      one: '$countString item could not be restored and is still in the Trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserUndoRenamed(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString items were restored under another name',
+      one: '$countString item was restored under another name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserUpFolder => 'Parent folder';
+
+  @override
+  String get browserCloseSearch => 'Close search';
+
+  @override
+  String get browserClearSelection => 'Clear selection';
+
+  @override
+  String get browserSelectHint => 'select';
+
+  @override
+  String browserFailedWithReason(int count, String reason) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString items failed: $reason',
+      one: '$countString item failed: $reason',
+    );
+    return '$_temp0';
+  }
   String get viewerSleepEndOfTrack => 'At the end of this song';
 
   @override

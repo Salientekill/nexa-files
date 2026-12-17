@@ -16,6 +16,7 @@ import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'vault_biometric.dart';
 import 'vault_open.dart';
+import '../widgets/error_text.dart';
 
 /// Chave do cofre só em memória. Tranca ao sair do app (ir para segundo plano).
 class VaultSession {
@@ -54,7 +55,7 @@ Future<bool> _finishOpened(BuildContext? context) async {
     await VaultOpen.finish();
     return true;
   } on Object catch (e) {
-    if (context != null && context.mounted) showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+    if (context != null && context.mounted) showSnack(context, context.l10n.vaultEditNotSaved(describeError(e)));
     return false;
   }
 }
@@ -201,7 +202,7 @@ class _VaultPageState extends State<VaultPage> {
     if (!mounted) return;
     if (VaultSession.saveError case final e? when key != null) {
       VaultSession.saveError = null;
-      showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+      showSnack(context, context.l10n.vaultEditNotSaved(describeError(e)));
     }
     if (key == null) {
       // Trancou com um arquivo aberto: ele fecha junto, senão ficaria à vista de quem voltar ao app.
@@ -220,7 +221,7 @@ class _VaultPageState extends State<VaultPage> {
     try {
       out = joinPath(await VaultOpen.prepare(), item.name);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.vaultEditNotSaved('$e'));
+      if (mounted) showSnack(context, context.l10n.vaultEditNotSaved(describeError(e)));
       return;
     }
     if (!mounted) return;
@@ -392,7 +393,11 @@ class _VaultPageState extends State<VaultPage> {
           title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text('${formatBytes(it.size)} • ${formatDate(it.modified)}'),
           onTap: () => _open(it),
-          trailing: IconButton(icon: const Icon(Icons.more_vert_rounded), onPressed: () => _menu(it)),
+          trailing: IconButton(
+            tooltip: context.l10n.browserOptions,
+            icon: const Icon(Icons.more_vert_rounded),
+            onPressed: () => _menu(it),
+          ),
         );
       },
     );

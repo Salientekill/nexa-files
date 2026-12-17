@@ -7,8 +7,8 @@ import '../../l10n/l10n.dart';
 
 /// Roda [step] em cada item, um por vez. Se demorar, mostra o andamento com Cancelar (o que já foi feito fica feito).
 /// [step] devolve false para pular o item (conta em `skipped`); erro de arquivo (em uso, sem permissão) conta em
-/// `failed`, sem interromper os outros.
-Future<({List<T> done, int failed, int skipped})> runEach<T>(
+/// `failed`, sem interromper os outros; `error` guarda a primeira dessas falhas, para dizer a causa.
+Future<({List<T> done, int failed, int skipped, FileSystemException? error})> runEach<T>(
   BuildContext context,
   String title,
   List<T> items,
@@ -17,6 +17,7 @@ Future<({List<T> done, int failed, int skipped})> runEach<T>(
   final done = <T>[];
   final at = ValueNotifier(0);
   var failed = 0, skipped = 0, cancelled = false;
+  FileSystemException? error;
   final nav = Navigator.of(context, rootNavigator: true);
   DialogRoute<void>? dialog;
   final slow = Timer(const Duration(milliseconds: 400), () {
@@ -54,8 +55,9 @@ Future<({List<T> done, int failed, int skipped})> runEach<T>(
       if (cancelled) break;
       try {
         await step(item) ? done.add(item) : skipped++;
-      } on FileSystemException {
-        failed++; // em uso ou sem permissão
+      } on FileSystemException catch (e) {
+        failed++; // em uso, sem permissão, sem espaço…
+        error ??= e; // a primeira causa basta para a mensagem final
       }
       if (shown.elapsedMilliseconds < 100) continue;
       shown.reset();
@@ -65,5 +67,5 @@ Future<({List<T> done, int failed, int skipped})> runEach<T>(
     slow.cancel();
     if (dialog case final d? when d.isActive) nav.removeRoute(d);
   }
-  return (done: done, failed: failed, skipped: skipped);
+  return (done: done, failed: failed, skipped: skipped, error: error);
 }

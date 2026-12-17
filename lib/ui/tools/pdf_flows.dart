@@ -8,6 +8,7 @@ import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart' show runJobDialog;
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/error_text.dart';
 
 /// Roda [work] com um diálogo "aguarde" que não fecha com o voltar. Mostra o erro, se houver.
 Future<bool> _busy(BuildContext context, String title, Future<void> Function() work) async {
@@ -24,7 +25,7 @@ Future<bool> _busy(BuildContext context, String title, Future<void> Function() w
     await work();
     return true;
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.toolsPdfFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.toolsPdfFailed(describeError(e)));
     return false;
   } finally {
     nav.pop();

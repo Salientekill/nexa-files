@@ -19,6 +19,7 @@ import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
+import '../widgets/error_text.dart';
 
 /// Intervalos do slideshow, em segundos (os mesmos do ES).
 const slideIntervals = [1, 3, 5, 10, 15];
@@ -103,7 +104,7 @@ class _ImageViewerState extends State<ImageViewer> {
     try {
       await rotateImageFile(path, 90);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.viewerImageRotateError('$e'));
+      if (mounted) showSnack(context, context.l10n.viewerImageRotateError(describeError(e)));
       return;
     }
     PaintingBinding.instance.imageCache

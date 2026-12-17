@@ -14,6 +14,7 @@ import '../core/fs.dart';
 import '../core/update_check.dart';
 import '../l10n/l10n.dart';
 import 'widgets/common.dart';
+import 'widgets/error_text.dart';
 
 Future<UpdatePrefs> _prefs() async =>
     UpdatePrefs(joinPath((await getApplicationSupportDirectory()).path, 'update_check.json'));
@@ -36,7 +37,7 @@ Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async 
     release = await fetchNewerRelease(current);
     await prefs.markChecked();
   } on Object catch (e) {
-    if (manual && context.mounted) showSnack(context, context.l10n.uiUpdateCheckFailed('$e'));
+    if (manual && context.mounted) showSnack(context, context.l10n.uiUpdateCheckFailed(describeError(e)));
     return;
   }
   if (!context.mounted) return;
@@ -137,7 +138,7 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
   } on Object catch (e) {
     if (cancelled || !context.mounted) return;
     Navigator.of(context).pop();
-    showSnack(context, context.l10n.uiUpdateDownloadFailed('$e'));
+    showSnack(context, context.l10n.uiUpdateDownloadFailed(describeError(e)));
   } finally {
     unawaited(dialog);
     progress.dispose();
