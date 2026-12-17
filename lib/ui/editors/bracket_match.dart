@@ -5,11 +5,13 @@ typedef Pos = ({int line, int col});
 
 const _open = '([{', _close = ')]}';
 const _scanLines = 3000; // shortcut: o par mais longe que isso não é achado; um parser por linguagem acharia
+const _scanChars = 200000; // arquivo minificado numa linha só: não trava o redesenho
 
 /// Colchete, parêntese ou chave junto do cursor e o par dele. Sem nenhum junto do cursor, o bloco
 /// que envolve o cursor. Texto entre aspas na mesma linha é ignorado.
 (Pos, Pos)? matchBrackets(String Function(int) lineAt, int lineCount, int line, int col) {
   final text = lineAt(line);
+  if (text.length > _scanChars) return null;
   for (final c in [col - 1, col]) {
     if (c < 0 || c >= text.length || _inQuotes(text, c)) continue;
     final ch = text[c];
@@ -47,19 +49,19 @@ bool _inQuotes(String s, int col) {
 
 /// Anda a partir de [from] (sem contar ele) até o primeiro colchete do outro lado com profundidade 0.
 Pos? _scan(String Function(int) lineAt, int lineCount, Pos from, {required bool forward}) {
-  var depth = 0;
+  var depth = 0, budget = _scanChars;
   final last = forward ? (from.line + _scanLines).clamp(0, lineCount - 1) : (from.line - _scanLines).clamp(0, 1 << 30);
   for (var l = from.line; forward ? l <= last : l >= last; forward ? l++ : l--) {
     final s = lineAt(l);
-    final cols = forward
-        ? [for (var c = l == from.line ? from.col + 1 : 0; c < s.length; c++) c]
-        : [for (var c = l == from.line ? from.col - 1 : s.length - 1; c >= 0; c--) c];
-    for (final c in cols) {
-      if (c >= s.length || c < 0) continue;
-      final ch = s[c];
-      final opening = _open.contains(ch), closing = _close.contains(ch);
-      if ((!opening && !closing) || _inQuotes(s, c)) continue;
-      if (forward == opening) {
+    if ((budget -= s.length) < 0) return null;
+    var cols = _bracketCols(s);
+    if (l == from.line)
+      cols = [
+        for (final c in cols)
+          if (forward ? c > from.col : c < from.col) c,
+      ];
+    for (final c in forward ? cols : cols.reversed) {
+      if (forward == _open.contains(s[c])) {
         depth++;
       } else if (depth == 0) {
         return (line: l, col: c);
@@ -69,6 +71,27 @@ Pos? _scan(String Function(int) lineAt, int lineCount, Pos from, {required bool 
     }
   }
   return null;
+}
+
+/// Colunas de ( [ { ) ] } fora de aspas, numa passada só pela linha.
+List<int> _bracketCols(String s) {
+  final out = <int>[];
+  String? q;
+  for (var i = 0; i < s.length; i++) {
+    final ch = s[i];
+    if (q != null) {
+      if (ch == r'\') {
+        i++;
+      } else if (ch == q) {
+        q = null;
+      }
+    } else if (ch == '"' || ch == "'" || ch == '`') {
+      q = ch;
+    } else if (_open.contains(ch) || _close.contains(ch)) {
+      out.add(i);
+    }
+  }
+  return out;
 }
 
 /// Faixa estreita na margem: pinta de azul as linhas do bloco do cursor e marca os dois colchetes

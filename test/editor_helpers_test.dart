@@ -13,6 +13,11 @@ void main() {
     expect(m(2, 4), ((line: 1, col: 16), (line: 3, col: 0))); // dentro do bloco, longe de colchetes
     expect(m(0, 7), ((line: 0, col: 6), (line: 0, col: 7)));
     expect(matchBrackets((i) => ['x = (1'][i], 1, 0, 5), isNull); // sem par
+    // Arquivo minificado: uma linha de 150 mil colchetes responde rápido (uma passada, não quadrática).
+    final big = '(${'[a"]"]' * 25000}';
+    final sw = Stopwatch()..start();
+    matchBrackets((i) => big, 1, 0, 1);
+    expect(sw.elapsedMilliseconds, lessThan(500));
   });
 
   test('palavras do arquivo: únicas, na ordem, com 3+ letras e limite', () {
