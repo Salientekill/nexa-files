@@ -7030,4 +7030,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerInfoSubtitle => 'Subtitle';
+
+  @override
+  String get editorProblems => 'Problems';
+
+  @override
+  String get editorNoProblems => 'No problems found';
+
+  @override
+  String editorUnclosed(String bracket) {
+    return '“$bracket” opened and never closed';
+  }
+
+  @override
+  String editorUnexpected(String bracket) {
+    return '“$bracket” closes something that was never opened';
+  }
+
+  @override
+  String get editorProblemsHint => 'Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax.';
 }

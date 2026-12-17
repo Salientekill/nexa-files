@@ -18,6 +18,8 @@ import '../editors/code_languages.dart';
 import '../editors/editor_menu.dart';
 import '../editors/find_panel.dart';
 import '../editors/markdown_style.dart';
+import '../editors/problems.dart';
+import '../editors/problems_view.dart';
 import '../editors/quick_keys.dart';
 import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
@@ -51,6 +53,7 @@ class _TextEditorState extends State<TextEditor> {
   Uint8List _bytes = Uint8List(0); // conteúdo lido, para "Reabrir com codificação"
   bool _formatChanged = false; // codificação ou fim de linha trocados: salvar regrava mesmo sem editar
   Timer? _autoSave, _wordsTimer;
+  List<Problem> _problems = const [];
   CodeAutocompletePromptsBuilder? _prompts; // palavras-chave da linguagem + palavras do arquivo
   String? _error;
   bool _loading = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
@@ -94,9 +97,9 @@ class _TextEditorState extends State<TextEditor> {
       _autoSave?.cancel();
       _autoSave = Timer(const Duration(seconds: 3), () => _save(quiet: true));
     }
-    if (_prompts != null) {
+    if (_language != null) {
       _wordsTimer?.cancel();
-      _wordsTimer = Timer(const Duration(seconds: 2), () => mounted ? setState(_refreshWords) : null);
+      _wordsTimer = Timer(const Duration(seconds: 2), () => mounted ? setState(_analyze) : null);
     }
     final undo = _ctrl.canUndo, redo = _ctrl.canRedo;
     if (dirty == _dirty && undo == _canUndo && redo == _canRedo) return;
@@ -157,7 +160,23 @@ class _TextEditorState extends State<TextEditor> {
     _ctrl.clearHistory(); // "desfazer" não pode voltar ao editor vazio
     _saved = _ctrl.text;
     _dirty = false;
+    _analyze();
+  }
+
+  /// Palavras do autocompletar e problemas: refeitos ao abrir e 2 s depois de parar de digitar.
+  void _analyze() {
     _refreshWords();
+    final l = currentL10n;
+    // shortcut: roda na thread da tela; num JSON de 5 MB leva ~100 ms a cada pausa. Mover para isolate se pesar.
+    _problems = findProblems(_ctrl.text, _language?.$1, extensionOf(widget.path), (
+      unclosed: (b) => l.editorUnclosed(b),
+      unexpected: (b) => l.editorUnexpected(b),
+    ));
+  }
+
+  void _goTo(Problem p) {
+    _ctrl.selection = CodeLineSelection.collapsed(index: p.line, offset: p.col);
+    _ctrl.makeCursorCenterIfInvisible();
   }
 
   void _refreshWords() {
@@ -389,6 +408,15 @@ class _TextEditorState extends State<TextEditor> {
         onPressed: _canRedo ? _ctrl.redo : null,
       ),
     ],
+    if (_problems.isNotEmpty && !_preview)
+      IconButton(
+        tooltip: context.l10n.editorProblems,
+        icon: Badge(
+          label: Text('${_problems.length}'),
+          child: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
+        ),
+        onPressed: () => showProblemsSheet(context, _problems, _goTo),
+      ),
     if (_isMarkdown)
       IconButton(
         tooltip: _preview ? context.l10n.viewerEdit : context.l10n.viewerPreview,
@@ -519,6 +547,7 @@ class _TextEditorState extends State<TextEditor> {
           if (AppState.instance.settings.editorLineNumbers)
             DefaultCodeLineNumber(controller: editing, notifier: notifier),
           DefaultCodeChunkIndicator(width: 18, controller: chunk, notifier: notifier),
+          if (_problems.isNotEmpty) ProblemDots(problems: _problems, notifier: notifier),
           BracketGuide(controller: editing, notifier: notifier),
         ],
       ),

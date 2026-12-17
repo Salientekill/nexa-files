@@ -10996,6 +10996,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Legenda'**
   String get viewerInfoSubtitle;
+
+  /// No description provided for @editorProblems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Problemas'**
+  String get editorProblems;
+
+  /// No description provided for @editorNoProblems.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum problema encontrado'**
+  String get editorNoProblems;
+
+  /// No description provided for @editorUnclosed.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{bracket}” aberto e nunca fechado'**
+  String editorUnclosed(String bracket);
+
+  /// No description provided for @editorUnexpected.
+  ///
+  /// In pt, this message translates to:
+  /// **'“{bracket}” fecha algo que não foi aberto'**
+  String editorUnexpected(String bracket);
+
+  /// No description provided for @editorProblemsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.'**
+  String get editorProblemsHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

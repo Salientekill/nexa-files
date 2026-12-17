@@ -54,12 +54,13 @@ Pos? _scan(String Function(int) lineAt, int lineCount, Pos from, {required bool 
   for (var l = from.line; forward ? l <= last : l >= last; forward ? l++ : l--) {
     final s = lineAt(l);
     if ((budget -= s.length) < 0) return null;
-    var cols = _bracketCols(s);
-    if (l == from.line)
-      cols = [
-        for (final c in cols)
-          if (forward ? c > from.col : c < from.col) c,
-      ];
+    final all = _bracketCols(s);
+    final cols = l != from.line
+        ? all
+        : [
+            for (final c in all)
+              if (forward ? c > from.col : c < from.col) c,
+          ];
     for (final c in forward ? cols : cols.reversed) {
       if (forward == _open.contains(s[c])) {
         depth++;

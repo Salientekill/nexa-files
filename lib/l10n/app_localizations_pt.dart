@@ -7034,4 +7034,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get viewerInfoSubtitle => 'Legenda';
+
+  @override
+  String get editorProblems => 'Problemas';
+
+  @override
+  String get editorNoProblems => 'Nenhum problema encontrado';
+
+  @override
+  String editorUnclosed(String bracket) {
+    return '“$bracket” aberto e nunca fechado';
+  }
+
+  @override
+  String editorUnexpected(String bracket) {
+    return '“$bracket” fecha algo que não foi aberto';
+  }
+
+  @override
+  String get editorProblemsHint => 'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.';
 }

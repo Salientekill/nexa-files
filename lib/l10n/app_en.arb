@@ -1928,5 +1928,10 @@
   "viewerInfoFormat": "Format",
   "viewerInfoVideo": "Video",
   "viewerInfoAudio": "Audio",
-  "viewerInfoSubtitle": "Subtitle"
+  "viewerInfoSubtitle": "Subtitle",
+  "editorProblems": "Problems",
+  "editorNoProblems": "No problems found",
+  "editorUnclosed": "“{bracket}” opened and never closed",
+  "editorUnexpected": "“{bracket}” closes something that was never opened",
+  "editorProblemsHint": "Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax."
 }
