@@ -21,6 +21,7 @@ class BrowserTab {
   bool loading = false;
   String? error;
   final Set<String> selected = {};
+  String? anchor; // último item marcado/desmarcado: ponta fixa do Shift+clique
   int _loadId = 0; // navegação rápida: a listagem de uma pasta antiga não pode aparecer na nova
   String filter = '';
 
@@ -277,6 +278,26 @@ class BrowserController extends ChangeNotifier {
   void toggleSelect(String path) {
     final s = tab.selected;
     s.contains(path) ? s.remove(path) : s.add(path);
+    tab.anchor = path;
+    notifyListeners();
+  }
+
+  /// Shift+clique: marca do último item tocado até [path] (inclusive) e desmarca o resto, como no Explorador.
+  /// Sem ponta válida, só marca [path].
+  void selectTo(String path) {
+    final t = tab;
+    final v = t.visible;
+    final to = v.indexWhere((e) => e.path == path);
+    if (to < 0) return;
+    final from = t.anchor == null ? -1 : v.indexWhere((e) => e.path == t.anchor);
+    t.selected.clear();
+    if (from < 0) {
+      t.selected.add(path);
+      t.anchor = path;
+    } else {
+      final (a, b) = from <= to ? (from, to) : (to, from);
+      t.selected.addAll([for (var i = a; i <= b; i++) v[i].path]);
+    }
     notifyListeners();
   }
 

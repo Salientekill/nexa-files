@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
+import 'core/launch_args.dart';
 import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
@@ -28,7 +29,7 @@ import 'ui/update_prompt.dart';
 import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
   // e vídeo também no Windows.
@@ -60,6 +61,10 @@ Future<void> main() async {
   if (days > 0) unawaited(applyAutoClean(days));
   unawaited(runOverdueBackups()); // só faz algo no Windows (no Android é o WorkManager)
   runApp(const NexaApp());
+  // Windows/Linux: o caminho passado na linha de comando abre direto em Arquivos.
+  if (!Platform.isAndroid) {
+    if (folderFromArgs(args) case final dir?) Nav.instance.openFolder(dir);
+  }
 }
 
 class NexaApp extends StatefulWidget {

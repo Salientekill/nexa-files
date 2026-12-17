@@ -3241,6 +3241,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserCloseWindow => 'Close window';
 
   @override
+  String get browserKeyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get browserKeyDeleteForever => 'Delete without using the trash';
+
+  @override
+  String get browserKeySwitchWindow => 'Next / previous window';
+
+  @override
+  String get browserKeyClearSelection => 'Clear selection or close search';
+
+  @override
+  String get browserKeyOpenSelected => 'Open the selected item';
+
+  @override
+  String get browserKeyClickSelect => 'Ctrl+click selects one by one; Shift+click selects a range';
+
+  @override
+  String get browserKeyMouseButtons => 'Mouse side buttons: back and forward';
+
+  @override
+  String get browserKeyDrop => 'Drag files from your system here to copy them';
+
+  @override
+  String get browserDropHere => 'Drop to copy into this folder';
+
+  @override
   String get browserDetailType => 'Type';
 
   @override

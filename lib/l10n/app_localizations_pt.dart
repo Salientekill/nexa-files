@@ -3238,6 +3238,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserCloseWindow => 'Fechar janela';
 
   @override
+  String get browserKeyboardShortcuts => 'Atalhos de teclado';
+
+  @override
+  String get browserKeyDeleteForever => 'Excluir sem passar pela lixeira';
+
+  @override
+  String get browserKeySwitchWindow => 'Janela seguinte / anterior';
+
+  @override
+  String get browserKeyClearSelection => 'Limpar seleção ou fechar a busca';
+
+  @override
+  String get browserKeyOpenSelected => 'Abrir o item selecionado';
+
+  @override
+  String get browserKeyClickSelect => 'Ctrl+clique marca um a um; Shift+clique marca o intervalo';
+
+  @override
+  String get browserKeyMouseButtons => 'Botões laterais do mouse: voltar e avançar';
+
+  @override
+  String get browserKeyDrop => 'Arraste arquivos do sistema para cá para copiá-los';
+
+  @override
+  String get browserDropHere => 'Solte para copiar para esta pasta';
+
+  @override
   String get browserDetailType => 'Tipo';
 
   @override
