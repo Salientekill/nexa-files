@@ -157,15 +157,18 @@ class StorageIndex {
 
   /// Arquivos de uma categoria, mais novos primeiro. [skipNomedia]: como as galerias, pula pastas
   /// com .nomedia (e as subpastas).
-  FileHits filesOfKind(String path, FileKind kind, {bool skipNomedia = false}) {
+  /// [skipStickers]: pula pastas de figurinhas ("WhatsApp Stickers", "Telegram Stickers"…).
+  FileHits filesOfKind(String path, FileKind kind, {bool skipNomedia = false, bool skipStickers = false}) {
     final start = nodeAt(path);
     if (start == null || (skipNomedia && start.hasNomedia)) return FileHits.none;
+    bool enter(IndexDir d) =>
+        !(skipNomedia && d.hasNomedia) && !(skipStickers && d.name.toLowerCase().contains('sticker'));
     final out = HitsBuilder();
     _visit(start, path, (d, dirPath) {
       for (var i = 0; i < d.files.length; i++) {
         if (d.files.kinds[i] == kind.index) out.add(d, dirPath, i);
       }
-    }, skipNomedia ? (d) => !d.hasNomedia : null);
+    }, skipNomedia || skipStickers ? enter : null);
     return out.done(FileHits.newest);
   }
 

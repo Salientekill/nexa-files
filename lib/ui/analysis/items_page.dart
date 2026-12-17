@@ -28,6 +28,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/run_each.dart';
 import 'albums_page.dart';
+import 'photo_grid.dart';
 import 'list_tools.dart';
 import 'search_filter_bar.dart';
 import 'stage_view.dart';
@@ -57,8 +58,13 @@ Job<ItemsChunk> _whole(Job<List<AnalysisItem>> job) => Job.wrap(
 // só leve estes parâmetros.
 Iterable<AnalysisItem> Function(StorageIndex) _searchList(String dir, String query, SearchFilter f) =>
     (i) => i.search(dir, query, filter: f);
-Iterable<AnalysisItem> Function(StorageIndex) _kindList(String root, FileKind kind, bool skipNomedia) =>
-    (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia);
+Iterable<AnalysisItem> Function(StorageIndex) _kindList(
+  String root,
+  FileKind kind,
+  bool skipNomedia,
+  bool noStickers,
+) =>
+    (i) => i.filesOfKind(root, kind, skipNomedia: skipNomedia, skipStickers: noStickers);
 Iterable<AnalysisItem> Function(StorageIndex) _recentList(String root, int days, SearchFilter f) =>
     (i) => filterRecent(i.recent(root, recentWindowDays(f, days)), f);
 Iterable<AnalysisItem> Function(StorageIndex) _largeList(String root, int minBytes) =>
@@ -117,13 +123,14 @@ class ItemsPage extends StatefulWidget {
     final skipNomedia =
         AppState.instance.settings.respectNomedia &&
         const {FileKind.image, FileKind.video, FileKind.audio}.contains(kind);
-    final key = 'kind:$root:${kind.name}:$skipNomedia';
+    final noStickers = kind == FileKind.image && AppState.instance.settings.hideStickers;
+    final key = 'kind:$root:${kind.name}:$skipNomedia:$noStickers';
     return ItemsPage._(
       ItemsMode.kind,
       root,
       kind.label,
       currentL10n.analysisNewestFirst,
-      (r) => _page(root, key, _kindList(root, kind, skipNomedia), r),
+      (r) => _page(root, key, _kindList(root, kind, skipNomedia, noStickers), r),
       kind: kind,
       live: true,
     );
@@ -264,6 +271,25 @@ class ItemsPage extends StatefulWidget {
 }
 
 class _ItemsPageState extends State<ItemsPage> {
+  /// Mostra ou esconde as pastas de figurinhas em Imagens: grava a escolha e reabre a lista.
+  Widget _stickersButton() {
+    final app = AppState.instance;
+    final hidden = app.settings.hideStickers;
+    return IconButton(
+      tooltip: hidden ? context.l10n.analysisShowStickers : context.l10n.analysisHideStickers,
+      isSelected: hidden,
+      icon: const Icon(Icons.emoji_emotions_outlined),
+      selectedIcon: const Icon(Icons.emoji_emotions_rounded),
+      onPressed: () {
+        app.updateSettings(app.settings.copyWith(hideStickers: !hidden));
+        showSnack(context, hidden ? context.l10n.analysisStickersShown : context.l10n.analysisStickersHidden);
+        Navigator.of(
+          context,
+        ).pushReplacement(PageRouteBuilder<void>(pageBuilder: (_, _, _) => ItemsPage.kind(widget.root, widget.kind!)));
+      },
+    );
+  }
+
   /// Último resultado das análises demoradas: quem sai da tela sem querer o encontra ao voltar, enquanto o índice
   /// for o mesmo.
   static final _kept = <ItemsMode, (String root, IndexInfo? index, ItemsChunk chunk)>{};
@@ -334,6 +360,7 @@ class _ItemsPageState extends State<ItemsPage> {
   @override
   void initState() {
     super.initState();
+    if (_gridMode && widget.mode == ItemsMode.kind) _sort = ItemSort.newest; // galeria: mais recentes primeiro
     if (widget.live) {
       _seen = _index.indexFor(widget.root);
       _index.addListener(_onIndex);
@@ -455,6 +482,29 @@ class _ItemsPageState extends State<ItemsPage> {
 
   FsEntry _entry(AnalysisItem i) =>
       FsEntry(path: i.path, isDir: i.isDir, size: i.size, modified: i.modified ?? DateTime.now());
+
+  /// Fotos com coração; as que sumiram do disco ficam de fora.
+  // shortcut: mover ou renomear a foto por fora do app perde o coração; seguir o arquivo se alguém pedir.
+  Future<void> _openFavorites() async {
+    final items = <AnalysisItem>[];
+    for (final path in AppState.instance.favoritePhotos) {
+      final st = await FileStat.stat(path);
+      if (st.type != FileSystemEntityType.file) continue;
+      items.add(AnalysisItem(path: path, size: st.size, modified: st.modified));
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ItemsPage.list(
+          widget.root,
+          context.l10n.galleryFavorites,
+          context.l10n.galleryFavoritesHint,
+          items,
+          kind: FileKind.image,
+        ),
+      ),
+    );
+  }
 
   void _open(AnalysisItem i) {
     if (_selected.isNotEmpty) return _toggle(i.path);
@@ -647,6 +697,14 @@ class _ItemsPageState extends State<ItemsPage> {
             ],
           ),
           actions: [
+            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.image) ...[
+              _stickersButton(),
+              IconButton(
+                tooltip: context.l10n.galleryFavorites,
+                icon: const Icon(Icons.favorite_rounded),
+                onPressed: _openFavorites,
+              ),
+            ],
             if (!selecting &&
                 widget.mode == ItemsMode.kind &&
                 (widget.kind == FileKind.image || widget.kind == FileKind.video))
@@ -775,26 +833,15 @@ class _ItemsPageState extends State<ItemsPage> {
     final header = _summary(items);
     if (_gridMode) {
       return _draggable(
-        CustomScrollView(
+        PhotoGrid(
+          items: items,
           controller: _scroll,
-          slivers: [
-            SliverToBoxAdapter(child: header),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
-              sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 120,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
-                ),
-                itemCount: items.length,
-                itemBuilder: (_, i) {
-                  if (i >= items.length - 60) _more();
-                  return _gridTile(items[i]);
-                },
-              ),
-            ),
-          ],
+          header: header,
+          tile: _gridTile,
+          onNearEnd: _more,
+          byDate: _sort == ItemSort.newest || _sort == ItemSort.oldest,
+          total: _total,
+          onNeed: (index) => _more(index - _fetched + _pageSize),
         ),
       );
     }
@@ -821,7 +868,15 @@ class _ItemsPageState extends State<ItemsPage> {
 
   Widget _draggable(Widget list) => ScrollConfiguration(
     behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false), // no PC já viria uma
-    child: Scrollbar(controller: _scroll, interactive: true, thumbVisibility: true, child: list),
+    // Barra fácil de pegar no dedo: mais comprida e engrossa enquanto é arrastada.
+    child: ScrollbarTheme(
+      data: ScrollbarTheme.of(context).copyWith(
+        thickness: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.dragged) ? 14 : 8),
+        radius: const Radius.circular(8),
+        minThumbLength: 56,
+      ),
+      child: Scrollbar(controller: _scroll, interactive: true, thumbVisibility: true, child: list),
+    ),
   );
 
   /// O item abre um grupo (leva o título do grupo em cima)?
@@ -918,6 +973,23 @@ class _ItemsPageState extends State<ItemsPage> {
           fit: StackFit.expand,
           children: [
             FileIcon(path: i.path, isDir: false, size: 120),
+            ListenableBuilder(
+              listenable: AppState.instance,
+              builder: (_, _) => AppState.instance.isFavoritePhoto(i.path)
+                  ? const Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          color: Colors.white,
+                          size: 18,
+                          shadows: [Shadow(blurRadius: 4)],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             if (selected)
               Container(
                 decoration: BoxDecoration(

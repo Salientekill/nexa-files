@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -127,6 +128,93 @@ void main() {
     expect(unlockVault(vaultDir, 'segredo 123'), key); // vault.json intacto
     expect(listVault(key, vaultDir).map((i) => i.name), ['solto.txt']);
     expect(() => hideInVault(key, [vaultDir], vaultDir, (_) {}), throwsA(isA<VaultException>()));
+  });
+  // "NXV1" | prefixo (8) | blocos [u32 tamanho | cifrado + HMAC]. Devolve o cabeçalho e os blocos (com o tamanho).
+  (List<int>, List<List<int>>) split(List<int> file) {
+    final blocks = <List<int>>[];
+    for (var i = 12; i < file.length;) {
+      final len = ByteData.sublistView(Uint8List.fromList(file.sublist(i, i + 4))).getUint32(0);
+      blocks.add(file.sublist(i, i + 4 + len));
+      i += 4 + len;
+    }
+    return (file.sublist(0, 12), blocks);
+  }
+
+  void write(String path, List<int> head, List<List<int>> blocks) =>
+      File(path).writeAsBytesSync([...head, for (final b in blocks) ...b]);
+
+  test('blocos fora de ordem ou trazidos de outro arquivo do cofre são recusados', () {
+    String enc(String name) {
+      final src = File(joinPath(tmp.path, name))..writeAsBytesSync(bytes((1 << 20) * 2 + 777));
+      return encryptIntoVault(key, src.path, vaultDir);
+    }
+
+    final a = enc('a.bin'), b = enc('b.bin');
+    final (headA, blocksA) = split(File(a).readAsBytesSync());
+    final (_, blocksB) = split(File(b).readAsBytesSync());
+    expect(blocksA.length, 4); // nome + 3 de conteúdo
+    final out = joinPath(tmp.path, 'out.bin');
+
+    final tests = <String, List<List<int>>>{
+      'trocar a ordem': [blocksA[0], blocksA[2], blocksA[1], blocksA[3]],
+      'bloco de outro arquivo': [blocksA[0], blocksB[1], blocksA[2], blocksA[3]],
+      'final de outro arquivo': [blocksA[0], blocksA[1], blocksA[2], blocksB[3]],
+      'repetir um bloco': [blocksA[0], blocksA[1], blocksA[1], blocksA[3]],
+      'último bloco duplicado no fim': [...blocksA, blocksA[3]],
+    };
+    for (final MapEntry(key: how, value: blocks) in tests.entries) {
+      write(a, headA, blocks);
+      expect(() => decryptFromVault(key, a, out), throwsA(isA<VaultException>()), reason: how);
+      expect(File(out).existsSync(), isFalse, reason: how);
+    }
+
+    // Nome/caminho de outro item colado no lugar: não dá para "renomear" sem a chave.
+    write(a, headA, [blocksB[0], ...blocksA.skip(1)]);
+    expect(() => readVaultItem(key, a), throwsA(isA<VaultException>()));
+
+    write(a, headA, blocksA);
+    decryptFromVault(key, a, out);
+    expect(File(out).readAsBytesSync(), File(joinPath(tmp.path, 'a.bin')).readAsBytesSync());
+  });
+
+  test('listagem ignora lixo, arquivos de outro cofre e cópias pela metade', () {
+    final src = File(joinPath(tmp.path, 'bom.txt'))..writeAsStringSync('ok');
+    final good = encryptIntoVault(key, src.path, vaultDir);
+    File(joinPath(vaultDir, 'lixo.nxv')).writeAsStringSync('não é do cofre');
+    File(joinPath(vaultDir, 'curto.nxv')).writeAsBytesSync([0x4E, 0x58]);
+    File('$good.part').writeAsBytesSync(File(good).readAsBytesSync());
+    final outroCofre = joinPath(tmp.path, 'outro');
+    final outraChave = createVault(outroCofre, 'outra senha boa');
+    File(encryptIntoVault(outraChave, src.path, outroCofre)).copySync(joinPath(vaultDir, 'alheio.nxv'));
+
+    expect(listVault(key, vaultDir).map((i) => i.path), [good]);
+  });
+
+  test('vault.json adulterado dá erro de chave danificada, sem travar o desbloqueio', () {
+    final f = File(joinPath(vaultDir, 'vault.json'));
+    final json = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+    for (final iter in [0, -1, 1 << 40]) {
+      f.writeAsStringSync(jsonEncode({...json, 'iter': iter}));
+      expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: '$iter');
+    }
+    for (final bad in ['', '{', '[]', '{"iter":"600000"}']) {
+      f.writeAsStringSync(bad);
+      expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: bad);
+    }
+  });
+
+  test('restaurar para outra pasta não usa o caminho original', () {
+    final src = File(joinPath(joinPath(tmp.path, 'orig'), 'nota.txt'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('oi');
+    final enc = encryptIntoVault(key, src.path, vaultDir);
+    src.deleteSync();
+    final dest = joinPath(tmp.path, 'destino');
+    final out = restoreFromVault(key, [enc], dest, (_) {});
+    expect(out, [joinPath(dest, 'nota.txt')]);
+    expect(File(out.single).readAsStringSync(), 'oi');
+    expect(src.existsSync(), isFalse);
+    expect(File(enc).existsSync(), isFalse);
   });
 }
 

@@ -101,6 +101,13 @@ class DisplaySection extends StatelessWidget {
           value: s.respectNomedia,
           onChanged: (v) => _set(s.copyWith(respectNomedia: v)),
         ),
+        SwitchListTile(
+          secondary: const IconBadge(Icons.emoji_emotions_rounded, Color(0xFFF9A825), size: 36),
+          title: Text(context.l10n.settingsHideStickers),
+          subtitle: Text(context.l10n.settingsHideStickersHint),
+          value: s.hideStickers,
+          onChanged: (v) => _set(s.copyWith(hideStickers: v)),
+        ),
       ],
     ),
   );

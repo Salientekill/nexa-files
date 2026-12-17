@@ -37,7 +37,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get replace => 'Substituir';
 
   @override
-  String get details => 'Detalhes';
+  String get details => 'Propriedades';
 
   @override
   String get clear => 'Limpar';
@@ -859,6 +859,18 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analysisAlbums => 'Álbuns';
+
+  @override
+  String get galleryFavorites => 'Favoritos';
+
+  @override
+  String get galleryFavoriteAdd => 'Favoritar';
+
+  @override
+  String get galleryFavoriteRemove => 'Tirar dos favoritos';
+
+  @override
+  String get galleryFavoritesHint => 'Toque no coração ao ver uma foto';
 
   @override
   String get analysisWhichCopyToKeep => 'Qual cópia manter';
@@ -3231,6 +3243,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserCloseWindow => 'Fechar janela';
 
   @override
+  String get browserKeyboardShortcuts => 'Atalhos de teclado';
+
+  @override
+  String get browserKeyDeleteForever => 'Excluir sem passar pela lixeira';
+
+  @override
+  String get browserKeySwitchWindow => 'Janela seguinte / anterior';
+
+  @override
+  String get browserKeyClearSelection => 'Limpar seleção ou fechar a busca';
+
+  @override
+  String get browserKeyOpenSelected => 'Abrir o item selecionado';
+
+  @override
+  String get browserKeyClickSelect => 'Ctrl+clique marca um a um; Shift+clique marca o intervalo';
+
+  @override
+  String get browserKeyMouseButtons => 'Botões laterais do mouse: voltar e avançar';
+
+  @override
+  String get browserKeyDrop => 'Arraste arquivos do sistema para cá para copiá-los';
+
+  @override
+  String get browserDropHere => 'Solte para copiar para esta pasta';
+
+  @override
   String get browserDetailType => 'Tipo';
 
   @override
@@ -4631,6 +4670,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)';
 
   @override
+  String get settingsDevMode => 'Modo desenvolvedor';
+
+  @override
+  String get settingsDevModeHint =>
+      'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal';
+
+  @override
+  String get galleryNoDate => 'Sem data';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnóstico salvo em $path';
   }
@@ -4792,7 +4841,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsResumePlayback => 'Continuar de onde parou';
 
   @override
-  String get settingsResumePlaybackHint => 'Reabre o vídeo no ponto em que você saiu';
+  String get settingsResumePlaybackHint => 'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu';
 
   @override
   String get settingsHwDecoder => 'Decodificação por hardware';
@@ -6678,4 +6727,89 @@ class AppLocalizationsPt extends AppLocalizations {
   String netCheckCodeBody(String peer, String host, String code) {
     return 'Confira se o outro aparelho ($peer, $host) mostra este código:\n\n$code\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.';
   }
+  String get settingsQuick => 'Rápidas';
+
+  @override
+  String get settingsAllTopics => 'Todas as configurações';
+
+  @override
+  String get settingsTopicAppearanceHint => 'Tema, cores e idioma';
+
+  @override
+  String get settingsTopicDisplayHint => 'Arquivos ocultos, miniaturas e contagem nas pastas';
+
+  @override
+  String get settingsTopicFoldersHint => 'Pasta inicial, de downloads e de recebidos';
+
+  @override
+  String get settingsTopicPlayerHint => 'Retomar, legendas, velocidade e gestos';
+
+  @override
+  String get settingsTopicArchivesHint => 'Formato e nível de compactação padrão';
+
+  @override
+  String get settingsTopicEditorHint => 'Tamanho da letra, quebra de linha e salvamento';
+
+  @override
+  String get settingsTopicNetworkHint => 'Servidor FTP e envio de arquivos editados';
+
+  @override
+  String get settingsTopicAppsHint => 'Backup antes de desinstalar e restos de apps';
+
+  @override
+  String get settingsTopicSecurityHint => 'Lixeira, bloqueio do app e dos servidores';
+
+  @override
+  String get settingsTopicCleanupHint => 'Limpeza automática, cache, lixeira e histórico';
+
+  @override
+  String get settingsTopicBackupHint => 'Exportar, importar ou restaurar as configurações';
+
+  @override
+  String get settingsTopicAboutHint => 'Versão, atualizações, licenças e diagnóstico';
+
+  @override
+  String get settingsHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get settingsHideStickersHint => 'Imagens não mostra as pastas de figurinhas do WhatsApp, Telegram e outros';
+
+  @override
+  String get analysisShowStickers => 'Mostrar figurinhas';
+
+  @override
+  String get analysisHideStickers => 'Ocultar figurinhas';
+
+  @override
+  String get analysisStickersShown => 'Figurinhas visíveis em Imagens';
+
+  @override
+  String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
+
+  @override
+  String get viewerSleepEndOfTrack => 'No fim desta música';
+
+  @override
+  String get viewerStopMusic => 'Parar música';
+
+  @override
+  String get viewerLyrics => 'Letra';
+
+  @override
+  String get viewerMediaInfo => 'Informações do arquivo';
+
+  @override
+  String get viewerInfoFile => 'Arquivo';
+
+  @override
+  String get viewerInfoFormat => 'Formato';
+
+  @override
+  String get viewerInfoVideo => 'Vídeo';
+
+  @override
+  String get viewerInfoAudio => 'Áudio';
+
+  @override
+  String get viewerInfoSubtitle => 'Legenda';
 }
