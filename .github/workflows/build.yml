@@ -33,6 +33,11 @@ jobs:
   android:
     needs: test
     runs-on: ubuntu-latest
+    # O fvp (vídeo) baixa o libmdk, com FFmpeg dentro, da build *nightly* do SourceForge sem conferir nada:
+    # cada release levaria o que estivesse lá no dia. Aqui fica fixo numa versão e conferido pelo SHA-256.
+    env:
+      FVP_DEPS_URL: https://github.com/wang-bin/mdk-sdk/releases/download/v0.40.1
+      FVP_DEPS_SHA256: 80079993f308bcd0afb5b34421e9f4034dcefb6d901d0f31e23b8508d694630f # mdk-sdk-android.7z
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -125,6 +130,9 @@ jobs:
   linux:
     needs: test
     runs-on: ubuntu-22.04 # glibc mais antiga = roda em mais distribuições
+    env: # libmdk fixo e conferido (ver o job android)
+      FVP_DEPS_URL: https://github.com/wang-bin/mdk-sdk/releases/download/v0.40.1
+      FVP_DEPS_SHA256: e53a38b6bcdce99cea852ecff25b0e4acc67539418a04b7c27868c24c130021d # mdk-sdk-linux-x64.tar.xz
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
@@ -163,6 +171,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # assinatura da prova de origem (Sigstore)
+      attestations: write
+      artifact-metadata: write
     steps:
       # Checkout para ler as notas da versão.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -174,6 +185,11 @@ jobs:
           merge-multiple: true
       - name: Somas SHA-256
         run: cd dist && sha256sum * > SHA256SUMS.txt
+      # Prova de origem (SLSA) assinada pelo GitHub: quem baixar confere com
+      # `gh attestation verify <arquivo> --repo Salientekill/nexa-files`.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: dist/SHA256SUMS.txt
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
