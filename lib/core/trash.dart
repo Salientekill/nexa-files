@@ -62,6 +62,8 @@ class Trash {
     if (isWithin(root, path)) throw FileSystemException(currentL10n.coreAlreadyInTrash, path);
     await Directory(joinPath(root, 'files')).create(recursive: true);
     await Directory(joinPath(root, 'info')).create(recursive: true);
+    // Como no cofre: galerias e outros apps que varrem o armazenamento não mostram fotos/vídeos excluídos.
+    if (Platform.isAndroid) await File(joinPath(root, '.nomedia')).create().catchError((_) => File(root));
     final type = await FileSystemEntity.type(path, followLinks: false);
     final (size, _) = await measure(path);
     final item = TrashItem(
