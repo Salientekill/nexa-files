@@ -272,7 +272,8 @@ class _VideoPageState extends State<VideoPage> {
     _saveResume();
     final old = _ctrl;
     final path = _queue[i];
-    if (!widget.isStream) unawaited(VideoSeen.markSeen(path));
+    // Do cofre: o nome decifrado não vai para video_seen.json, que não é cifrado.
+    if (!widget.isStream && !VaultOpen.contains(path)) unawaited(VideoSeen.markSeen(path));
     final subs = widget.isStream ? null : _subtitleFor(path);
     final c = widget.isStream
         ? VideoPlayerController.networkUrl(
