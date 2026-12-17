@@ -7098,4 +7098,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsShareLogsHintOff =>
       'Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log.';
+
+  @override
+  String get editorAnalyzing => 'analyzing…';
 }

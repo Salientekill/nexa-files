@@ -60,6 +60,7 @@ class _TextEditorState extends State<TextEditor> {
   bool _formatChanged = false; // codificação ou fim de linha trocados: salvar regrava mesmo sem editar
   Timer? _autoSave, _wordsTimer;
   List<Problem> _problems = const [];
+  bool _tsBusy = false; // TypeScript ainda calculando: mostra "analisando…" na barra
   CodeAutocompletePromptsBuilder? _prompts; // palavras-chave da linguagem + palavras do arquivo
   String? _error;
   bool _loading = true, _preview = false, _dirty = false, _canUndo = false, _canRedo = false;
@@ -89,6 +90,7 @@ class _TextEditorState extends State<TextEditor> {
     super.initState();
     if (VaultOpen.contains(widget.path)) VaultOpen.unsaved.add(_saveForVault);
     if (_projectOk) EditorSession.opened(widget.path);
+    if (_tsOn) TsCheck.warmUp(); // a WebView carrega enquanto o arquivo é lido
     _load();
     _ctrl.addListener(_onChanged);
   }
@@ -189,14 +191,28 @@ class _TextEditorState extends State<TextEditor> {
       unclosed: (b) => l.editorUnclosed(b),
       unexpected: (b) => l.editorUnexpected(b),
     ));
-    if (TsCheck.supported && (_language?.$1 == 'JavaScript' || _language?.$1 == 'TypeScript')) {
+    if (_tsOn) {
       final text = _ctrl.text, brackets = _problems;
-      TsCheck.check(widget.path, text).then((ts) {
-        // Resposta velha (o texto mudou enquanto o TypeScript calculava): a próxima análise traz a certa.
-        if (mounted && _ctrl.text == text) setState(() => _problems = mergeProblems(brackets, ts));
-      }, onError: (Object e) => debugPrint('Análise do TypeScript falhou: $e'));
+      _tsBusy = true;
+      TsCheck.check(widget.path, text).then(
+        (ts) {
+          // Resposta velha (o texto mudou enquanto o TypeScript calculava): a próxima análise traz a certa.
+          if (mounted && _ctrl.text == text) {
+            setState(() {
+              _problems = mergeProblems(brackets, ts);
+              _tsBusy = false;
+            });
+          }
+        },
+        onError: (Object e) {
+          debugPrint('Análise do TypeScript falhou: $e');
+          if (mounted) setState(() => _tsBusy = false);
+        },
+      );
     }
   }
+
+  bool get _tsOn => TsCheck.supported && (_language?.$1 == 'JavaScript' || _language?.$1 == 'TypeScript');
 
   void _goTo(Problem p) {
     _ctrl.selection = CodeLineSelection.collapsed(index: p.line, offset: p.col);
@@ -521,6 +537,7 @@ class _TextEditorState extends State<TextEditor> {
                       _language?.$1 ?? context.l10n.viewerPlainText,
                       if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
                       if (_readOnly) context.l10n.viewerReadOnly,
+                      if (_tsBusy) context.l10n.editorAnalyzing,
                     ].join(' • '),
                     style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),

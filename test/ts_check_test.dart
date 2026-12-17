@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/ui/editors/ts_check.dart';
 
@@ -21,4 +24,12 @@ void main() {
     ];
     expect(mergeProblems(brackets, ts), [brackets[1], ts[0]]);
   });
+
+  test('node (Windows/Linux): o runner carrega os assets e responde uma linha por pedido', () async {
+    final p = await Process.start('node', ['-e', nodeRunner, 'assets/ts']);
+    p.stdin.writeln(jsonEncode(['a.js', 'const a = [1, 2;']));
+    final line = await p.stdout.transform(utf8.decoder).transform(const LineSplitter()).first;
+    p.kill();
+    expect(tsProblems(jsonDecode(line) as List).first.message, "',' expected. (TS1005)");
+  }, skip: Process.runSync('node', ['--version'], runInShell: true).exitCode != 0 ? 'sem node' : false);
 }

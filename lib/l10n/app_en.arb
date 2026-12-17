@@ -1948,5 +1948,6 @@
   "editorShortcutsHint": "On the phone: tap CTRL on the bar above the keyboard, then the letter. Swipe the bar for symbols.",
   "settingsShareLogs": "Share logs",
   "settingsShareLogsHint": "Sends the diagnostics with the developer mode log via WhatsApp, email… It may contain folder and file names, but not their contents.",
-  "settingsShareLogsHintOff": "Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log."
+  "settingsShareLogsHintOff": "Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log.",
+  "editorAnalyzing": "analyzing…"
 }

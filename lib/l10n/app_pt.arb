@@ -4352,5 +4352,6 @@
   "editorShortcutsHint": "No celular: toque em CTRL na barra acima do teclado e depois na letra. Arraste a barra para ver os símbolos.",
   "settingsShareLogs": "Compartilhar logs",
   "settingsShareLogsHint": "Envia o diagnóstico com o log do modo desenvolvedor pelo WhatsApp, e-mail… Pode conter nomes de pastas e arquivos, mas não o conteúdo deles.",
-  "settingsShareLogsHintOff": "Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo."
+  "settingsShareLogsHintOff": "Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo.",
+  "editorAnalyzing": "analisando…"
 }

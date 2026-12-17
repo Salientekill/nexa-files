@@ -11116,6 +11116,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo.'**
   String get settingsShareLogsHintOff;
+
+  /// No description provided for @editorAnalyzing.
+  ///
+  /// In pt, this message translates to:
+  /// **'analisando…'**
+  String get editorAnalyzing;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
