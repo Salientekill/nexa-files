@@ -98,6 +98,7 @@ class Settings {
     this.syncEdited = true,
     this.checkUpdates = true,
     this.devMode = false,
+    this.galleryColumns = 0,
     this.packLevel = PackLevel.normal,
     this.seedColor = defaultSeedColor,
     this.language = '',
@@ -154,6 +155,7 @@ class Settings {
   final bool syncEdited; // oferece reenviar arquivo remoto editado em outro app
   final bool checkUpdates; // consulta as Releases do GitHub ao abrir o app
   final bool devMode; // modo desenvolvedor: log detalhado em diag/dev.log (desligado por padrão)
+  final int galleryColumns; // colunas da grade de fotos (pinça); 0 = automático pela largura
   final PackLevel packLevel; // compressão já marcada ao criar ZIP
   final int seedColor; // cor do app quando não usa as cores do papel de parede
   final String language; // '' = automático (segue o sistema); senão 'pt' ou 'en'
@@ -208,6 +210,7 @@ class Settings {
     bool? syncEdited,
     bool? checkUpdates,
     bool? devMode,
+    int? galleryColumns,
     PackLevel? packLevel,
     int? seedColor,
     String? language,
@@ -261,6 +264,7 @@ class Settings {
     syncEdited: syncEdited ?? this.syncEdited,
     checkUpdates: checkUpdates ?? this.checkUpdates,
     devMode: devMode ?? this.devMode,
+    galleryColumns: galleryColumns ?? this.galleryColumns,
     packLevel: packLevel ?? this.packLevel,
     seedColor: seedColor ?? this.seedColor,
     language: language ?? this.language,
@@ -316,6 +320,7 @@ class Settings {
     'syncEdited': syncEdited,
     'checkUpdates': checkUpdates,
     'devMode': devMode,
+    'galleryColumns': galleryColumns,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
     'language': language,
@@ -375,6 +380,7 @@ class Settings {
       syncEdited: j['syncEdited'] as bool? ?? d.syncEdited,
       checkUpdates: j['checkUpdates'] as bool? ?? d.checkUpdates,
       devMode: j['devMode'] as bool? ?? d.devMode,
+      galleryColumns: (j['galleryColumns'] as num?)?.toInt() ?? d.galleryColumns,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
       seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,

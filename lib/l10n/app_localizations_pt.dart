@@ -4633,6 +4633,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal';
 
   @override
+  String get galleryNoDate => 'Sem data';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnóstico salvo em $path';
   }

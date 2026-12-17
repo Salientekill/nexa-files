@@ -4635,6 +4635,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keeps a detailed log (errors, video player and system logs) that goes with the diagnostics. It may include file names. Leave it off for normal use';
 
   @override
+  String get galleryNoDate => 'No date';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnostics saved to $path';
   }

@@ -6995,6 +6995,12 @@ abstract class AppLocalizations {
   /// **'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal'**
   String get settingsDevModeHint;
 
+  /// No description provided for @galleryNoDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem data'**
+  String get galleryNoDate;
+
   /// No description provided for @settingsDiagnosticsSaved.
   ///
   /// In pt, this message translates to:

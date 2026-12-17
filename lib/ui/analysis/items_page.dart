@@ -28,6 +28,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/run_each.dart';
 import 'albums_page.dart';
+import 'photo_grid.dart';
 import 'list_tools.dart';
 import 'search_filter_bar.dart';
 import 'stage_view.dart';
@@ -359,6 +360,7 @@ class _ItemsPageState extends State<ItemsPage> {
   @override
   void initState() {
     super.initState();
+    if (_gridMode && widget.mode == ItemsMode.kind) _sort = ItemSort.newest; // galeria: mais recentes primeiro
     if (widget.live) {
       _seen = _index.indexFor(widget.root);
       _index.addListener(_onIndex);
@@ -801,26 +803,13 @@ class _ItemsPageState extends State<ItemsPage> {
     final header = _summary(items);
     if (_gridMode) {
       return _draggable(
-        CustomScrollView(
+        PhotoGrid(
+          items: items,
           controller: _scroll,
-          slivers: [
-            SliverToBoxAdapter(child: header),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 96),
-              sliver: SliverGrid.builder(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 120,
-                  crossAxisSpacing: 4,
-                  mainAxisSpacing: 4,
-                ),
-                itemCount: items.length,
-                itemBuilder: (_, i) {
-                  if (i >= items.length - 60) _more();
-                  return _gridTile(items[i]);
-                },
-              ),
-            ),
-          ],
+          header: header,
+          tile: _gridTile,
+          onNearEnd: _more,
+          byDate: _sort == ItemSort.newest || _sort == ItemSort.oldest,
         ),
       );
     }

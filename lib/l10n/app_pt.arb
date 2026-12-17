@@ -3004,6 +3004,7 @@
   "settingsExportDiagnosticsHint": "Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)",
   "settingsDevMode": "Modo desenvolvedor",
   "settingsDevModeHint": "Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal",
+  "galleryNoDate": "Sem data",
   "settingsDiagnosticsSaved": "Diagnóstico salvo em {path}",
   "@settingsDiagnosticsSaved": {
     "placeholders": {
