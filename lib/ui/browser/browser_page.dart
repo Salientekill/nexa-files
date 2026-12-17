@@ -41,10 +41,14 @@ class _BrowserPageState extends State<BrowserPage> {
   /// mouse já vira o voltar do sistema (cairia duas vezes) e o arrastar vem com content://, não com caminho.
   static final _desktop = Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
+  // Voltou de outro app (baixou algo no navegador ou no WhatsApp): a pasta aberta mostra o que chegou.
+  late final AppLifecycleListener _life;
+
   @override
   void initState() {
     super.initState();
     _ctrl.ensureLoaded();
+    _life = AppLifecycleListener(onResume: () => _ctrl.refresh(quiet: true));
     // No HardwareKeyboard, e não num Focus: funciona sem depender de onde o foco ficou depois de trocar de aba
     // ou fechar um diálogo. [_onKey] confere se o navegador é mesmo o que está na frente.
     // Só no computador: no Android um teclado Bluetooth faria o Delete abrir a exclusão e o Backspace voltar pasta.
@@ -54,6 +58,7 @@ class _BrowserPageState extends State<BrowserPage> {
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    _life.dispose();
     _scroll.dispose();
     _search.dispose();
     super.dispose();

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart' show AppLifecycleListener, ChangeNotifier, IconData, Icons;
+import 'package:material_ui/material_ui.dart' show ChangeNotifier, IconData, Icons;
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
@@ -62,8 +62,6 @@ class BrowserTab {
 class BrowserController extends ChangeNotifier {
   BrowserController._() {
     AppState.instance.addListener(_onAppState);
-    // Voltou de outro app (baixou algo no navegador ou no WhatsApp): a pasta aberta mostra o que chegou.
-    AppLifecycleListener(onResume: () => _watched == null ? null : refresh(quiet: true));
   }
   static final instance = BrowserController._();
 
