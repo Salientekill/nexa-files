@@ -1,6 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart' show ChangeNotifier, IconData, Icons;
+import 'package:material_ui/material_ui.dart' show AppLifecycleListener, ChangeNotifier, IconData, Icons;
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
@@ -61,6 +62,8 @@ class BrowserTab {
 class BrowserController extends ChangeNotifier {
   BrowserController._() {
     AppState.instance.addListener(_onAppState);
+    // Voltou de outro app (baixou algo no navegador ou no WhatsApp): a pasta aberta mostra o que chegou.
+    AppLifecycleListener(onResume: () => _watched == null ? null : refresh(quiet: true));
   }
   static final instance = BrowserController._();
 
@@ -149,12 +152,38 @@ class BrowserController extends ChangeNotifier {
     if (tab.entries.isEmpty && tab.error == null) await refresh();
   }
 
-  Future<void> refresh() async {
+  StreamSubscription<FileSystemEvent>? _watch;
+  String? _watched;
+  Timer? _watchWait;
+
+  /// Arquivo chegou, saiu ou mudou na pasta aberta: recarrega sozinho (um download, outro app salvando).
+  void _watchFolder(String path) {
+    if (_watched == path) return;
+    unawaited(_watch?.cancel());
+    _watch = null;
+    _watched = path;
+    try {
+      _watch = Directory(path).watch().listen((_) {
+        // Um download gera vários eventos seguidos: recarrega uma vez só, quando acalmar.
+        _watchWait?.cancel();
+        _watchWait = Timer(const Duration(milliseconds: 500), () {
+          if (tab.path == path) refresh(quiet: true);
+        });
+      }, onError: (Object _) {}); // pasta apagada ou sem suporte: segue sem atualizar sozinha
+    } on Object {
+      // Sistema de arquivos que não avisa mudanças (rede, alguns cartões): o botão Atualizar continua valendo.
+    }
+  }
+
+  /// [quiet]: recarga automática, sem o indicador de carregando.
+  Future<void> refresh({bool quiet = false}) async {
     final t = tab;
     final id = ++t._loadId;
     final s = AppState.instance.settings;
-    t.loading = true;
-    notifyListeners();
+    if (!quiet) {
+      t.loading = true;
+      notifyListeners();
+    }
     try {
       final all = await listDirectory(t.path, showHidden: s.showHidden);
       if (id != t._loadId) return;
@@ -162,6 +191,7 @@ class BrowserController extends ChangeNotifier {
       final list = s.showHidden ? all : withoutHiddenPaths(all, AppState.instance.hiddenPaths);
       t.entries = pinnedFirst(sortEntries(list, s.sortBy, descending: s.sortDesc), AppState.instance.pinnedPaths);
       t.error = null;
+      _watchFolder(t.path);
       AppState.instance.addRecentDir(t.path);
       if (t.selected.isNotEmpty) t.selected.retainAll({for (final e in t.entries) e.path});
     } on FileSystemException catch (e) {
