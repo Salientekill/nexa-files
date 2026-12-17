@@ -239,23 +239,41 @@ class _MediaPlayerState extends State<MediaPlayer> {
               max: max <= 0 ? 1 : max,
               onChanged: (ms) => c.seekTo(Duration(milliseconds: ms.round())),
             ),
-            Row(
-              children: [
-                Text(_time(v.position), style: TextStyle(color: fg)),
-                const Spacer(),
-                PopupMenuButton<double>(
-                  tooltip: context.l10n.viewerSpeed,
-                  initialValue: _np.speed,
-                  onSelected: _np.setSpeed,
-                  itemBuilder: (_) => [for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x'))],
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text(
-                      '${_np.speed}x',
-                      style: TextStyle(fontWeight: FontWeight.w700, color: _np.speed == 1 ? fg : scheme.primary),
+            // Tempos e velocidade embaixo da barra; os 5 botões simétricos, com tocar/pausar no centro.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(_time(v.position), style: TextStyle(color: fg)),
+                  ),
+                  PopupMenuButton<double>(
+                    tooltip: context.l10n.viewerSpeed,
+                    initialValue: _np.speed,
+                    onSelected: _np.setSpeed,
+                    itemBuilder: (_) => [for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x'))],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        '${_np.speed}x',
+                        style: TextStyle(fontWeight: FontWeight.w700, color: _np.speed == 1 ? fg : scheme.primary),
+                      ),
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: Text(
+                      _time(v.duration),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(color: fg),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
                 IconButton(
                   tooltip: _q.shuffle ? context.l10n.viewerShuffleOn : context.l10n.viewerShuffleOff,
                   color: _q.shuffle ? scheme.primary : fg,
@@ -294,8 +312,6 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
                   onPressed: () => _np.setQueue(_q.cycleRepeat()),
                 ),
-                const Spacer(),
-                Text(_time(v.duration), style: TextStyle(color: fg)),
               ],
             ),
           ],

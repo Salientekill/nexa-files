@@ -184,7 +184,10 @@ class NowPlaying extends ChangeNotifier {
   void _tune(VideoPlayerController c) {
     c.setPlaybackSpeed(speed);
     try {
-      c.setProperty('audio.avfilter', audioFilterGraph(gains: eqPresets[eq].gains, boost: boost));
+      c.setProperty(
+        'audio.avfilter',
+        audioFilterGraph(gains: eqPresets[eq].gains, boost: boost * replayGainFactor(tags)),
+      );
     } on Object {
       // Sem fvp o equalizador simplesmente não se aplica.
     }
