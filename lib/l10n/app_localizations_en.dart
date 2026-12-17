@@ -3592,6 +3592,119 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserCopyPath => 'Copy path';
 
   @override
+  String get compareTitle => 'Compare folders';
+
+  @override
+  String get compareWith => 'Compare with…';
+
+  @override
+  String get compareWithHint => 'See what\'s missing or changed in the other folder';
+
+  @override
+  String get comparePickTitle => 'Compare with which folder?';
+
+  @override
+  String get compareNested => 'One folder is inside the other. Pick two separate folders.';
+
+  @override
+  String compareReading(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reading the folders… $countString items',
+      one: 'Reading the folders… $countString item',
+      zero: 'Reading the folders…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get compareCheckingContent => 'Checking contents byte by byte. Large folders can take a while.';
+
+  @override
+  String get compareIdentical => 'The folders match';
+
+  @override
+  String compareSame(int count, String size) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString matching files ($size)',
+      one: '$countString matching file ($size)',
+      zero: 'No matching files',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get compareBySize => 'Compared by name and size. To be sure no copy is corrupted, check the contents.';
+
+  @override
+  String get compareByContent => 'Contents checked byte by byte.';
+
+  @override
+  String get compareCheckContent => 'Check contents';
+
+  @override
+  String compareOnlyIn(String name) {
+    return 'Only in $name';
+  }
+
+  @override
+  String get compareDifferent => 'Same name, different content';
+
+  @override
+  String get compareDifferentHint =>
+      'These are never copied or replaced. Tap to open the folder and decide which to keep.';
+
+  @override
+  String compareCopyTo(String name) {
+    return 'Copy to $name';
+  }
+
+  @override
+  String get compareCopyConfirmTitle => 'Copy what\'s missing?';
+
+  @override
+  String compareCopyConfirm(int count, String size, String name) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString files ($size) go to $name. Nothing is replaced or deleted.',
+      one: '$countString file ($size) goes to $name. Nothing is replaced or deleted.',
+      zero: 'Nothing to copy.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String compareNoSpace(String need, String free) {
+    return 'Not enough space: needs $need, $free free';
+  }
+
+  @override
+  String get compareCopyStarted => 'Copying. The comparison refreshes when it\'s done.';
+
+  @override
+  String compareFailed(String error) {
+    return 'Couldn\'t compare: $error';
+  }
+
+  @override
+  String compareTargetGone(String path) {
+    return 'This folder no longer exists: $path';
+  }
+
+  @override
   String get browserOpenAs => 'Open as…';
 
   @override
@@ -6728,6 +6841,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Selected the first $shown of $total. After deleting, select again.';
   }
+
+  @override
+  String compareUnreadable(String path) {
+    return 'Couldn\'t read $path. Was the card or USB drive removed?';
+  }
+
+  @override
+  String compareCheckingContentCount(int done, int total) {
+    return 'Checking content byte by byte: $done of $total';
+  }
+
+  @override
+  String get compareIsFolder => 'folder';
 
   @override
   String get netCheckCodeTitle => 'Check the code';

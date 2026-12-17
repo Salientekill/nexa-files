@@ -35,6 +35,7 @@ import '../widgets/common.dart';
 import '../widgets/run_each.dart';
 import '../network/cast_page.dart';
 import '../network/nearby_page.dart';
+import '../tools/folder_compare_page.dart';
 import '../shell.dart';
 import 'browser_controller.dart';
 import 'details_sheet.dart';
@@ -611,6 +612,16 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 copyToFlow(context, [e.path], move: false);
               },
             ),
+            if (e.isDir)
+              ListTile(
+                leading: const Icon(Icons.difference_rounded),
+                title: Text(context.l10n.compareWith),
+                subtitle: Text(context.l10n.compareWithHint),
+                onTap: () {
+                  close();
+                  compareFoldersFlow(context, e.path);
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.link_rounded),
               title: Text(context.l10n.browserCopyPath),

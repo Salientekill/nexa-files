@@ -14,6 +14,7 @@ import '../../l10n/l10n.dart';
 import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
 import '../tools/batch_rename_page.dart';
+import '../tools/folder_compare_page.dart';
 import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
 import '../viewers/media_player.dart';
@@ -292,6 +293,17 @@ class SelectionActions extends StatelessWidget {
                   copyToFlow(outer, paths, move: false);
                 },
               ),
+              if (entries.length == 2 && entries.every((e) => e.isDir))
+                ListTile(
+                  leading: const Icon(Icons.difference_rounded),
+                  title: Text(context.l10n.compareTitle),
+                  subtitle: Text(context.l10n.compareWithHint),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    compareFoldersFlow(outer, paths[0], paths[1]);
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.send_to_mobile_rounded),
                 title: Text(context.l10n.browserSendToDevice),

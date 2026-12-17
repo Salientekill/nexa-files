@@ -3589,6 +3589,120 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserCopyPath => 'Copiar caminho';
 
   @override
+  String get compareTitle => 'Comparar pastas';
+
+  @override
+  String get compareWith => 'Comparar com…';
+
+  @override
+  String get compareWithHint => 'Ver o que falta ou mudou na outra pasta';
+
+  @override
+  String get comparePickTitle => 'Comparar com qual pasta?';
+
+  @override
+  String get compareNested => 'Uma pasta está dentro da outra. Escolha duas pastas separadas.';
+
+  @override
+  String compareReading(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lendo as pastas… $countString itens',
+      one: 'Lendo as pastas… $countString item',
+      zero: 'Lendo as pastas…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get compareCheckingContent => 'Conferindo o conteúdo byte a byte. Em pastas grandes pode demorar.';
+
+  @override
+  String get compareIdentical => 'As pastas são iguais';
+
+  @override
+  String compareSame(int count, String size) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString arquivos iguais ($size)',
+      one: '$countString arquivo igual ($size)',
+      zero: 'Nenhum arquivo igual',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get compareBySize =>
+      'Comparado pelo nome e tamanho. Para ter certeza de que nenhuma cópia está corrompida, confira o conteúdo.';
+
+  @override
+  String get compareByContent => 'Conteúdo conferido byte a byte.';
+
+  @override
+  String get compareCheckContent => 'Conferir conteúdo';
+
+  @override
+  String compareOnlyIn(String name) {
+    return 'Só em $name';
+  }
+
+  @override
+  String get compareDifferent => 'Mesmo nome, conteúdo diferente';
+
+  @override
+  String get compareDifferentHint =>
+      'Esses não são copiados nem substituídos. Toque para abrir a pasta e decidir qual manter.';
+
+  @override
+  String compareCopyTo(String name) {
+    return 'Copiar para $name';
+  }
+
+  @override
+  String get compareCopyConfirmTitle => 'Copiar o que falta?';
+
+  @override
+  String compareCopyConfirm(int count, String size, String name) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString arquivos ($size) vão para $name. Nada é substituído nem apagado.',
+      one: '$countString arquivo ($size) vai para $name. Nada é substituído nem apagado.',
+      zero: 'Nada a copiar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String compareNoSpace(String need, String free) {
+    return 'Falta espaço: precisa de $need e há $free livres';
+  }
+
+  @override
+  String get compareCopyStarted => 'Copiando. Quando terminar, a comparação é refeita.';
+
+  @override
+  String compareFailed(String error) {
+    return 'Não foi possível comparar: $error';
+  }
+
+  @override
+  String compareTargetGone(String path) {
+    return 'A pasta não existe mais: $path';
+  }
+
+  @override
   String get browserOpenAs => 'Abrir como…';
 
   @override
@@ -6731,6 +6845,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String analysisSelectedFirst(String shown, String total) {
     return 'Marcados os primeiros $shown de $total. Depois de excluir, marque de novo.';
   }
+
+  @override
+  String compareUnreadable(String path) {
+    return 'Não deu para ler $path. O cartão ou pendrive foi removido?';
+  }
+
+  @override
+  String compareCheckingContentCount(int done, int total) {
+    return 'Conferindo o conteúdo byte a byte: $done de $total';
+  }
+
+  @override
+  String get compareIsFolder => 'pasta';
 
   @override
   String get netCheckCodeTitle => 'Confira o código';
