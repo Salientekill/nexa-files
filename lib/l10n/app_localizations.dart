@@ -3653,6 +3653,12 @@ abstract class AppLocalizations {
   /// **'Aguardando {peer} aceitar…'**
   String netWaitingAccept(String peer);
 
+  /// No description provided for @netConfirmCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de confirmação: {code}\nConfira se é o mesmo nos dois aparelhos.'**
+  String netConfirmCode(String code);
+
   /// No description provided for @netSendingTo.
   ///
   /// In pt, this message translates to:
@@ -9125,6 +9131,12 @@ abstract class AppLocalizations {
   /// **'O outro aparelho está ocupado'**
   String get networkNearbyBusy;
 
+  /// No description provided for @networkNearbyOutdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia'**
+  String get networkNearbyOutdated;
+
   /// No description provided for @networkNearbyFailedCode.
   ///
   /// In pt, this message translates to:
@@ -10511,6 +10523,17 @@ abstract class AppLocalizations {
   /// **'Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.'**
   String analysisSelectedFirst(String shown, String total);
 
+  /// No description provided for @netCheckCodeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira o código'**
+  String get netCheckCodeTitle;
+
+  /// No description provided for @netCheckCodeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.'**
+  String netCheckCodeBody(String peer, String host, String code);
   /// No description provided for @settingsQuick.
   ///
   /// In pt, this message translates to:
