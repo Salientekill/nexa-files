@@ -483,6 +483,29 @@ class _ItemsPageState extends State<ItemsPage> {
   FsEntry _entry(AnalysisItem i) =>
       FsEntry(path: i.path, isDir: i.isDir, size: i.size, modified: i.modified ?? DateTime.now());
 
+  /// Fotos com coração; as que sumiram do disco ficam de fora.
+  // shortcut: mover ou renomear a foto por fora do app perde o coração; seguir o arquivo se alguém pedir.
+  Future<void> _openFavorites() async {
+    final items = <AnalysisItem>[];
+    for (final path in AppState.instance.favoritePhotos) {
+      final st = await FileStat.stat(path);
+      if (st.type != FileSystemEntityType.file) continue;
+      items.add(AnalysisItem(path: path, size: st.size, modified: st.modified));
+    }
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ItemsPage.list(
+          widget.root,
+          context.l10n.galleryFavorites,
+          context.l10n.galleryFavoritesHint,
+          items,
+          kind: FileKind.image,
+        ),
+      ),
+    );
+  }
+
   void _open(AnalysisItem i) {
     if (_selected.isNotEmpty) return _toggle(i.path);
     // Redundantes: sair para a pasta jogaria fora a análise só para mostrar uma pasta vazia.
@@ -674,7 +697,14 @@ class _ItemsPageState extends State<ItemsPage> {
             ],
           ),
           actions: [
-            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.image) _stickersButton(),
+            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.image) ...[
+              _stickersButton(),
+              IconButton(
+                tooltip: context.l10n.galleryFavorites,
+                icon: const Icon(Icons.favorite_rounded),
+                onPressed: _openFavorites,
+              ),
+            ],
             if (!selecting &&
                 widget.mode == ItemsMode.kind &&
                 (widget.kind == FileKind.image || widget.kind == FileKind.video))
@@ -943,6 +973,23 @@ class _ItemsPageState extends State<ItemsPage> {
           fit: StackFit.expand,
           children: [
             FileIcon(path: i.path, isDir: false, size: 120),
+            ListenableBuilder(
+              listenable: AppState.instance,
+              builder: (_, _) => AppState.instance.isFavoritePhoto(i.path)
+                  ? const Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Padding(
+                        padding: EdgeInsets.all(4),
+                        child: Icon(
+                          Icons.favorite_rounded,
+                          color: Colors.white,
+                          size: 18,
+                          shadows: [Shadow(blurRadius: 4)],
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
             if (selected)
               Container(
                 decoration: BoxDecoration(

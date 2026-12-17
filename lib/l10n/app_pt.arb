@@ -591,6 +591,10 @@
     }
   },
   "analysisAlbums": "Álbuns",
+  "galleryFavorites": "Favoritos",
+  "galleryFavoriteAdd": "Favoritar",
+  "galleryFavoriteRemove": "Tirar dos favoritos",
+  "galleryFavoritesHint": "Toque no coração ao ver uma foto",
   "analysisWhichCopyToKeep": "Qual cópia manter",
   "analysisKeepInEachGroup": "Manter em cada grupo",
   "analysisClearSelection": "Limpar seleção",

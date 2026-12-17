@@ -861,6 +861,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisAlbums => 'Albums';
 
   @override
+  String get galleryFavorites => 'Favorites';
+
+  @override
+  String get galleryFavoriteAdd => 'Add to favorites';
+
+  @override
+  String get galleryFavoriteRemove => 'Remove from favorites';
+
+  @override
+  String get galleryFavoritesHint => 'Tap the heart while viewing a photo';
+
+  @override
   String get analysisWhichCopyToKeep => 'Which copy to keep';
 
   @override

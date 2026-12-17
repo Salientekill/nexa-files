@@ -1139,6 +1139,30 @@ abstract class AppLocalizations {
   /// **'Álbuns'**
   String get analysisAlbums;
 
+  /// No description provided for @galleryFavorites.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritos'**
+  String get galleryFavorites;
+
+  /// No description provided for @galleryFavoriteAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Favoritar'**
+  String get galleryFavoriteAdd;
+
+  /// No description provided for @galleryFavoriteRemove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar dos favoritos'**
+  String get galleryFavoriteRemove;
+
+  /// No description provided for @galleryFavoritesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no coração ao ver uma foto'**
+  String get galleryFavoritesHint;
+
   /// No description provided for @analysisWhichCopyToKeep.
   ///
   /// In pt, this message translates to:
