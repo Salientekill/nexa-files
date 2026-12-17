@@ -24,6 +24,8 @@ void main() {
             tile: (_) => const ColoredBox(color: Colors.red),
             onNearEnd: () {},
             byDate: true,
+            total: 40,
+            onNeed: (_) {},
           ),
         ),
       ),

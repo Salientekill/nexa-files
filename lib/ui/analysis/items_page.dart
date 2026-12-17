@@ -810,6 +810,8 @@ class _ItemsPageState extends State<ItemsPage> {
           tile: _gridTile,
           onNearEnd: _more,
           byDate: _sort == ItemSort.newest || _sort == ItemSort.oldest,
+          total: _total,
+          onNeed: (index) => _more(index - _fetched + _pageSize),
         ),
       );
     }

@@ -39,6 +39,8 @@ class PhotoGrid extends StatefulWidget {
     required this.tile,
     required this.onNearEnd,
     required this.byDate,
+    required this.total,
+    required this.onNeed,
   });
 
   final List<AnalysisItem> items;
@@ -47,6 +49,13 @@ class PhotoGrid extends StatefulWidget {
   final Widget Function(AnalysisItem) tile;
   final VoidCallback onNearEnd;
   final bool byDate;
+
+  /// Tamanho da lista inteira: a grade já tem esse tamanho (o que falta aparece vazio), então a
+  /// barra de rolagem cobre a galeria toda.
+  final int total;
+
+  /// Pede que a lista seja carregada até [index] (chamado quando a rolagem para num trecho vazio).
+  final ValueChanged<int> onNeed;
 
   @override
   State<PhotoGrid> createState() => _PhotoGridState();
@@ -58,11 +67,13 @@ class _PhotoGridState extends State<PhotoGrid> {
   double _pinch = 1;
   String? _bubble;
   double _bubbleAt = 0;
-  Timer? _hideBubble;
+  Timer? _hideBubble, _needTimer;
+  int _wanted = -1;
 
   @override
   void dispose() {
     _hideBubble?.cancel();
+    _needTimer?.cancel();
     super.dispose();
   }
 
@@ -101,12 +112,22 @@ class _PhotoGridState extends State<PhotoGrid> {
     setState(() => app.updateSettings(app.settings.copyWith(galleryColumns: next)));
   }
 
+  // Só pede depois que a rolagem assenta: arrastar a barra passa por milhares de quadros vazios.
+  Widget _placeholder(int index, Color color) {
+    if (index > _wanted) _wanted = index;
+    _needTimer?.cancel();
+    _needTimer = Timer(const Duration(milliseconds: 300), () => widget.onNeed(_wanted));
+    return ColoredBox(color: color);
+  }
+
   bool _onScroll(ScrollNotification n, String Function(DateTime?) label) {
-    if (!widget.byDate || widget.items.length < 60 || n.depth != 0) return false;
+    if (!widget.byDate || widget.total < 60 || n.depth != 0) return false;
     final m = n.metrics;
     if (m.maxScrollExtent <= 0) return false;
     final f = (m.pixels / m.maxScrollExtent).clamp(0.0, 1.0);
-    final item = widget.items[(f * (widget.items.length - 1)).round()];
+    final at = (f * (widget.total - 1)).round();
+    if (at >= widget.items.length) return false; // trecho ainda vazio: fica o último mês mostrado
+    final item = widget.items[at];
     _hideBubble?.cancel();
     _hideBubble = Timer(const Duration(milliseconds: 900), () {
       if (mounted) setState(() => _bubble = null);
@@ -170,6 +191,15 @@ class _PhotoGridState extends State<PhotoGrid> {
                         ),
                       ),
                     ],
+                    if (widget.total > items.length)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                        sliver: SliverGrid.builder(
+                          gridDelegate: delegate,
+                          itemCount: widget.total - items.length,
+                          itemBuilder: (_, i) => _placeholder(items.length + i, scheme.surfaceContainerHighest),
+                        ),
+                      ),
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
                 ),
