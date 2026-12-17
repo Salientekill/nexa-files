@@ -1780,5 +1780,11 @@
   "analysisStickersHidden": "Stickers hidden from Images",
   "viewerSleepEndOfTrack": "At the end of this song",
   "viewerStopMusic": "Stop music",
-  "viewerLyrics": "Lyrics"
+  "viewerLyrics": "Lyrics",
+  "viewerMediaInfo": "File information",
+  "viewerInfoFile": "File",
+  "viewerInfoFormat": "Format",
+  "viewerInfoVideo": "Video",
+  "viewerInfoAudio": "Audio",
+  "viewerInfoSubtitle": "Subtitle"
 }

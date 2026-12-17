@@ -4165,5 +4165,11 @@
   "analysisStickersHidden": "Figurinhas ocultas de Imagens",
   "viewerSleepEndOfTrack": "No fim desta música",
   "viewerStopMusic": "Parar música",
-  "viewerLyrics": "Letra"
+  "viewerLyrics": "Letra",
+  "viewerMediaInfo": "Informações do arquivo",
+  "viewerInfoFile": "Arquivo",
+  "viewerInfoFormat": "Formato",
+  "viewerInfoVideo": "Vídeo",
+  "viewerInfoAudio": "Áudio",
+  "viewerInfoSubtitle": "Legenda"
 }

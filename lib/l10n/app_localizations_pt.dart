@@ -6730,4 +6730,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get viewerLyrics => 'Letra';
+
+  @override
+  String get viewerMediaInfo => 'Informações do arquivo';
+
+  @override
+  String get viewerInfoFile => 'Arquivo';
+
+  @override
+  String get viewerInfoFormat => 'Formato';
+
+  @override
+  String get viewerInfoVideo => 'Vídeo';
+
+  @override
+  String get viewerInfoAudio => 'Áudio';
+
+  @override
+  String get viewerInfoSubtitle => 'Legenda';
 }

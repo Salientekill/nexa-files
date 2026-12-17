@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:fvp/fvp.dart';
+import 'package:fvp/mdk.dart' as fvp;
 import 'package:video_player/video_player.dart';
 
 import '../../core/app_state.dart';
@@ -779,6 +780,7 @@ class _VideoPageState extends State<VideoPage> {
                   _a == null ? null : '${formatClock(_a!)}${_b == null ? '' : ' → ${formatClock(_b!)}'}',
                 ),
                 if (!widget.isStream) item('cast', Icons.cast_rounded, l.viewerCast, 'DLNA: Samsung, LG, Sony…'),
+                item('info', Icons.info_outline_rounded, l.viewerMediaInfo),
                 item('shot', Icons.photo_camera_rounded, l.viewerSnapshot, l.viewerSnapshotHint),
                 item('frame', Icons.skip_next_rounded, l.viewerFrameStep),
                 item(
@@ -877,6 +879,14 @@ class _VideoPageState extends State<VideoPage> {
             builder: (_) => CastPage(path: _current, startAt: c.value.position),
           ),
         );
+      case 'info':
+        fvp.MediaInfo? info;
+        try {
+          info = c.getMediaInfo();
+        } on Object {
+          info = null; // sem fvp: mostra só o nome
+        }
+        await showMediaInfoSheet(context, info, _title);
       case 'shot':
         await _snapshot(c);
       case 'frame':

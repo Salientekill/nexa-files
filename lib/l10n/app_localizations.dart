@@ -10552,6 +10552,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Letra'**
   String get viewerLyrics;
+
+  /// No description provided for @viewerMediaInfo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Informações do arquivo'**
+  String get viewerMediaInfo;
+
+  /// No description provided for @viewerInfoFile.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo'**
+  String get viewerInfoFile;
+
+  /// No description provided for @viewerInfoFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato'**
+  String get viewerInfoFormat;
+
+  /// No description provided for @viewerInfoVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get viewerInfoVideo;
+
+  /// No description provided for @viewerInfoAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio'**
+  String get viewerInfoAudio;
+
+  /// No description provided for @viewerInfoSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Legenda'**
+  String get viewerInfoSubtitle;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

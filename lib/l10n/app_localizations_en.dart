@@ -6728,4 +6728,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerLyrics => 'Lyrics';
+
+  @override
+  String get viewerMediaInfo => 'File information';
+
+  @override
+  String get viewerInfoFile => 'File';
+
+  @override
+  String get viewerInfoFormat => 'Format';
+
+  @override
+  String get viewerInfoVideo => 'Video';
+
+  @override
+  String get viewerInfoAudio => 'Audio';
+
+  @override
+  String get viewerInfoSubtitle => 'Subtitle';
 }

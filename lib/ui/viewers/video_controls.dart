@@ -43,7 +43,7 @@ enum VideoFit {
 const playbackSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 3.0];
 
 /// Barras de controle sobre o vídeo (topo, centro, rodapé). Sem estado: tudo vem por parâmetro.
-class VideoControls extends StatelessWidget {
+class VideoControls extends StatefulWidget {
   const VideoControls({
     super.key,
     required this.title,
@@ -80,7 +80,37 @@ class VideoControls extends StatelessWidget {
   final VoidCallback? onMore; // menu com atraso de legenda/áudio, equalizador, timer, A-B…
 
   @override
+  State<VideoControls> createState() => _VideoControlsState();
+}
+
+class _VideoControlsState extends State<VideoControls> {
+  bool _panel = false; // painel de botões aberto (desce da barra de cima)
+
+  @override
   Widget build(BuildContext context) {
+    final VideoControls(
+      :title,
+      :value,
+      :speed,
+      :fit,
+      :hasSubtitles,
+      :subtitlesOn,
+      :hasPrevious,
+      :hasNext,
+      :onPlayPause,
+      :onPrevious,
+      :onNext,
+      :onFit,
+      :onSubtitles,
+      :onRotate,
+      :onPip,
+      :onLock,
+      :onSeek,
+      :onSpeed,
+      :onEdit,
+      :onMore,
+    ) = widget;
+    final l = context.l10n;
     const fg = Colors.white;
     final max = value.duration.inMilliseconds.toDouble();
     return IconTheme(
@@ -102,47 +132,63 @@ class VideoControls extends StatelessWidget {
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  if (hasSubtitles)
-                    IconButton(
-                      tooltip: context.l10n.viewerAudioSubtitles,
-                      icon: Icon(subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_rounded),
-                      onPressed: onSubtitles,
-                    ),
-                  PopupMenuButton<double>(
-                    tooltip: context.l10n.viewerSpeed,
-                    initialValue: speed,
-                    onSelected: onSpeed,
-                    itemBuilder: (_) => [for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x'))],
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text('${speed}x', style: const TextStyle(fontWeight: FontWeight.w700)),
-                    ),
-                  ),
-                  IconButton(tooltip: fit.label(context.l10n), icon: Icon(fit.icon), onPressed: onFit),
-                  if (onEdit != null)
-                    IconButton(
-                      tooltip: context.l10n.viewerEditVideo,
-                      icon: const Icon(Icons.movie_edit),
-                      onPressed: onEdit,
-                    ),
                   IconButton(
-                    tooltip: context.l10n.viewerRotateScreen,
-                    icon: const Icon(Icons.screen_rotation_rounded),
-                    onPressed: onRotate,
-                  ),
-                  IconButton(
-                    tooltip: context.l10n.viewerPip,
-                    icon: const Icon(Icons.picture_in_picture_alt_rounded),
-                    onPressed: onPip,
-                  ),
-                  if (onMore != null)
-                    IconButton(
-                      tooltip: context.l10n.viewerMore,
-                      icon: const Icon(Icons.more_vert_rounded),
-                      onPressed: onMore,
+                    tooltip: l.viewerOptions,
+                    isSelected: _panel,
+                    icon: AnimatedRotation(
+                      turns: _panel ? .5 : 0,
+                      duration: const Duration(milliseconds: 200),
+                      child: const Icon(Icons.expand_more_rounded, size: 30),
                     ),
+                    onPressed: () => setState(() => _panel = !_panel),
+                  ),
                 ],
               ),
+            ),
+            // Painel que desce: os botões se reorganizam em linhas, em pé ou deitado.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: !_panel
+                  ? const SizedBox(width: double.infinity)
+                  : Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(20)),
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        children: [
+                          if (hasSubtitles)
+                            _PanelButton(
+                              icon: subtitlesOn ? Icons.closed_caption_rounded : Icons.closed_caption_off_rounded,
+                              label: l.viewerAudioSubtitles,
+                              onTap: onSubtitles,
+                            ),
+                          PopupMenuButton<double>(
+                            tooltip: l.viewerSpeed,
+                            initialValue: speed,
+                            onSelected: onSpeed,
+                            itemBuilder: (_) => [
+                              for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x')),
+                            ],
+                            child: _PanelButton(icon: Icons.speed_rounded, label: '${l.viewerSpeed} ${speed}x'),
+                          ),
+                          _PanelButton(icon: fit.icon, label: fit.label(l), onTap: onFit),
+                          _PanelButton(
+                            icon: Icons.screen_rotation_rounded,
+                            label: l.viewerRotateScreen,
+                            onTap: onRotate,
+                          ),
+                          _PanelButton(icon: Icons.picture_in_picture_alt_rounded, label: l.viewerPip, onTap: onPip),
+                          if (onEdit != null)
+                            _PanelButton(icon: Icons.movie_edit, label: l.viewerEditVideo, onTap: onEdit),
+                          if (onMore != null)
+                            _PanelButton(icon: Icons.more_horiz_rounded, label: l.viewerMore, onTap: onMore),
+                        ],
+                      ),
+                    ),
             ),
             Expanded(
               child: Row(
@@ -222,4 +268,38 @@ class _Scrim extends StatelessWidget {
       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6), child: child),
     ),
   );
+}
+
+/// Botão do painel: ícone com o nome embaixo, largura fixa para a grade ficar alinhada.
+class _PanelButton extends StatelessWidget {
+  const _PanelButton({required this.icon, required this.label, this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = SizedBox(
+      width: 84,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: Colors.white),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+    // Sem onTap: fica dentro de outro botão (velocidade), que trata o toque.
+    return onTap == null ? body : InkWell(borderRadius: BorderRadius.circular(16), onTap: onTap, child: body);
+  }
 }
