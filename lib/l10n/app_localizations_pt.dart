@@ -6727,4 +6727,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get viewerStopMusic => 'Parar música';
+
+  @override
+  String get viewerLyrics => 'Letra';
 }

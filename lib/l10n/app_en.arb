@@ -1779,5 +1779,6 @@
   "analysisStickersShown": "Stickers now shown in Images",
   "analysisStickersHidden": "Stickers hidden from Images",
   "viewerSleepEndOfTrack": "At the end of this song",
-  "viewerStopMusic": "Stop music"
+  "viewerStopMusic": "Stop music",
+  "viewerLyrics": "Lyrics"
 }

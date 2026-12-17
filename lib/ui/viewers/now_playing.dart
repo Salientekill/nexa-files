@@ -9,6 +9,7 @@ import 'package:video_player/video_player.dart';
 import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../core/fs.dart';
+import '../../core/lyrics.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/play_queue.dart';
@@ -43,6 +44,7 @@ class NowPlaying extends ChangeNotifier {
   /// Tags da faixa atual (chaves em minúsculas: title, artist, album…) e a capa embutida.
   Map<String, String> tags = const {};
   Uint8List? art;
+  List<LyricLine> lyrics = const [];
 
   String? _path; // arquivo do [ctrl]
   Duration _savedAt = Duration.zero;
@@ -116,6 +118,7 @@ class NowPlaying extends ChangeNotifier {
     error = null;
     tags = const {};
     art = null;
+    lyrics = const [];
     notifyListeners();
     old?.dispose();
     c.addListener(() => _onTick(c));
@@ -125,6 +128,12 @@ class NowPlaying extends ChangeNotifier {
           if (!identical(c, ctrl)) return;
           tags = _readTags(c);
           _loadArt(c);
+          final path = _path!;
+          loadLyrics(path, tags).then((l) {
+            if (!identical(c, ctrl) || l.isEmpty) return;
+            lyrics = l;
+            notifyListeners();
+          });
           _tune(c);
           final d = c.value.duration;
           if (d >= resumeMin && AppState.instance.settings.resumePlayback) {

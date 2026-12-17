@@ -10546,6 +10546,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Parar música'**
   String get viewerStopMusic;
+
+  /// No description provided for @viewerLyrics.
+  ///
+  /// In pt, this message translates to:
+  /// **'Letra'**
+  String get viewerLyrics;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6725,4 +6725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewerStopMusic => 'Stop music';
+
+  @override
+  String get viewerLyrics => 'Lyrics';
 }

@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 
 import '../../core/app_state.dart';
 import '../../core/format.dart';
+import '../../core/lyrics.dart';
 import '../../core/fs.dart';
 import '../../core/play_queue.dart';
 import '../../l10n/l10n.dart';
@@ -35,6 +36,9 @@ class MediaPlayer extends StatefulWidget {
 
 class _MediaPlayerState extends State<MediaPlayer> {
   final _np = NowPlaying.instance;
+  bool _showLyrics = false;
+  final _lineKey = GlobalKey();
+  int _line = -1;
 
   PlayQueue get _q => _np.queue!;
   List<String> get _queue => _q.items;
@@ -80,6 +84,14 @@ class _MediaPlayerState extends State<MediaPlayer> {
       appBar: AppBar(
         title: Text(l.viewerNowPlaying, style: const TextStyle(fontSize: 16)),
         actions: [
+          if (_np.lyrics.isNotEmpty)
+            IconButton(
+              tooltip: l.viewerLyrics,
+              isSelected: _showLyrics,
+              icon: const Icon(Icons.lyrics_outlined),
+              selectedIcon: const Icon(Icons.lyrics_rounded),
+              onPressed: () => setState(() => _showLyrics = !_showLyrics),
+            ),
           IconButton(tooltip: l.viewerQueue, icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
           PopupMenuButton<String>(
             tooltip: l.viewerMoreOptions,
@@ -113,6 +125,8 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   ? Text(_np.error!)
                   : !v.isInitialized
                   ? const CircularProgressIndicator()
+                  : _showLyrics && _np.lyrics.isNotEmpty
+                  ? _lyricsView(v.position, scheme)
                   : _audioArt(scheme),
             ),
           ),
@@ -125,6 +139,46 @@ class _MediaPlayerState extends State<MediaPlayer> {
   Future<void> _pickSleep() async {
     final m = await pickSleepTimer(context, active: _np.sleeping, endLabel: context.l10n.viewerSleepEndOfTrack);
     if (m != null) _np.setSleep(m);
+  }
+
+  /// Letra: a linha atual fica destacada e no meio da tela (letra sincronizada).
+  Widget _lyricsView(Duration pos, ColorScheme scheme) {
+    final lines = _np.lyrics;
+    final synced = lines.first.at != null;
+    final current = synced ? lyricIndexAt(lines, pos) : -1;
+    if (current != _line) {
+      _line = current;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _lineKey.currentContext;
+        if (ctx != null) Scrollable.ensureVisible(ctx, alignment: .4, duration: const Duration(milliseconds: 300));
+      });
+    }
+    final style = Theme.of(context).textTheme.titleMedium;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      child: Column(
+        children: [
+          for (final (i, line) in lines.indexed)
+            Padding(
+              key: i == current ? _lineKey : null,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: GestureDetector(
+                // Tocar numa linha sincronizada pula para ela.
+                onTap: line.at == null ? null : () => _np.ctrl?.seekTo(line.at!),
+                child: Text(
+                  line.text,
+                  textAlign: TextAlign.center,
+                  style: !synced
+                      ? style
+                      : i == current
+                      ? style?.copyWith(color: scheme.primary, fontWeight: FontWeight.w700)
+                      : style?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _audioArt(ColorScheme scheme) {
