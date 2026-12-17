@@ -861,6 +861,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisAlbums => 'Álbuns';
 
   @override
+  String get galleryFavorites => 'Favoritos';
+
+  @override
+  String get galleryFavoriteAdd => 'Favoritar';
+
+  @override
+  String get galleryFavoriteRemove => 'Tirar dos favoritos';
+
+  @override
+  String get galleryFavoritesHint => 'Toque no coração ao ver uma foto';
+
+  @override
   String get analysisWhichCopyToKeep => 'Qual cópia manter';
 
   @override
@@ -3226,6 +3238,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserCloseWindow => 'Fechar janela';
 
   @override
+  String get browserKeyboardShortcuts => 'Atalhos de teclado';
+
+  @override
+  String get browserKeyDeleteForever => 'Excluir sem passar pela lixeira';
+
+  @override
+  String get browserKeySwitchWindow => 'Janela seguinte / anterior';
+
+  @override
+  String get browserKeyClearSelection => 'Limpar seleção ou fechar a busca';
+
+  @override
+  String get browserKeyOpenSelected => 'Abrir o item selecionado';
+
+  @override
+  String get browserKeyClickSelect => 'Ctrl+clique marca um a um; Shift+clique marca o intervalo';
+
+  @override
+  String get browserKeyMouseButtons => 'Botões laterais do mouse: voltar e avançar';
+
+  @override
+  String get browserKeyDrop => 'Arraste arquivos do sistema para cá para copiá-los';
+
+  @override
+  String get browserDropHere => 'Solte para copiar para esta pasta';
+
+  @override
   String get browserDetailType => 'Tipo';
 
   @override
@@ -4626,6 +4665,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)';
 
   @override
+  String get settingsDevMode => 'Modo desenvolvedor';
+
+  @override
+  String get settingsDevModeHint =>
+      'Grava um registro detalhado (erros, player de vídeo e logs do sistema) que vai junto no diagnóstico. Pode incluir nomes de arquivos. Deixe desligado no uso normal';
+
+  @override
+  String get galleryNoDate => 'Sem data';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnóstico salvo em $path';
   }
@@ -4787,7 +4836,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsResumePlayback => 'Continuar de onde parou';
 
   @override
-  String get settingsResumePlaybackHint => 'Reabre o vídeo no ponto em que você saiu';
+  String get settingsResumePlaybackHint => 'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu';
 
   @override
   String get settingsHwDecoder => 'Decodificação por hardware';
@@ -6721,4 +6770,31 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
+
+  @override
+  String get viewerSleepEndOfTrack => 'No fim desta música';
+
+  @override
+  String get viewerStopMusic => 'Parar música';
+
+  @override
+  String get viewerLyrics => 'Letra';
+
+  @override
+  String get viewerMediaInfo => 'Informações do arquivo';
+
+  @override
+  String get viewerInfoFile => 'Arquivo';
+
+  @override
+  String get viewerInfoFormat => 'Formato';
+
+  @override
+  String get viewerInfoVideo => 'Vídeo';
+
+  @override
+  String get viewerInfoAudio => 'Áudio';
+
+  @override
+  String get viewerInfoSubtitle => 'Legenda';
 }

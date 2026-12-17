@@ -861,6 +861,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisAlbums => 'Albums';
 
   @override
+  String get galleryFavorites => 'Favorites';
+
+  @override
+  String get galleryFavoriteAdd => 'Add to favorites';
+
+  @override
+  String get galleryFavoriteRemove => 'Remove from favorites';
+
+  @override
+  String get galleryFavoritesHint => 'Tap the heart while viewing a photo';
+
+  @override
   String get analysisWhichCopyToKeep => 'Which copy to keep';
 
   @override
@@ -3229,6 +3241,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserCloseWindow => 'Close window';
 
   @override
+  String get browserKeyboardShortcuts => 'Keyboard shortcuts';
+
+  @override
+  String get browserKeyDeleteForever => 'Delete without using the trash';
+
+  @override
+  String get browserKeySwitchWindow => 'Next / previous window';
+
+  @override
+  String get browserKeyClearSelection => 'Clear selection or close search';
+
+  @override
+  String get browserKeyOpenSelected => 'Open the selected item';
+
+  @override
+  String get browserKeyClickSelect => 'Ctrl+click selects one by one; Shift+click selects a range';
+
+  @override
+  String get browserKeyMouseButtons => 'Mouse side buttons: back and forward';
+
+  @override
+  String get browserKeyDrop => 'Drag files from your system here to copy them';
+
+  @override
+  String get browserDropHere => 'Drop to copy into this folder';
+
+  @override
   String get browserDetailType => 'Type';
 
   @override
@@ -4628,6 +4667,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsExportDiagnosticsHint => 'Slowdown and crash logs to Download (no file contents)';
 
   @override
+  String get settingsDevMode => 'Developer mode';
+
+  @override
+  String get settingsDevModeHint =>
+      'Keeps a detailed log (errors, video player and system logs) that goes with the diagnostics. It may include file names. Leave it off for normal use';
+
+  @override
+  String get galleryNoDate => 'No date';
+
+  @override
   String settingsDiagnosticsSaved(String path) {
     return 'Diagnostics saved to $path';
   }
@@ -4789,7 +4838,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsResumePlayback => 'Resume where you left off';
 
   @override
-  String get settingsResumePlaybackHint => 'Reopens the video where you stopped';
+  String get settingsResumePlaybackHint => 'Reopens videos and long audio (10+ min) where you stopped';
 
   @override
   String get settingsHwDecoder => 'Hardware decoding';
@@ -6719,4 +6768,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisStickersHidden => 'Stickers hidden from Images';
+
+  @override
+  String get viewerSleepEndOfTrack => 'At the end of this song';
+
+  @override
+  String get viewerStopMusic => 'Stop music';
+
+  @override
+  String get viewerLyrics => 'Lyrics';
+
+  @override
+  String get viewerMediaInfo => 'File information';
+
+  @override
+  String get viewerInfoFile => 'File';
+
+  @override
+  String get viewerInfoFormat => 'Format';
+
+  @override
+  String get viewerInfoVideo => 'Video';
+
+  @override
+  String get viewerInfoAudio => 'Audio';
+
+  @override
+  String get viewerInfoSubtitle => 'Subtitle';
 }

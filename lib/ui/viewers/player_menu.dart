@@ -1,8 +1,10 @@
+import 'package:fvp/mdk.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../l10n/l10n.dart';
+import 'video_controls.dart' show formatClock;
 
 // Diálogos do menu "Mais" do player de vídeo (recursos do MX Player).
 
@@ -263,24 +265,89 @@ Future<void> showColorSheet(
   },
 );
 
-/// Timer para parar: minutos, -1 = no fim do vídeo, 0 = desligar.
-Future<int?> pickSleepTimer(BuildContext context, {required bool active}) => showModalBottomSheet<int>(
-  context: context,
-  showDragHandle: true,
-  builder: (ctx) => SafeArea(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final m in [15, 30, 45, 60, 90])
-          ListTile(title: Text(ctx.l10n.viewerNMinutes(m)), onTap: () => Navigator.pop(ctx, m)),
-        ListTile(title: Text(ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
-        if (active)
-          ListTile(
-            leading: const Icon(Icons.timer_off_rounded),
-            title: Text(ctx.l10n.viewerSleepTurnOff),
-            onTap: () => Navigator.pop(ctx, 0),
-          ),
-      ],
+/// Timer para parar: minutos, -1 = no fim do vídeo (ou da faixa, com [endLabel]), 0 = desligar.
+Future<int?> pickSleepTimer(BuildContext context, {required bool active, String? endLabel}) =>
+    showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in [15, 30, 45, 60, 90])
+              ListTile(title: Text(ctx.l10n.viewerNMinutes(m)), onTap: () => Navigator.pop(ctx, m)),
+            ListTile(title: Text(endLabel ?? ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
+            if (active)
+              ListTile(
+                leading: const Icon(Icons.timer_off_rounded),
+                title: Text(ctx.l10n.viewerSleepTurnOff),
+                onTap: () => Navigator.pop(ctx, 0),
+              ),
+          ],
+        ),
+      ),
+    );
+
+/// Informações técnicas do arquivo (formato, codecs, resolução, faixas), como no MX Player.
+String? _formatName(String? format, String name) {
+  if (format == null || !format.contains(',')) return format?.toUpperCase();
+  final dot = name.lastIndexOf('.');
+  return dot < 0 ? format.split(',').first.toUpperCase() : name.substring(dot + 1).toUpperCase();
+}
+
+Future<void> showMediaInfoSheet(BuildContext context, fvp.MediaInfo? info, String name) {
+  final l = context.l10n;
+  String? lang(Map<String, String> m) => m['language'] ?? m['LANGUAGE'];
+  String kbps(int b) => b > 0 ? '${(b / 1000).round()} kbps' : '';
+  String join(List<String?> parts) => parts.where((p) => p != null && p.isNotEmpty).join(' • ');
+  final rows = <(String, String)>[
+    (l.viewerInfoFile, name),
+    if (info != null) ...[
+      (
+        l.viewerInfoFormat,
+        // O ffmpeg dá a família inteira ("mov,mp4,m4a,…"): mostra a extensão. A taxa total do libmdk vem errada.
+        join([_formatName(info.format, name), formatClock(Duration(milliseconds: info.duration))]),
+      ),
+      for (final v in info.video ?? const <fvp.VideoStreamInfo>[])
+        (
+          l.viewerInfoVideo,
+          join([
+            v.codec.codec.toUpperCase(),
+            '${v.codec.width}×${v.codec.height}',
+            if (v.codec.frameRate > 0) '${v.codec.frameRate.toStringAsFixed(v.codec.frameRate % 1 == 0 ? 0 : 2)} fps',
+            kbps(v.codec.bitRate),
+          ]),
+        ),
+      for (final a in info.audio ?? const <fvp.AudioStreamInfo>[])
+        (
+          l.viewerInfoAudio,
+          join([
+            a.codec.codec.toUpperCase(),
+            if (a.codec.channels > 0) '${a.codec.channels} ch',
+            if (a.codec.sampleRate > 0) '${a.codec.sampleRate} Hz',
+            kbps(a.codec.bitRate),
+            lang(a.metadata),
+          ]),
+        ),
+      for (final t in info.subtitle ?? const <fvp.SubtitleStreamInfo>[])
+        (l.viewerInfoSubtitle, join([t.codec.codec.toUpperCase(), lang(t.metadata), t.metadata['title']])),
+    ],
+  ];
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (ctx) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(l.viewerMediaInfo, style: Theme.of(ctx).textTheme.titleLarge)),
+            for (final (k, v) in rows) ListTile(dense: true, title: Text(k), subtitle: SelectableText(v)),
+          ],
+        ),
+      ),
     ),
-  ),
-);
+  );
+}

@@ -48,7 +48,9 @@ class _WifiSharePageState extends State<WifiSharePage> {
     Notifications.show(
       _noticeId,
       title: widget.shareApp ? currentL10n.netWifiNoticeApp : currentL10n.netWifiNotice,
-      text: _server.url ?? '',
+      // Só IP:porta: o token do link é a única senha (e dá permissão de envio), e a notificação aparece na tela
+      // de bloqueio e para apps com acesso às notificações. O link completo fica na tela do app.
+      text: Uri.tryParse(_server.url ?? '')?.authority ?? '',
       ongoing: true,
       server: true,
       action: currentL10n.netStop,

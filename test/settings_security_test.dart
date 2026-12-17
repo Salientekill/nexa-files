@@ -78,6 +78,19 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
   });
 
+  test('foto favorita sobrevive a reabrir e sai ao tocar de novo', () async {
+    final app = AppState.instance;
+    await app.load();
+    app.toggleFavoritePhoto('/fotos/a.jpg');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    app.favoritePhotos = const [];
+    await app.load();
+    expect(app.isFavoritePhoto('/fotos/a.jpg'), isTrue);
+    app.toggleFavoritePhoto('/fotos/a.jpg');
+    expect(app.favoritePhotos, isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  });
+
   test('tarefa que quebra fora do try falha em vez de girar para sempre', () async {
     await expectLater(Job.start(_dies).result.timeout(const Duration(seconds: 20)), throwsA(contains('quebrou')));
   });

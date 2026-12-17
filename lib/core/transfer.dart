@@ -192,8 +192,7 @@ class TransferTask extends ChangeNotifier {
     if (move) {
       try {
         // Mesmo volume: renomear é instantâneo e não gasta espaço.
-        final type = await FileSystemEntity.type(source, followLinks: false);
-        type == FileSystemEntityType.directory ? await Directory(source).rename(dest) : await File(source).rename(dest);
+        await renameAny(source, dest);
         doneBytes += _sizes[source] ?? (await measure(dest)).$1;
         doneFiles++;
         tick();
@@ -246,6 +245,7 @@ class TransferTask extends ChangeNotifier {
       await out.flush();
       await out.close();
       out = null;
+      copyPermissions(source, dest);
       if (_cancel) {
         await File(dest).delete(); // não deixa arquivo pela metade
         return false;
