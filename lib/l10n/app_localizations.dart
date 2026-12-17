@@ -3653,6 +3653,12 @@ abstract class AppLocalizations {
   /// **'Aguardando {peer} aceitar…'**
   String netWaitingAccept(String peer);
 
+  /// No description provided for @netConfirmCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de confirmação: {code}\nConfira se é o mesmo nos dois aparelhos.'**
+  String netConfirmCode(String code);
+
   /// No description provided for @netSendingTo.
   ///
   /// In pt, this message translates to:
@@ -5260,12 +5266,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{count, plural, =0{{count} itens excluídos} =1{{count} item excluído} other{{count} itens excluídos}}'**
   String browserDeletedCount(int count);
-
-  /// No description provided for @browserDoneWithFailures.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =0{Concluído com {count} falhas — verifique as permissões} =1{Concluído com {count} falha — verifique as permissões} other{Concluído com {count} falhas — verifique as permissões}}'**
-  String browserDoneWithFailures(int count);
 
   /// No description provided for @browserConflicts.
   ///
@@ -9137,6 +9137,12 @@ abstract class AppLocalizations {
   /// **'O outro aparelho está ocupado'**
   String get networkNearbyBusy;
 
+  /// No description provided for @networkNearbyOutdated.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia'**
+  String get networkNearbyOutdated;
+
   /// No description provided for @networkNearbyFailedCode.
   ///
   /// In pt, this message translates to:
@@ -10523,6 +10529,18 @@ abstract class AppLocalizations {
   /// **'Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.'**
   String analysisSelectedFirst(String shown, String total);
 
+  /// No description provided for @netCheckCodeTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira o código'**
+  String get netCheckCodeTitle;
+
+  /// No description provided for @netCheckCodeBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.'**
+  String netCheckCodeBody(String peer, String host, String code);
+
   /// No description provided for @settingsQuick.
   ///
   /// In pt, this message translates to:
@@ -10642,6 +10660,102 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Figurinhas ocultas de Imagens'**
   String get analysisStickersHidden;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem espaço livre no armazenamento'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorNoPermission.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem permissão para acessar este local'**
+  String get errorNoPermission;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo ou a pasta não existe mais'**
+  String get errorNotFound;
+
+  /// No description provided for @errorAlreadyExists.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe um item com esse nome'**
+  String get errorAlreadyExists;
+
+  /// No description provided for @errorReadOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'O armazenamento está protegido contra gravação'**
+  String get errorReadOnly;
+
+  /// No description provided for @errorInUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'O arquivo está em uso por outro programa'**
+  String get errorInUse;
+
+  /// No description provided for @errorNameTooLong.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome ou caminho longo demais'**
+  String get errorNameTooLong;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível falar com o outro aparelho ou servidor'**
+  String get errorNetwork;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Demorou demais para responder'**
+  String get errorTimeout;
+
+  /// No description provided for @browserUndoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}'**
+  String browserUndoFailed(int count);
+
+  /// No description provided for @browserUndoRenamed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item voltou com outro nome} other{{count} itens voltaram com outro nome}}'**
+  String browserUndoRenamed(int count);
+
+  /// No description provided for @browserUpFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta acima'**
+  String get browserUpFolder;
+
+  /// No description provided for @browserCloseSearch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar busca'**
+  String get browserCloseSearch;
+
+  /// No description provided for @browserClearSelection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar seleção'**
+  String get browserClearSelection;
+
+  /// No description provided for @browserSelectHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'selecionar'**
+  String get browserSelectHint;
+
+  /// No description provided for @browserFailedWithReason.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item falhou: {reason}} other{{count} itens falharam: {reason}}}'**
+  String browserFailedWithReason(int count, String reason);
 
   /// No description provided for @viewerSleepEndOfTrack.
   ///

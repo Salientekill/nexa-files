@@ -7,6 +7,7 @@ import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/error_text.dart';
 
 enum _Mode { number, replace, template }
 
@@ -73,7 +74,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
       showSnack(context, context.l10n.toolsItemsRenamed(n));
       Navigator.pop(context);
     } on Exception catch (e) {
-      if (mounted) showSnack(context, context.l10n.toolsRenameFailed('$e'));
+      if (mounted) showSnack(context, context.l10n.toolsRenameFailed(describeError(e)));
       setState(() => _busy = false);
     }
   }

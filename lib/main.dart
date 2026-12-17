@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 import 'package:fvp/fvp.dart' as fvp;
 import 'package:path_provider/path_provider.dart';
-import 'package:pdfrx/pdfrx.dart';
 
 import 'core/app_state.dart';
 import 'core/launch_args.dart';
@@ -34,7 +33,8 @@ Future<void> main(List<String> args) async {
   // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
   // e vídeo também no Windows.
   fvp.registerWith();
-  await pdfrxFlutterInitialize(); // ferramentas de PDF usam o PDFium antes de qualquer visualizador
+  // PDFium (pdfrx) não é iniciado aqui: sobe um isolate e carrega a biblioteca, e só o leitor e as
+  // ferramentas de PDF precisam dele (os dois chamam pdfrxFlutterInitialize na hora).
   final support = (await getApplicationSupportDirectory()).path;
   PerfLog.instance.start(support); // quadros lentos e travamentos em diag/ (Configurações > Sobre exporta)
   await AppState.instance.load();
@@ -43,28 +43,38 @@ Future<void> main(List<String> args) async {
   AppState.instance.addListener(syncDev);
   // Sobrou cópia aberta do cofre (o sistema encerrou o app)? Some já ao abrir.
   VaultOpen.finish().ignore();
-  await ServerPasswords.migrate(AppState.instance.servers);
+  // Fora do caminho da abertura: quem lê ou grava uma senha espera a migração terminar.
+  ServerPasswords.migrate(AppState.instance.servers).ignore();
   // Índice de armazenamento: salvo no diretório do app; pastas dentro de um volume usam o do volume.
   StorageIndexService.instance
-    ..storeDir = (await getApplicationSupportDirectory()).path
+    ..storeDir = support
     ..volumeRoots = (() => [for (final v in AppState.instance.volumes) v.path])
     ..onIndexed = (idx) => unawaited(
       StorageHistory.instance
           .record(idx, AppState.instance.volumes)
           .catchError((Object e) => debugPrint('Falha ao gravar o histórico: $e')),
     );
-  StorageHistory.instance.dir = (await getApplicationSupportDirectory()).path;
+  StorageHistory.instance.dir = support;
   unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
   unawaited(VideoSeen.preload()); // marca "NOVO" nos vídeos
-  await initAutoClean();
-  final days = AppState.instance.settings.autoCleanDays;
-  // Reagenda com os volumes atuais (cartão SD pode ter mudado); no Windows, roda se estiver atrasada.
-  if (days > 0) unawaited(applyAutoClean(days));
+  // WorkManager e agendamentos fora do caminho da abertura: nada disso aparece na tela inicial.
+  unawaited(_scheduleAutoClean());
   unawaited(runOverdueBackups()); // só faz algo no Windows (no Android é o WorkManager)
   runApp(const NexaApp());
   // Windows/Linux: o caminho passado na linha de comando abre direto em Arquivos.
   if (!Platform.isAndroid) {
     if (folderFromArgs(args) case final dir?) Nav.instance.openFolder(dir);
+  }
+}
+
+Future<void> _scheduleAutoClean() async {
+  try {
+    await initAutoClean();
+    final days = AppState.instance.settings.autoCleanDays;
+    // Reagenda com os volumes atuais (cartão SD pode ter mudado); no Windows, roda se estiver atrasada.
+    if (days > 0) await applyAutoClean(days);
+  } on Object catch (e) {
+    debugPrint('Falha ao agendar a limpeza automática: $e');
   }
 }
 

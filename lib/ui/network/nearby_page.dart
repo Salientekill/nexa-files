@@ -21,6 +21,7 @@ import '../widgets/file_picker_page.dart';
 import 'transfer_history_page.dart';
 import 'wifi_share_page.dart';
 import 'wormhole_page.dart';
+import '../widgets/error_text.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
@@ -156,10 +157,24 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
     final notice = TaskNotice(l10n.netSendingTo(peer.name), onCancel: () => cancelled = true);
     var bytes = 0;
     try {
-      await sendToPeer(
+      final sent = await sendToPeer(
         peer,
         _paths,
         senderName: await AppState.instance.shownName(),
+        confirmCode: (code) async {
+          if (!mounted) return false;
+          final ok = await confirm(
+            context,
+            l10n.netCheckCodeTitle,
+            l10n.netCheckCodeBody(peer.name, peer.host, code),
+            ok: l10n.commonConfirm,
+            cancel: l10n.cancel,
+          );
+          if (ok && mounted) {
+            setState(() => _status = '${l10n.netWaitingAccept(peer.name)}\n${l10n.netConfirmCode(code)}');
+          }
+          return ok;
+        },
         onProgress: (sent, total, name) {
           if (cancelled) throw const JobCancelled(); // aborta o envio no próximo bloco
           bytes = total;
@@ -173,6 +188,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
           }
         },
       );
+      if (!sent) throw const JobCancelled();
       notice.finish(ok: true, text: l10n.nItems(_paths.length));
       await TransferHistory.add(
         TransferRecord(
@@ -342,6 +358,9 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       final name = await AppState.instance.shownName();
       await setMulticastLock(true);
       r = NearbyReceiver(name: name, saveDir: nearbySaveDir(), accept: _ask)
+        ..onCode = (host, code) {
+          if (mounted) setState(() => _status = '$host\n${currentL10n.netConfirmCode(code)}');
+        }
         ..onProgress = (got, total, file) {
           final n = _notice ??= TaskNotice(currentL10n.netReceivingFiles, onCancel: () => _cancelReceive = true);
           if (_cancelReceive) {
@@ -389,7 +408,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
       });
     } on Object catch (e) {
       await r?.stop(); // o servidor HTTP pode ter subido antes da falha (ex.: porta UDP ocupada)
-      if (mounted) setState(() => _error = context.l10n.netNotVisible('$e'));
+      if (mounted) setState(() => _error = context.l10n.netNotVisible(describeError(e)));
     }
   }
 
@@ -398,6 +417,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
     final ok = await confirm(
       context,
       context.l10n.netReceiveTitle(offer.sender),
+      '${context.l10n.netConfirmCode(offer.code)}\n\n'
       '${offer.host}\n${context.l10n.nFiles(offer.files.length)}, ${formatBytes(offer.totalSize)}.\n'
       '${offer.files.take(5).map((f) => '• ${f.name}').join('\n')}'
       '${offer.files.length > 5 ? '\n…' : ''}',

@@ -5,6 +5,7 @@ import '../../core/checksum.dart';
 import '../../core/jobs.dart';
 import '../../l10n/l10n.dart';
 import 'common.dart';
+import 'error_text.dart';
 
 Job<Map<String, String>> _checksumJob(String path) => Job.start((_) => fileChecksums(path));
 
@@ -37,7 +38,7 @@ class _ChecksumSectionState extends State<ChecksumSection> {
     } on JobCancelled {
       return;
     } on Object catch (e) {
-      if (mounted) setState(() => _error = context.l10n.commonChecksumReadFailed('$e'));
+      if (mounted) setState(() => _error = context.l10n.commonChecksumReadFailed(describeError(e)));
     }
   }
 

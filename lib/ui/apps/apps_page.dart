@@ -15,6 +15,7 @@ import '../shell.dart';
 import '../widgets/common.dart';
 import 'app_backups_tab.dart';
 import 'app_leftovers.dart';
+import '../widgets/error_text.dart';
 
 enum _AppSort { name, size, updated }
 
@@ -115,7 +116,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
       }
       return true;
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.appsCannotSaveApk('$e'));
+      if (mounted) showSnack(context, context.l10n.appsCannotSaveApk(describeError(e)));
       return false;
     }
   }

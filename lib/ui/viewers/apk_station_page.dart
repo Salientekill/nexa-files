@@ -9,6 +9,7 @@ import '../browser/entry_actions.dart';
 import '../incoming_flows.dart';
 import '../widgets/common.dart';
 import 'zip_viewer.dart';
+import '../widgets/error_text.dart';
 
 /// "Estação" de um APK aberto por outro app (como a "file transfer station" do ES): cartão com ícone,
 /// nome, versão, pacote, versão instalada e tamanho; Instalar, Compartilhar, Copiar para… e Detalhes.
@@ -62,7 +63,7 @@ class ApkStationPage extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: () => installApk(entry.path).catchError((Object e) {
-                  if (context.mounted) showSnack(context, context.l10n.viewerApkInstallerError('$e'));
+                  if (context.mounted) showSnack(context, context.l10n.viewerApkInstallerError(describeError(e)));
                 }),
                 icon: const Icon(Icons.install_mobile_rounded),
                 label: Text(info?.installed != null ? context.l10n.viewerApkReinstall : context.l10n.viewerApkInstall),

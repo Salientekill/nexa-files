@@ -11,6 +11,7 @@ import '../../network/google_auth.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import '../widgets/error_text.dart';
 
 (IconData, Color) kindLook(RemoteKind kind) => switch (kind) {
   RemoteKind.sftp => (Icons.terminal_rounded, const Color(0xFF607D8B)),
@@ -269,7 +270,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     }
     if (server.keyAuth && pem != null) await ServerPasswords.saveKey(server, pem);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.netKeySaveFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.netKeySaveFailed(describeError(e)));
     return;
   }
   AppState.instance.saveServer(server, replacing: existing);
@@ -294,7 +295,7 @@ Future<String?> _pickKey(BuildContext context) async {
     SSHKeyPair.isEncryptedPem(pem); // só confere o formato; decifrar fica para a conexão
     return pem;
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, l10n.netKeyInvalid('$e'));
+    if (context.mounted) showSnack(context, l10n.netKeyInvalid(describeError(e)));
     return null;
   }
 }
@@ -304,7 +305,7 @@ Future<String?> _googleLogin(BuildContext context) async {
   try {
     return await googleSignIn();
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.netGoogleLoginFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.netGoogleLoginFailed(describeError(e)));
     return null;
   }
 }
@@ -331,7 +332,7 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.netDriveFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.netDriveFailed(describeError(e)));
   } finally {
     await fs.close();
   }

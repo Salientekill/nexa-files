@@ -22,7 +22,7 @@ class TasksPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [for (final t in app.tasks) _TaskCard(task: t)],
+              children: [for (final t in app.tasks) _TaskCard(key: ObjectKey(t), task: t)],
             ),
           ),
         );
@@ -32,7 +32,7 @@ class TasksPanel extends StatelessWidget {
 }
 
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({required this.task});
+  const _TaskCard({super.key, required this.task});
   final TransferTask task;
 
   // O progresso avisa só o cartão: o estado do app avisa quando a tarefa muda de fase.

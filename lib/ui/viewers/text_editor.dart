@@ -293,6 +293,23 @@ class _TextEditorState extends State<TextEditor> {
     }
   }
 
+  /// Imagem local do Markdown: caminho relativo vale a partir da pasta do .md; decodifica na largura da
+  /// tela (uma foto de 50 MP decodificada inteira são ~200 MB de RAM). Esquema que não é arquivo
+  /// (data:, mailto:…) fazia o toFilePath lançar exceção no meio do build.
+  Widget _localImage(Uri uri, String? alt) {
+    final fallback = Text('🖼 ${alt ?? ''}');
+    if (uri.hasScheme && !uri.isScheme('file')) return fallback;
+    final String path;
+    try {
+      final raw = uri.toFilePath();
+      path = uri.hasScheme || File(raw).isAbsolute ? raw : joinPath(parentOf(widget.path), raw);
+    } on Object {
+      return fallback;
+    }
+    final px = (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context)).round();
+    return Image.file(File(path), cacheWidth: px, errorBuilder: (_, _, _) => fallback);
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -332,7 +349,7 @@ class _TextEditorState extends State<TextEditor> {
                 // Imagem da internet num .md recebido avisaria o autor de que o arquivo foi aberto (e de onde).
                 imageBuilder: (uri, title, alt) => uri.isScheme('http') || uri.isScheme('https')
                     ? Text('🖼 ${alt ?? title ?? context.l10n.viewerWebImageBlocked}')
-                    : Image.file(File(uri.toFilePath()), errorBuilder: (_, _, _) => Text('🖼 ${alt ?? ''}')),
+                    : _localImage(uri, alt),
                 padding: const EdgeInsets.all(20),
               )
             : _editor(),

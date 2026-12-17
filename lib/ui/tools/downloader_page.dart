@@ -170,7 +170,7 @@ class _DownloadTile extends StatelessWidget {
       return Card(
         margin: const EdgeInsets.only(bottom: 8),
         child: ListTile(
-          leading: FileIcon(path: name, isDir: false, size: 40),
+          leading: FileIcon(path: name, isDir: false, size: 40, local: false),
           title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

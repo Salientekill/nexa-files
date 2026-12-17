@@ -19,6 +19,7 @@ import 'viewers/video_controls.dart' show playbackSpeeds;
 import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
 import '../l10n/l10n.dart';
+import 'widgets/error_text.dart';
 
 // Seções da tela de Configurações. Cada opção aqui muda algo de verdade em outra parte do app.
 
@@ -534,7 +535,7 @@ class _FtpPasswordTileState extends State<_FtpPasswordTile> {
         password.isEmpty ? context.l10n.settingsFtpPasswordRandom : context.l10n.settingsFtpPasswordSaved,
       );
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.settingsFtpPasswordSaveFailed('$e'));
+      if (mounted) showSnack(context, context.l10n.settingsFtpPasswordSaveFailed(describeError(e)));
     }
   }
 
@@ -583,7 +584,7 @@ class CleanupTiles extends StatelessWidget {
       final freed = await clearCacheNow();
       if (context.mounted) showSnack(context, context.l10n.settingsFreed(formatBytes(freed)));
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed('$e'));
+      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed(describeError(e)));
     }
   }
 
@@ -593,7 +594,7 @@ class CleanupTiles extends StatelessWidget {
       // A limpeza agendada recebe os dias na hora de agendar: reagenda com o valor novo.
       if (s.autoCleanDays > 0) await applyAutoClean(s.autoCleanDays);
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, context.l10n.settingsRescheduleFailed('$e'));
+      if (context.mounted) showSnack(context, context.l10n.settingsRescheduleFailed(describeError(e)));
     }
   }
 
@@ -633,7 +634,7 @@ class CleanupTiles extends StatelessWidget {
       if (!context.mounted) return;
       showSnack(context, n == 0 ? context.l10n.settingsHistoryAlreadyEmpty : context.l10n.settingsHistoryCleared(n));
     } on Object catch (e) {
-      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed('$e'));
+      if (context.mounted) showSnack(context, context.l10n.settingsCleanFailed(describeError(e)));
     }
   }
 }
@@ -654,7 +655,7 @@ Future<void> restoreDefaultSettings(BuildContext context) async {
     // A limpeza automática agendada volta a "Desligada" junto com a opção.
     if (before.autoCleanDays > 0) await applyAutoClean(0);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.settingsUnscheduleFailed('$e'));
+    if (context.mounted) showSnack(context, context.l10n.settingsUnscheduleFailed(describeError(e)));
     return;
   }
   if (context.mounted) showSnack(context, context.l10n.settingsRestoredDefaults);

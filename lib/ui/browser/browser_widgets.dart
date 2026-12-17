@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -439,82 +440,87 @@ class EntryListTile extends StatelessWidget {
       child: Material(
         color: selected ? scheme.secondaryContainer : Colors.transparent,
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          onLongPress: onLongPress,
-          onSecondaryTap: onMenu,
-          child: Row(
-            children: [
-              const SizedBox(width: 10),
-              Stack(
-                children: [
-                  FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44, modified: entry.modified),
-                  if (selected)
-                    Positioned.fill(
-                      child: Container(
-                        decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(13)),
-                        child: Icon(Icons.check_rounded, color: scheme.onPrimary),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        child: // A marca de seleção é só desenho: o leitor de tela precisa ouvir "selecionado" e saber o que o toque longo faz.
+        Semantics(
+          selected: selected,
+          onLongPressHint: context.l10n.browserSelectHint,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            onLongPress: onLongPress,
+            onSecondaryTap: onMenu,
+            child: Row(
+              children: [
+                const SizedBox(width: 10),
+                Stack(
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            entry.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                          ),
+                    FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44, modified: entry.modified),
+                    if (selected)
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(13)),
+                          child: Icon(Icons.check_rounded, color: scheme.onPrimary),
                         ),
-                        if (AppState.instance.isPinned(entry.path))
-                          Padding(
-                            padding: const EdgeInsets.only(left: 4),
-                            child: Icon(
-                              Icons.push_pin_rounded,
-                              size: 14,
-                              color: scheme.primary,
-                              semanticLabel: context.l10n.browserPinned,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (!compact) ...[
-                      const SizedBox(height: 2),
-                      if (entry.ext == 'apk' && Platform.isAndroid)
-                        apkSubtitle(
-                          entry.path,
-                          TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-                          fallback: entrySubtitle(entry),
-                        )
-                      else
-                        entry.isDir
-                            ? FolderCountText(entry, TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5))
-                            : Text(
-                                entrySubtitle(entry),
-                                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-                              ),
-                    ],
+                      ),
                   ],
                 ),
-              ),
-              if (!selecting)
-                IconButton(
-                  tooltip: context.l10n.browserOptions,
-                  icon: const Icon(Icons.more_vert_rounded),
-                  onPressed: onMenu,
-                )
-              else
-                const SizedBox(width: 12),
-            ],
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              entry.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                            ),
+                          ),
+                          if (AppState.instance.isPinned(entry.path))
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: Icon(
+                                Icons.push_pin_rounded,
+                                size: 14,
+                                color: scheme.primary,
+                                semanticLabel: context.l10n.browserPinned,
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(height: 2),
+                        if (entry.ext == 'apk' && Platform.isAndroid)
+                          apkSubtitle(
+                            entry.path,
+                            TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                            fallback: entrySubtitle(entry),
+                          )
+                        else
+                          entry.isDir
+                              ? FolderCountText(entry, TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5))
+                              : Text(
+                                  entrySubtitle(entry),
+                                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
+                                ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!selecting)
+                  IconButton(
+                    tooltip: context.l10n.browserOptions,
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onPressed: onMenu,
+                  )
+                else
+                  const SizedBox(width: 12),
+              ],
+            ),
           ),
         ),
       ),
@@ -544,81 +550,87 @@ class EntryGridTile extends StatelessWidget {
     return Material(
       color: selected ? scheme.secondaryContainer : scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        onLongPress: onLongPress,
-        onSecondaryTap: onMenu,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (_, c) => Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      if (!entry.isDir && entry.kind == FileKind.image)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: SizedBox(
-                            width: c.maxWidth,
-                            height: c.maxHeight,
-                            child: FittedBox(
-                              fit: BoxFit.cover,
-                              clipBehavior: Clip.hardEdge,
-                              child: FileIcon(
-                                path: entry.path,
-                                isDir: false,
-                                size: c.maxWidth,
-                                modified: entry.modified,
+      child: // A grade não tem botão de opções: sem a ação abaixo o menu do item só abria com o botão direito do mouse.
+      Semantics(
+        selected: selected,
+        onLongPressHint: context.l10n.browserSelectHint,
+        customSemanticsActions: {CustomSemanticsAction(label: context.l10n.browserOptions): onMenu},
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onMenu,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (_, c) => Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (!entry.isDir && entry.kind == FileKind.image)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: SizedBox(
+                              width: c.maxWidth,
+                              height: c.maxHeight,
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                clipBehavior: Clip.hardEdge,
+                                child: FileIcon(
+                                  path: entry.path,
+                                  isDir: false,
+                                  size: c.maxWidth,
+                                  modified: entry.modified,
+                                ),
                               ),
                             ),
+                          )
+                        else
+                          FileIcon(
+                            path: entry.path,
+                            isDir: entry.isDir,
+                            size: c.maxHeight.clamp(40, 76),
+                            modified: entry.modified,
                           ),
-                        )
-                      else
-                        FileIcon(
-                          path: entry.path,
-                          isDir: entry.isDir,
-                          size: c.maxHeight.clamp(40, 76),
-                          modified: entry.modified,
-                        ),
-                      if (AppState.instance.isPinned(entry.path))
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          child: Icon(
-                            Icons.push_pin_rounded,
-                            size: 16,
-                            color: scheme.primary,
-                            semanticLabel: context.l10n.browserPinned,
+                        if (AppState.instance.isPinned(entry.path))
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            child: Icon(
+                              Icons.push_pin_rounded,
+                              size: 16,
+                              color: scheme.primary,
+                              semanticLabel: context.l10n.browserPinned,
+                            ),
                           ),
-                        ),
-                      if (selected)
-                        Positioned(
-                          top: 0,
-                          right: 0,
-                          child: CircleAvatar(
-                            radius: 12,
-                            backgroundColor: scheme.primary,
-                            child: Icon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
+                        if (selected)
+                          Positioned(
+                            top: 0,
+                            right: 0,
+                            child: CircleAvatar(
+                              radius: 12,
+                              backgroundColor: scheme.primary,
+                              child: Icon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                entry.name,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-              ),
-              if (!entry.isDir)
-                Text(formatBytes(entry.size), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  entry.name,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+                if (!entry.isDir)
+                  Text(formatBytes(entry.size), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
+              ],
+            ),
           ),
         ),
       ),
@@ -644,7 +656,7 @@ class UpListTile extends StatelessWidget {
           const SizedBox(width: 10),
           FolderIcon(emblem: Icons.arrow_upward_rounded, size: compact ? 32 : 44),
           const SizedBox(width: 14),
-          Text('..', style: Theme.of(context).textTheme.titleMedium),
+          Text('..', semanticsLabel: context.l10n.browserUpFolder, style: Theme.of(context).textTheme.titleMedium),
           if (info case final i?) ...[const SizedBox(width: 16), Expanded(child: i)],
         ],
       ),
@@ -669,7 +681,7 @@ class UpGridTile extends StatelessWidget {
         children: [
           const Flexible(child: FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64)),
           const SizedBox(height: 8),
-          const Text('..'),
+          Text('..', semanticsLabel: context.l10n.browserUpFolder),
           if (info case final i?) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: i),
         ],
       ),

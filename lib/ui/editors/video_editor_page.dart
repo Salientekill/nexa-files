@@ -16,6 +16,7 @@ import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
 import 'image_editor_page.dart' show editorI18n;
 import '../../l10n/l10n.dart';
+import '../widgets/error_text.dart';
 
 const _thumbCount = 7;
 const _speeds = [0.5, 0.75, 1.0, 1.5, 2.0];
@@ -264,7 +265,7 @@ Future<bool> _renderWithProgress(BuildContext context, String taskId, String tar
     await editor.renderVideoToFile(target, data);
     return !canceled;
   } on Object catch (e) {
-    if (!canceled && context.mounted) showSnack(context, context.l10n.editorExportFailed('$e'));
+    if (!canceled && context.mounted) showSnack(context, context.l10n.editorExportFailed(describeError(e)));
     return false;
   } finally {
     nav.pop();

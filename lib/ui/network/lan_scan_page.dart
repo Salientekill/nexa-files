@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../home/hub_tools.dart';
 import 'device_link_gate.dart';
 import 'server_dialog.dart';
+import '../widgets/error_text.dart';
 
 /// Procura na rede Wi-Fi: aparelhos com o Nexa (um toque pede acesso) e PCs, NAS e servidores para cadastrar.
 class LanScanPage extends StatefulWidget {
@@ -54,7 +55,7 @@ class _LanScanPageState extends State<LanScanPage> {
       final peers = await discoverPeers(port: linkDiscoveryPort, probe: linkProbe);
       if (mounted) setState(() => _peers = peers);
     } on Object catch (e) {
-      if (mounted) showSnack(context, context.l10n.netCastSearchFailed('$e'));
+      if (mounted) showSnack(context, context.l10n.netCastSearchFailed(describeError(e)));
     }
     if (_cancel) return;
     final ips = await lanCandidates();

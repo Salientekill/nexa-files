@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/error_text.dart';
 
 /// "analisado há 5 min": idade do índice de armazenamento.
 String analyzedAgo(DateTime at, {DateTime? now}) {
@@ -40,7 +41,7 @@ class IndexRefreshButton extends StatelessWidget {
               .then(
                 (_) {},
                 onError: (Object e) {
-                  if (context.mounted) showSnack(context, context.l10n.analysisScanFailed('$e'));
+                  if (context.mounted) showSnack(context, context.l10n.analysisScanFailed(describeError(e)));
                 },
               ),
           itemBuilder: (_) => [

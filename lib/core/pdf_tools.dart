@@ -48,6 +48,7 @@ Future<void> _disposeAll(Iterable<PdfDocument> docs) async {
 
 /// Junta [paths] (na ordem) em [out].
 Future<void> mergePdfs(List<String> paths, String out) async {
+  await pdfrxFlutterInitialize(); // não é iniciado na abertura do app (main.dart)
   final docs = <PdfDocument>[];
   try {
     for (final p in paths) {
@@ -64,6 +65,7 @@ Future<void> mergePdfs(List<String> paths, String out) async {
 
 /// Cria [out] só com as [pages] (a partir de 1, na ordem dada) de [path].
 Future<void> extractPdfPages(String path, List<int> pages, String out) async {
+  await pdfrxFlutterInitialize(); // não é iniciado na abertura do app (main.dart)
   final docs = <PdfDocument>[];
   try {
     final src = await PdfDocument.openFile(path);
@@ -79,6 +81,7 @@ Future<void> extractPdfPages(String path, List<int> pages, String out) async {
 
 /// Um PDF com uma página por foto, cada página na largura do A4 e na proporção da foto.
 Future<void> imagesToPdf(List<PreparedImage> images, String out) async {
+  await pdfrxFlutterInitialize(); // não é iniciado na abertura do app (main.dart)
   final docs = <PdfDocument>[];
   try {
     for (final (jpeg, w, h) in images) {

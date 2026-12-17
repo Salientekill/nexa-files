@@ -7,6 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/error_text.dart';
 
 /// Cores das três partes (paleta validada dos gráficos, ver DESIGN.md).
 List<Color> _partColors(BuildContext context) {
@@ -194,7 +195,7 @@ class _AppStoragePageState extends State<AppStoragePage> {
                 onTap: () {
                   Navigator.pop(ctx);
                   openAppDetails(a.package).catchError((Object e) {
-                    if (mounted) showSnack(context, context.l10n.analysisOpenFailed('$e'));
+                    if (mounted) showSnack(context, context.l10n.analysisOpenFailed(describeError(e)));
                   });
                 },
               ),

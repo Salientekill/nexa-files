@@ -12,6 +12,7 @@ import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import 'share_panel.dart';
 import '../widgets/folder_picker_page.dart';
+import '../widgets/error_text.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
 class FtpServerPage extends StatefulWidget {
@@ -83,7 +84,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
       _error = port == 0 ? l10n.netCouldNotStart(e.message) : l10n.netFtpPortBusy('$port');
     } on Object catch (e) {
       _ftp = null;
-      _error = l10n.netCouldNotStart('$e');
+      _error = l10n.netCouldNotStart(describeError(e));
     }
     _syncNotice();
     if (mounted) setState(() => _starting = false);

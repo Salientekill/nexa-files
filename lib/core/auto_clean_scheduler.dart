@@ -53,9 +53,12 @@ Future<void> _loadLocale(String settingsPath) async {
   appLocale = resolveAppLocale(language);
 }
 
-Future<void> initAutoClean() async {
-  if (Platform.isAndroid) await Workmanager().initialize(autoCleanDispatcher);
-}
+Future<void>? _init;
+
+/// Uma vez por processo; [applyAutoClean], [scheduleBackup] e [cancelBackup] esperam por ela, já que a abertura
+/// do app não espera mais.
+Future<void> initAutoClean() =>
+    _init ??= Platform.isAndroid ? Workmanager().initialize(autoCleanDispatcher) : Future.value();
 
 Future<String> autoCleanLog() async => autoCleanLogPath((await getApplicationSupportDirectory()).path);
 
@@ -67,6 +70,7 @@ Future<void> applyAutoClean(int days) async {
   final roots = [for (final v in state.volumes) v.path];
   final cache = (await appTempDir()).path;
   if (Platform.isAndroid) {
+    await initAutoClean();
     if (days <= 0) return Workmanager().cancelByUniqueName(_uniqueName);
     await Workmanager().registerPeriodicTask(
       _uniqueName,
@@ -116,6 +120,7 @@ Future<BackupStore> backupStore() async => BackupStore(backupStorePath(await _su
 /// Agenda a regra no WorkManager (Android). No Windows, [runOverdueBackups] roda ao abrir o app.
 Future<void> scheduleBackup(BackupRule rule) async {
   if (!Platform.isAndroid) return;
+  await initAutoClean();
   final dir = await _supportDir();
   await Workmanager().registerPeriodicTask(
     'nexa-backup-${rule.id}',
@@ -132,7 +137,9 @@ Future<void> scheduleBackup(BackupRule rule) async {
 }
 
 Future<void> cancelBackup(String id) async {
-  if (Platform.isAndroid) await Workmanager().cancelByUniqueName('nexa-backup-$id');
+  if (!Platform.isAndroid) return;
+  await initAutoClean();
+  await Workmanager().cancelByUniqueName('nexa-backup-$id');
 }
 
 Future<void> runOverdueBackups() async {

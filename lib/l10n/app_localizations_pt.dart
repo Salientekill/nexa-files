@@ -2484,6 +2484,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String netConfirmCode(String code) {
+    return 'Código de confirmação: $code\nConfira se é o mesmo nos dois aparelhos.';
+  }
+
+  @override
   String netSendingTo(String peer) {
     return 'Enviando para $peer';
   }
@@ -3454,21 +3459,6 @@ class AppLocalizationsPt extends AppLocalizations {
       other: '$countString itens excluídos',
       one: '$countString item excluído',
       zero: '$countString itens excluídos',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String browserDoneWithFailures(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Concluído com $countString falhas — verifique as permissões',
-      one: 'Concluído com $countString falha — verifique as permissões',
-      zero: 'Concluído com $countString falhas — verifique as permissões',
     );
     return '$_temp0';
   }
@@ -5914,6 +5904,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get networkNearbyBusy => 'O outro aparelho está ocupado';
 
   @override
+  String get networkNearbyOutdated =>
+      'O outro aparelho usa uma versão antiga do Nexa: atualize os dois para enviar com criptografia';
+
+  @override
   String networkNearbyFailedCode(String code) {
     return 'Falha ($code)';
   }
@@ -6718,6 +6712,14 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get netCheckCodeTitle => 'Confira o código';
+
+  @override
+  String netCheckCodeBody(String peer, String host, String code) {
+    return 'Confira se o outro aparelho ($peer, $host) mostra este código:\n\n$code\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.';
+  }
+
+  @override
   String get settingsQuick => 'Rápidas';
 
   @override
@@ -6776,6 +6778,87 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
+
+  @override
+  String get errorNoSpace => 'Sem espaço livre no armazenamento';
+
+  @override
+  String get errorNoPermission => 'Sem permissão para acessar este local';
+
+  @override
+  String get errorNotFound => 'O arquivo ou a pasta não existe mais';
+
+  @override
+  String get errorAlreadyExists => 'Já existe um item com esse nome';
+
+  @override
+  String get errorReadOnly => 'O armazenamento está protegido contra gravação';
+
+  @override
+  String get errorInUse => 'O arquivo está em uso por outro programa';
+
+  @override
+  String get errorNameTooLong => 'Nome ou caminho longo demais';
+
+  @override
+  String get errorNetwork => 'Não foi possível falar com o outro aparelho ou servidor';
+
+  @override
+  String get errorTimeout => 'Demorou demais para responder';
+
+  @override
+  String browserUndoFailed(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString itens não puderam ser restaurados e continuam na Lixeira',
+      one: '$countString item não pôde ser restaurado e continua na Lixeira',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserUndoRenamed(int count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString itens voltaram com outro nome',
+      one: '$countString item voltou com outro nome',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserUpFolder => 'Pasta acima';
+
+  @override
+  String get browserCloseSearch => 'Fechar busca';
+
+  @override
+  String get browserClearSelection => 'Limpar seleção';
+
+  @override
+  String get browserSelectHint => 'selecionar';
+
+  @override
+  String browserFailedWithReason(int count, String reason) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString itens falharam: $reason',
+      one: '$countString item falhou: $reason',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get viewerSleepEndOfTrack => 'No fim desta música';

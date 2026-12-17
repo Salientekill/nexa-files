@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
@@ -46,7 +44,7 @@ class HiddenItemsPage extends StatelessWidget {
                   itemBuilder: (_, i) {
                     final p = paths[i];
                     return ListTile(
-                      leading: FileIcon(path: p, isDir: FileSystemEntity.isDirectorySync(p)),
+                      leading: PathIcon(path: p),
                       title: Text(baseName(p), maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text(
                         app.friendlyPath(parentOf(p)),
