@@ -1189,7 +1189,7 @@
   "settingsResetToDefault": "Reset to default",
   "settingsUseThisFolder": "Use this folder",
   "settingsResumePlayback": "Resume where you left off",
-  "settingsResumePlaybackHint": "Reopens the video where you stopped",
+  "settingsResumePlaybackHint": "Reopens videos and long audio (10+ min) where you stopped",
   "settingsHwDecoder": "Hardware decoding",
   "settingsHwDecoderHint": "Easier on the battery; turn off if the video stutters",
   "settingsPlayInBackground": "Play in background",

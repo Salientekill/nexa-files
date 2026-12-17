@@ -4787,7 +4787,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsResumePlayback => 'Continuar de onde parou';
 
   @override
-  String get settingsResumePlaybackHint => 'Reabre o vídeo no ponto em que você saiu';
+  String get settingsResumePlaybackHint => 'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu';
 
   @override
   String get settingsHwDecoder => 'Decodificação por hardware';

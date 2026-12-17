@@ -12,6 +12,7 @@ import '../../core/fs.dart';
 import '../../core/notifications.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/play_queue.dart';
+import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import '../../l10n/l10n.dart';
 
@@ -43,12 +44,28 @@ class NowPlaying extends ChangeNotifier {
   Map<String, String> tags = const {};
   Uint8List? art;
 
+  String? _path; // arquivo do [ctrl]
+  Duration _savedAt = Duration.zero;
+
+  /// Só faixas longas (audiolivro, podcast, aula) lembram a posição; música curta começa do início.
+  static const resumeMin = Duration(minutes: 10);
+
+  void _saveResume() {
+    final c = ctrl, path = _path;
+    if (c == null || path == null || !c.value.isInitialized || c.value.duration < resumeMin) return;
+    _savedAt = c.value.position;
+    ResumeStore.save(path, c.value.position, c.value.duration);
+  }
+
   /// Telas que cobrem o mini player (a do próprio player e a de vídeo).
   final covers = ValueNotifier(0);
 
   bool get active => queue != null && ctrl != null;
   String get current => queue!.current;
-  String get title => tags['title'] ?? baseName(current);
+  String get title {
+    final name = baseName(current), dot = name.lastIndexOf('.');
+    return tags['title'] ?? (dot > 0 ? name.substring(0, dot) : name); // sem a extensão, como nos players
+  }
 
   /// "Artista • Álbum", quando o arquivo tem essas tags.
   String? get subtitle {
@@ -85,6 +102,7 @@ class NowPlaying extends ChangeNotifier {
   }
 
   void load(int i) {
+    _saveResume();
     final old = ctrl;
     final c = VideoPlayerController.file(
       File(queue!.items[i]),
@@ -92,6 +110,8 @@ class NowPlaying extends ChangeNotifier {
     );
     queue = queue!.jump(i);
     ctrl = c;
+    _path = queue!.current;
+    _savedAt = Duration.zero;
     _ended = false;
     error = null;
     tags = const {};
@@ -101,12 +121,17 @@ class NowPlaying extends ChangeNotifier {
     c.addListener(() => _onTick(c));
     c
         .initialize()
-        .then((_) {
-          if (!identical(c, ctrl)) return null;
+        .then((_) async {
+          if (!identical(c, ctrl)) return;
           tags = _readTags(c);
           _loadArt(c);
           _tune(c);
-          return c.play();
+          final d = c.value.duration;
+          if (d >= resumeMin && AppState.instance.settings.resumePlayback) {
+            final at = await ResumeStore.get(_path!);
+            if (at != null && at < d && identical(c, ctrl)) await c.seekTo(at);
+          }
+          if (identical(c, ctrl)) await c.play();
         })
         .catchError((Object e) {
           if (!identical(c, ctrl)) return; // já trocou de faixa
@@ -189,6 +214,8 @@ class NowPlaying extends ChangeNotifier {
     final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
     if (finished && !_ended) {
       _ended = true;
+      if (v.duration >= resumeMin) ResumeStore.save(_path!, v.duration, v.duration); // ouviu tudo: esquece
+      _savedAt = v.position;
       if (sleepAtEnd) {
         sleepAtEnd = false;
       } else {
@@ -201,6 +228,8 @@ class NowPlaying extends ChangeNotifier {
         }
       }
     }
+    // Salva de tempos em tempos: se o sistema fechar o app, a posição não se perde.
+    if (v.isPlaying && (v.position - _savedAt).abs() > const Duration(seconds: 30)) _saveResume();
     _syncMedia(v);
     notifyListeners();
   }
@@ -244,7 +273,10 @@ class NowPlaying extends ChangeNotifier {
   void toggle() {
     final c = ctrl;
     if (c == null) return;
-    if (c.value.isPlaying) return c.pause().ignore();
+    if (c.value.isPlaying) {
+      _saveResume();
+      return c.pause().ignore();
+    }
     if (_ended) {
       _ended = false;
       c.seekTo(Duration.zero);
@@ -270,10 +302,12 @@ class NowPlaying extends ChangeNotifier {
 
   /// Para tudo e esconde o mini player.
   void stop() {
+    _saveResume();
     _sleep?.cancel();
     sleepAtEnd = false;
     ctrl?.dispose();
     ctrl = null;
+    _path = null;
     queue = null;
     _sent = null;
     Notifications.setMediaHandler(null);

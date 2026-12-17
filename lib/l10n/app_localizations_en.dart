@@ -4789,7 +4789,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsResumePlayback => 'Resume where you left off';
 
   @override
-  String get settingsResumePlaybackHint => 'Reopens the video where you stopped';
+  String get settingsResumePlaybackHint => 'Reopens videos and long audio (10+ min) where you stopped';
 
   @override
   String get settingsHwDecoder => 'Hardware decoding';

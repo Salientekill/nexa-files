@@ -3113,7 +3113,7 @@
   "settingsResetToDefault": "Voltar ao padrão",
   "settingsUseThisFolder": "Usar esta pasta",
   "settingsResumePlayback": "Continuar de onde parou",
-  "settingsResumePlaybackHint": "Reabre o vídeo no ponto em que você saiu",
+  "settingsResumePlaybackHint": "Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu",
   "settingsHwDecoder": "Decodificação por hardware",
   "settingsHwDecoderHint": "Mais leve na bateria; desligue se o vídeo travar",
   "settingsPlayInBackground": "Tocar em segundo plano",

@@ -7226,7 +7226,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsResumePlaybackHint.
   ///
   /// In pt, this message translates to:
-  /// **'Reabre o vídeo no ponto em que você saiu'**
+  /// **'Reabre vídeos e áudios longos (10 min ou mais) no ponto em que você saiu'**
   String get settingsResumePlaybackHint;
 
   /// No description provided for @settingsHwDecoder.
