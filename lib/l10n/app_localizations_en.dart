@@ -7048,7 +7048,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get editorProblemsHint => 'Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax.';
+  String get editorProblemsHint =>
+      'Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax; for JavaScript and TypeScript (Android), the errors and suggestions of the TypeScript compiler.';
 
   @override
   String get editorProject => 'Project folder';

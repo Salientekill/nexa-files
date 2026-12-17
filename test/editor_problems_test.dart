@@ -7,15 +7,15 @@ void main() {
 
   test('colchetes: sem par, sobra e o que está em string ou comentário não conta', () {
     expect(f('const nada {\n\n  }\n', 'JavaScript'), isEmpty);
-    expect(f('const a = [1, 2;\n', 'JavaScript'), [(line: 0, col: 10, message: 'aberto [')]);
-    expect(f('f(x));\n', 'Dart'), [(line: 0, col: 4, message: 'sobra )')]);
+    expect(f('const a = [1, 2;\n', 'JavaScript'), [(line: 0, col: 10, message: 'aberto [', hint: false)]);
+    expect(f('f(x));\n', 'Dart'), [(line: 0, col: 4, message: 'sobra )', hint: false)]);
     // O } fecha o { certo: só o [ e o ( ficam sem fechar, nada em cascata.
     expect(f('const l = [1, 2;\nfunction f() {\n  return (l.length;\n}\n', 'JavaScript'), [
-      (line: 0, col: 10, message: 'aberto ['),
-      (line: 2, col: 9, message: 'aberto ('),
+      (line: 0, col: 10, message: 'aberto [', hint: false),
+      (line: 2, col: 9, message: 'aberto (', hint: false),
     ]);
     expect(f('s = "(";\n// )\n/* { */ x = `[`;\n', 'TypeScript'), isEmpty);
-    expect(f('a = (1  # )\n', 'Python'), [(line: 0, col: 4, message: 'aberto (')]);
+    expect(f('a = (1  # )\n', 'Python'), [(line: 0, col: 4, message: 'aberto (', hint: false)]);
     expect(f('a = (', 'Markdown'), isEmpty); // linguagem sem verificador
   });
 

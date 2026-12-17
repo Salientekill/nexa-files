@@ -82,6 +82,8 @@ dependencies:
   package_info_plus: ^10.2.2
   flutter_onnxruntime:
     path: packages/flutter_onnxruntime
+  # WebView escondida (só Android) que roda o TypeScript para os erros de JS/TS no editor
+  webview_flutter: ^4.14.0
 
 dev_dependencies:
   flutter_test:
@@ -108,6 +110,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/logo.png
+    - assets/ts/ # compilador do TypeScript para os erros de JS/TS no editor (Apache-2.0)
   shaders:
     - shaders/chroma_key.frag
 

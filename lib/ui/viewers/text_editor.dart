@@ -23,6 +23,7 @@ import '../editors/problems.dart';
 import '../editors/problems_view.dart';
 import '../editors/project_panel.dart';
 import '../editors/quick_keys.dart';
+import '../editors/ts_check.dart';
 import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
@@ -156,7 +157,7 @@ class _TextEditorState extends State<TextEditor> {
         }
         _preview = _isMarkdown && _readOnly;
         if (widget.line case final n? when n < _ctrl.lineCount) {
-          _goTo((line: n, col: 0, message: ''));
+          _goTo((line: n, col: 0, message: '', hint: false));
         }
       }
     } on FileSystemException catch (e) {
@@ -187,6 +188,13 @@ class _TextEditorState extends State<TextEditor> {
       unclosed: (b) => l.editorUnclosed(b),
       unexpected: (b) => l.editorUnexpected(b),
     ));
+    if (TsCheck.supported && (_language?.$1 == 'JavaScript' || _language?.$1 == 'TypeScript')) {
+      final text = _ctrl.text, brackets = _problems;
+      TsCheck.check(widget.path, text).then((ts) {
+        // Resposta velha (o texto mudou enquanto o TypeScript calculava): a próxima análise traz a certa.
+        if (mounted && _ctrl.text == text) setState(() => _problems = mergeProblems(brackets, ts));
+      }, onError: (Object e) => debugPrint('Análise do TypeScript falhou: $e'));
+    }
   }
 
   void _goTo(Problem p) {
@@ -291,7 +299,7 @@ class _TextEditorState extends State<TextEditor> {
   Future<void> _switchTo(String path, {int? line}) async {
     if (!mounted) return;
     if (path == widget.path) {
-      if (line != null) _goTo((line: line, col: 0, message: ''));
+      if (line != null) _goTo((line: line, col: 0, message: '', hint: false));
       return;
     }
     if (_dirty) await _save(quiet: true);

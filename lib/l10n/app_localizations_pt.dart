@@ -7052,7 +7052,8 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get editorProblemsHint => 'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.';
+  String get editorProblemsHint =>
+      'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa; em JavaScript e TypeScript (Android), os erros e sugestões do compilador do TypeScript.';
 
   @override
   String get editorProject => 'Pasta do projeto';

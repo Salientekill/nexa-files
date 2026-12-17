@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:xml/xml.dart';
 import 'package:yaml/yaml.dart';
 
-/// Problema achado no arquivo; [line] e [col] começam em 0.
-typedef Problem = ({int line, int col, String message});
+/// Problema achado no arquivo; [line] e [col] começam em 0; [hint] é aviso/sugestão, não erro.
+typedef Problem = ({int line, int col, String message, bool hint});
 
 /// Mensagens do verificador de colchetes (vêm traduzidas da tela).
 typedef BracketMessages = ({String Function(String) unclosed, String Function(String) unexpected});
@@ -16,8 +16,7 @@ const _cLike = {
 
 /// Problemas do arquivo, como o painel "Problemas" do Acode: JSON, XML e YAML pelo leitor de verdade;
 /// nas linguagens com chaves e no Python, colchetes/parênteses/chaves sem par.
-/// shortcut: não é um compilador (erros de tipo e de sintaxe fina de JS/TS ficam de fora); para isso
-/// precisaria do serviço do TypeScript rodando num motor JS.
+/// shortcut: não é um compilador; no Android, JS/TS ganham os erros reais pelo ts_check.dart.
 List<Problem> findProblems(String text, String? language, String ext, BracketMessages msg) {
   if (language == 'JSON' && ext != 'jsonc') return _json(text);
   if (language == 'YAML') return _yaml(text);
@@ -30,7 +29,7 @@ List<Problem> findProblems(String text, String? language, String ext, BracketMes
 Problem _at(String text, int offset, String message) {
   final before = text.substring(0, offset.clamp(0, text.length));
   final line = '\n'.allMatches(before).length;
-  return (line: line, col: before.length - before.lastIndexOf('\n') - 1, message: message);
+  return (line: line, col: before.length - before.lastIndexOf('\n') - 1, message: message, hint: false);
 }
 
 List<Problem> _json(String text) {
@@ -49,7 +48,7 @@ List<Problem> _yaml(String text) {
     return const [];
   } on YamlException catch (e) {
     final s = e.span?.start;
-    return [(line: s?.line ?? 0, col: s?.column ?? 0, message: e.message)];
+    return [(line: s?.line ?? 0, col: s?.column ?? 0, message: e.message, hint: false)];
   }
 }
 
@@ -60,9 +59,9 @@ List<Problem> _xml(String text) {
     return const [];
   } on XmlFormatException catch (e) {
     // Erro de leitura e tag trocada (</a> no lugar de </b>) trazem linha e coluna.
-    return [(line: e.line - 1, col: e.column - 1, message: e.message)];
+    return [(line: e.line - 1, col: e.column - 1, message: e.message, hint: false)];
   } on XmlException catch (e) {
-    return [(line: 0, col: 0, message: e.message)];
+    return [(line: 0, col: 0, message: e.message, hint: false)];
   }
 }
 

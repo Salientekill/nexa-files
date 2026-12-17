@@ -11024,7 +11024,7 @@ abstract class AppLocalizations {
   /// No description provided for @editorProblemsHint.
   ///
   /// In pt, this message translates to:
-  /// **'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.'**
+  /// **'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa; em JavaScript e TypeScript (Android), os erros e sugestões do compilador do TypeScript.'**
   String get editorProblemsHint;
 
   /// No description provided for @editorProject.

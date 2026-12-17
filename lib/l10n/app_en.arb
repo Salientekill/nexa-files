@@ -1933,7 +1933,7 @@
   "editorNoProblems": "No problems found",
   "editorUnclosed": "“{bracket}” opened and never closed",
   "editorUnexpected": "“{bracket}” closes something that was never opened",
-  "editorProblemsHint": "Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax.",
+  "editorProblemsHint": "Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax; for JavaScript and TypeScript (Android), the errors and suggestions of the TypeScript compiler.",
   "editorProject": "Project folder",
   "editorParentFolder": "Use the parent folder",
   "editorSearchInFiles": "Search in all files",

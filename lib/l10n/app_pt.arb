@@ -4337,7 +4337,7 @@
   "@editorUnclosed": {"placeholders": {"bracket": {"type": "String"}}},
   "editorUnexpected": "“{bracket}” fecha algo que não foi aberto",
   "@editorUnexpected": {"placeholders": {"bracket": {"type": "String"}}},
-  "editorProblemsHint": "Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.",
+  "editorProblemsHint": "Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa; em JavaScript e TypeScript (Android), os erros e sugestões do compilador do TypeScript.",
   "editorProject": "Pasta do projeto",
   "editorParentFolder": "Usar a pasta de cima",
   "editorSearchInFiles": "Buscar em todos os arquivos",

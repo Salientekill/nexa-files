@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart' show FlutterQuillLocalizations;
 import 'package:fvp/fvp.dart' as fvp;
@@ -30,6 +32,10 @@ import 'ui/widgets/system_bar_inset.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Aviso de licença do TypeScript embutido (assets/ts), na tela de licenças.
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['TypeScript'], await rootBundle.loadString('assets/ts/LICENSE.txt'));
+  });
   // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
   // e vídeo também no Windows.
   fvp.registerWith();
