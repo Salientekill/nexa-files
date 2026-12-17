@@ -14,16 +14,27 @@ String formatClock(Duration d) {
 enum VideoFit {
   fit(BoxFit.contain, Icons.fit_screen_rounded),
   crop(BoxFit.cover, Icons.crop_rounded),
-  stretch(BoxFit.fill, Icons.aspect_ratio_rounded);
+  stretch(BoxFit.fill, Icons.aspect_ratio_rounded),
+  r16x9(BoxFit.fill, Icons.crop_16_9_rounded, 16 / 9),
+  r4x3(BoxFit.fill, Icons.crop_landscape_rounded, 4 / 3),
+  r21x9(BoxFit.fill, Icons.panorama_wide_angle_rounded, 21 / 9),
+  r1x1(BoxFit.fill, Icons.crop_square_rounded, 1);
 
-  const VideoFit(this.box, this.icon);
+  const VideoFit(this.box, this.icon, [this.ratio]);
   final BoxFit box;
   final IconData icon;
+
+  /// Proporção forçada (a imagem é esticada para ela, como no MX Player); null nos modos livres.
+  final double? ratio;
 
   String label(AppLocalizations l) => switch (this) {
     fit => l.viewerFitFit,
     crop => l.viewerFitCrop,
     stretch => l.viewerFitStretch,
+    r16x9 => '16:9',
+    r4x3 => '4:3',
+    r21x9 => '21:9',
+    r1x1 => '1:1',
   };
 
   VideoFit get next => VideoFit.values[(index + 1) % VideoFit.values.length];

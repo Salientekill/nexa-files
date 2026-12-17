@@ -25,7 +25,7 @@ import 'player_menu.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
 
-enum _Drag { none, seek, brightness, volume }
+enum _Drag { none, seek, brightness, volume, pan }
 
 /// Player de vídeo no estilo MX Player: gestos (arrastar = avançar/brilho/volume, toque duplo ±N s,
 /// pinça = zoom), velocidade, travar, modos de tela, legendas .srt/.vtt, retomar, playlist da pasta
@@ -71,6 +71,8 @@ class _VideoPageState extends State<VideoPage> {
 
   // Gesto de arrastar em andamento.
   Offset _dragStart = Offset.zero;
+  Offset _pan = Offset.zero, _panStart = Offset.zero; // deslocamento da imagem com zoom
+  double? _speedHeld; // velocidade de antes de segurar o dedo (2×)
   _Drag _drag = _Drag.none;
   Duration _seekFrom = Duration.zero, _seekTo = Duration.zero;
   double _bright = .5, _brightStart = .5;
@@ -252,6 +254,7 @@ class _VideoPageState extends State<VideoPage> {
       _ended = false;
       _error = null;
       _zoom = 1;
+      _pan = Offset.zero;
     });
     await old?.dispose();
     c.addListener(() => _onTick(c));
@@ -458,19 +461,50 @@ class _VideoPageState extends State<VideoPage> {
     _dragStart = d.localFocalPoint;
     _drag = _Drag.none;
     _zoomStart = _zoom;
+    _panStart = _pan;
+  }
+
+  /// Com zoom, a imagem não pode sair da tela: limita o deslocamento à sobra de cada lado.
+  Offset _clampPan(Offset o) {
+    final size = MediaQuery.sizeOf(context);
+    final mx = size.width * (_zoom - 1) / 2, my = size.height * (_zoom - 1) / 2;
+    return Offset(o.dx.clamp(-mx, mx), o.dy.clamp(-my, my));
+  }
+
+  // Segurar o dedo: 2× enquanto estiver pressionado, como no MX Player.
+  void _onLongPressStart(LongPressStartDetails d) {
+    final c = _ctrl;
+    if (_locked || c == null || !c.value.isPlaying || _speedHeld != null) return;
+    _speedHeld = _speed;
+    c.setPlaybackSpeed(2);
+    _feedbackTimer?.cancel();
+    setState(() => _feedback = '2× ▸▸');
+  }
+
+  void _onLongPressEnd(LongPressEndDetails d) {
+    final before = _speedHeld;
+    if (before == null) return;
+    _speedHeld = null;
+    _ctrl?.setPlaybackSpeed(before);
+    setState(() => _feedback = null);
   }
 
   void _onScaleUpdate(ScaleUpdateDetails d) {
     if (_locked) return;
     if (d.pointerCount >= 2) {
-      setState(() => _zoom = (_zoomStart * d.scale).clamp(1.0, 4.0));
+      setState(() {
+        _zoom = (_zoomStart * d.scale).clamp(1.0, 4.0);
+        _pan = _clampPan(_pan);
+      });
       return _show(context.l10n.viewerZoomPercent((_zoom * 100).round()));
     }
     final size = MediaQuery.sizeOf(context);
     final delta = d.localFocalPoint - _dragStart;
     if (_drag == _Drag.none) {
       if (delta.distance < 24) return;
-      if (delta.dx.abs() > delta.dy.abs()) {
+      if (_zoom > 1) {
+        _drag = _Drag.pan; // com zoom, um dedo arrasta a imagem
+      } else if (delta.dx.abs() > delta.dy.abs()) {
         _drag = _Drag.seek;
         _seekFrom = _ctrl?.value.position ?? Duration.zero;
       } else if (!AppState.instance.settings.playerGestures) {
@@ -502,6 +536,8 @@ class _VideoPageState extends State<VideoPage> {
         final v = (_volStart + vertical * _volMax).round().clamp(0, _volMax);
         if (v != _vol) setMediaVolume(_vol = v);
         _show(context.l10n.viewerVolumeLevel(_vol, _volMax));
+      case _Drag.pan:
+        setState(() => _pan = _clampPan(_panStart + delta));
       case _Drag.none:
         break;
     }
@@ -539,6 +575,8 @@ class _VideoPageState extends State<VideoPage> {
             onScaleStart: _onScaleStart,
             onScaleUpdate: _onScaleUpdate,
             onScaleEnd: _onScaleEnd,
+            onLongPressStart: _onLongPressStart,
+            onLongPressEnd: _onLongPressEnd,
             child: ClipRect(child: _video(v, c)),
           ),
           if (_captionText(v).isNotEmpty)
@@ -569,14 +607,21 @@ class _VideoPageState extends State<VideoPage> {
       );
     }
     if (!v.isInitialized) return const Center(child: CircularProgressIndicator());
-    return Transform.scale(
-      scale: _zoom,
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: _fit.box,
-          child: SizedBox(width: v.size.width, height: v.size.height, child: VideoPlayer(c)),
-        ),
+    Widget picture = SizedBox.expand(
+      child: FittedBox(
+        fit: _fit.box,
+        child: SizedBox(width: v.size.width, height: v.size.height, child: VideoPlayer(c)),
       ),
+    );
+    final ratio = _fit.ratio;
+    if (ratio != null) {
+      picture = Center(
+        child: AspectRatio(aspectRatio: ratio, child: picture),
+      );
+    }
+    return Transform.translate(
+      offset: _pan,
+      child: Transform.scale(scale: _zoom, child: picture),
     );
   }
 
@@ -623,6 +668,7 @@ class _VideoPageState extends State<VideoPage> {
       setState(() {
         _fit = _fit.next;
         _zoom = 1;
+        _pan = Offset.zero;
       });
       _show(_fit.label(context.l10n));
       _scheduleHide();
