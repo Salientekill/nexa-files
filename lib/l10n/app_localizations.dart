@@ -11026,6 +11026,96 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.'**
   String get editorProblemsHint;
+
+  /// No description provided for @editorProject.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta do projeto'**
+  String get editorProject;
+
+  /// No description provided for @editorParentFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar a pasta de cima'**
+  String get editorParentFolder;
+
+  /// No description provided for @editorSearchInFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar em todos os arquivos'**
+  String get editorSearchInFiles;
+
+  /// No description provided for @editorQuickOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir arquivo do projeto'**
+  String get editorQuickOpen;
+
+  /// No description provided for @editorNoMatches.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada encontrado'**
+  String get editorNoMatches;
+
+  /// No description provided for @editorCloseTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fechar aba'**
+  String get editorCloseTab;
+
+  /// No description provided for @editorShortcuts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atalhos'**
+  String get editorShortcuts;
+
+  /// No description provided for @editorToggleComment.
+  ///
+  /// In pt, this message translates to:
+  /// **'Comentar/descomentar linhas'**
+  String get editorToggleComment;
+
+  /// No description provided for @editorDeleteLine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar linha'**
+  String get editorDeleteLine;
+
+  /// No description provided for @editorDuplicateLine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar linha para baixo'**
+  String get editorDuplicateLine;
+
+  /// No description provided for @editorSelectLine.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar linha'**
+  String get editorSelectLine;
+
+  /// No description provided for @editorShortcutsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No celular: toque em CTRL na barra acima do teclado e depois na letra. Arraste a barra para ver os símbolos.'**
+  String get editorShortcutsHint;
+
+  /// No description provided for @settingsShareLogs.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar logs'**
+  String get settingsShareLogs;
+
+  /// No description provided for @settingsShareLogsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envia o diagnóstico com o log do modo desenvolvedor pelo WhatsApp, e-mail… Pode conter nomes de pastas e arquivos, mas não o conteúdo deles.'**
+  String get settingsShareLogsHint;
+
+  /// No description provided for @settingsShareLogsHintOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo.'**
+  String get settingsShareLogsHintOff;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

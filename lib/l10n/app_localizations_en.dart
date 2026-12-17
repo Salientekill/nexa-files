@@ -7049,4 +7049,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorProblemsHint => 'Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax.';
+
+  @override
+  String get editorProject => 'Project folder';
+
+  @override
+  String get editorParentFolder => 'Use the parent folder';
+
+  @override
+  String get editorSearchInFiles => 'Search in all files';
+
+  @override
+  String get editorQuickOpen => 'Open project file';
+
+  @override
+  String get editorNoMatches => 'Nothing found';
+
+  @override
+  String get editorCloseTab => 'Close tab';
+
+  @override
+  String get editorShortcuts => 'Shortcuts';
+
+  @override
+  String get editorToggleComment => 'Comment/uncomment lines';
+
+  @override
+  String get editorDeleteLine => 'Delete line';
+
+  @override
+  String get editorDuplicateLine => 'Copy line down';
+
+  @override
+  String get editorSelectLine => 'Select line';
+
+  @override
+  String get editorShortcutsHint =>
+      'On the phone: tap CTRL on the bar above the keyboard, then the letter. Swipe the bar for symbols.';
+
+  @override
+  String get settingsShareLogs => 'Share logs';
+
+  @override
+  String get settingsShareLogsHint =>
+      'Sends the diagnostics with the developer mode log via WhatsApp, email… It may contain folder and file names, but not their contents.';
+
+  @override
+  String get settingsShareLogsHintOff =>
+      'Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log.';
 }

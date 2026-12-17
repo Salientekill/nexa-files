@@ -1933,5 +1933,20 @@
   "editorNoProblems": "No problems found",
   "editorUnclosed": "“{bracket}” opened and never closed",
   "editorUnexpected": "“{bracket}” closes something that was never opened",
-  "editorProblemsHint": "Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax."
+  "editorProblemsHint": "Checks brackets, parentheses and braces; for JSON, XML and YAML, the full syntax.",
+  "editorProject": "Project folder",
+  "editorParentFolder": "Use the parent folder",
+  "editorSearchInFiles": "Search in all files",
+  "editorQuickOpen": "Open project file",
+  "editorNoMatches": "Nothing found",
+  "editorCloseTab": "Close tab",
+  "editorShortcuts": "Shortcuts",
+  "editorToggleComment": "Comment/uncomment lines",
+  "editorDeleteLine": "Delete line",
+  "editorDuplicateLine": "Copy line down",
+  "editorSelectLine": "Select line",
+  "editorShortcutsHint": "On the phone: tap CTRL on the bar above the keyboard, then the letter. Swipe the bar for symbols.",
+  "settingsShareLogs": "Share logs",
+  "settingsShareLogsHint": "Sends the diagnostics with the developer mode log via WhatsApp, email… It may contain folder and file names, but not their contents.",
+  "settingsShareLogsHintOff": "Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log."
 }

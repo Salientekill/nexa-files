@@ -7053,4 +7053,52 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get editorProblemsHint => 'Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.';
+
+  @override
+  String get editorProject => 'Pasta do projeto';
+
+  @override
+  String get editorParentFolder => 'Usar a pasta de cima';
+
+  @override
+  String get editorSearchInFiles => 'Buscar em todos os arquivos';
+
+  @override
+  String get editorQuickOpen => 'Abrir arquivo do projeto';
+
+  @override
+  String get editorNoMatches => 'Nada encontrado';
+
+  @override
+  String get editorCloseTab => 'Fechar aba';
+
+  @override
+  String get editorShortcuts => 'Atalhos';
+
+  @override
+  String get editorToggleComment => 'Comentar/descomentar linhas';
+
+  @override
+  String get editorDeleteLine => 'Apagar linha';
+
+  @override
+  String get editorDuplicateLine => 'Copiar linha para baixo';
+
+  @override
+  String get editorSelectLine => 'Selecionar linha';
+
+  @override
+  String get editorShortcutsHint =>
+      'No celular: toque em CTRL na barra acima do teclado e depois na letra. Arraste a barra para ver os símbolos.';
+
+  @override
+  String get settingsShareLogs => 'Compartilhar logs';
+
+  @override
+  String get settingsShareLogsHint =>
+      'Envia o diagnóstico com o log do modo desenvolvedor pelo WhatsApp, e-mail… Pode conter nomes de pastas e arquivos, mas não o conteúdo deles.';
+
+  @override
+  String get settingsShareLogsHintOff =>
+      'Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo.';
 }

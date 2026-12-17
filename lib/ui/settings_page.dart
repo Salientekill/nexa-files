@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -324,25 +325,46 @@ List<Widget> _about(BuildContext context, Settings s) {
             value: s.devMode,
             onChanged: (v) => app.updateSettings(app.settings.copyWith(devMode: v)),
           ),
+          ListTile(
+            leading: const IconBadge(Icons.share_rounded, Color(0xFF455A64), size: 36),
+            title: Text(l.settingsShareLogs),
+            subtitle: Text(s.devMode ? l.settingsShareLogsHint : l.settingsShareLogsHintOff),
+            onTap: () => _shareDiagnostics(context),
+          ),
         ],
       ),
     ),
   ];
 }
 
+/// Arquivo de diagnóstico (lentidão, travamentos e, com o modo desenvolvedor, o log detalhado) em [dest].
+Future<String> _writeDiagnostics(String dest) async {
+  final info = await PackageInfo.fromPlatform();
+  return PerfLog.instance.export(
+    dest,
+    header:
+        'Versão ${info.version}+${info.buildNumber} • ${Platform.operatingSystem} ${Platform.operatingSystemVersion} • '
+        '${Platform.numberOfProcessors} núcleos',
+  );
+}
+
 Future<void> _exportDiagnostics(BuildContext context) async {
   try {
-    final info = await PackageInfo.fromPlatform();
     final dest = Platform.isAndroid ? joinPath(primaryRoot(), 'Download') : (await getDownloadsDirectory())?.path;
     if (dest == null) throw FileSystemException(currentL10n.settingsNoDownloadFolder);
-    final path = await PerfLog.instance.export(
-      dest,
-      header:
-          'Versão ${info.version}+${info.buildNumber} • ${Platform.operatingSystem} ${Platform.operatingSystemVersion} • '
-          '${Platform.numberOfProcessors} núcleos',
-    );
+    final path = await _writeDiagnostics(dest);
     if (!context.mounted) return;
     showSnack(context, context.l10n.settingsDiagnosticsSaved(AppState.instance.friendlyPath(path)));
+  } on Exception catch (e) {
+    if (context.mounted) showSnack(context, context.l10n.settingsDiagnosticsFailed(describeError(e)));
+  }
+}
+
+/// Para quem não programa: manda os logs ao desenvolvedor pelo app que quiser (WhatsApp, e-mail…).
+Future<void> _shareDiagnostics(BuildContext context) async {
+  try {
+    final path = await _writeDiagnostics(joinPath((await getTemporaryDirectory()).path, 'diag'));
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)], subject: 'Nexa Files — diagnóstico'));
   } on Exception catch (e) {
     if (context.mounted) showSnack(context, context.l10n.settingsDiagnosticsFailed(describeError(e)));
   }

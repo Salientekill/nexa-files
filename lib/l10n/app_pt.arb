@@ -4337,5 +4337,20 @@
   "@editorUnclosed": {"placeholders": {"bracket": {"type": "String"}}},
   "editorUnexpected": "“{bracket}” fecha algo que não foi aberto",
   "@editorUnexpected": {"placeholders": {"bracket": {"type": "String"}}},
-  "editorProblemsHint": "Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa."
+  "editorProblemsHint": "Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa.",
+  "editorProject": "Pasta do projeto",
+  "editorParentFolder": "Usar a pasta de cima",
+  "editorSearchInFiles": "Buscar em todos os arquivos",
+  "editorQuickOpen": "Abrir arquivo do projeto",
+  "editorNoMatches": "Nada encontrado",
+  "editorCloseTab": "Fechar aba",
+  "editorShortcuts": "Atalhos",
+  "editorToggleComment": "Comentar/descomentar linhas",
+  "editorDeleteLine": "Apagar linha",
+  "editorDuplicateLine": "Copiar linha para baixo",
+  "editorSelectLine": "Selecionar linha",
+  "editorShortcutsHint": "No celular: toque em CTRL na barra acima do teclado e depois na letra. Arraste a barra para ver os símbolos.",
+  "settingsShareLogs": "Compartilhar logs",
+  "settingsShareLogsHint": "Envia o diagnóstico com o log do modo desenvolvedor pelo WhatsApp, e-mail… Pode conter nomes de pastas e arquivos, mas não o conteúdo deles.",
+  "settingsShareLogsHintOff": "Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo."
 }
