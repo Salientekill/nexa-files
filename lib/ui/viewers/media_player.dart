@@ -39,6 +39,22 @@ class _MediaPlayerState extends State<MediaPlayer> {
   bool _showLyrics = false;
   final _lineKey = GlobalKey();
   int _line = -1;
+  // Tamanho da faixa, lido uma vez por faixa: o build roda a cada tique do player e um lengthSync ali
+  // travava a interface (e quebrava a tela se o arquivo sumisse no meio).
+  (String, int)? _size;
+  String? _sizing;
+
+  String _sizeText() {
+    final path = _current;
+    if (_size?.$1 == path) return formatBytes(_size!.$2);
+    if (_sizing != path) {
+      _sizing = path;
+      File(path).length().then((n) {
+        if (mounted && path == _current) setState(() => _size = (path, n));
+      }, onError: (_) {});
+    }
+    return '';
+  }
 
   PlayQueue get _q => _np.queue!;
   List<String> get _queue => _q.items;
@@ -214,9 +230,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
             ),
           ),
         Text(
-          _queue.length > 1
-              ? context.l10n.viewerTrackOf(_index + 1, _queue.length)
-              : formatBytes(File(_current).lengthSync()),
+          _queue.length > 1 ? context.l10n.viewerTrackOf(_index + 1, _queue.length) : _sizeText(),
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
       ],

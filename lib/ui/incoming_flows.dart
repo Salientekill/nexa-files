@@ -133,7 +133,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
               for (final i in items.take(4))
                 ListTile(
                   dense: true,
-                  leading: FileIcon(path: i.name, isDir: false, size: 32),
+                  leading: FileIcon(path: i.name, isDir: false, size: 32, local: false),
                   title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: i.size >= 0 ? Text(formatBytes(i.size)) : null,
                 ),

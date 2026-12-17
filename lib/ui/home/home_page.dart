@@ -610,7 +610,7 @@ class _FavoritesState extends State<_Favorites> {
                 ListTile(
                   contentPadding: const EdgeInsets.only(right: 4),
                   // Favorito pode ser arquivo: sem extensão conhecida, mostra como pasta.
-                  leading: FileIcon(path: b, isDir: !FileSystemEntity.isFileSync(b), size: 40),
+                  leading: PathIcon(path: b, size: 40, missingIsDir: true),
                   title: Text(app.displayName(b)),
                   subtitle: Text(app.friendlyPath(b), maxLines: 1, overflow: TextOverflow.ellipsis),
                   onTap: () => openBookmark(context, b),
