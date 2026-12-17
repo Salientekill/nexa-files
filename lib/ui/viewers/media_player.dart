@@ -4,24 +4,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/app_state.dart';
-import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
-import '../../core/notifications.dart';
-import '../../core/platform_bridge.dart';
 import '../../core/play_queue.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'music_actions.dart';
+import 'now_playing.dart';
+import 'player_menu.dart';
+import 'video_controls.dart' show playbackSpeeds;
 
 const _replayIcons = {5: Icons.replay_5_rounded, 10: Icons.replay_10_rounded, 30: Icons.replay_30_rounded};
 const _forwardIcons = {5: Icons.forward_5_rounded, 10: Icons.forward_10_rounded, 30: Icons.forward_30_rounded};
 
-/// Player de áudio (e vídeo simples). Áudio vira playlist com as músicas da mesma pasta e continua
-/// tocando em segundo plano. Android e Windows (pelo fvp).
+/// Tela do player de áudio. A música em si fica em [NowPlaying]: sair daqui não para o som.
 class MediaPlayer extends StatefulWidget {
-  const MediaPlayer({super.key, required this.path, this.queue});
-  final String path;
+  const MediaPlayer({super.key, this.path, this.queue});
+
+  /// Música a tocar; null abre a que já está tocando (mini player).
+  final String? path;
 
   /// Fila inicial (ex.: uma playlist). Sem ela, o áudio usa as músicas da mesma pasta.
   final List<String>? queue;
@@ -33,13 +34,9 @@ class MediaPlayer extends StatefulWidget {
 }
 
 class _MediaPlayerState extends State<MediaPlayer> {
-  late final bool _isAudio = FileKind.of(widget.path) == FileKind.audio;
-  late PlayQueue _q = PlayQueue([widget.path], 0);
-  VideoPlayerController? _ctrl;
-  bool _ended = false;
-  String? _error;
-  (bool, int, int)? _sentMedia; // último estado enviado à MediaSession
+  final _np = NowPlaying.instance;
 
+  PlayQueue get _q => _np.queue!;
   List<String> get _queue => _q.items;
   int get _index => _q.index;
   String get _current => _q.current;
@@ -48,140 +45,21 @@ class _MediaPlayerState extends State<MediaPlayer> {
   @override
   void initState() {
     super.initState();
-    audioNoisy.addListener(_onNoisy);
-    final initial = widget.queue;
-    if (initial != null && initial.isNotEmpty) {
-      _q = PlayQueue(initial, initial.indexOf(widget.path).clamp(0, initial.length - 1));
-    }
-    _load(_index);
-    if (_isAudio) {
-      Notifications.setMediaHandler(_onMediaCommand);
-      if (initial == null) {
-        siblingsOfKind(widget.path).then((list) {
-          if (!mounted || list.isEmpty) return;
-          final i = list.indexOf(_current);
-          if (i < 0) return;
-          setState(() => _q = PlayQueue(list, i, repeat: _q.repeat).withShuffle(_q.shuffle));
-        });
-      }
-    }
+    final path = widget.path;
+    if (path != null) _np.open(path, list: widget.queue);
+    _np.addListener(_changed);
+    _np.cover(true);
   }
 
-  /// Tela de bloqueio, notificação e botões do fone.
-  void _onMediaCommand(String cmd, int? positionMs) {
-    final c = _ctrl;
-    if (!mounted || c == null) return;
-    switch (cmd) {
-      case 'play':
-        if (!c.value.isPlaying) _togglePlay(c.value);
-      case 'pause' || 'stop':
-        c.pause();
-      case 'next':
-        _next();
-      case 'previous':
-        _previous();
-      case 'seek':
-        c.seekTo(Duration(milliseconds: positionMs ?? 0));
-        _sentMedia = null;
-    }
-  }
-
-  void _syncMedia(VideoPlayerValue v) {
-    if (!_isAudio || !v.isInitialized) return;
-    final key = (v.isPlaying, _index, v.duration.inMilliseconds);
-    if (key == _sentMedia) return; // o sistema extrapola a posição; só manda quando algo muda
-    _sentMedia = key;
-    Notifications.media(
-      title: baseName(_current),
-      artist: _queue.length > 1 ? context.l10n.viewerTrackOf(_index + 1, _queue.length) : 'Nexa Files',
-      playing: v.isPlaying,
-      duration: v.duration,
-      position: v.position,
-    );
-  }
-
-  void _next() {
-    final n = _q.nextIndex();
-    if (n != null) _load(n);
-  }
-
-  void _load(int i) {
-    final old = _ctrl;
-    final c = VideoPlayerController.file(
-      File(_queue[i]),
-      videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _isAudio),
-    );
-    setState(() {
-      _q = _q.jump(i);
-      _ctrl = c;
-      _ended = false;
-      _error = null;
-    });
-    old?.dispose();
-    c.addListener(() => _onTick(c));
-    c.initialize().then((_) => c.play()).catchError((Object e) {
-      if (!mounted || !identical(c, _ctrl)) return; // já trocou de faixa
-      setState(() => _error = context.l10n.viewerUnsupportedFormat);
-      final n = _q.nextIndex();
-      if (_isAudio && n != null && n != _index) return _load(n); // pula a faixa ruim
-      // Nada mais para tocar: a tela de bloqueio não pode seguir mostrando a faixa anterior.
-      if (_sentMedia != null) {
-        _sentMedia = null;
-        Notifications.mediaStop();
-      }
-    });
-  }
-
-  void _onTick(VideoPlayerController c) {
-    if (!mounted || !identical(c, _ctrl)) return;
-    final v = c.value;
-    final finished = v.isInitialized && !v.isPlaying && v.duration > Duration.zero && v.position >= v.duration;
-    if (finished && !_ended) {
-      _ended = true;
-      final n = _isAudio ? _q.nextIndex(auto: true) : null;
-      if (n == _index) {
-        _ended = false;
-        c.seekTo(Duration.zero).then((_) => c.play());
-      } else if (n != null) {
-        return _load(n);
-      }
-    }
-    _syncMedia(v);
+  void _changed() {
+    if (!_np.active) return Navigator.of(context).maybePop().ignore();
     setState(() {});
-  }
-
-  void _previous() {
-    final pos = _ctrl?.value.position ?? Duration.zero;
-    // Como nos players comuns: depois de 3 s, "anterior" volta ao início da faixa.
-    final p = _q.previousIndex();
-    if (pos > const Duration(seconds: 3) || p == null) {
-      _ctrl?.seekTo(Duration.zero);
-    } else {
-      _load(p);
-    }
-  }
-
-  void _togglePlay(VideoPlayerValue v) {
-    if (v.isPlaying) return _ctrl!.pause().ignore();
-    if (_ended) {
-      _ended = false;
-      _ctrl!.seekTo(Duration.zero);
-    }
-    _ctrl!.play();
-  }
-
-  void _onNoisy() {
-    if (AppState.instance.settings.pauseOnNoisy) _ctrl?.pause();
   }
 
   @override
   void dispose() {
-    audioNoisy.removeListener(_onNoisy);
-    if (_isAudio) {
-      Notifications.setMediaHandler(null);
-      Notifications.mediaStop();
-    }
-    _ctrl?.dispose();
+    _np.removeListener(_changed);
+    _np.cover(false);
     super.dispose();
   }
 
@@ -193,60 +71,60 @@ class _MediaPlayerState extends State<MediaPlayer> {
 
   @override
   Widget build(BuildContext context) {
-    final v = _ctrl!.value;
+    final c = _np.ctrl;
+    if (c == null) return const Scaffold();
+    final v = c.value;
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
     return Scaffold(
-      backgroundColor: _isAudio ? scheme.surface : Colors.black,
       appBar: AppBar(
-        backgroundColor: _isAudio ? null : Colors.black,
-        foregroundColor: _isAudio ? null : Colors.white,
-        title: Text(
-          _isAudio ? context.l10n.viewerNowPlaying : baseName(_current),
-          style: const TextStyle(fontSize: 16),
-        ),
+        title: Text(l.viewerNowPlaying, style: const TextStyle(fontSize: 16)),
         actions: [
-          if (_isAudio) ...[
-            IconButton(
-              tooltip: context.l10n.viewerQueue,
-              icon: const Icon(Icons.queue_music_rounded),
-              onPressed: _showQueue,
-            ),
-            PopupMenuButton<String>(
-              tooltip: context.l10n.viewerMoreOptions,
-              onSelected: (a) => switch (a) {
-                'playlists' => _openPlaylists(),
-                'add' => addToPlaylist(context, [_current]),
-                _ => setAsRingtone(context, _current),
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'playlists', child: Text(context.l10n.viewerPlaylists)),
-                PopupMenuItem(value: 'add', child: Text(context.l10n.viewerAddToPlaylist)),
-                PopupMenuItem(value: 'ringtone', child: Text(context.l10n.viewerSetAsRingtone)),
-              ],
-            ),
-          ],
+          IconButton(tooltip: l.viewerQueue, icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
+          PopupMenuButton<String>(
+            tooltip: l.viewerMoreOptions,
+            onSelected: (a) => switch (a) {
+              'sleep' => _pickSleep(),
+              'audio' => showAudioSheet(context, preset: _np.eq, boost: _np.boost, onChange: _np.setAudio),
+              'playlists' => _openPlaylists(),
+              'add' => addToPlaylist(context, [_current]),
+              'stop' => _np.stop(),
+              _ => setAsRingtone(context, _current),
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'sleep',
+                child: Text(_np.sleeping ? '${l.viewerSleepTimer} • ${l.viewerActive}' : l.viewerSleepTimer),
+              ),
+              PopupMenuItem(value: 'audio', child: Text(l.viewerEqualizer)),
+              PopupMenuItem(value: 'playlists', child: Text(l.viewerPlaylists)),
+              PopupMenuItem(value: 'add', child: Text(l.viewerAddToPlaylist)),
+              PopupMenuItem(value: 'ringtone', child: Text(l.viewerSetAsRingtone)),
+              PopupMenuItem(value: 'stop', child: Text(l.viewerStopMusic)),
+            ],
+          ),
         ],
       ),
       body: Column(
         children: [
           Expanded(
             child: Center(
-              child: _error != null
-                  ? Text(_error!, style: TextStyle(color: _isAudio ? null : Colors.white))
+              child: _np.error != null
+                  ? Text(_np.error!)
                   : !v.isInitialized
                   ? const CircularProgressIndicator()
-                  : _isAudio
-                  ? _audioArt(scheme)
-                  : GestureDetector(
-                      onTap: () => _togglePlay(v),
-                      child: AspectRatio(aspectRatio: v.aspectRatio, child: VideoPlayer(_ctrl!)),
-                    ),
+                  : _audioArt(scheme),
             ),
           ),
-          if (v.isInitialized) _controls(v, scheme),
+          if (v.isInitialized) _controls(c, v, scheme),
         ],
       ),
     );
+  }
+
+  Future<void> _pickSleep() async {
+    final m = await pickSleepTimer(context, active: _np.sleeping, endLabel: context.l10n.viewerSleepEndOfTrack);
+    if (m != null) _np.setSleep(m);
   }
 
   Widget _audioArt(ColorScheme scheme) => Column(
@@ -275,10 +153,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
     ],
   );
 
-  Widget _controls(VideoPlayerValue v, ColorScheme scheme) {
-    final fg = _isAudio ? scheme.onSurface : Colors.white;
+  Widget _controls(VideoPlayerController c, VideoPlayerValue v, ColorScheme scheme) {
+    final fg = scheme.onSurface;
     final max = v.duration.inMilliseconds.toDouble();
-    final playlist = _isAudio && _queue.length > 1;
+    final playlist = _queue.length > 1;
     final step = AppState.instance.settings.doubleTapSeek; // mesmo salto do toque duplo no player de vídeo
     return SafeArea(
       top: false,
@@ -289,52 +167,63 @@ class _MediaPlayerState extends State<MediaPlayer> {
             Slider(
               value: v.position.inMilliseconds.clamp(0, max).toDouble(),
               max: max <= 0 ? 1 : max,
-              onChanged: (ms) => _ctrl!.seekTo(Duration(milliseconds: ms.round())),
+              onChanged: (ms) => c.seekTo(Duration(milliseconds: ms.round())),
             ),
             Row(
               children: [
                 Text(_time(v.position), style: TextStyle(color: fg)),
                 const Spacer(),
-                if (_isAudio)
-                  IconButton(
-                    tooltip: _q.shuffle ? context.l10n.viewerShuffleOn : context.l10n.viewerShuffleOff,
-                    color: _q.shuffle ? scheme.primary : fg,
-                    icon: const Icon(Icons.shuffle_rounded),
-                    onPressed: () => setState(() => _q = _q.withShuffle(!_q.shuffle)),
+                PopupMenuButton<double>(
+                  tooltip: context.l10n.viewerSpeed,
+                  initialValue: _np.speed,
+                  onSelected: _np.setSpeed,
+                  itemBuilder: (_) => [for (final s in playbackSpeeds) PopupMenuItem(value: s, child: Text('${s}x'))],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      '${_np.speed}x',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: _np.speed == 1 ? fg : scheme.primary),
+                    ),
                   ),
+                ),
+                IconButton(
+                  tooltip: _q.shuffle ? context.l10n.viewerShuffleOn : context.l10n.viewerShuffleOff,
+                  color: _q.shuffle ? scheme.primary : fg,
+                  icon: const Icon(Icons.shuffle_rounded),
+                  onPressed: () => _np.setQueue(_q.withShuffle(!_q.shuffle)),
+                ),
                 IconButton(
                   color: fg,
                   tooltip: playlist ? context.l10n.viewerPrevious : context.l10n.viewerSeekBack(step),
                   icon: Icon(playlist ? Icons.skip_previous_rounded : _replayIcons[step] ?? Icons.replay_rounded),
-                  onPressed: playlist ? _previous : () => _ctrl!.seekTo(v.position - Duration(seconds: step)),
+                  onPressed: playlist ? _np.previous : () => c.seekTo(v.position - Duration(seconds: step)),
                 ),
                 IconButton.filled(
                   iconSize: 36,
                   tooltip: v.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
                   icon: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                  onPressed: () => _togglePlay(v),
+                  onPressed: _np.toggle,
                 ),
                 IconButton(
                   color: fg,
                   tooltip: playlist ? context.l10n.viewerNextTrack : context.l10n.viewerSeekForward(step),
                   icon: Icon(playlist ? Icons.skip_next_rounded : _forwardIcons[step] ?? Icons.forward_rounded),
                   onPressed: !playlist
-                      ? () => _ctrl!.seekTo(v.position + Duration(seconds: step))
+                      ? () => c.seekTo(v.position + Duration(seconds: step))
                       : _hasNext
-                      ? _next
+                      ? _np.next
                       : null,
                 ),
-                if (_isAudio)
-                  IconButton(
-                    tooltip: switch (_q.repeat) {
-                      LoopMode.off => context.l10n.viewerRepeatOff,
-                      LoopMode.all => context.l10n.viewerRepeatAll,
-                      LoopMode.one => context.l10n.viewerRepeatOne,
-                    },
-                    color: _q.repeat == LoopMode.off ? fg : scheme.primary,
-                    icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
-                    onPressed: () => setState(() => _q = _q.cycleRepeat()),
-                  ),
+                IconButton(
+                  tooltip: switch (_q.repeat) {
+                    LoopMode.off => context.l10n.viewerRepeatOff,
+                    LoopMode.all => context.l10n.viewerRepeatAll,
+                    LoopMode.one => context.l10n.viewerRepeatOne,
+                  },
+                  color: _q.repeat == LoopMode.off ? fg : scheme.primary,
+                  icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+                  onPressed: () => _np.setQueue(_q.cycleRepeat()),
+                ),
                 const Spacer(),
                 Text(_time(v.duration), style: TextStyle(color: fg)),
               ],
@@ -353,8 +242,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
         if (File(f).existsSync()) f,
     ];
     if (files.isEmpty) return showSnack(context, context.l10n.viewerPlaylistEmpty(p.name));
-    setState(() => _q = PlayQueue(files, 0, repeat: _q.repeat).withShuffle(_q.shuffle));
-    _load(_q.index);
+    _np.setQueue(PlayQueue(files, 0, repeat: _q.repeat).withShuffle(_q.shuffle), reload: true);
   }
 
   /// Fila editável: tocar, arrastar para reordenar, deslizar para remover, salvar como playlist.
@@ -365,9 +253,8 @@ class _MediaPlayerState extends State<MediaPlayer> {
       builder: (ctx, setSheet) {
         void edit(PlayQueue next) {
           final changedCurrent = next.current != _current;
-          setState(() => _q = next);
+          _np.setQueue(next, reload: changedCurrent);
           setSheet(() {});
-          if (changedCurrent) _load(next.index);
         }
 
         return DraggableScrollableSheet(
@@ -408,7 +295,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
                       selected: i == _index,
                       onTap: () {
                         Navigator.pop(ctx);
-                        if (i != _index) _load(i);
+                        if (i != _index) _np.load(i);
                       },
                     ),
                   ),

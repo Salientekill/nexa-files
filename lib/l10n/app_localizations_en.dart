@@ -6719,4 +6719,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get analysisStickersHidden => 'Stickers hidden from Images';
+
+  @override
+  String get viewerSleepEndOfTrack => 'At the end of this song';
+
+  @override
+  String get viewerStopMusic => 'Stop music';
 }

@@ -263,24 +263,25 @@ Future<void> showColorSheet(
   },
 );
 
-/// Timer para parar: minutos, -1 = no fim do vídeo, 0 = desligar.
-Future<int?> pickSleepTimer(BuildContext context, {required bool active}) => showModalBottomSheet<int>(
-  context: context,
-  showDragHandle: true,
-  builder: (ctx) => SafeArea(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final m in [15, 30, 45, 60, 90])
-          ListTile(title: Text(ctx.l10n.viewerNMinutes(m)), onTap: () => Navigator.pop(ctx, m)),
-        ListTile(title: Text(ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
-        if (active)
-          ListTile(
-            leading: const Icon(Icons.timer_off_rounded),
-            title: Text(ctx.l10n.viewerSleepTurnOff),
-            onTap: () => Navigator.pop(ctx, 0),
-          ),
-      ],
-    ),
-  ),
-);
+/// Timer para parar: minutos, -1 = no fim do vídeo (ou da faixa, com [endLabel]), 0 = desligar.
+Future<int?> pickSleepTimer(BuildContext context, {required bool active, String? endLabel}) =>
+    showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final m in [15, 30, 45, 60, 90])
+              ListTile(title: Text(ctx.l10n.viewerNMinutes(m)), onTap: () => Navigator.pop(ctx, m)),
+            ListTile(title: Text(endLabel ?? ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
+            if (active)
+              ListTile(
+                leading: const Icon(Icons.timer_off_rounded),
+                title: Text(ctx.l10n.viewerSleepTurnOff),
+                onTap: () => Navigator.pop(ctx, 0),
+              ),
+          ],
+        ),
+      ),
+    );

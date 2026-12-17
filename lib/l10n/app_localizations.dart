@@ -10534,6 +10534,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Figurinhas ocultas de Imagens'**
   String get analysisStickersHidden;
+
+  /// No description provided for @viewerSleepEndOfTrack.
+  ///
+  /// In pt, this message translates to:
+  /// **'No fim desta música'**
+  String get viewerSleepEndOfTrack;
+
+  /// No description provided for @viewerStopMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar música'**
+  String get viewerStopMusic;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

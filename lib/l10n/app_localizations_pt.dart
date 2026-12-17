@@ -6721,4 +6721,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get analysisStickersHidden => 'Figurinhas ocultas de Imagens';
+
+  @override
+  String get viewerSleepEndOfTrack => 'No fim desta música';
+
+  @override
+  String get viewerStopMusic => 'Parar música';
 }

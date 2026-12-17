@@ -4162,5 +4162,7 @@
   "analysisShowStickers": "Mostrar figurinhas",
   "analysisHideStickers": "Ocultar figurinhas",
   "analysisStickersShown": "Figurinhas visíveis em Imagens",
-  "analysisStickersHidden": "Figurinhas ocultas de Imagens"
+  "analysisStickersHidden": "Figurinhas ocultas de Imagens",
+  "viewerSleepEndOfTrack": "No fim desta música",
+  "viewerStopMusic": "Parar música"
 }

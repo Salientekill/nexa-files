@@ -20,6 +20,7 @@ import '../editors/video_editor_page.dart';
 import '../network/cast_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import 'now_playing.dart';
 import 'player_menu.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
@@ -91,6 +92,7 @@ class _VideoPageState extends State<VideoPage> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     pipMode.addListener(_onPip);
     audioNoisy.addListener(_onNoisy);
+    NowPlaying.instance.cover(true, pause: true);
     if (!AppState.instance.settings.openLandscape) _setLandscape(false);
     _queue = [widget.path];
     _load(0);
@@ -159,6 +161,7 @@ class _VideoPageState extends State<VideoPage> {
   @override
   void dispose() {
     if (_sentMedia != null) _stopMedia();
+    NowPlaying.instance.cover(false);
     _saveResume();
     pipMode.removeListener(_onPip);
     audioNoisy.removeListener(_onNoisy);

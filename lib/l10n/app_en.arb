@@ -1777,5 +1777,7 @@
   "analysisShowStickers": "Show stickers",
   "analysisHideStickers": "Hide stickers",
   "analysisStickersShown": "Stickers now shown in Images",
-  "analysisStickersHidden": "Stickers hidden from Images"
+  "analysisStickersHidden": "Stickers hidden from Images",
+  "viewerSleepEndOfTrack": "At the end of this song",
+  "viewerStopMusic": "Stop music"
 }
