@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'fs.dart';
@@ -45,9 +46,19 @@ String? treeCovering(String docId, Iterable<String> grants) {
 int _sdk = 0;
 List<String> _grants = const [];
 var _loaded = false;
+var _forceAndroid = false;
+
+/// Testes: finge um Android [sdk] com as pastas [grants] liberadas (null volta ao normal).
+@visibleForTesting
+void debugSafState({int sdk = 30, List<String>? grants}) {
+  _forceAndroid = grants != null;
+  _sdk = sdk;
+  _grants = grants ?? const [];
+  _loaded = grants != null;
+}
 
 Future<void> _load({bool force = false}) async {
-  if (_loaded && !force) return;
+  if (_forceAndroid || (_loaded && !force)) return;
   _sdk = await androidSdkInt();
   if (_sdk >= 30) _grants = await _channel.invokeListMethod<String>('grants') ?? const [];
   _loaded = true;
@@ -55,7 +66,7 @@ Future<void> _load({bool force = false}) async {
 
 /// [path] só dá para usar pelo SAF (Android 11+ em Android/data|obb).
 Future<bool> needsSaf(String path) async {
-  if (!Platform.isAndroid || safDocId(path) == null) return false;
+  if (!(Platform.isAndroid || _forceAndroid) || safDocId(path) == null) return false;
   await _load();
   return _sdk >= 30;
 }
@@ -148,12 +159,52 @@ Future<int> safCopyOut((String, String) doc, String path, String dest) async =>
 Future<int> safCopyIn((String, String) parent, String src, String name) async =>
     (await _call<num?>('copyIn', src, {'tree': parent.$1, 'doc': parent.$2, 'src': src, 'name': name}) ?? 0).toInt();
 
+/// Tipo de um item SAF (o stat comum diz "não existe" para tudo em Android/data|obb).
+Future<FileSystemEntityType> safType((String, String) doc, String path) async =>
+    switch (await _call<String?>('type', path, {'tree': doc.$1, 'doc': doc.$2})) {
+      'dir' => FileSystemEntityType.directory,
+      'file' => FileSystemEntityType.file,
+      _ => FileSystemEntityType.notFound,
+    };
+
+/// Troca o conteúdo do arquivo SAF [dest] pelo de [src] (caminho comum). Grava ao lado e só depois apaga o antigo
+/// e renomeia: se falhar no meio, sempre sobra uma versão inteira (a antiga ou a nova com nome ".x.nexa-tmp").
+Future<int> safReplaceFile(String src, String dest) async {
+  final parent = await safDoc(parentOf(dest)), old = await safDoc(dest);
+  if (parent == null || old == null) throw FileSystemException('SAF', dest);
+  final staging = await uniquePath(parentOf(dest), '.${baseName(dest)}.nexa-tmp');
+  final n = await safCopyIn(parent, src, baseName(staging));
+  await safDelete(old, dest);
+  await safRename((parent.$1, safDocId(staging)!), staging, baseName(dest));
+  return n;
+}
+
 /// Cópia temporária de um arquivo SAF para abrir nos visualizadores e apps (que precisam de um caminho comum).
+/// Cada cópia fica numa pasta própria, com o nome original (o editor mostra o nome e escolhe a linguagem por ele).
+/// As de mais de um dia são apagadas aqui: um app externo pode ainda estar lendo as recentes.
 Future<String?> safTempCopy(String path) async {
   final doc = await safDoc(path);
   if (doc == null) return null;
-  final dir = await Directory('${(await appTempDir()).path}/saf').create(recursive: true);
-  final dest = await uniquePath(dir.path, baseName(path));
-  await safCopyOut(doc, path, dest);
+  final root = await Directory(joinPath((await appTempDir()).path, 'saf')).create(recursive: true);
+  await _dropStale(root);
+  final dir = await root.createTemp();
+  final dest = joinPath(dir.path, baseName(path));
+  try {
+    await safCopyOut(doc, path, dest);
+  } catch (_) {
+    await dir.delete(recursive: true).catchError((_) => dir);
+    rethrow;
+  }
   return dest;
+}
+
+Future<void> _dropStale(Directory root) async {
+  final old = DateTime.now().subtract(const Duration(days: 1));
+  try {
+    await for (final e in root.list(followLinks: false)) {
+      if ((await e.stat()).modified.isBefore(old)) await e.delete(recursive: true);
+    }
+  } on FileSystemException {
+    // Limpeza é só arrumação: na próxima abertura tenta de novo.
+  }
 }
