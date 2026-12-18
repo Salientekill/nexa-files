@@ -14,6 +14,12 @@ import 'problems.dart';
 /// shortcut: sem Node instalado o PC fica só com os erros de colchetes; embutir um motor JS (QuickJS é
 /// lento demais para o compilador de 9 MB) ou o WebView2 se pedirem.
 class TsCheck {
+  /// Acima disso só o verificador de colchetes. Medido no node de um PC: 374 KB levam ~0,4 s por
+  /// pausa na digitação e 3 MB levam ~2,6 s e ~1 GB de memória. No celular é várias vezes mais lento, e
+  /// se o Android matar a WebView por falta de memória o app inteiro fecha junto (o webview_flutter
+  /// não trata onRenderProcessGone).
+  static const maxChars = 300000;
+
   static bool get supported =>
       !kIsWeb && (Platform.isAndroid || (!_noNode && (Platform.isWindows || Platform.isLinux)));
 
@@ -25,7 +31,7 @@ class TsCheck {
     if (Platform.isAndroid) {
       (_ready ??= _start()).ignore();
     } else {
-      (_node ??= _startNode()).ignore();
+      if (_node == null) _askNode('warm.js', '').ignore(); // sobe o node e já aquece
     }
   }
 
@@ -59,6 +65,11 @@ class TsCheck {
       );
       await web.loadFlutterAsset('assets/ts/index.html');
       await loaded.future.timeout(const Duration(seconds: 30));
+      // Aquece: a primeira análise monta os tipos das libs (ES + DOM), que custa mais que carregar o
+      // compilador (node: ~300 ms contra ~140 ms). Feito aqui, a do arquivo de verdade cai para ~20 ms.
+      try {
+        await web.runJavaScript('tsCheck("warm.js", "")');
+      } catch (_) {}
       return web;
     } catch (_) {
       _ready = null; // deixa tentar de novo na próxima análise
@@ -95,8 +106,15 @@ class TsCheck {
   static Future<Process> _startNode() async {
     // Os assets ficam ao lado do executável: data/flutter_assets (igual no Windows e no Linux).
     final dir = '${File(Platform.resolvedExecutable).parent.path}/data/flutter_assets/assets/ts';
+    final exe = findNode(Platform.environment, windows: Platform.isWindows);
+    if (exe == null) {
+      _noNode = true; // sem node: não tenta de novo a cada pausa na digitação
+      throw const ProcessException('node', [], 'node não encontrado');
+    }
     try {
-      final p = await Process.start('node', ['-e', nodeRunner, dir]);
+      // Caminho absoluto: no Windows, Process.start('node') procuraria antes na pasta do app e na pasta
+      // atual, e um node.exe largado ali rodaria no lugar do verdadeiro (recebendo até texto do cofre).
+      final p = await Process.start(exe, ['-e', nodeRunner, dir], workingDirectory: dir);
       _lines = p.stdout.transform(utf8.decoder).transform(const LineSplitter()).asBroadcastStream();
       p.stderr.drain<void>();
       return p;
@@ -105,6 +123,70 @@ class TsCheck {
       rethrow;
     }
   }
+}
+
+/// Caminho absoluto do node: as pastas absolutas do PATH, nesta ordem (nunca a pasta atual), e depois os
+/// lugares comuns de quem instala por nvm, volta, fnm, asdf ou mise. Aberto pelo menu do Linux, o app não
+/// herda o PATH do terminal (o nvm só entra no .bashrc), então esses ficariam de fora.
+String? findNode(
+  Map<String, String> env, {
+  required bool windows,
+  bool Function(String)? exists,
+  List<String> Function(String)? listDirs,
+}) {
+  exists ??= (f) => File(f).existsSync();
+  listDirs ??= (d) {
+    try {
+      return [
+        for (final e in Directory(d).listSync())
+          if (e is Directory) e.path,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  };
+  final sep = windows ? '\\' : '/';
+  final name = windows ? 'node.exe' : 'node';
+  bool absolute(String d) => windows ? RegExp(r'^[A-Za-z]:[\\/]|^\\\\').hasMatch(d) : d.startsWith('/');
+  final path = env.entries.where((e) => e.key.toUpperCase() == 'PATH').map((e) => e.value).firstOrNull ?? '';
+  final dirs = [
+    for (final d in path.split(windows ? ';' : ':'))
+      if (absolute(d.replaceAll('"', ''))) d.replaceAll('"', ''),
+  ];
+  final home = env[windows ? 'USERPROFILE' : 'HOME'];
+  if (windows) {
+    for (final k in ['ProgramFiles', 'ProgramW6432']) {
+      if (env[k] case final pf?) dirs.add('$pf\\nodejs');
+    }
+  } else if (home != null) {
+    dirs.addAll([
+      '$home/.volta/bin',
+      '$home/.local/share/fnm/aliases/default/bin',
+      '$home/.asdf/shims',
+      '$home/.local/share/mise/shims',
+      '$home/.local/bin',
+      '/usr/local/bin',
+      '/usr/bin',
+      '/snap/bin',
+    ]);
+    // nvm: a versão mais nova instalada.
+    final versions = [...listDirs('$home/.nvm/versions/node')]..sort(_byVersion);
+    dirs.addAll(versions.reversed.map((v) => '$v/bin'));
+  }
+  for (final d in dirs) {
+    final f = d.endsWith(sep) ? '$d$name' : '$d$sep$name';
+    if (exists(f)) return f;
+  }
+  return null;
+}
+
+int _byVersion(String a, String b) {
+  List<int> v(String p) => [for (final n in RegExp(r'\d+').allMatches(p.split('/').last)) int.parse(n[0]!)];
+  final x = v(a), y = v(b);
+  for (var i = 0; i < x.length && i < y.length; i++) {
+    if (x[i] != y[i]) return x[i] - y[i];
+  }
+  return x.length - y.length;
 }
 
 /// Carrega os mesmos scripts da página (typescript.js, libs.js, check.js) e responde uma linha por pedido.

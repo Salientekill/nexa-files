@@ -32,4 +32,40 @@ void main() {
     p.kill();
     expect(tsProblems(jsonDecode(line) as List).first.message, "',' expected. (TS1005)");
   }, skip: Process.runSync('node', ['--version'], runInShell: true).exitCode != 0 ? 'sem node' : false);
+
+  group('findNode', () {
+    test('Windows: só pastas absolutas do PATH, nunca a pasta atual', () {
+      final seen = <String>[];
+      final f = findNode(
+        {'Path': r'.;relativa;"C:\Program Files\nodejs";C:\outro', 'USERPROFILE': r'C:\Users\a'},
+        windows: true,
+        exists: (f) {
+          seen.add(f);
+          return f == r'C:\outro\node.exe';
+        },
+      );
+      expect(f, r'C:\outro\node.exe');
+      expect(seen.first, r'C:\Program Files\nodejs\node.exe');
+      expect(seen.any((s) => !s.startsWith('C:')), isFalse);
+    });
+
+    test('Linux pelo menu: sem node no PATH, acha a versão mais nova do nvm', () {
+      final f = findNode(
+        {'PATH': '/usr/bin', 'HOME': '/home/a'},
+        windows: false,
+        exists: (f) => f.contains('.nvm'),
+        listDirs: (_) => [
+          '/home/a/.nvm/versions/node/v9.1.0',
+          '/home/a/.nvm/versions/node/v22.3.0',
+          '/home/a/.nvm/versions/node/v18.20.1',
+        ],
+      );
+      expect(f, '/home/a/.nvm/versions/node/v22.3.0/bin/node');
+    });
+
+    test('PATH vem primeiro; nada encontrado dá null', () {
+      expect(findNode({'PATH': '/opt/n/bin', 'HOME': '/h'}, windows: false, exists: (_) => true), '/opt/n/bin/node');
+      expect(findNode({'PATH': '/x', 'HOME': '/h'}, windows: false, exists: (_) => false, listDirs: (_) => []), isNull);
+    });
+  });
 }
