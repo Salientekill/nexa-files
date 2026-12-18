@@ -36,6 +36,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val watchdog by lazy { MainThreadWatchdog(this) }
+    private val saf = SafBridge(this)
 
     // Fone desconectado: avisa o Dart, que pausa os players (opção "Pausar ao desconectar o fone").
     private val noisyReceiver = object : BroadcastReceiver() {
@@ -59,6 +60,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         unregisterReceiver(noisyReceiver)
         notify?.dispose()
+        saf.dispose()
         watchdog.interrupt()
         io.shutdown()
         super.onDestroy()
@@ -102,6 +104,7 @@ class MainActivity : FlutterFragmentActivity() {
         incoming = IncomingBridge(this, MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/intent"))
             .also { it.handle(intent) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/saf").setMethodCallHandler(saf)
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/pip")
         audioChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/audio")
         val notifyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/notify")

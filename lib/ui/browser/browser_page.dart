@@ -10,6 +10,7 @@ import '../editors/docx_editor_page.dart';
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
+import '../../core/saf.dart';
 import '../../l10n/l10n.dart';
 import '../analysis/items_page.dart';
 import '../settings_page.dart';
@@ -21,6 +22,7 @@ import 'windows_page.dart';
 import 'browser_widgets.dart';
 import 'clipboard_sheet.dart';
 import 'entry_actions.dart';
+import 'saf_access_card.dart';
 
 class BrowserPage extends StatefulWidget {
   const BrowserPage({super.key});
@@ -647,6 +649,20 @@ class _BrowserPageState extends State<BrowserPage> {
   }
 
   Widget _content(BrowserTab t) {
+    // Android/data|obb sem permissão: o aviso fica acima da lista (ou no lugar dela). A pasta do Nexa abre direto.
+    final lock = !t.loading && safLocked(t.path) && (isSafRoot(t.path) || t.error != null || t.entries.isEmpty);
+    if (!lock) return _list(t);
+    final card = SafAccessCard(path: t.path, onGranted: _ctrl.refresh);
+    if (t.error != null || t.entries.isEmpty) return ListView(children: [card]);
+    return Column(
+      children: [
+        card,
+        Expanded(child: _list(t)),
+      ],
+    );
+  }
+
+  Widget _list(BrowserTab t) {
     if (t.loading && t.entries.isEmpty) return const SizedBox.shrink();
     if (t.error != null) {
       return EmptyState(

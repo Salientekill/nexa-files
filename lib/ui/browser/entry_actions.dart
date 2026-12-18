@@ -10,6 +10,7 @@ import '../../core/file_kinds.dart';
 import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
+import '../../core/saf.dart';
 import '../../core/vault.dart';
 import '../home/hub_tools.dart';
 import '../../l10n/l10n.dart';
@@ -59,6 +60,18 @@ bool isLocalHls(String path) {
 
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
 Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
+  // Android/data|obb pelo SAF: visualizadores e apps precisam de um caminho comum. Abre uma cópia (só leitura).
+  final FsEntry? copy;
+  try {
+    copy = await safTempCopy(e.path).then((p) => p == null ? null : statEntry(p));
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+    return;
+  }
+  if (copy != null || !context.mounted) {
+    if (copy != null && context.mounted) await openEntry(context, copy);
+    return;
+  }
   final ext = e.ext;
   final mpegTs = ext == 'ts' && FileKind.ofFile(e.path) == FileKind.video;
   Widget? page;
@@ -193,7 +206,9 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
 Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool permanent = false}) async {
   if (paths.isEmpty) return const {};
   final app = AppState.instance;
-  final toTrash = app.settings.useTrash && !permanent;
+  // Android/data|obb (SAF) não vai para a lixeira: a lixeira só move arquivos comuns.
+  final toTrash = app.settings.useTrash && !permanent && !(await Future.wait(paths.map(needsSaf))).any((x) => x);
+  if (!context.mounted) return const {};
   final what = paths.length == 1
       ? context.l10n.browserQuotedName(baseName(paths.first))
       : context.l10n.nItems(paths.length);

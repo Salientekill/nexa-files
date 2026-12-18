@@ -7101,4 +7101,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorAnalyzing => 'analyzing…';
+
+  @override
+  String get safTitle => 'Folder protected by Android';
+
+  @override
+  String get safBodyRoot =>
+      'Android only shows what\'s here with your permission. Tap Allow access, then \"Use this folder\". If the system won\'t allow it, open an app\'s folder below and allow just that one.';
+
+  @override
+  String get safBody => 'To see and change this folder, tap Allow access, then \"Use this folder\".';
+
+  @override
+  String get safAllow => 'Allow access';
+
+  @override
+  String get safDeniedRoot => 'Access wasn\'t granted. Open an app\'s folder here and allow just that one.';
+
+  @override
+  String get safDenied => 'Access wasn\'t granted. This device may not allow access to this folder.';
 }

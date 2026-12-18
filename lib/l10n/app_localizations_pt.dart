@@ -7105,4 +7105,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get editorAnalyzing => 'analisando…';
+
+  @override
+  String get safTitle => 'Pasta protegida pelo Android';
+
+  @override
+  String get safBodyRoot =>
+      'O Android só deixa ver o que tem aqui com a sua permissão. Toque em Permitir acesso e depois em \"Usar esta pasta\". Se o sistema não deixar, abra a pasta de um app abaixo e libere só ela.';
+
+  @override
+  String get safBody => 'Para ver e mexer nesta pasta, toque em Permitir acesso e depois em \"Usar esta pasta\".';
+
+  @override
+  String get safAllow => 'Permitir acesso';
+
+  @override
+  String get safDeniedRoot => 'O acesso não foi liberado. Abra a pasta de um app aqui e libere só ela.';
+
+  @override
+  String get safDenied => 'O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta.';
 }

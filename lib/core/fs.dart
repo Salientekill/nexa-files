@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:ffi/ffi.dart';
 
 import 'file_kinds.dart';
+import 'saf.dart';
 import '../l10n/l10n.dart';
 
 final _sep = Platform.pathSeparator;
@@ -130,6 +131,7 @@ const androidUserIds = [0, 10, 11, 12, 95, 128, 150, 999];
 
 Future<List<FsEntry>> listDirectory(String dir, {bool showHidden = false}) async {
   final norm = dir.endsWith('/') && dir.length > 1 ? dir.substring(0, dir.length - 1) : dir;
+  if (await safList(norm, showHidden: showHidden) case final saf?) return saf;
   if (Platform.isAndroid && norm == '/storage/emulated') {
     final found = await _probeUsers(norm);
     if (found.isNotEmpty) return found;
@@ -280,6 +282,10 @@ Future<String> createFolder(String dir, String name) async {
   final err = validateName(name);
   if (err != null) throw FileSystemException(err, name);
   final path = joinPath(dir, name.trim());
+  if (await safDoc(dir) case final parent?) {
+    await safCreate(parent, path, name.trim(), dir: true);
+    return path;
+  }
   if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
     throw FileSystemException(currentL10n.coreNameExists, path);
   }
@@ -291,6 +297,10 @@ Future<String> createTextFile(String dir, String name) async {
   final err = validateName(name);
   if (err != null) throw FileSystemException(err, name);
   final path = joinPath(dir, name.trim());
+  if (await safDoc(dir) case final parent?) {
+    await safCreate(parent, path, name.trim(), dir: false);
+    return path;
+  }
   if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
     throw FileSystemException(currentL10n.coreNameExists, path);
   }
@@ -303,6 +313,10 @@ Future<String> renameEntry(String path, String newName) async {
   if (err != null) throw FileSystemException(err, newName);
   final target = joinPath(parentOf(path), newName.trim());
   if (target == path) return path;
+  if (await safDoc(path) case final doc?) {
+    await safRename(doc, path, newName.trim());
+    return target;
+  }
   // Windows e o armazenamento do Android não diferenciam maiúsculas: "Foto.jpg" -> "foto.jpg" acha o próprio
   // arquivo no destino. Só conta como repetido se for mesmo outro item.
   if (await FileSystemEntity.type(target) != FileSystemEntityType.notFound &&
@@ -385,6 +399,7 @@ Future<(int bytes, int files)> measure(String path) async {
 }
 
 Future<void> deletePermanently(String path) async {
+  if (await safDoc(path) case final doc?) return safDelete(doc, path);
   final type = await FileSystemEntity.type(path, followLinks: false);
   if (type == FileSystemEntityType.directory) {
     await Directory(path).delete(recursive: true);

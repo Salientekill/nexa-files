@@ -1949,5 +1949,11 @@
   "settingsShareLogs": "Share logs",
   "settingsShareLogsHint": "Sends the diagnostics with the developer mode log via WhatsApp, email… It may contain folder and file names, but not their contents.",
   "settingsShareLogsHintOff": "Sends the diagnostics via WhatsApp, email… Turn on developer mode, repeat the problem and share again for a complete log.",
-  "editorAnalyzing": "analyzing…"
+  "editorAnalyzing": "analyzing…",
+  "safTitle": "Folder protected by Android",
+  "safBodyRoot": "Android only shows what's here with your permission. Tap Allow access, then \"Use this folder\". If the system won't allow it, open an app's folder below and allow just that one.",
+  "safBody": "To see and change this folder, tap Allow access, then \"Use this folder\".",
+  "safAllow": "Allow access",
+  "safDeniedRoot": "Access wasn't granted. Open an app's folder here and allow just that one.",
+  "safDenied": "Access wasn't granted. This device may not allow access to this folder."
 }

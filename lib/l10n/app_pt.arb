@@ -4353,5 +4353,11 @@
   "settingsShareLogs": "Compartilhar logs",
   "settingsShareLogsHint": "Envia o diagnóstico com o log do modo desenvolvedor pelo WhatsApp, e-mail… Pode conter nomes de pastas e arquivos, mas não o conteúdo deles.",
   "settingsShareLogsHintOff": "Envia o diagnóstico pelo WhatsApp, e-mail… Ligue o modo desenvolvedor, repita o problema e compartilhe de novo para um log completo.",
-  "editorAnalyzing": "analisando…"
+  "editorAnalyzing": "analisando…",
+  "safTitle": "Pasta protegida pelo Android",
+  "safBodyRoot": "O Android só deixa ver o que tem aqui com a sua permissão. Toque em Permitir acesso e depois em \"Usar esta pasta\". Se o sistema não deixar, abra a pasta de um app abaixo e libere só ela.",
+  "safBody": "Para ver e mexer nesta pasta, toque em Permitir acesso e depois em \"Usar esta pasta\".",
+  "safAllow": "Permitir acesso",
+  "safDeniedRoot": "O acesso não foi liberado. Abra a pasta de um app aqui e libere só ela.",
+  "safDenied": "O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta."
 }

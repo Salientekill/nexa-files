@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'format.dart';
 import 'fs.dart';
 import 'platform_bridge.dart';
+import 'saf.dart';
 import '../l10n/l10n.dart';
 
 enum ConflictPolicy { keepBoth, overwrite, skip }
@@ -239,6 +240,7 @@ class TransferTask extends ChangeNotifier {
   /// Fim do "mover" entre volumes: apaga da origem só os arquivos que foram copiados, e as pastas que
   /// ficaram vazias. Um arquivo que chegou na pasta durante a cópia (download, câmera) não some junto.
   Future<void> _removeMoved(String source, List<String> copied) async {
+    if (await safDoc(source) != null) return deletePermanently(source); // veio inteira de Android/data|obb
     for (final f in copied) {
       await File(f).delete(); // falha (cartão só leitura) aparece como erro da tarefa, como antes
     }
@@ -254,9 +256,38 @@ class TransferTask extends ChangeNotifier {
     }
   }
 
+  /// Android/data|obb (SAF) de um dos lados: ali o Android não deixa usar File. true = copiado por aqui.
+  Future<bool> _safCopy(String source, String dest) async {
+    final from = await safDoc(source), into = await safDoc(parentOf(dest));
+    if (from == null && into == null) return false;
+    current = baseName(source);
+    if (into == null) {
+      await safCopyOut(from!, source, dest); // o tamanho da origem SAF não entrou no total
+      tick();
+      return true;
+    }
+    var src = source;
+    String? temp;
+    if (from != null) {
+      // De uma pasta liberada para outra: passa por uma cópia temporária.
+      temp = await uniquePath((await appTempDir()).path, baseName(source));
+      await safCopyOut(from, source, temp);
+      src = temp;
+    }
+    try {
+      final n = await safCopyIn(into, src, baseName(dest));
+      if (from == null) doneBytes += n;
+    } finally {
+      if (temp != null) await deletePermanently(temp);
+    }
+    tick();
+    return true;
+  }
+
   /// Retorna false se algo falhou (nesse caso a origem não é apagada num "mover").
   /// [copied]: recebe as origens copiadas por inteiro (para o "mover" apagar só essas).
   Future<bool> _copy(String source, String dest, [List<String>? copied]) async {
+    if (await _safCopy(source, dest)) return true;
     final type = await FileSystemEntity.type(source, followLinks: false);
     if (type == FileSystemEntityType.directory) {
       await Directory(dest).create(recursive: true);

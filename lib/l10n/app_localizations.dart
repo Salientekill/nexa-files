@@ -11122,6 +11122,42 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'analisando…'**
   String get editorAnalyzing;
+
+  /// No description provided for @safTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pasta protegida pelo Android'**
+  String get safTitle;
+
+  /// No description provided for @safBodyRoot.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android só deixa ver o que tem aqui com a sua permissão. Toque em Permitir acesso e depois em \"Usar esta pasta\". Se o sistema não deixar, abra a pasta de um app abaixo e libere só ela.'**
+  String get safBodyRoot;
+
+  /// No description provided for @safBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para ver e mexer nesta pasta, toque em Permitir acesso e depois em \"Usar esta pasta\".'**
+  String get safBody;
+
+  /// No description provided for @safAllow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir acesso'**
+  String get safAllow;
+
+  /// No description provided for @safDeniedRoot.
+  ///
+  /// In pt, this message translates to:
+  /// **'O acesso não foi liberado. Abra a pasta de um app aqui e libere só ela.'**
+  String get safDeniedRoot;
+
+  /// No description provided for @safDenied.
+  ///
+  /// In pt, this message translates to:
+  /// **'O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta.'**
+  String get safDenied;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
