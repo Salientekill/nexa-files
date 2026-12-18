@@ -249,6 +249,19 @@ void main() {
       expect(Directory(p('$trashFolderName/purge')).listSync(), isEmpty);
       expect(Directory(item.storedPath).existsSync(), isFalse);
     });
+
+    test('purge que virou link não apaga o destino', () async {
+      write('fora/foto.jpg', 'x');
+      Directory(p(trashFolderName)).createSync(recursive: true);
+      try {
+        Link(p('$trashFolderName/purge')).createSync(p('fora'));
+      } on FileSystemException {
+        return; // Windows sem permissão de criar link
+      }
+      final trash = Trash([StorageVolume(path: tmp.path, label: 't', total: 0, free: 0)], home: tmp.path);
+      await trash.purgeLater();
+      expect(File(p('fora/foto.jpg')).existsSync(), isTrue);
+    });
   });
 
   group('análise', () {

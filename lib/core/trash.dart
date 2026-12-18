@@ -164,7 +164,9 @@ class Trash {
     try {
       // Item por item (a pasta fica): apagar a pasta inteira falha se outro item entrar no meio.
       while (true) {
-        final left = await dir.exists() ? await dir.list().toList() : const <FileSystemEntity>[];
+        // Só uma pasta de verdade: se purge virou link, apagaríamos o conteúdo do destino.
+        if (await FileSystemEntity.type(dir.path, followLinks: false) != FileSystemEntityType.directory) break;
+        final left = await dir.list(followLinks: false).toList();
         if (left.isEmpty) break;
         for (final e in left) {
           await deletePermanently(e.path);
