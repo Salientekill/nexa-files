@@ -95,7 +95,10 @@ Future<void> openReceived(BuildContext context, String path, {required bool from
   } else if (fromCache && FileKind.textExts.contains(entry.ext)) {
     page = TextEditor(path: path, copyTo: downloadDir());
   }
-  if (page == null) return openEntry(context, entry);
+  if (page == null) {
+    await openEntry(context, entry);
+    return;
+  }
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page!));
 }
 

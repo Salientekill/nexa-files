@@ -63,6 +63,7 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
                 activity.packageManager.getInstalledApplications(0).map { it.packageName }.filter { folderExists(File(root, it)) }
             }
             "list" -> background(result) { list(need(tree), need(doc)) }
+            "type" -> background(result) { typeOf(need(tree), need(doc)) }
             "delete" -> background(result) {
                 check(DocumentsContract.deleteDocument(resolver, uriOf(need(tree), need(doc)))) { "falha ao apagar" }
             }
@@ -126,10 +127,14 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
         mapOf("name" to it.name, "dir" to it.dir, "size" to it.size, "modified" to it.modified)
     }
 
-    private fun isDir(tree: String, doc: String): Boolean =
+    /** "dir", "file" ou null se não existe. O stat comum diz "não existe" para tudo em Android/data|obb. */
+    private fun typeOf(tree: String, doc: String): String? = runCatching {
         resolver.query(uriOf(tree, doc), arrayOf(Document.COLUMN_MIME_TYPE), null, null, null)?.use {
-            it.moveToFirst() && it.getString(0) == Document.MIME_TYPE_DIR
-        } ?: false
+            if (!it.moveToFirst()) null else if (it.getString(0) == Document.MIME_TYPE_DIR) "dir" else "file"
+        }
+    }.getOrNull()
+
+    private fun isDir(tree: String, doc: String): Boolean = typeOf(tree, doc) == "dir"
 
     private fun create(tree: String, parent: String, name: String, mime: String): String {
         val made = checkNotNull(DocumentsContract.createDocument(resolver, uriOf(tree, parent), mime, name)) { "falha ao criar $name" }
@@ -152,6 +157,8 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
 
     /** Copia [src] (arquivo ou pasta) para dentro de [parent] com o nome [name]. Devolve os bytes copiados. */
     private fun copyIn(tree: String, parent: String, src: File, name: String): Long {
+        // Links não são seguidos (como na cópia comum do Dart): um link para a pasta de cima copiaria sem fim.
+        if (OsConstants.S_ISLNK(Os.lstat(src.path).st_mode)) return 0
         if (src.isDirectory) {
             val dir = create(tree, parent, name, Document.MIME_TYPE_DIR)
             return src.listFiles().orEmpty().sumOf { copyIn(tree, dir, it, it.name) }

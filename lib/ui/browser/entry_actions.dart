@@ -59,19 +59,11 @@ bool isLocalHls(String path) {
 }
 
 /// Abre no visualizador embutido quando existe; senão, no app padrão do sistema.
-Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
-  // Android/data|obb pelo SAF: visualizadores e apps precisam de um caminho comum. Abre uma cópia (só leitura).
-  final FsEntry? copy;
-  try {
-    copy = await safTempCopy(e.path).then((p) => p == null ? null : statEntry(p));
-  } on FileSystemException catch (err) {
-    if (context.mounted) showSnack(context, err.message);
-    return;
-  }
-  if (copy != null || !context.mounted) {
-    if (copy != null && context.mounted) await openEntry(context, copy);
-    return;
-  }
+/// true se abriu numa tela do app (e esperou ela fechar).
+Future<bool> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings = const []}) async {
+  // Só com permissão: sem ela a pasta do próprio Nexa em Android/data abre pelo caminho comum.
+  if (await safDoc(e.path) != null) return context.mounted && await _openSafCopy(context, e);
+  if (!context.mounted) return false;
   final ext = e.ext;
   final mpegTs = ext == 'ts' && FileKind.ofFile(e.path) == FileKind.video;
   Widget? page;
@@ -98,9 +90,35 @@ Future<void> openEntry(BuildContext context, FsEntry e, {List<FsEntry> siblings 
   }
   if (page != null) {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
-    return;
+    return true;
   }
   await openExternally(context, e.path);
+  return false;
+}
+
+/// Android/data|obb pelo SAF: visualizadores e apps precisam de um caminho comum, então abre uma cópia. Se ela foi
+/// alterada numa tela do app (editor de texto, docx…), grava de volta ao fechar; antes o "Salvar" ia para a cópia e
+/// o arquivo de verdade ficava igual. Num app externo a cópia fica (ele pode ainda estar lendo) e não volta.
+Future<bool> _openSafCopy(BuildContext context, FsEntry e) async {
+  final String? temp;
+  try {
+    temp = await safTempCopy(e.path);
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+    return false;
+  }
+  final copy = temp == null ? null : await statEntry(temp);
+  if (copy == null || !context.mounted) return false;
+  final inApp = await openEntry(context, copy);
+  if (!inApp) return false;
+  try {
+    final after = await File(copy.path).stat();
+    if (after.modified != copy.modified || after.size != copy.size) await safReplaceFile(copy.path, e.path);
+    await Directory(parentOf(copy.path)).delete(recursive: true);
+  } on FileSystemException catch (err) {
+    if (context.mounted) showSnack(context, err.message);
+  }
+  return true;
 }
 
 Future<void> openExternally(BuildContext context, String path) async {
@@ -193,7 +211,13 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
   try {
     final path = await createTextFile(dir, name);
     BrowserController.instance.refresh();
-    if (context.mounted) {
+    if (!context.mounted) return;
+    final saf = await safDoc(path) != null;
+    if (!context.mounted) return;
+    if (saf) {
+      // Android/data|obb: o editor não abre o caminho direto (o Android barra); vai pela cópia que grava de volta.
+      await _openSafCopy(context, FsEntry(path: path, isDir: false, size: 0, modified: DateTime.now()));
+    } else {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TextEditor(path: path)));
     }
   } on FileSystemException catch (err) {
