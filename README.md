@@ -5,117 +5,160 @@
 <h1 align="center">Nexa Files</h1>
 
 <p align="center">
-  Gerenciador de arquivos moderno para <b>Android</b> e <b>Windows</b> — navegação, análise de espaço,
-  limpeza, ZIP, visualizadores e transferência pela rede. 100% offline, sem anúncios nem rastreamento. Código-fonte disponível para consulta (uso comercial proibido — veja Licença).
+  <b>Arquivos, mídia, código e rede num só app — offline, sem anúncios, sem rastreamento.</b>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img alt="Versão" src="https://img.shields.io/github/v/release/Salientekill/nexa-files?label=vers%C3%A3o&color=6750A4"></a>
+  <a href="../../releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Salientekill/nexa-files/total?label=downloads&color=2E7D32"></a>
+  <img alt="Plataformas" src="https://img.shields.io/badge/Android%20%C2%B7%20Windows%20%C2%B7%20Linux-555">
+  <a href="LICENSE.md"><img alt="Licença" src="https://img.shields.io/badge/licen%C3%A7a-n%C3%A3o%20comercial-888"></a>
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇️ Baixar a última versão</b></a>
 </p>
 
 ---
 
-## Recursos
+## ✨ Destaques
 
-**Página inicial (estilo ES File Explorer)**
-- Biblioteca (Fotos, Vídeos, Documentos, Música, Apps), cartões de armazenamento e análise
-- Grade de ferramentas: Limpeza, Nuvem, ZIP, Enviar, Editor, Lixeira, Downloader, Ver no PC, Cofre e Todas
-- Recentes em linha do tempo agrupados por pasta, Favoritos e menu lateral (Locais, Biblioteca, Rede, Ferramentas)
-- Downloader: baixa de um link para Downloads com progresso
+| | |
+|---|---|
+| 📁 **Gerenciador completo** | Abas, lixeira com restauração, comparar pastas, ZIP/7z/RAR, cofre criptografado |
+| 📊 **Análise de espaço** | Mapa de espaço, duplicados, arquivos grandes e limpeza com revisão antes de apagar |
+| 🎬 **Player de vídeo** | Gestos, legendas (.srt, .ass, .smi), faixas de áudio, janela flutuante, MKV/HLS/.ts |
+| 🎵 **Player de música** | Tela de bloqueio, artistas e álbuns, letras sincronizadas, ReplayGain |
+| 💻 **Editor de código** | Erros reais de JS/TS, barra de atalhos no celular, pasta do projeto, abas |
+| 🌐 **Rede e nuvem** | Enviar por código, Wi-Fi, FTP, SFTP, WebDAV, S3, Google Drive, TV (DLNA) |
 
-**Arquivos**
-- Navegação com abas, trilha de pastas clicável, lista ou grade com miniaturas
-- Copiar, recortar, colar (com escolha em conflitos: manter os dois, substituir ou pular), renomear, excluir
-- Progresso em segundo plano com cancelamento; mover entre volumes (interno ↔ cartão SD) copia e apaga com segurança
-- Lixeira própria: tudo que é excluído pode ser restaurado
-- **Comparar pastas** (ex.: fotos do celular × backup no cartão SD ou no PC): o que só existe de cada lado, o que mudou e, se quiser, conferência byte a byte; copia o que falta sem substituir nem apagar nada
-- Busca na pasta (instantânea) e em todas as subpastas
-- Favoritos, acesso rápido (Downloads, Câmera, Documentos…), arquivos ocultos opcionais
-- Compartilhar, abrir com outro app, detalhes (tamanho de pastas calculado)
-
-**Análise e limpeza**
-- Mapa de espaço (treemap): blocos proporcionais ao tamanho, coloridos por tipo; toque para entrar nas pastas
-- Categorias: imagens, vídeos, áudio, documentos, APKs, compactados
-- Arquivos grandes e duplicados (SHA-256). A remoção de duplicados mantém sempre a cópia mais antiga
-  e nunca toca em pastas de projeto (`.git`, `node_modules`…)
-- Limpeza: miniaturas em cache, temporários/logs e instaladores APK, com revisão antes de apagar
-
-**Apps (Android)**
-- Gerenciador de apps: busca, ordenação por nome/tamanho/atualização, apps do sistema opcionais
-- Backup do APK para `Download/Nexa Files Apps` (apps divididos viram `.apks`, instaláveis com SAI)
-- Compartilhar APK, abrir, desinstalar e atalho para os detalhes do app no sistema
-
-**Recentes**
-- Arquivos alterados nos últimos 7 dias, sem o ruído de pastas ocultas e dados internos de apps
-
-**Visualizadores**
-- Galeria com zoom e deslize entre as fotos da pasta
-- Editor de texto (até 2 MB) com aviso de alterações não salvas
-- **Player de vídeo estilo MX Player** (Android): arrastar para avançar/voltar, brilho (lado esquerdo) e volume (lado direito), toque duplo ±10 s, pinça para zoom, velocidade 0,5×–3×, travar controles, modos Ajustar/Preencher/Esticar, legendas .srt/.vtt automáticas, continua de onde parou, próximo vídeo da pasta, giro automático e **janela flutuante** (também ao apertar Home)
-- **Stream por link**: MP4, HLS (.m3u8/IPTV), DASH e rádios online (Ferramentas › Stream)
-- Player de música com playlist da pasta, anterior/próxima e reprodução em segundo plano
-- Tema **preto puro (OLED)** para economizar bateria
-- **7z, RAR, TAR e GZ**: criar 7z (LZMA2, AES-256) e TAR, abrir/extrair 7z, RAR, TAR, .tar.gz e GZ
-- **Verificar integridade**: MD5, SHA-1 e SHA-256 nos detalhes do arquivo, com comparação de hash colado
-- **Editor de código**: destaque de sintaxe (~30 linguagens), números de linha, localizar/substituir, desfazer/refazer
-- **Markdown** com pré-visualização
-- **Editor de imagem**: cortar, girar, ajustes, filtros, desfoque, desenho, texto e emojis
-- **Foto com IA**: tirar o fundo (transparente, cor, desfocado ou outra foto) e apagar objetos, tudo no aparelho; opcional, baixado só por quem usar e removível depois
-- **Fundo verde** no editor com linha do tempo (Android): acha a cor sozinho e põe cor, foto ou vídeo atrás, com prévia ao vivo
-- **Criar vídeo com linha do tempo** (Android): vários vídeos e fotos, dividir, aparar, reordenar arrastando, velocidade, volume, 11 transições, texto/desenho/emoji por trecho, músicas que abaixam quando há som no vídeo, formatos 9:16, 16:9, 1:1 e 4:5, desfazer/refazer
-- **Editor de vídeo**: cortar trecho, silenciar, cortar/girar, ajustes, filtros, texto/desenho por cima, velocidade 0,5×–2× na exportação
-- **PDF**: leitor com busca e modo noturno; juntar PDFs, extrair páginas e criar PDF a partir de fotos
-- **Player com motor próprio (fvp/FFmpeg)**: MKV, AVI, áudio AC3/DTS, escolha de **faixa de áudio e de legenda embutida**; vídeo também no Windows
-- **Renomear em lote**: numerar ("Viagem 01, 02…") ou localizar/substituir, com prévia e sem sobrescrever nada
-- **Cofre com digital**: opcional; a chave fica no Keystore do Android e vale só para aquele cofre
-- **Cofre criptografado**: selecione arquivos ou pastas › Mais › Mover para o cofre. AES-256 (CTR + HMAC-SHA256) com chave protegida por PBKDF2; tranca ao sair do app. Sem a senha não há recuperação
-- ZIP: ver o conteúdo, extrair e compactar
-
-**Rede**
-- **Enviar e receber por código curto**, mesmo longe e em redes diferentes, cifrado de ponta a ponta (protocolo do Magic Wormhole)
-- Vídeos, músicas e imagens da nuvem e dos servidores **abrem sem baixar**
-- Transferir por Wi-Fi: abra o endereço/QR code no navegador do PC para baixar e enviar arquivos.
-- Servidor FTP no celular: acesse as pastas pelo Explorador do Windows ou FileZilla (senha nova a cada início; use só em rede confiável).
-  O endereço tem um código aleatório novo a cada início e o servidor desliga ao sair da tela
-- **SFTP** (com verificação da identidade do servidor, como o OpenSSH; abre na pasta do usuário), **WebDAV** (Nextcloud, ownCloud, Yandex Disk, pCloud, Koofr, 4shared), **S3** (Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO), **Google Drive** (login com a conta Google; Documentos, Planilhas e Apresentações baixam como Office), FTP e SMB (**experimental**). A senha fica no cofre criptografado do sistema, nunca no arquivo de configurações
-- **Procurar na rede**: acha PCs, NAS e servidores (SMB, SFTP, FTP) e cadastra com um toque
-- **Sincronizar pastas** com o servidor (enviar, baixar ou os dois): copia só o que falta, nunca apaga nem sobrescreve
-- **Backup automático**: pastas do aparelho enviadas sozinhas a cada 6 h, diário ou semanal, opcionalmente só no Wi-Fi
-- **Enviar para aparelho**: celular ↔ celular ou celular ↔ PC com o Nexa na mesma rede; quem recebe confirma cada envio
-- **Transmitir para TV** (DLNA): vídeos, músicas e fotos para Samsung, LG, Sony e outras, com controle remoto na tela
-
-**Mais recursos**
-- **Navegação como no ZArchiver**: `..` no topo e seletor de caminho; sobe até `/storage/emulated` (pastas 0 e 999 dos apps duplicados da Xiaomi)
-- **Pastas com emblema** (câmera no DCIM, nota em Música…) e ícone do app nas pastas de apps; lista, lista compacta, grade e grade grande
-- **Análise completa** pelo "%" ao lado do caminho: rosca por tipo, recentes, lixo, duplicados, grandes, redundantes, pastas de apps e lixeira
-- **Miniaturas** de vídeo, capa de música e ícone de APK (com versão e se já está instalado); barra de "já assistido" nos vídeos
-- **Janelas** (abas) com prévia, reabertas ao iniciar; **Copiar/Mover para…**, **Selecionar intervalo**, **Abrir como…**, **Atalho na tela inicial**
-- **Player no nível do MX**: sincronizar legenda e áudio, estilo da legenda, equalizador e volume até 200%, cores do vídeo, timer, repetir trecho A-B, capturar quadro, tocar em segundo plano, decodificador HW/SW
-- **Vídeo para GIF**, juntar vídeos e música de fundo, editor de documentos do Word (.docx)
-- **Caixa de ferramentas** por categoria com "Minhas ferramentas" editáveis
-- **Limpeza automática** (cache, miniaturas, lixeira antiga) e restos de apps desinstalados
-- **Bloquear o app** com digital/PIN e **backup das configurações**
-
-**Visual**
-- Material 3 com cores do papel de parede (Material You, Android 12+), tema claro/escuro
-- Layout adaptável: barra inferior no celular, trilho lateral em telas largas e no Windows
-
-## Instalação
-
-Baixe na aba **[Releases](../../releases)**:
+## 📥 Instalação
 
 | Arquivo | Para |
 |---|---|
-| `NexaFiles-arm64.apk` | Celulares Android dos últimos ~8 anos (recomendado) |
+| `NexaFiles-arm64.apk` | **A maioria dos celulares Android** (recomendado) |
 | `NexaFiles-arm32.apk` | Celulares Android antigos |
-| `NexaFiles-universal.apk` | Se não souber qual escolher (celulares e tablets ARM) |
-| `NexaFiles-x86_64.apk` | Chromebooks e emuladores com processador Intel/AMD |
-| `NexaFiles-Linux-x64.tar.gz` | Linux 64 bits (experimental) — extraia e rode `./nexa_files`; precisa de GTK 3, libsecret e GStreamer |
+| `NexaFiles-universal.apk` | Se não souber qual escolher |
+| `NexaFiles-x86_64.apk` | Chromebooks e emuladores |
 | `NexaFiles-Windows-x64.zip` | Windows 10/11 — extraia e rode `nexa_files.exe` |
+| `NexaFiles-Linux-x64.tar.gz` | Linux (experimental) — extraia e rode `./nexa_files` |
 
-No Android, permita "instalar apps desconhecidos" para o navegador/gerenciador que abriu o APK.
-Na primeira abertura o app pede **Acesso a todos os arquivos**, necessário para um gerenciador de arquivos
-funcionar em todas as pastas.
+No Android, permita "instalar apps desconhecidos" para o app que abriu o APK. Na primeira abertura o Nexa pede
+**Acesso a todos os arquivos**, necessário para um gerenciador de arquivos funcionar em todas as pastas.
 
-## Compilar
+## 🧭 Recursos
 
-Requisitos: [Flutter](https://docs.flutter.dev/get-started/install) 3.50+, JDK 17, Android SDK; para Windows,
+Toque em cada seção para abrir.
+
+<details>
+<summary><b>📁 Arquivos</b></summary>
+
+- Abas (janelas) com prévia, trilha de pastas, `..` no topo e seletor de caminho
+- Lista, lista compacta, grade e grade grande, com miniaturas e emblemas nas pastas
+- Copiar, mover, renomear e excluir em segundo plano, com escolha em conflitos e cancelamento
+- Lixeira própria: tudo que é excluído pode ser restaurado; esvaziar é instantâneo
+- A pasta aberta se atualiza sozinha quando chega um arquivo
+- Comparar pastas (ex.: celular × backup) e copiar só o que falta
+- Renomear em lote, busca na pasta e nas subpastas, favoritos, atalho na tela inicial
+- ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
+- Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
+
+</details>
+
+<details>
+<summary><b>📊 Análise e limpeza</b></summary>
+
+- Mapa de espaço com blocos proporcionais ao tamanho, coloridos por tipo
+- Duplicados (conferidos byte a byte), fotos parecidas e arquivos grandes
+- Limpeza de miniaturas, temporários, logs, APKs e restos de apps desinstalados
+- Limpeza automática opcional; nunca toca em pastas de projeto (`.git`, `node_modules`…)
+
+</details>
+
+<details>
+<summary><b>🖼️ Galeria e imagens</b></summary>
+
+- Fotos agrupadas por mês, pinça para mudar as colunas, data ao rolar e favoritos ❤️
+- Editor de imagem: cortar, girar, ajustes, filtros, desenho, texto e emojis
+- Foto com IA no próprio aparelho: tirar o fundo e apagar objetos (modelo opcional)
+
+</details>
+
+<details>
+<summary><b>🎬 Vídeo</b></summary>
+
+- Arrastar para avançar, brilho e volume nas laterais, toque duplo ±10 s, segurar para 2×
+- Prévia do quadro ao arrastar a barra, zoom, proporções fixas, travar controles
+- Legendas .srt, .vtt, .ass/.ssa e .smi; faixas de áudio e legenda embutidas, lembradas por vídeo
+- Fila de vídeos, marca NOVO, continua de onde parou, janela flutuante
+- Motor FFmpeg: MKV, AVI, AC3/DTS, vídeos .ts e HLS; stream por link e IPTV
+- Editor de vídeo com linha do tempo, transições, fundo verde, vídeo para GIF
+
+</details>
+
+<details>
+<summary><b>🎵 Música</b></summary>
+
+- Continua tocando fora do player, com mini player, tela de bloqueio e tela desligada
+- Biblioteca por artista e por álbum, com nome e capa
+- Letras sincronizadas (.lrc e embutidas), ReplayGain e troca de faixa quase sem pausa
+- Áudios longos (podcasts, audiolivros) voltam de onde pararam
+
+</details>
+
+<details>
+<summary><b>💻 Editor de código</b></summary>
+
+- Destaque de sintaxe para ~30 linguagens, autocompletar e marcação do par de colchetes
+- Erros reais de JavaScript e TypeScript (compilador oficial, no aparelho); JSON, XML e YAML
+- Barra de atalhos no celular: CTRL, SHIFT, setas, símbolos, desfazer e refazer
+- Pasta do projeto, abas, abrir arquivo pelo nome (Ctrl+P) e buscar em todos os arquivos
+- Markdown com pré-visualização, PDF (ler, juntar, extrair) e documentos do Word
+
+</details>
+
+<details>
+<summary><b>🌐 Rede e nuvem</b></summary>
+
+- Enviar e receber por código curto, cifrado de ponta a ponta, mesmo em redes diferentes
+- Transferir pelo navegador do PC (Wi-Fi), servidor FTP e enviar para outro aparelho com o Nexa
+- SFTP, WebDAV (Nextcloud e outros), S3 (R2, B2, MinIO…), Google Drive, FTP e SMB
+- Vídeos, músicas e fotos da nuvem abrem sem baixar
+- Sincronizar pastas e backup automático, sem nunca apagar nem sobrescrever
+- Transmitir para a TV (DLNA) com controle remoto na tela
+
+</details>
+
+<details>
+<summary><b>📱 Apps (Android)</b></summary>
+
+- Lista com busca e ordenação por nome, tamanho ou atualização
+- Backup do APK (apps divididos viram `.apks`), compartilhar, abrir e desinstalar
+
+</details>
+
+<details>
+<summary><b>🎨 Visual e conforto</b></summary>
+
+- Material You com as cores do papel de parede, tema claro, escuro e preto (OLED)
+- Barra inferior no celular, trilho lateral em telas largas e no computador
+- Bloquear o app com digital/PIN, backup das configurações e logs para relatar problemas
+
+</details>
+
+## 🔒 Privacidade
+
+Sem anúncios e sem rastreamento: nada sai do aparelho sem você pedir. Só há rede no que você inicia
+(transferências, servidores, nuvem, TV, modelo da foto com IA e o Downloader). A única exceção é a busca por
+versão nova no GitHub ao abrir o app, que dá para desligar nas Configurações.
+Detalhes na [Política de Privacidade](https://salientekill.github.io/nexa-files/privacidade.html).
+
+## 🛠️ Para desenvolvedores
+
+<details>
+<summary><b>Compilar</b></summary>
+
+Requisitos: [Flutter](https://docs.flutter.dev/get-started/install) 3.50+, JDK 17 e Android SDK; para Windows,
 Visual Studio com "Desenvolvimento para desktop com C++" e o **Modo de Desenvolvedor** do Windows ligado.
 
 ```bash
@@ -125,7 +168,10 @@ flutter build apk --release            # build/app/outputs/flutter-apk/app-relea
 flutter build windows --release        # build/windows/x64/runner/Release/
 ```
 
-### Assinatura do APK
+</details>
+
+<details>
+<summary><b>Assinatura do APK</b></summary>
 
 Para que cada versão nova instale **por cima** da anterior, todas precisam ser assinadas com a mesma chave.
 
@@ -142,7 +188,10 @@ Para que cada versão nova instale **por cima** da anterior, todas precisam ser 
 
 Sem a chave, o APK é assinado com a chave de debug: instala normalmente, mas não atualiza uma versão anterior.
 
-### Publicar uma versão
+</details>
+
+<details>
+<summary><b>Publicar uma versão</b></summary>
 
 ```bash
 bash release.sh          # 1.10.0 -> 1.11.0
@@ -154,32 +203,25 @@ bash release.sh --dry    # só mostra o que faria (combina com os outros)
 As notas saem dos commits `feat:` e `fix:`; para escrever à mão, crie `notas/vX.Y.Z.md` antes. A tag só é criada se
 `.github/workflows/build.yml` passar no `main`; depois ele compila os pacotes e cria a Release.
 
-## Estrutura
+</details>
+
+<details>
+<summary><b>Estrutura do código</b></summary>
 
 ```
 lib/
   core/       lógica sem interface: arquivos, cópia/movimentação, lixeira, análise, ZIP, configurações
   network/    servidores Wi-Fi e FTP, clientes SFTP/WebDAV/FTP/SMB
-  ui/         telas (início, arquivos, análise, rede, visualizadores, configurações)
-android/      código nativo mínimo (volumes, espaço livre, reindexação de mídia)
-test/         testes do núcleo
+  ui/         telas (início, arquivos, análise, rede, visualizadores, editores, configurações)
+android/      código nativo (volumes, mídia, serviço de música, apps)
+assets/ts/    compilador TypeScript usado pelo editor de código
+test/         testes
 legacy/       app Python original (Storage Analyzer PRO), mantido como referência
 ```
 
-## Privacidade
+</details>
 
-O Nexa Files não tem anúncios nem rastreamento, e nada sai do aparelho sem você pedir:
-só há rede no que você inicia (transferência por Wi-Fi, servidor FTP, enviar para aparelho,
-enviar por código, baixar o modelo da foto com IA, transmitir para TV, servidores SFTP/WebDAV/S3/FTP/SMB, Google Drive, backup automático, pesquisa na web e o Downloader).
-A exceção é a busca por versão nova no GitHub ao abrir o app, que dá para desligar nas Configurações.
-Detalhes na [Política de Privacidade](https://salientekill.github.io/nexa-files/privacidade.html).
-
----
-
-Inspirado na experiência de gerenciadores clássicos como o ES File Explorer. Projeto independente,
-sem relação com os donos dessa marca.
-
-## Licença
+## 📄 Licença
 
 Copyright (c) 2026 Salientekill. O código é distribuído sob a
 [PolyForm Noncommercial 1.0.0](LICENSE.md): você pode ler, estudar, compilar e modificar para uso
