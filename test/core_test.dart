@@ -237,6 +237,18 @@ void main() {
       expect(File(restored).readAsStringSync(), 'oi');
       expect(await trash.list(), isEmpty);
     });
+
+    test('apagar de vez some da lista na hora e limpa o disco depois', () async {
+      write('pasta/a/1.txt', '1');
+      write('pasta/b/2.txt', '2');
+      final trash = Trash([StorageVolume(path: tmp.path, label: 't', total: 0, free: 0)], home: tmp.path);
+      final item = await trash.moveToTrash(p('pasta'));
+      await trash.deleteForever(item);
+      expect(await trash.list(), isEmpty);
+      await trash.purgeLater();
+      expect(Directory(p('$trashFolderName/purge')).listSync(), isEmpty);
+      expect(Directory(item.storedPath).existsSync(), isFalse);
+    });
   });
 
   group('análise', () {

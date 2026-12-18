@@ -95,6 +95,7 @@ class Trash {
   }
 
   Future<List<TrashItem>> list() async {
+    purgeLater().ignore();
     final items = <TrashItem>[];
     for (final root in _roots) {
       final info = Directory(joinPath(root, 'info'));
@@ -135,9 +136,44 @@ class Trash {
     return target;
   }
 
+  /// Sai da lixeira na hora (rename para purge/, instantâneo) e o disco é limpo em segundo plano: pastas com
+  /// centenas de milhares de arquivos (figurinhas do WhatsApp) levavam minutos no armazenamento do Android.
   Future<void> deleteForever(TrashItem item) async {
-    await deletePermanently(item.storedPath);
+    final purge = Directory(joinPath(item.trashRoot, 'purge'));
+    try {
+      await purge.create(recursive: true);
+      await renameAny(item.storedPath, joinPath(purge.path, item.id));
+    } on FileSystemException {
+      await deletePermanently(item.storedPath); // sem rename: apaga direto, como antes
+    }
     final info = File(item.infoPath);
     if (await info.exists()) await info.delete();
+    purgeLater();
+  }
+
+  static final _purging = <String, Future<void>>{}; // raiz -> limpeza em andamento
+
+  /// Apaga o que está em purge/, inclusive o que sobrou se o app fechou no meio. Um por raiz de cada vez.
+  Future<void> purgeLater() async {
+    await Future.wait([for (final root in _roots) _purging[root] ??= _purge(root)]);
+  }
+
+  Future<void> _purge(String root) async {
+    await Future<void>.value(); // deixa o ??= gravar no mapa antes do finally poder remover
+    final dir = Directory(joinPath(root, 'purge'));
+    try {
+      // Item por item (a pasta fica): apagar a pasta inteira falha se outro item entrar no meio.
+      while (true) {
+        final left = await dir.exists() ? await dir.list().toList() : const <FileSystemEntity>[];
+        if (left.isEmpty) break;
+        for (final e in left) {
+          await deletePermanently(e.path);
+        }
+      }
+    } on FileSystemException {
+      // Sem permissão ou em uso: fica para a próxima vez que a lixeira abrir.
+    } finally {
+      _purging.remove(root);
+    }
   }
 }
