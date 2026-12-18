@@ -191,7 +191,8 @@ class _TextEditorState extends State<TextEditor> {
       unclosed: (b) => l.editorUnclosed(b),
       unexpected: (b) => l.editorUnexpected(b),
     ));
-    if (_tsOn) {
+    _tsBusy = false;
+    if (_tsOn && _ctrl.text.length <= TsCheck.maxChars) {
       final text = _ctrl.text, brackets = _problems;
       _tsBusy = true;
       TsCheck.check(widget.path, text).then(
