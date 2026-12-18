@@ -197,6 +197,14 @@ void main() {
       f.writeAsStringSync(jsonEncode({...json, 'iter': iter}));
       expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: '$iter');
     }
+    for (final field in ['salt', 'nonce', 'key']) {
+      for (final value in [null, 'não é base64!', 42]) {
+        f.writeAsStringSync(jsonEncode({...json, field: value}));
+        expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: '$field=$value');
+      }
+    }
+    f.writeAsStringSync(jsonEncode({...json, 'nonce': base64.encode(List.filled(20, 1))}));
+    expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: 'nonce longo');
     for (final bad in ['', '{', '[]', '{"iter":"600000"}']) {
       f.writeAsStringSync(bad);
       expect(() => unlockVault(vaultDir, 'segredo 123'), throwsA(isA<VaultException>()), reason: bad);
