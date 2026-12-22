@@ -88,8 +88,14 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias.
-  String labelOf(BrowserTab t) => shortVolume(t.title);
+  /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias. Duas pastas diferentes com o
+  /// mesmo nome mostram também a de cima: "DCIM/Camera" e "Backup/Camera".
+  String labelOf(BrowserTab t) {
+    final name = shortVolume(t.title);
+    final twin = tabs.any((o) => o.path != t.path && shortVolume(o.title) == name);
+    final up = parentOf(t.path);
+    return twin && up != t.path ? '${shortVolume(AppState.instance.displayName(up))}/$name' : name;
+  }
 
   /// "Interno" no lugar de "Armazenamento interno", onde o espaço é pouco.
   static String shortVolume(String label) =>

@@ -109,12 +109,7 @@ void main() {
     File(inSaf('config.ini')).writeAsStringSync('antigo');
     File(local('config.ini')).writeAsStringSync('novo');
 
-    final skip = TransferTask(
-      sources: [local('config.ini')],
-      targetDir: app,
-      move: false,
-      policy: ConflictPolicy.skip,
-    );
+    final skip = TransferTask(sources: [local('config.ini')], targetDir: app, move: false, policy: ConflictPolicy.skip);
     await skip.run();
     expect(File(inSaf('config.ini')).readAsStringSync(), 'antigo');
     expect(File(inSaf('config.ini (1)')).existsSync(), isFalse);

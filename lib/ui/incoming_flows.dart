@@ -21,6 +21,7 @@ import 'viewers/text_editor.dart';
 import 'viewers/zip_viewer.dart';
 import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
+import 'widgets/line_icon.dart';
 
 const incomingChannel = MethodChannel('nexa/intent'); // ver IncomingBridge.kt
 
@@ -115,7 +116,7 @@ Future<void> showShareSheet(BuildContext context, List<IncomingItem> items, Stri
     isScrollControlled: true,
     builder: (ctx) {
       ListTile tile(IconData icon, String title, _ShareAction a, {String? subtitle}) => ListTile(
-        leading: Icon(icon),
+        leading: LineIcon(icon),
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
         onTap: () => Navigator.pop(ctx, a),

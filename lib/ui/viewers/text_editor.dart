@@ -27,6 +27,7 @@ import '../editors/ts_check.dart';
 import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 const _maxEditableBytes = 5 * 1024 * 1024;
 
@@ -237,7 +238,7 @@ class _TextEditorState extends State<TextEditor> {
         children: [
           for (final e in TextEnc.values)
             ListTile(
-              leading: Icon(e == _enc ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
+              leading: LineIcon(e == _enc ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded),
               title: Text(e.label),
               onTap: () => Navigator.pop(ctx, e),
             ),
@@ -515,7 +516,7 @@ class _TextEditorState extends State<TextEditor> {
                       const BackButton(),
                       IconButton(
                         tooltip: context.l10n.editorProject,
-                        icon: const Icon(Icons.account_tree_rounded),
+                        icon: const LineIcon(Icons.account_tree_rounded),
                         onPressed: () => _scaffold.currentState?.openDrawer(),
                       ),
                     ],
@@ -579,12 +580,12 @@ class _TextEditorState extends State<TextEditor> {
     if (!_readOnly && !_preview && !Platform.isAndroid) ...[
       IconButton(
         tooltip: context.l10n.viewerUndo,
-        icon: const Icon(Icons.undo_rounded),
+        icon: const LineIcon(Icons.undo_rounded),
         onPressed: _canUndo ? _ctrl.undo : null,
       ),
       IconButton(
         tooltip: context.l10n.viewerRedo,
-        icon: const Icon(Icons.redo_rounded),
+        icon: const LineIcon(Icons.redo_rounded),
         onPressed: _canRedo ? _ctrl.redo : null,
       ),
     ],
@@ -593,20 +594,28 @@ class _TextEditorState extends State<TextEditor> {
         tooltip: context.l10n.editorProblems,
         icon: Badge(
           label: Text('${_problems.length}'),
-          child: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
+          child: LineIcon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
         ),
         onPressed: () => showProblemsSheet(context, _problems, _goTo),
       ),
     if (_isMarkdown)
       IconButton(
         tooltip: _preview ? context.l10n.viewerEdit : context.l10n.viewerPreview,
-        icon: Icon(_preview ? Icons.edit_rounded : Icons.visibility_rounded),
+        icon: LineIcon(_preview ? Icons.edit_rounded : Icons.visibility_rounded),
         onPressed: () => setState(() => _preview = !_preview),
       ),
     if (_readOnly)
-      IconButton(tooltip: context.l10n.viewerSaveCopy, icon: const Icon(Icons.save_alt_rounded), onPressed: _saveCopy)
+      IconButton(
+        tooltip: context.l10n.viewerSaveCopy,
+        icon: const LineIcon(Icons.save_alt_rounded),
+        onPressed: _saveCopy,
+      )
     else
-      IconButton(tooltip: context.l10n.save, icon: const Icon(Icons.save_rounded), onPressed: _dirty ? _save : null),
+      IconButton(
+        tooltip: context.l10n.save,
+        icon: const LineIcon(Icons.save_rounded),
+        onPressed: _dirty ? _save : null,
+      ),
     PopupMenuButton<String>(
       onSelected: (v) => switch (v) {
         'find' => _find.findMode(),
@@ -629,23 +638,26 @@ class _TextEditorState extends State<TextEditor> {
         if (!_preview)
           PopupMenuItem(
             value: 'find',
-            child: ListTile(leading: const Icon(Icons.search_rounded), title: Text(context.l10n.viewerFind)),
+            child: ListTile(leading: const LineIcon(Icons.search_rounded), title: Text(context.l10n.viewerFind)),
           ),
         if (!_preview && !_readOnly)
           PopupMenuItem(
             value: 'replace',
-            child: ListTile(leading: const Icon(Icons.find_replace_rounded), title: Text(context.l10n.replace)),
+            child: ListTile(leading: const LineIcon(Icons.find_replace_rounded), title: Text(context.l10n.replace)),
           ),
         if (!_preview)
           PopupMenuItem(
             value: 'goto',
-            child: ListTile(leading: const Icon(Icons.low_priority_rounded), title: Text(context.l10n.viewerGoToLine)),
+            child: ListTile(
+              leading: const LineIcon(Icons.low_priority_rounded),
+              title: Text(context.l10n.viewerGoToLine),
+            ),
           ),
         if (!_readOnly) ...[
           PopupMenuItem(
             value: 'encoding',
             child: ListTile(
-              leading: const Icon(Icons.translate_rounded),
+              leading: const LineIcon(Icons.translate_rounded),
               title: Text(context.l10n.viewerEncoding),
               subtitle: Text(_enc.label),
             ),
@@ -653,7 +665,7 @@ class _TextEditorState extends State<TextEditor> {
           PopupMenuItem(
             value: 'eol',
             child: ListTile(
-              leading: const Icon(Icons.keyboard_return_rounded),
+              leading: const LineIcon(Icons.keyboard_return_rounded),
               title: Text(_crlf ? context.l10n.viewerUseLf : context.l10n.viewerUseCrlf),
               subtitle: Text(_crlf ? context.l10n.viewerNowCrlf : context.l10n.viewerNowLf),
             ),
@@ -661,19 +673,22 @@ class _TextEditorState extends State<TextEditor> {
           if (_projectOk) ...[
             PopupMenuItem(
               value: 'project',
-              child: ListTile(leading: const Icon(Icons.account_tree_rounded), title: Text(context.l10n.editorProject)),
+              child: ListTile(
+                leading: const LineIcon(Icons.account_tree_rounded),
+                title: Text(context.l10n.editorProject),
+              ),
             ),
             PopupMenuItem(
               value: 'quick',
               child: ListTile(
-                leading: const Icon(Icons.find_in_page_rounded),
+                leading: const LineIcon(Icons.find_in_page_rounded),
                 title: Text(context.l10n.editorQuickOpen),
               ),
             ),
             PopupMenuItem(
               value: 'search',
               child: ListTile(
-                leading: const Icon(Icons.manage_search_rounded),
+                leading: const LineIcon(Icons.manage_search_rounded),
                 title: Text(context.l10n.editorSearchInFiles),
               ),
             ),
@@ -682,34 +697,37 @@ class _TextEditorState extends State<TextEditor> {
             PopupMenuItem(
               value: 'comment',
               child: ListTile(
-                leading: const Icon(Icons.code_off_rounded),
+                leading: const LineIcon(Icons.code_off_rounded),
                 title: Text(context.l10n.editorToggleComment),
               ),
             ),
           PopupMenuItem(
             value: 'recent',
-            child: ListTile(leading: const Icon(Icons.history_rounded), title: Text(context.l10n.viewerRecent)),
+            child: ListTile(leading: const LineIcon(Icons.history_rounded), title: Text(context.l10n.viewerRecent)),
           ),
         ],
         PopupMenuItem(
           value: 'keys',
-          child: ListTile(leading: const Icon(Icons.keyboard_rounded), title: Text(context.l10n.editorShortcuts)),
+          child: ListTile(leading: const LineIcon(Icons.keyboard_rounded), title: Text(context.l10n.editorShortcuts)),
         ),
         PopupMenuItem(
           value: 'wrap',
           child: ListTile(
-            leading: Icon(_wrap ? Icons.notes_rounded : Icons.wrap_text_rounded),
+            leading: LineIcon(_wrap ? Icons.notes_rounded : Icons.wrap_text_rounded),
             title: Text(_wrap ? context.l10n.viewerNoWrap : context.l10n.viewerWrap),
           ),
         ),
         PopupMenuItem(
           value: 'bigger',
-          child: ListTile(leading: const Icon(Icons.text_increase_rounded), title: Text(context.l10n.viewerFontBigger)),
+          child: ListTile(
+            leading: const LineIcon(Icons.text_increase_rounded),
+            title: Text(context.l10n.viewerFontBigger),
+          ),
         ),
         PopupMenuItem(
           value: 'smaller',
           child: ListTile(
-            leading: const Icon(Icons.text_decrease_rounded),
+            leading: const LineIcon(Icons.text_decrease_rounded),
             title: Text(context.l10n.viewerFontSmaller),
           ),
         ),

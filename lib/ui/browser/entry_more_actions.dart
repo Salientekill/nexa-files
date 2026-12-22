@@ -16,6 +16,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'browser_controller.dart';
 import 'entry_actions.dart';
+import '../widgets/line_icon.dart';
 
 // Ações do menu de arquivo trazidas do ES: Copiar/Mover para…, atalho na tela inicial,
 // Abrir como e Pesquisar na web.
@@ -105,7 +106,7 @@ Future<void> openAsFlow(BuildContext context, FsEntry e) async {
     showDragHandle: true,
     builder: (ctx) {
       Widget item(String id, IconData icon, String label) =>
-          ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(ctx, id));
+          ListTile(leading: LineIcon(icon), title: Text(label), onTap: () => Navigator.pop(ctx, id));
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

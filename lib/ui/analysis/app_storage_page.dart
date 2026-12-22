@@ -8,6 +8,7 @@ import '../../core/format.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Cores das três partes (paleta validada dos gráficos, ver DESIGN.md).
 List<Color> _partColors(BuildContext context) {
@@ -190,7 +191,7 @@ class _AppStoragePageState extends State<AppStoragePage> {
               ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.info_outline_rounded),
+                leading: const LineIcon(Icons.info_outline_rounded),
                 title: Text(l.analysisOpenAppInfo),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -200,7 +201,7 @@ class _AppStoragePageState extends State<AppStoragePage> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.cleaning_services_outlined),
+                leading: const LineIcon(Icons.cleaning_services_outlined),
                 title: Text(l.analysisClearCacheHint),
                 subtitle: Text(l.analysisClearCacheExplain),
               ),
@@ -240,7 +241,7 @@ class _PermissionCard extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onGrant,
-                icon: const Icon(Icons.lock_open_rounded),
+                icon: const LineIcon(Icons.lock_open_rounded),
                 label: Text(context.l10n.analysisGrantAccess),
               ),
             ],
@@ -382,7 +383,7 @@ class _AppIcon extends StatelessWidget {
     child: FutureBuilder<Uint8List?>(
       future: appIcon(package),
       builder: (_, snap) => snap.data == null
-          ? Icon(Icons.android_rounded, color: Theme.of(context).colorScheme.outline)
+          ? LineIcon(Icons.android_rounded, color: Theme.of(context).colorScheme.outline)
           : Image.memory(snap.data!, gaplessPlayback: true),
     ),
   );

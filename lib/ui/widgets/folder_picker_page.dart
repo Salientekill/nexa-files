@@ -7,6 +7,7 @@ import '../../core/format.dart';
 import '../../core/fs.dart';
 import 'common.dart';
 import '../../l10n/l10n.dart';
+import 'line_icon.dart';
 
 /// Escolhe uma pasta navegando pelo armazenamento (Copiar para…, Mover para…, destino de backup).
 Future<String?> pickFolder(BuildContext context, {required String title, String? start, String? ok}) =>
@@ -74,7 +75,7 @@ class _FolderPickerState extends State<_FolderPicker> {
     });
     try {
       final all = await listDirectory(_dir, showHidden: AppState.instance.settings.showHidden);
-      int byName(FsEntry a, FsEntry b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      int byName(FsEntry a, FsEntry b) => compareNames(a.name, b.name);
       final dirs = all.where((e) => e.isDir).toList()..sort(byName);
       final accept = widget.accept;
       final files = accept == null
@@ -139,7 +140,7 @@ class _FolderPickerState extends State<_FolderPicker> {
           actions: [
             IconButton(
               tooltip: context.l10n.commonNewFolder,
-              icon: const Icon(Icons.create_new_folder_rounded),
+              icon: const LineIcon(Icons.create_new_folder_rounded),
               onPressed: _newFolder,
             ),
           ],
@@ -147,14 +148,14 @@ class _FolderPickerState extends State<_FolderPicker> {
         floatingActionButton: !fileMode
             ? FloatingActionButton.extended(
                 onPressed: () => Navigator.pop(context, _dir),
-                icon: const Icon(Icons.check_rounded),
+                icon: const LineIcon(Icons.check_rounded),
                 label: Text(widget.ok),
               )
             : _chosen.isEmpty
             ? null
             : FloatingActionButton.extended(
                 onPressed: () => Navigator.pop(context, List<String>.of(_chosen)),
-                icon: const Icon(Icons.check_rounded),
+                icon: const LineIcon(Icons.check_rounded),
                 label: Text(context.l10n.commonLabelWithCount(_chosen.length, widget.ok)),
               ),
         body: Column(
@@ -188,7 +189,7 @@ class _FolderPickerState extends State<_FolderPicker> {
                       children: [
                         if (canUp)
                           ListTile(
-                            leading: const Icon(Icons.arrow_upward_rounded),
+                            leading: const LineIcon(Icons.arrow_upward_rounded),
                             title: const Text('..'),
                             onTap: () => _go(parentOf(_dir)),
                           ),

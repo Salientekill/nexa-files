@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'entry_actions.dart';
+import '../widgets/line_icon.dart';
 
 /// "Área de transferência" (ES Clipboard): os últimos conjuntos copiados/recortados para colar de novo
 /// em [targetDir]. O "Colar aqui" da barra continua usando só o mais recente.
@@ -45,7 +46,7 @@ Future<void> showClipboardSheet(BuildContext context, String targetDir) async {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: identical(c, app.clipboard) ? const Icon(Icons.push_pin_rounded, size: 18) : null,
+                trailing: identical(c, app.clipboard) ? const LineIcon(Icons.push_pin_rounded, size: 18) : null,
                 onTap: () => Navigator.pop(ctx, c),
               ),
           ],

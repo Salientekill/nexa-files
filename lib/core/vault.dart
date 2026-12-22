@@ -319,7 +319,7 @@ List<VaultItem> listVault(Uint8List key, String vaultDir) {
       // Arquivo estranho/corrompido: não derruba a lista inteira.
     }
   }
-  return items..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return items..sort((a, b) => compareNames(a.name, b.name));
 }
 
 /// Cifra e confere o conteúdo inteiro (MAC de todos os blocos): depois disso dá para apagar o original.

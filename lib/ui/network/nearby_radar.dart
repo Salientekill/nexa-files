@@ -190,20 +190,26 @@ class _NearbyRadarState extends State<NearbyRadar> with WidgetsBindingObserver {
               onTap: _rename,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
-                child: Row(
-                  children: [
-                    Text(l10n.linkRename, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        _name,
-                        maxLines: 1,
-                        textAlign: TextAlign.end,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                      ),
+                child: Align(
+                  heightFactor: 1,
+                  // Com letra grande o nome desce para a linha de baixo.
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        Text(l10n.linkRename, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                        Text(
+                          _name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

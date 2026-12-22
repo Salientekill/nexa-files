@@ -15,6 +15,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'remote_browser_page.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Quem está com acesso a este aparelho agora (null = ninguém).
 final linkGuests = ValueNotifier<List<LinkRequest>>(const []);
@@ -163,7 +164,7 @@ class _PermitDialogState extends State<_PermitDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
-      icon: const Icon(Icons.phonelink_rounded),
+      icon: const LineIcon(Icons.phonelink_rounded),
       title: Text(l10n.linkAskTitle),
       contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
       content: SingleChildScrollView(
@@ -179,7 +180,7 @@ class _PermitDialogState extends State<_PermitDialog> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               title: Text(l10n.linkFolder),
               subtitle: Text(_root, maxLines: 2, overflow: TextOverflow.ellipsis),
-              trailing: const Icon(Icons.folder_open_rounded),
+              trailing: const LineIcon(Icons.folder_open_rounded),
               onTap: _pick,
             ),
             SwitchListTile(

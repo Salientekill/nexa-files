@@ -57,7 +57,7 @@ class Breadcrumbs extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final crumbs = _crumbs();
     return SizedBox(
-      height: 34,
+      height: 40,
       // shrinkWrap + Align: caminho curto fica à esquerda; longo rola mantendo a pasta atual visível.
       child: Align(
         alignment: Alignment.centerLeft,
@@ -81,7 +81,7 @@ class Breadcrumbs extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   onTap: last ? null : () => onTap(p),
                   child: Container(
-                    height: 34,
+                    height: 40,
                     alignment: Alignment.center,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
@@ -182,7 +182,7 @@ class SortButton extends StatelessWidget {
         ),
       ],
       child: Container(
-        height: 34,
+        height: 40,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(left: 8, right: 12),
         child: Text(
@@ -222,15 +222,17 @@ class SelectionActions extends StatelessWidget {
               color: color ?? scheme.onSurface.withValues(alpha: .87),
             ),
             const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.2,
-                fontWeight: FontWeight.w500,
-                color: color ?? scheme.onSurface.withValues(alpha: .87),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: color ?? scheme.onSurface.withValues(alpha: .87),
+                ),
               ),
             ),
           ],
@@ -511,7 +513,7 @@ class EntryListTile extends StatelessWidget {
                           if (AppState.instance.isPinned(entry.path))
                             Padding(
                               padding: const EdgeInsets.only(left: 4),
-                              child: Icon(
+                              child: LineIcon(
                                 Icons.push_pin_rounded,
                                 size: 14,
                                 color: scheme.primary,
@@ -539,7 +541,7 @@ class EntryListTile extends StatelessWidget {
                       ? Center(child: _CheckBox(selected))
                       : IconButton(
                           tooltip: context.l10n.browserOptions,
-                          icon: Icon(Icons.more_vert_rounded, size: 20, color: scheme.onSurfaceVariant),
+                          icon: LineIcon(Icons.more_vert_rounded, size: 20, color: scheme.onSurfaceVariant),
                           onPressed: onMenu,
                         ),
                 ),
@@ -642,7 +644,7 @@ class EntryGridTile extends StatelessWidget {
                           Positioned(
                             top: 0,
                             left: 0,
-                            child: Icon(
+                            child: LineIcon(
                               Icons.push_pin_rounded,
                               size: 16,
                               color: scheme.primary,
@@ -656,7 +658,7 @@ class EntryGridTile extends StatelessWidget {
                             child: CircleAvatar(
                               radius: 12,
                               backgroundColor: scheme.primary,
-                              child: Icon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
+                              child: LineIcon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
                             ),
                           ),
                       ],

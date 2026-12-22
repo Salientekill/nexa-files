@@ -4,6 +4,7 @@ import '../core/app_state.dart';
 import '../core/transfer.dart';
 import '../l10n/l10n.dart';
 import '../network/remote_transfer.dart';
+import 'widgets/line_icon.dart';
 
 /// Cartões flutuantes com o progresso de cópias/movimentações em andamento.
 class TasksPanel extends StatelessWidget {
@@ -82,7 +83,7 @@ class _TaskCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, color: scheme.onSurface),
+                  LineIcon(icon, color: scheme.onSurface),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

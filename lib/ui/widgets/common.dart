@@ -66,6 +66,7 @@ class UsageRing extends StatelessWidget {
         Center(
           child: Text(
             '${(fraction * 100).round()}%',
+            textScaler: TextScaler.noScaling, // cabe só dentro do anel
             style: TextStyle(fontSize: size * .23, fontWeight: FontWeight.w700),
           ),
         ),
@@ -73,6 +74,12 @@ class UsageRing extends StatelessWidget {
     ),
   );
 }
+
+/// Letra do sistema bem maior que o normal: grades com menos colunas, cartões empilhados e nomes em duas linhas.
+bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
+
+/// Colunas de uma grade de ícones com nome embaixo: 5 vira 3 com letra grande, para o nome caber.
+int iconColumns(BuildContext context, int normal) => largeText(context) ? (normal * .6).ceil() : normal;
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
@@ -128,14 +135,14 @@ class LineRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: largeText(context) ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
                 if (subtitle case final s?)
                   Text(
                     s,
-                    maxLines: 1,
+                    maxLines: largeText(context) ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
@@ -182,7 +189,7 @@ class WarningText extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.warning_amber_rounded, color: Color(0xFFF5A524), size: 22),
+      const LineIcon(Icons.warning_amber_rounded, color: Color(0xFFF5A524), size: 22),
       const SizedBox(width: 10),
       Expanded(
         child: Text(
@@ -231,7 +238,7 @@ class _PasswordFieldState extends State<PasswordField> {
       errorText: widget.error,
       suffixIcon: IconButton(
         tooltip: _hidden ? context.l10n.showPassword : context.l10n.hidePassword,
-        icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+        icon: LineIcon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
         onPressed: () => setState(() => _hidden = !_hidden),
       ),
     ),
@@ -266,7 +273,7 @@ class EmptyState extends StatelessWidget {
                 width: 104,
                 height: 104,
                 decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
-                child: Icon(icon, size: 48, color: scheme.primary),
+                child: LineIcon(icon, size: 48, color: scheme.primary),
               ),
             ),
             const SizedBox(height: 20),
@@ -410,7 +417,7 @@ class FileIcon extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             img,
-            Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
+            LineIcon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
             if (modified != null && VideoSeen.isNew(path, modified!))
               Positioned(
                 left: 2,

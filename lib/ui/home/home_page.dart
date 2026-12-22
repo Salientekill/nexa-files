@@ -91,26 +91,36 @@ class HomePage extends StatelessWidget {
                   onOpen: (k) => k == null ? _push(context, const AppsPage()) : _push(context, ItemsPage.kind(root, k)),
                 ),
                 const SizedBox(height: 14),
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Um pouco mais largo ao lado da análise: "Armazenamento" não cabe na metade em tela estreita.
-                      Expanded(
-                        flex: external == null ? 9 : 8,
-                        child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openPlace(root)),
-                      ),
-                      const SizedBox(width: 8),
-                      // Com cartão SD ou pendrive, ele fica ao lado do interno e a análise desce.
-                      Expanded(
-                        flex: 8,
-                        child: external == null
-                            ? analyze
-                            : _StorageCard(volume: external, onTap: () => Nav.instance.openPlace(external.path)),
-                      ),
-                    ],
+                if (largeText(context)) ...[
+                  _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openPlace(root)),
+                  const SizedBox(height: 8),
+                  external == null
+                      ? analyze
+                      : _StorageCard(volume: external, onTap: () => Nav.instance.openPlace(external.path)),
+                ] else
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Um pouco mais largo ao lado da análise: "Armazenamento" não cabe na metade em tela estreita.
+                        Expanded(
+                          flex: external == null ? 9 : 8,
+                          child: _StorageCard(
+                            volume: app.volumes.firstOrNull,
+                            onTap: () => Nav.instance.openPlace(root),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Com cartão SD ou pendrive, ele fica ao lado do interno e a análise desce.
+                        Expanded(
+                          flex: 8,
+                          child: external == null
+                              ? analyze
+                              : _StorageCard(volume: external, onTap: () => Nav.instance.openPlace(external.path)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 if (external != null) ...[const SizedBox(height: 8), analyze],
                 for (final v in app.volumes.skip(1).where((v) => v != external)) ...[
                   const SizedBox(height: 8),
@@ -119,7 +129,7 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 9),
                 GridView(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+                    crossAxisCount: iconColumns(context, MediaQuery.sizeOf(context).width > 600 ? 10 : 5),
                     // Ícone 44, vãos de 5 e uma linha de nome, que cresce com a letra do sistema.
                     mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
                   ),
@@ -170,28 +180,33 @@ class _Library extends StatelessWidget {
       else
         (FileKind.apk, l10n.homeLibPrograms, Icons.apps_rounded, FileKind.apk.accent),
     ];
-    return Row(
-      children: [
-        for (final (kind, label, icon, color) in items)
-          Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => onOpen(kind),
-              child: Column(
-                children: [
-                  IconBadge(icon, color, size: 52),
-                  const SizedBox(height: 5),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-                  ),
-                ],
+    final columns = iconColumns(context, items.length);
+    return LayoutBuilder(
+      builder: (context, box) => Wrap(
+        runSpacing: 10,
+        children: [
+          for (final (kind, label, icon, color) in items)
+            SizedBox(
+              width: (box.maxWidth / columns).floorToDouble(),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => onOpen(kind),
+                child: Column(
+                  children: [
+                    IconBadge(icon, color, size: 52),
+                    const SizedBox(height: 5),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -479,7 +494,7 @@ class _SectionTitle extends StatelessWidget {
                     child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(width: 4),
-                  Icon(
+                  LineIcon(
                     open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                     size: 18,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -539,7 +554,7 @@ class _FavoritesState extends State<_Favorites> {
               onTap: () => openBookmark(context, b),
               trailing: IconButton(
                 tooltip: context.l10n.browserRemoveBookmark,
-                icon: const Icon(Icons.star_rounded, size: 20),
+                icon: const LineIcon(Icons.star_rounded, size: 20),
                 color: scheme.primary,
                 onPressed: () => app.toggleBookmark(b),
               ),

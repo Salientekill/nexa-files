@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'items_page.dart';
 import 'folder_sizes_page.dart';
+import '../widgets/line_icon.dart';
 
 // Cards da Análise no formato do ES: título com o total em destaque, uma linha de explicação, prévia
 // dos maiores itens e "Ver tudo →" para a lista completa.
@@ -91,7 +92,7 @@ class PreviewCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onOpen,
                   iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  icon: const LineIcon(Icons.arrow_forward_rounded, size: 18),
                   label: Text(
                     action ?? context.l10n.analysisSeeAll,
                     style: const TextStyle(fontWeight: FontWeight.w700),

@@ -33,6 +33,7 @@ import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 /// Seções da Caixa de ferramentas (como no ES).
 enum ToolCategory {
@@ -436,10 +437,13 @@ class _AllToolsPageState extends State<AllToolsPage> {
     final l10n = context.l10n;
     final all = hubTools();
     final mine = homeTools();
-    final columns = MediaQuery.sizeOf(context).width > 600 ? 6 : 4;
+    final columns = iconColumns(context, MediaQuery.sizeOf(context).width > 600 ? 6 : 4);
     Widget grid(List<HubTool> tools, {required bool inMine}) => GridView(
       // Altura fixa = ícone + rótulo: sem a sobra embaixo que a proporção .9 deixava.
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: 92),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: 64 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
+      ),
       shrinkWrap: true,
       padding: const EdgeInsets.symmetric(vertical: 8),
       physics: const NeverScrollableScrollPhysics(),
@@ -453,7 +457,7 @@ class _AllToolsPageState extends State<AllToolsPage> {
                 : CircleAvatar(
                     radius: 10,
                     backgroundColor: inMine || mine.any((m) => m.id == t.id) ? scheme.error : scheme.primary,
-                    child: Icon(
+                    child: LineIcon(
                       inMine || mine.any((m) => m.id == t.id) ? Icons.remove_rounded : Icons.add_rounded,
                       size: 14,
                       color: Colors.white,

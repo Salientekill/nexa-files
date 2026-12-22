@@ -10,6 +10,7 @@ import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 /// Aba "Backups" dos Apps: APKs salvos na pasta de backup, com instalar e excluir. Recarrega ao
 /// voltar para a aba (o TabBarView recria a página).
@@ -84,12 +85,12 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
                 if (installable)
                   IconButton(
                     tooltip: context.l10n.appsInstall,
-                    icon: const Icon(Icons.install_mobile_rounded),
+                    icon: const LineIcon(Icons.install_mobile_rounded),
                     onPressed: () => _install(f),
                   ),
                 IconButton(
                   tooltip: context.l10n.delete,
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const LineIcon(Icons.delete_outline_rounded),
                   onPressed: () => _delete(f),
                 ),
               ],

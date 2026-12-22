@@ -11,6 +11,7 @@ import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
+import '../widgets/line_icon.dart';
 
 /// Primeira tela da Análise: uso real do volume e quanto dá para liberar. Tocar no uso abre o gasto por categoria.
 class StorageHero extends StatefulWidget {
@@ -87,7 +88,7 @@ class _StorageHeroState extends State<StorageHero> {
                       ),
                     ),
                     if (idx != null)
-                      Icon(
+                      LineIcon(
                         _kinds ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                         size: 20,
                         color: scheme.onSurfaceVariant,

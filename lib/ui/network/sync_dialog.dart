@@ -6,6 +6,7 @@ import '../../network/folder_sync.dart';
 import '../../network/remote_fs.dart';
 import '../browser/browser_controller.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Sincroniza a pasta aberta em Arquivos com [remoteDir]: compara, mostra o plano e copia o que falta.
 Future<void> syncFlow(BuildContext context, RemoteFs fs, String remoteDir) async {
@@ -45,13 +46,13 @@ class _ModeDialogState extends State<_ModeDialog> {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.phone_android_rounded),
+            leading: const LineIcon(Icons.phone_android_rounded),
             title: Text(AppState.instance.friendlyPath(widget.localDir)),
             subtitle: Text(context.l10n.netSyncLocalHint),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.dns_rounded),
+            leading: const LineIcon(Icons.dns_rounded),
             title: Text(widget.remoteDir),
             subtitle: Text(context.l10n.netSyncRemoteHint),
           ),

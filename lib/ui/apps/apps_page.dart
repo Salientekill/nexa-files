@@ -16,6 +16,7 @@ import '../widgets/common.dart';
 import 'app_backups_tab.dart';
 import 'app_leftovers.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 enum _AppSort { name, size, updated }
 
@@ -221,12 +222,12 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                 const Divider(),
                 if (app.launchable)
                   ListTile(
-                    leading: const Icon(Icons.open_in_new_rounded),
+                    leading: const LineIcon(Icons.open_in_new_rounded),
                     title: Text(ctx.l10n.open),
                     onTap: () => run(() => launchApp(app.package)),
                   ),
                 ListTile(
-                  leading: const Icon(Icons.save_alt_rounded),
+                  leading: const LineIcon(Icons.save_alt_rounded),
                   title: Text(ctx.l10n.appsBackupApk),
                   subtitle: Text(
                     app.splits.isEmpty
@@ -236,19 +237,19 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   onTap: () => run(() => _backup(app)),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.share_rounded),
+                  leading: const LineIcon(Icons.share_rounded),
                   title: Text(ctx.l10n.appsShareApk),
                   onTap: () => run(() => _backup(app, share: true)),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.info_outline_rounded),
+                  leading: const LineIcon(Icons.info_outline_rounded),
                   title: Text(ctx.l10n.appsSystemDetails),
                   subtitle: Text(ctx.l10n.appsSystemDetailsHint),
                   onTap: () => run(() => openAppDetails(app.package)),
                 ),
                 if (!app.system)
                   ListTile(
-                    leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
+                    leading: LineIcon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
                     title: Text(ctx.l10n.appsUninstall, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
                     onTap: () => run(() => _uninstall(app)),
                   ),
@@ -279,7 +280,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
             leading: selecting
                 ? IconButton(
                     tooltip: context.l10n.appsClearSelection,
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const LineIcon(Icons.close_rounded),
                     onPressed: () => setState(_selected.clear),
                   )
                 : null,
@@ -293,19 +294,19 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
               if (selecting && !_batchBusy) ...[
                 IconButton(
                   tooltip: context.l10n.appsBackupApks,
-                  icon: const Icon(Icons.save_alt_rounded),
+                  icon: const LineIcon(Icons.save_alt_rounded),
                   onPressed: _batchBackup,
                 ),
                 IconButton(
                   tooltip: context.l10n.appsUninstall,
-                  icon: const Icon(Icons.delete_outline_rounded),
+                  icon: const LineIcon(Icons.delete_outline_rounded),
                   onPressed: _batchUninstall,
                 ),
               ],
               if (!selecting)
                 PopupMenuButton<Object>(
                   tooltip: context.l10n.appsSortFilter,
-                  icon: const Icon(Icons.tune_rounded),
+                  icon: const LineIcon(Icons.tune_rounded),
                   onSelected: (v) => setState(() => v is _AppSort ? _sort = v : _showSystem = !_showSystem),
                   itemBuilder: (_) => [
                     CheckedPopupMenuItem(
@@ -347,7 +348,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                     child: TextField(
                       decoration: InputDecoration(
                         hintText: context.l10n.appsSearch,
-                        prefixIcon: const Icon(Icons.search_rounded),
+                        prefixIcon: const LineIcon(Icons.search_rounded),
                         isDense: true,
                       ),
                       onChanged: (q) => setState(() => _query = q),
@@ -428,7 +429,7 @@ class _AppIcon extends StatelessWidget {
     child: FutureBuilder<Uint8List?>(
       future: appIcon(package),
       builder: (_, snap) => snap.data == null
-          ? Icon(Icons.android_rounded, color: Theme.of(context).colorScheme.outline)
+          ? LineIcon(Icons.android_rounded, color: Theme.of(context).colorScheme.outline)
           : Image.memory(snap.data!, gaplessPlayback: true),
     ),
   );

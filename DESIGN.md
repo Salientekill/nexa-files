@@ -172,7 +172,9 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 - Selection: 22px checkbox at the end of the row, row tinted with half-strength `secondaryContainer`, `FloatingBar` with the actions. Marking a file never moves the list.
 - Home sections (tools, Recentes, Favoritos) sit straight on the background, no card. Recentes is a flat list of the last 4 files.
 - At 840px and wider: NavigationRail with app icon. Four tabs: Início, Arquivos, Análise, Rede. The drawer belongs to the shell Scaffold so it covers the bottom bar.
-- Touch targets at least 48dp; text scales with the system font size.
+- Touch targets at least 48dp where the row allows (40 in the path line); text scales with the system font size. Above 130% (`largeText`) icon grids drop to 3 columns, home cards stack and row texts take two lines.
+- Names sort naturally (`compareNames`): nota_2 before nota_10. Two windows on folders with the same name show the parent: "DCIM/Camera".
+- Icons are `LineIcon` everywhere; only the video/music player controls and the timeline keep the filled Material ones, for contrast over media.
 
 ## Elevation & Depth
 

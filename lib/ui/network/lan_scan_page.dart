@@ -13,6 +13,7 @@ import '../home/hub_tools.dart';
 import 'device_link_gate.dart';
 import 'server_dialog.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Procura na rede Wi-Fi: aparelhos com o Nexa (um toque pede acesso) e PCs, NAS e servidores para cadastrar.
 class LanScanPage extends StatefulWidget {
@@ -107,7 +108,7 @@ class _LanScanPageState extends State<LanScanPage> {
             l10n.linkDevices,
             trailing: TextButton.icon(
               onPressed: _running ? null : _again,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const LineIcon(Icons.refresh_rounded),
               label: Text(_running ? l10n.netSearching : l10n.linkSearchAgain),
             ),
           ),
@@ -122,12 +123,12 @@ class _LanScanPageState extends State<LanScanPage> {
                     ),
                     title: Text(p.name),
                     subtitle: Text('${p.host} • ${l10n.linkTapToConnect}'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const LineIcon(Icons.chevron_right_rounded),
                     onTap: () => connectToPeer(context, p),
                   ),
                 if (_peers.isEmpty)
                   ListTile(
-                    leading: const Icon(Icons.radar_rounded),
+                    leading: const LineIcon(Icons.radar_rounded),
                     title: Text(_running ? l10n.netSearching : l10n.linkNone),
                     subtitle: Text(l10n.linkNoneHint),
                   ),
@@ -151,7 +152,7 @@ class _LanScanPageState extends State<LanScanPage> {
                   ListTile(
                     title: Text(l10n.linkFirewall),
                     subtitle: Text(l10n.linkFirewallHint),
-                    trailing: const Icon(Icons.shield_outlined),
+                    trailing: const LineIcon(Icons.shield_outlined),
                     onTap: _allowFirewall,
                   ),
               ],

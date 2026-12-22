@@ -81,7 +81,7 @@ List<ZipEntryInfo> archiveChildren(List<ZipEntryInfo> entries, String dir) {
       files.add(ZipEntryInfo(name, e.size, false));
     }
   }
-  int byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+  int byName(String a, String b) => compareNames(a, b);
   return [
     for (final d in (dirs.keys.toList()..sort(byName))) ZipEntryInfo('$prefix$d', dirs[d]!, true),
     ...files..sort((a, b) => byName(a.name, b.name)),

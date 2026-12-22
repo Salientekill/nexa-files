@@ -234,7 +234,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
     ];
     return GridView(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+        crossAxisCount: iconColumns(context, MediaQuery.sizeOf(context).width > 600 ? 10 : 5),
         // Ícone 44, vãos de 5 e até duas linhas de nome.
         mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.2 * 2,
       ),

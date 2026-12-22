@@ -172,7 +172,7 @@ FolderComparison compareTrees(
       different.add(DiffItem(rel, fa, fb));
     }
   }
-  different.sort((x, y) => x.rel.toLowerCase().compareTo(y.rel.toLowerCase()));
+  different.sort((x, y) => compareNames(x.rel, y.rel));
   return FolderComparison(
     onlyA: _collapse(missingInB, aFiles, bDirs.keys.toSet()),
     onlyB: _collapse(missingInA, bFiles, aDirs.keys.toSet()),
@@ -221,7 +221,7 @@ List<OnlyItem> _collapse(List<String> missing, Map<String, TreeFile> files, Set<
     for (final MapEntry(key: rel, value: (n, bytes)) in groups.entries)
       OnlyItem(rel, bytes: bytes, files: n, dir: true),
     ...loose,
-  ]..sort((x, y) => x.rel.toLowerCase().compareTo(y.rel.toLowerCase()));
+  ]..sort((x, y) => compareNames(x.rel, y.rel));
 }
 
 String _abs(String root, String rel) => rel.split('/').fold(root, joinPath);

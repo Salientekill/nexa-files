@@ -598,7 +598,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               // Propriedades à vista no topo (antes só no fim da lista, fácil de não achar).
               trailing: IconButton(
                 tooltip: context.l10n.details,
-                icon: const Icon(Icons.info_outline_rounded),
+                icon: const LineIcon(Icons.info_outline_rounded),
                 onPressed: () {
                   close();
                   showDetails(context, e);
@@ -829,7 +829,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
-              leading: Icon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
+              leading: LineIcon(app.isBookmarked(e.path) ? Icons.star_rounded : Icons.star_outline_rounded),
               title: Text(
                 app.isBookmarked(e.path) ? context.l10n.browserRemoveBookmark : context.l10n.browserAddBookmark,
               ),
@@ -839,7 +839,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: Icon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+              leading: LineIcon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
               title: Text(app.isPinned(e.path) ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
               onTap: () {
                 close();
@@ -864,7 +864,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: Icon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
+              leading: LineIcon(Icons.delete_outline_rounded, color: Theme.of(ctx).colorScheme.error),
               title: Text(context.l10n.delete, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
               onTap: () {
                 close();

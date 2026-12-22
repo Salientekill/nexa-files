@@ -161,4 +161,33 @@ void main() {
     await expectLater(slow.result, throwsA(isA<JobCancelled>()));
     expect(await s.query(tmp.path, _fileCount), 31); // o isolate segue respondendo
   });
+
+  test('ordem natural: nota_2 antes de nota_10, com zeros e números enormes', () {
+    final names = [
+      'nota_10',
+      'Nota_2',
+      'nota_1',
+      'nota_02',
+      'a10b2',
+      'a10b10',
+      'a9',
+      '9',
+      '10',
+      'x999999999999999999999999999999',
+      'x1',
+    ];
+    expect(names..sort(compareNames), [
+      '9',
+      '10',
+      'a9',
+      'a10b2',
+      'a10b10',
+      'nota_1',
+      'Nota_2',
+      'nota_02',
+      'nota_10',
+      'x1',
+      'x999999999999999999999999999999', //
+    ]);
+  });
 }

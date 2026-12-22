@@ -1954,5 +1954,6 @@
   "safAllow": "Allow access",
   "safDeniedRoot": "Access wasn't granted. Open an app's folder here and allow just that one.",
   "safDenied": "Access wasn't granted. This device may not allow access to this folder.",
-  "homeVersion": "version {v}"
+  "homeVersion": "version {v}",
+  "browserSlowFolder": "Opening a large folder…"
 }

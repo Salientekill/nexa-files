@@ -3,6 +3,7 @@ import 'package:re_editor/re_editor.dart';
 
 import '../../core/text_encoding.dart' show expandReplacement, regexReplaceAll;
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 /// Barra de localizar/substituir do editor (o re_editor só traz o controlador, não a interface).
 class FindPanel extends StatelessWidget implements PreferredSizeWidget {
@@ -90,33 +91,37 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                   IconButton(
                     tooltip: l10n.editorMatchCase,
                     isSelected: value.option.caseSensitive,
-                    icon: const Icon(Icons.text_fields_rounded),
+                    icon: const LineIcon(Icons.text_fields_rounded),
                     onPressed: controller.toggleCaseSensitive,
                   ),
                   IconButton(
                     tooltip: l10n.editorRegex,
                     isSelected: value.option.regex,
-                    icon: const Icon(Icons.data_object_rounded),
+                    icon: const LineIcon(Icons.data_object_rounded),
                     onPressed: controller.toggleRegex,
                   ),
                   IconButton(
                     tooltip: l10n.editorPrevious,
-                    icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                    icon: const LineIcon(Icons.keyboard_arrow_up_rounded),
                     onPressed: controller.previousMatch,
                   ),
                   IconButton(
                     tooltip: l10n.editorNext,
-                    icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    icon: const LineIcon(Icons.keyboard_arrow_down_rounded),
                     onPressed: controller.nextMatch,
                   ),
                   if (!readOnly)
                     IconButton(
                       tooltip: l10n.replace,
                       isSelected: value.replaceMode,
-                      icon: const Icon(Icons.find_replace_rounded),
+                      icon: const LineIcon(Icons.find_replace_rounded),
                       onPressed: controller.toggleMode,
                     ),
-                  IconButton(tooltip: l10n.close, icon: const Icon(Icons.close_rounded), onPressed: controller.close),
+                  IconButton(
+                    tooltip: l10n.close,
+                    icon: const LineIcon(Icons.close_rounded),
+                    onPressed: controller.close,
+                  ),
                 ],
               ),
             ),

@@ -10,6 +10,7 @@ import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Transmitir para TV (DLNA): escolhe a TV e vira um controle remoto (tocar, pausar, avançar, parar).
 class CastPage extends StatefulWidget {
@@ -128,7 +129,7 @@ class _CastPageState extends State<CastPage> {
           if (ctl == null)
             IconButton(
               tooltip: context.l10n.netSearchAgain,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const LineIcon(Icons.refresh_rounded),
               onPressed: _discover,
             ),
         ],
@@ -178,7 +179,7 @@ class _CastPageState extends State<CastPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.cast_connected_rounded, size: 96, color: Theme.of(context).colorScheme.primary),
+          LineIcon(Icons.cast_connected_rounded, size: 96, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 16),
           Text(baseName(widget.path), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 24),
@@ -196,20 +197,20 @@ class _CastPageState extends State<CastPage> {
             children: [
               IconButton(
                 tooltip: context.l10n.netBack10,
-                icon: const Icon(Icons.replay_10_rounded),
+                icon: const LineIcon(Icons.replay_10_rounded),
                 onPressed: () => _act((c) => c.seek(_pos - const Duration(seconds: 10))),
               ),
               const SizedBox(width: 12),
               IconButton.filled(
                 iconSize: 40,
                 tooltip: _playing ? context.l10n.netPause : context.l10n.netPlay,
-                icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                icon: LineIcon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                 onPressed: () => _act((c) => _playing ? c.pause() : c.play()),
               ),
               const SizedBox(width: 12),
               IconButton(
                 tooltip: context.l10n.netForward30,
-                icon: const Icon(Icons.forward_30_rounded),
+                icon: const LineIcon(Icons.forward_30_rounded),
                 onPressed: () => _act((c) => c.seek(_pos + const Duration(seconds: 30))),
               ),
             ],
@@ -220,7 +221,7 @@ class _CastPageState extends State<CastPage> {
               await _act((c) => c.stop());
               if (mounted) Navigator.pop(context);
             },
-            icon: const Icon(Icons.stop_rounded),
+            icon: const LineIcon(Icons.stop_rounded),
             label: Text(context.l10n.netStopCasting),
           ),
         ],

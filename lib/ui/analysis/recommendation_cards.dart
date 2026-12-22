@@ -12,6 +12,7 @@ import '../widgets/folder_icon.dart';
 import 'cleaner_page.dart';
 import 'items_page.dart';
 import 'overview_cards.dart';
+import '../widgets/line_icon.dart';
 
 typedef _Spec = ({IconData icon, Color color, String title, String why});
 
@@ -194,10 +195,10 @@ class _MessengerFoldersPage extends StatelessWidget {
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.list_rounded),
+          leading: const LineIcon(Icons.list_rounded),
           title: Text(context.l10n.analysisAllFiles),
           subtitle: Text(context.l10n.nFiles(count)),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const LineIcon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => all())),
         ),
       ],

@@ -15,6 +15,7 @@ import '../core/update_check.dart';
 import '../l10n/l10n.dart';
 import 'widgets/common.dart';
 import 'widgets/error_text.dart';
+import 'widgets/line_icon.dart';
 
 Future<UpdatePrefs> _prefs() async =>
     UpdatePrefs(joinPath((await getApplicationSupportDirectory()).path, 'update_check.json'));
@@ -58,7 +59,7 @@ Future<void> _offer(BuildContext context, ReleaseInfo release, UpdatePrefs prefs
   final choice = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.system_update_rounded, size: 36),
+      icon: const LineIcon(Icons.system_update_rounded, size: 36),
       title: Text(context.l10n.uiUpdateAvailable(release.version)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 280),

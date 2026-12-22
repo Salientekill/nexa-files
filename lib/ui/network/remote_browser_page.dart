@@ -28,6 +28,7 @@ import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'sync_dialog.dart';
+import '../widgets/line_icon.dart';
 
 /// Navega num servidor. Baixar e enviar (arquivos ou pastas) rodam em segundo plano, em outra conexão
 /// ([RemoteTransferTask]): dá para continuar navegando ou sair da tela.
@@ -95,9 +96,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
     });
     try {
       final list = await widget.fs.list(_path);
-      list.sort(
-        (a, b) => a.isDir != b.isDir ? (a.isDir ? -1 : 1) : a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
+      list.sort((a, b) => a.isDir != b.isDir ? (a.isDir ? -1 : 1) : compareNames(a.name, b.name));
       if (mounted && id == _loadId) setState(() => _entries = list);
     } on Object catch (e) {
       if (mounted && id == _loadId) setState(() => _error = networkErrorText(e));
@@ -178,18 +177,18 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.upload_file_rounded),
+              leading: const LineIcon(Icons.upload_file_rounded),
               title: Text(ctx.l10n.netUploadFiles),
               onTap: () => Navigator.pop(ctx, 'files'),
             ),
             ListTile(
-              leading: const Icon(Icons.drive_folder_upload_rounded),
+              leading: const LineIcon(Icons.drive_folder_upload_rounded),
               title: Text(ctx.l10n.netUploadFolder),
               onTap: () => Navigator.pop(ctx, 'folder'),
             ),
             if (clip != null)
               ListTile(
-                leading: const Icon(Icons.content_paste_go_rounded),
+                leading: const LineIcon(Icons.content_paste_go_rounded),
                 title: Text(ctx.l10n.netUploadCopiedItems),
                 subtitle: Text(ctx.l10n.nItems(clip.paths.length)),
                 onTap: () => Navigator.pop(ctx, 'clip'),
@@ -440,34 +439,34 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
             if (_selected.isNotEmpty) ...[
               IconButton(
                 tooltip: context.l10n.browserSelectAll,
-                icon: const Icon(Icons.select_all_rounded),
+                icon: const LineIcon(Icons.select_all_rounded),
                 onPressed: () => setState(() => _selected.addAll([for (final e in entries ?? const []) e.path])),
               ),
               IconButton(
                 tooltip: context.l10n.netDownload,
-                icon: const Icon(Icons.download_rounded),
+                icon: const LineIcon(Icons.download_rounded),
                 onPressed: () => _download(_selection),
               ),
               IconButton(
                 tooltip: context.l10n.delete,
-                icon: const Icon(Icons.delete_outline_rounded),
+                icon: const LineIcon(Icons.delete_outline_rounded),
                 onPressed: () => _delete(_selection),
               ),
             ] else if (_path != '/' || widget.server.kind != RemoteKind.smb) ...[
               // na raiz do SMB só há compartilhamentos
               IconButton(
                 tooltip: context.l10n.commonNewFolder,
-                icon: const Icon(Icons.create_new_folder_rounded),
+                icon: const LineIcon(Icons.create_new_folder_rounded),
                 onPressed: _mkdir,
               ),
               IconButton(
                 tooltip: context.l10n.netUpload,
-                icon: const Icon(Icons.upload_rounded),
+                icon: const LineIcon(Icons.upload_rounded),
                 onPressed: _uploadMenu,
               ),
               IconButton(
                 tooltip: context.l10n.netSyncWithOpen,
-                icon: const Icon(Icons.sync_rounded),
+                icon: const LineIcon(Icons.sync_rounded),
                 onPressed: () async {
                   await syncFlow(context, widget.fs, _path);
                   _load();
@@ -537,7 +536,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                       ? () => _view(e)
                       : () => _download([e]),
                   trailing: _selected.isNotEmpty
-                      ? Icon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
+                      ? LineIcon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
                       : PopupMenuButton<String>(
                           onSelected: (v) => switch (v) {
                             'open' => _openRemote(e),

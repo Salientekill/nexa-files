@@ -12,6 +12,7 @@ import '../shell.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 /// Pasta de downloads das configurações (padrão: Download/ do armazenamento principal).
 String downloadDir() => configuredDir(AppState.instance.settings.downloadDir, joinPath(primaryRoot(), 'Download'));
@@ -87,7 +88,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
           keyboardType: TextInputType.url,
           decoration: InputDecoration(
             hintText: context.l10n.toolsUrlHint,
-            prefixIcon: const Icon(Icons.link_rounded),
+            prefixIcon: const LineIcon(Icons.link_rounded),
             errorText: _error,
           ),
           onSubmitted: (_) => _start(),
@@ -97,7 +98,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
           controller: _name,
           decoration: InputDecoration(
             hintText: context.l10n.toolsFileNameHint,
-            prefixIcon: const Icon(Icons.drive_file_rename_outline_rounded),
+            prefixIcon: const LineIcon(Icons.drive_file_rename_outline_rounded),
           ),
           onSubmitted: (_) => _start(),
         ),
@@ -113,7 +114,7 @@ class _DownloaderPageState extends State<DownloaderPage> {
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: _start,
-          icon: const Icon(Icons.download_rounded),
+          icon: const LineIcon(Icons.download_rounded),
           label: Padding(
             padding: const EdgeInsets.all(12),
             child: Text(context.l10n.toolsDownloadTo(AppState.instance.displayName(_dir))),
@@ -124,7 +125,10 @@ class _DownloaderPageState extends State<DownloaderPage> {
           valueListenable: downloads,
           builder: (context, list, _) => list.isEmpty
               ? Card(
-                  child: ListTile(leading: const Icon(Icons.inbox_rounded), title: Text(context.l10n.toolsNoDownloads)),
+                  child: ListTile(
+                    leading: const LineIcon(Icons.inbox_rounded),
+                    title: Text(context.l10n.toolsNoDownloads),
+                  ),
                 )
               : Column(children: [for (final t in list) _DownloadTile(task: t)]),
         ),
@@ -184,7 +188,7 @@ class _DownloadTile extends StatelessWidget {
           ),
           onTap: task.state == DownloadState.done ? () => openExternally(context, task.path!) : null,
           trailing: task.state == DownloadState.running
-              ? IconButton(tooltip: l10n.cancel, icon: const Icon(Icons.close_rounded), onPressed: task.cancel)
+              ? IconButton(tooltip: l10n.cancel, icon: const LineIcon(Icons.close_rounded), onPressed: task.cancel)
               : PopupMenuButton<String>(
                   tooltip: l10n.toolsDownloadOptions,
                   onSelected: (v) => _menu(context, v),

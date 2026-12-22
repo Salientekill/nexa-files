@@ -49,7 +49,7 @@ class IndexRefreshButton extends StatelessWidget {
             PopupMenuItem(
               value: true,
               child: ListTile(
-                leading: const Icon(Icons.update_rounded),
+                leading: const LineIcon(Icons.update_rounded),
                 title: Text(context.l10n.refresh),
                 subtitle: Text(context.l10n.analysisRefreshIncrementalHint),
               ),
@@ -57,7 +57,7 @@ class IndexRefreshButton extends StatelessWidget {
             PopupMenuItem(
               value: false,
               child: ListTile(
-                leading: const Icon(Icons.restart_alt_rounded),
+                leading: const LineIcon(Icons.restart_alt_rounded),
                 title: Text(context.l10n.analysisRescanAll),
                 subtitle: Text(context.l10n.analysisRescanAllHint),
               ),

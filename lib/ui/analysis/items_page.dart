@@ -35,6 +35,7 @@ import 'list_tools.dart';
 import 'search_filter_bar.dart';
 import 'stage_view.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 enum ItemsMode { search, kind, large, duplicates, similar, recent, redundant }
 
@@ -281,8 +282,8 @@ class _ItemsPageState extends State<ItemsPage> {
     return IconButton(
       tooltip: hidden ? context.l10n.analysisShowStickers : context.l10n.analysisHideStickers,
       isSelected: hidden,
-      icon: const Icon(Icons.emoji_emotions_outlined),
-      selectedIcon: const Icon(Icons.emoji_emotions_rounded),
+      icon: const LineIcon(Icons.emoji_emotions_outlined),
+      selectedIcon: const LineIcon(Icons.emoji_emotions_rounded),
       onPressed: () {
         app.updateSettings(app.settings.copyWith(hideStickers: !hidden));
         showSnack(context, hidden ? context.l10n.analysisStickersShown : context.l10n.analysisStickersHidden);
@@ -704,7 +705,7 @@ class _ItemsPageState extends State<ItemsPage> {
               _stickersButton(),
               IconButton(
                 tooltip: context.l10n.galleryFavorites,
-                icon: const Icon(Icons.favorite_rounded),
+                icon: const LineIcon(Icons.favorite_rounded),
                 onPressed: _openFavorites,
               ),
             ],
@@ -713,7 +714,7 @@ class _ItemsPageState extends State<ItemsPage> {
                 (widget.kind == FileKind.image || widget.kind == FileKind.video))
               IconButton(
                 tooltip: context.l10n.analysisAlbums,
-                icon: const Icon(Icons.photo_album_rounded),
+                icon: const LineIcon(Icons.photo_album_rounded),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => AlbumsPage(root: widget.root, kind: widget.kind!),
@@ -724,7 +725,7 @@ class _ItemsPageState extends State<ItemsPage> {
               for (final byAlbum in const [false, true])
                 IconButton(
                   tooltip: byAlbum ? context.l10n.musicAlbums : context.l10n.musicArtists,
-                  icon: Icon(byAlbum ? Icons.album_rounded : Icons.person_rounded),
+                  icon: LineIcon(byAlbum ? Icons.album_rounded : Icons.person_rounded),
                   onPressed: () =>
                       Navigator.of(context)
                           .push(MaterialPageRoute<void>(builder: (_) => MusicLibraryPage(byAlbum: byAlbum))),
@@ -732,7 +733,7 @@ class _ItemsPageState extends State<ItemsPage> {
             if (!selecting && widget.mode == ItemsMode.duplicates && items != null && items.isNotEmpty)
               PopupMenuButton<KeepRule>(
                 tooltip: context.l10n.analysisWhichCopyToKeep,
-                icon: const Icon(Icons.rule_rounded),
+                icon: const LineIcon(Icons.rule_rounded),
                 onSelected: _setRule,
                 itemBuilder: (_) => [
                   PopupMenuItem(enabled: false, child: Text(context.l10n.analysisKeepInEachGroup)),
@@ -743,7 +744,7 @@ class _ItemsPageState extends State<ItemsPage> {
             if (widget.mode == ItemsMode.similar && items != null && items.isNotEmpty)
               PopupMenuButton<KeepRule>(
                 tooltip: context.l10n.analysisSelectExcept,
-                icon: const Icon(Icons.rule_rounded),
+                icon: const LineIcon(Icons.rule_rounded),
                 onSelected: _selectExcept,
                 itemBuilder: (_) => [
                   PopupMenuItem(enabled: false, child: Text(context.l10n.analysisSelectExcept)),
@@ -756,13 +757,13 @@ class _ItemsPageState extends State<ItemsPage> {
             if (items != null && items.isNotEmpty)
               IconButton(
                 tooltip: _allSelected ? context.l10n.analysisClearSelection : context.l10n.analysisSelectAll,
-                icon: Icon(_allSelected ? Icons.deselect_rounded : Icons.select_all_rounded),
+                icon: LineIcon(_allSelected ? Icons.deselect_rounded : Icons.select_all_rounded),
                 onPressed: () => _allSelected ? setState(_selected.clear) : _selectAll(),
               ),
             if (selecting)
               IconButton(
                 tooltip: context.l10n.share,
-                icon: const Icon(Icons.share_rounded),
+                icon: const LineIcon(Icons.share_rounded),
                 onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
               ),
           ],
@@ -773,7 +774,7 @@ class _ItemsPageState extends State<ItemsPage> {
                 onPressed: _cleaning ? null : _cleanDuplicates,
                 icon: _cleaning
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
-                    : const Icon(Icons.auto_delete_rounded),
+                    : const LineIcon(Icons.auto_delete_rounded),
                 label: Text(
                   selecting ? context.l10n.analysisRemoveSelectedCopies : context.l10n.analysisRemoveExtraCopies,
                 ),
@@ -1008,7 +1009,7 @@ class _ItemsPageState extends State<ItemsPage> {
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: .45),
                   borderRadius: BorderRadius.circular(36),
                 ),
-                child: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 36),
+                child: const LineIcon(Icons.check_circle_rounded, color: Colors.white, size: 36),
               ),
           ],
         ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
@@ -266,7 +267,12 @@ class _BrowserPageState extends State<BrowserPage> {
                     ),
                   ),
                   // Barra fina em vez de um círculo no meio: aparece também ao recarregar uma pasta já mostrada.
-                  SizedBox(height: 2, child: t.loading ? const LinearProgressIndicator(minHeight: 2) : null),
+                  SizedBox(
+                    height: 2,
+                    child: t.loading
+                        ? const _Late(Duration(milliseconds: 250), child: LinearProgressIndicator(minHeight: 2))
+                        : null,
+                  ),
                   if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
                   Expanded(child: _desktop ? _dropTarget(t) : _content(t)),
                 ],
@@ -276,7 +282,7 @@ class _BrowserPageState extends State<BrowserPage> {
                   : FloatingActionButton(
                       tooltip: context.l10n.browserCreate,
                       onPressed: () => _createMenu(t.path),
-                      child: const Icon(Icons.add_rounded),
+                      child: const LineIcon(Icons.add_rounded),
                     ),
               bottomNavigationBar: selecting ? SelectionActions(controller: _ctrl) : null,
             ),
@@ -291,7 +297,7 @@ class _BrowserPageState extends State<BrowserPage> {
       return AppBar(
         leading: IconButton(
           tooltip: context.l10n.browserCloseSearch,
-          icon: const Icon(Icons.arrow_back_rounded),
+          icon: const LineIcon(Icons.arrow_back_rounded),
           onPressed: _closeSearch,
         ),
         title: TextField(
@@ -309,12 +315,12 @@ class _BrowserPageState extends State<BrowserPage> {
         actions: [
           IconButton(
             tooltip: context.l10n.browserSearchSubfolders,
-            icon: const Icon(Icons.manage_search_rounded),
+            icon: const LineIcon(Icons.manage_search_rounded),
             onPressed: () => _deepSearch(t.path, _search.text),
           ),
           IconButton(
             tooltip: context.l10n.browserSearchContent,
-            icon: const Icon(Icons.find_in_page_rounded),
+            icon: const LineIcon(Icons.find_in_page_rounded),
             onPressed: () => _deepSearch(t.path, _search.text, content: true),
           ),
         ],
@@ -334,7 +340,7 @@ class _BrowserPageState extends State<BrowserPage> {
       title: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _pickAncestor(t.path),
-        child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(BrowserController.shortVolume(t.title), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       actions: [
         IconButton(
@@ -390,7 +396,7 @@ class _BrowserPageState extends State<BrowserPage> {
           children: [
             for (final v in ViewMode.values)
               ListTile(
-                leading: Icon(_viewIcon(v)),
+                leading: LineIcon(_viewIcon(v)),
                 title: Text(v.label),
                 selected: v == now,
                 trailing: v == now ? const LineIcon(Icons.check_rounded, size: 20) : null,
@@ -628,7 +634,7 @@ class _BrowserPageState extends State<BrowserPage> {
                   ),
                   child: Center(
                     child: Chip(
-                      avatar: const Icon(Icons.file_download_rounded),
+                      avatar: const LineIcon(Icons.file_download_rounded),
                       label: Text(context.l10n.browserDropHere),
                     ),
                   ),
@@ -711,7 +717,22 @@ class _BrowserPageState extends State<BrowserPage> {
   }
 
   Widget _list(BrowserTab t) {
-    if (t.loading && t.entries.isEmpty) return const SizedBox.shrink();
+    if (t.loading && t.entries.isEmpty) {
+      return _Late(
+        key: ValueKey(t.path),
+        const Duration(seconds: 1),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: Text(
+              context.l10n.browserSlowFolder,
+              style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+      );
+    }
     if (t.error != null) {
       return EmptyState(
         icon: Icons.lock_rounded,
@@ -788,4 +809,34 @@ class _BrowserPageState extends State<BrowserPage> {
       ),
     );
   }
+}
+
+/// Mostra [child] só se a espera passar de [after]: pasta que abre na hora não pisca aviso nenhum.
+class _Late extends StatefulWidget {
+  const _Late(this.after, {super.key, required this.child});
+  final Duration after;
+  final Widget child;
+
+  @override
+  State<_Late> createState() => _LateState();
+}
+
+class _LateState extends State<_Late> {
+  Timer? _timer;
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(widget.after, () => setState(() => _show = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _show ? widget.child : const SizedBox.shrink();
 }

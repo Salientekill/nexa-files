@@ -6,6 +6,7 @@ import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
 import 'app_storage_page.dart';
+import '../widgets/line_icon.dart';
 
 /// Entrada do "Espaço por app" na Análise (Android): total e os 3 maiores quando há permissão;
 /// senão, um convite que abre a página (ela pede a permissão).
@@ -43,7 +44,7 @@ class _AppStorageCardState extends State<AppStorageCard> {
                     : context.l10n.analysisAppStorageInvite,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const LineIcon(Icons.chevron_right_rounded),
               onTap: _open,
             );
           }
@@ -60,7 +61,7 @@ class _AppStorageCardState extends State<AppStorageCard> {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(context.l10n.analysisTheLargest, style: TextStyle(color: scheme.onSurfaceVariant)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const LineIcon(Icons.chevron_right_rounded),
                   ),
                   for (final a in s.top)
                     Padding(

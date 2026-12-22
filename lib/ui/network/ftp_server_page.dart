@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import 'share_panel.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
 class FtpServerPage extends StatefulWidget {
@@ -111,7 +112,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
       subtitle: SelectableText(value, style: Theme.of(context).textTheme.titleMedium),
       trailing: IconButton(
         tooltip: context.l10n.copy,
-        icon: const Icon(Icons.copy_rounded),
+        icon: const LineIcon(Icons.copy_rounded),
         onPressed: () {
           Clipboard.setData(ClipboardData(text: value));
           showSnack(context, context.l10n.netCopiedLabel(label));
@@ -149,7 +150,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
           SharedFolderTile(path: _root, onChange: url == null && !_starting ? _pickRoot : null),
           const SizedBox(height: 8),
           ListTile(
-            leading: const Icon(Icons.warning_amber_rounded),
+            leading: const LineIcon(Icons.warning_amber_rounded),
             title: Text(context.l10n.netTrustedOnly),
             subtitle: Text(context.l10n.netFtpWarning),
             tileColor: scheme.surfaceContainerLow,

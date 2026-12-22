@@ -102,10 +102,24 @@ String commonParent(List<String> paths) {
 
 enum SortBy { name, size, date, type }
 
+/// Chave para ordenar nomes como as pessoas leem: "nota_2" antes de "nota_10". Cada número vira "0", a quantidade de
+/// algarismos e os algarismos, então comparar as chaves como texto já compara os números.
+String naturalKey(String name) => name.toLowerCase().replaceAllMapped(_digits, (m) {
+  final n = m[1]!;
+  return '0${String.fromCharCode(n.length)}$n';
+});
+final _digits = RegExp('0*([0-9]+)');
+
+/// Compara dois nomes na ordem natural; iguais por essa regra ("01" e "1") desempatam pelo texto.
+int compareNames(String a, String b) {
+  final r = naturalKey(a).compareTo(naturalKey(b));
+  return r != 0 ? r : a.compareTo(b);
+}
+
 List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = false}) {
   // Chaves calculadas uma vez por item: nome/extensão dentro do comparador eram recalculados
   // O(n log n) vezes (pasta com 20 mil arquivos: ~0,8 s na thread da interface).
-  final names = [for (final e in entries) e.name.toLowerCase()];
+  final names = [for (final e in entries) naturalKey(e.name)];
   final exts = by == SortBy.type ? [for (final e in entries) e.ext] : const <String>[];
   int cmp(int i, int j) {
     final a = entries[i], b = entries[j];
@@ -116,7 +130,8 @@ List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = f
       SortBy.date => a.modified.compareTo(b.modified),
       SortBy.type => exts[i].compareTo(exts[j]),
     };
-    final res = r != 0 ? r : names[i].compareTo(names[j]);
+    final byName = r != 0 ? r : names[i].compareTo(names[j]);
+    final res = byName != 0 ? byName : a.name.compareTo(b.name);
     return descending ? -res : res;
   }
 

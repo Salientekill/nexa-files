@@ -20,6 +20,7 @@ import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
 import '../l10n/l10n.dart';
 import 'widgets/error_text.dart';
+import 'widgets/line_icon.dart';
 
 // Seções da tela de Configurações. Cada opção aqui muda algo de verdade em outra parte do app.
 
@@ -58,7 +59,7 @@ class DisplaySection extends StatelessWidget {
                 ? context.l10n.settingsHiddenItemsEmpty
                 : context.l10n.settingsHiddenItemsCount(_app.hiddenPaths.length),
           ),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const LineIcon(Icons.chevron_right_rounded),
           onTap: () async {
             final nav = Navigator.of(context);
             // Com o bloqueio do app ligado, a lista do que foi escondido também pede a digital/PIN.
@@ -179,7 +180,7 @@ class _FolderTile extends StatelessWidget {
         ? null
         : IconButton(
             tooltip: context.l10n.settingsResetToDefault,
-            icon: const Icon(Icons.restart_alt_rounded),
+            icon: const LineIcon(Icons.restart_alt_rounded),
             onPressed: () => _set(apply('')),
           ),
     onTap: () async {
@@ -490,7 +491,7 @@ class NetworkSection extends StatelessWidget {
               ? null
               : IconButton(
                   tooltip: context.l10n.settingsFtpPortReset,
-                  icon: const Icon(Icons.restart_alt_rounded),
+                  icon: const LineIcon(Icons.restart_alt_rounded),
                   onPressed: () => _set(s.copyWith(ftpPort: 0)),
                 ),
           onTap: () => _pickPort(context),
@@ -563,7 +564,7 @@ class _FtpPasswordTileState extends State<_FtpPasswordTile> {
     trailing: _fixed == true
         ? IconButton(
             tooltip: context.l10n.settingsFtpPasswordReset,
-            icon: const Icon(Icons.restart_alt_rounded),
+            icon: const LineIcon(Icons.restart_alt_rounded),
             onPressed: () => _save(''),
           )
         : null,

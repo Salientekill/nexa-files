@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import 'vault_biometric.dart';
 import 'vault_open.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Chave do cofre só em memória. Tranca ao sair do app (ir para segundo plano).
 class VaultSession {
@@ -309,7 +310,7 @@ class _VaultPageState extends State<VaultPage> {
             title: Text(item.name, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           ListTile(
-            leading: const Icon(Icons.lock_open_rounded),
+            leading: const LineIcon(Icons.lock_open_rounded),
             title: Text(context.l10n.vaultRestoreOriginal),
             subtitle: Text(parentOf(item.origin), maxLines: 1, overflow: TextOverflow.ellipsis),
             onTap: () {
@@ -318,7 +319,7 @@ class _VaultPageState extends State<VaultPage> {
             },
           ),
           ListTile(
-            leading: Icon(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
+            leading: LineIcon(Icons.delete_forever_rounded, color: Theme.of(context).colorScheme.error),
             title: Text(context.l10n.vaultDeleteFromVault),
             onTap: () {
               Navigator.pop(ctx);
@@ -341,13 +342,13 @@ class _VaultPageState extends State<VaultPage> {
             _BiometricToggle(key: ValueKey(VaultSession.changes.value)),
             IconButton(
               tooltip: context.l10n.vaultChangePassword,
-              icon: const Icon(Icons.password_rounded),
+              icon: const LineIcon(Icons.password_rounded),
               onPressed: _changePassword,
             ),
           ],
           IconButton(
             tooltip: context.l10n.vaultLock,
-            icon: const Icon(Icons.lock_rounded),
+            icon: const LineIcon(Icons.lock_rounded),
             onPressed: VaultSession.lock,
           ),
         ],
@@ -365,7 +366,7 @@ class _VaultPageState extends State<VaultPage> {
       warning: exists ? null : context.l10n.vaultForgetWarning,
       action: FilledButton.icon(
         onPressed: () => ensureVaultUnlocked(context),
-        icon: Icon(exists ? Icons.lock_open_rounded : Icons.add_moderator_rounded),
+        icon: LineIcon(exists ? Icons.lock_open_rounded : Icons.add_moderator_rounded),
         label: Text(exists ? context.l10n.vaultUnlock : context.l10n.vaultCreateVault),
       ),
     );
@@ -395,7 +396,7 @@ class _VaultPageState extends State<VaultPage> {
           onTap: () => _open(it),
           trailing: IconButton(
             tooltip: context.l10n.browserOptions,
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const LineIcon(Icons.more_vert_rounded),
             onPressed: () => _menu(it),
           ),
         );
@@ -449,7 +450,7 @@ class _BiometricToggleState extends State<_BiometricToggle> {
     if (_available != true) return const SizedBox.shrink();
     return IconButton(
       tooltip: _enabled == true ? context.l10n.vaultDisableFingerprint : context.l10n.vaultUnlockWithFingerprint,
-      icon: Icon(_enabled == true ? Icons.fingerprint_rounded : Icons.fingerprint_outlined),
+      icon: LineIcon(_enabled == true ? Icons.fingerprint_rounded : Icons.fingerprint_outlined),
       isSelected: _enabled == true,
       onPressed: _toggle,
     );

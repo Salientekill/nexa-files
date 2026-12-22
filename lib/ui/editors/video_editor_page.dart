@@ -17,6 +17,7 @@ import '../widgets/file_picker_page.dart';
 import 'image_editor_page.dart' show editorI18n;
 import '../../l10n/l10n.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 const _thumbCount = 7;
 const _speeds = [0.5, 0.75, 1.0, 1.5, 2.0];
@@ -155,14 +156,14 @@ Future<(double, String?, bool, bool)?> _askExport(BuildContext context, {require
                 const SizedBox(height: 12),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.library_music_rounded),
+                  leading: const LineIcon(Icons.library_music_rounded),
                   title: Text(music == null ? l10n.editorBackgroundMusic : baseName(music!)),
                   subtitle: Text(music == null ? l10n.editorNoMusicHint : l10n.editorTapToChange),
                   trailing: music == null
                       ? null
                       : IconButton(
                           tooltip: l10n.editorRemoveMusic,
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const LineIcon(Icons.close_rounded),
                           onPressed: () => setState(() => music = null),
                         ),
                   onTap: () async {
@@ -183,7 +184,7 @@ Future<(double, String?, bool, bool)?> _askExport(BuildContext context, {require
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: () => Navigator.pop(ctx, (speed, music, keepOriginal, removeMiddle)),
-                    icon: const Icon(Icons.movie_creation_rounded),
+                    icon: const LineIcon(Icons.movie_creation_rounded),
                     label: Text(l10n.editorExport),
                   ),
                 ),

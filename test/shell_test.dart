@@ -136,4 +136,41 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('letra em 200% numa tela estreita: nenhuma aba estoura', (tester) async {
+    tester.view.physicalSize = const Size(340, 760);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final dir = Directory.systemTemp.createTempSync('nexa_large');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/um arquivo de nome bem comprido.txt').writeAsStringSync('x');
+    AppState.instance.volumes = [StorageVolume(path: dir.path, label: 'Armazenamento interno', total: 100, free: 15)];
+    Nav.instance.value = Nav.home;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('pt'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          theme: buildTheme(appScheme(const Color(defaultSeedColor), Brightness.dark)),
+          home: const Shell(),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+    });
+    for (final at in [Nav.home, Nav.files, Nav.analysis, Nav.network]) {
+      Nav.instance.value = at;
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull, reason: 'aba $at');
+    }
+    Shell.scaffoldKey.currentState!.openDrawer();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull, reason: 'menu lateral');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'share_panel.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Liga um servidor na rede local: o PC abre o endereço no navegador e baixa/envia arquivos.
 class WifiSharePage extends StatefulWidget {
@@ -144,7 +145,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
                         Clipboard.setData(ClipboardData(text: url));
                         showSnack(context, context.l10n.netAddressCopied);
                       },
-                      icon: const Icon(Icons.copy_rounded),
+                      icon: const LineIcon(Icons.copy_rounded),
                       label: Text(context.l10n.netCopyAddress),
                     ),
                   ],
@@ -159,7 +160,7 @@ class _WifiSharePageState extends State<WifiSharePage> {
           ],
           const SizedBox(height: 8),
           ListTile(
-            leading: const Icon(Icons.shield_rounded),
+            leading: const LineIcon(Icons.shield_rounded),
             title: Text(context.l10n.netPrivate),
             subtitle: Text(context.l10n.netPrivateHint),
             tileColor: scheme.surfaceContainerLow,

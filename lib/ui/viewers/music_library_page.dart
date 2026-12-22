@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'media_player.dart';
 import 'video_controls.dart' show formatClock;
+import '../widgets/line_icon.dart';
 
 /// Músicas por artista ou por álbum (tags do sistema). Tocar um grupo vira a fila do player.
 class MusicLibraryPage extends StatefulWidget {
@@ -78,7 +79,7 @@ class _TracksPage extends StatelessWidget {
       appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _play(context, 0),
-        icon: const Icon(Icons.play_arrow_rounded),
+        icon: const LineIcon(Icons.play_arrow_rounded),
         label: Text(l.musicPlayAll),
       ),
       body: ListView.builder(

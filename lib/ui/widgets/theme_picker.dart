@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../l10n/l10n.dart';
 import '../theme.dart';
+import 'line_icon.dart';
 
 /// Tema escolhido por miniaturas; o preto OLED é uma opção de primeira classe (economiza bateria).
 class ThemePicker extends StatelessWidget {
@@ -141,7 +142,7 @@ class _SeedRow extends StatelessWidget {
                           ),
                         ),
                         child: settings.seedColor == color.toARGB32()
-                            ? const Icon(Icons.check_rounded, color: Colors.white, size: 20)
+                            ? const LineIcon(Icons.check_rounded, color: Colors.white, size: 20)
                             : null,
                       ),
                     ),
@@ -216,7 +217,7 @@ class _Swatch extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, size: 18, color: ink),
+                    LineIcon(icon, size: 18, color: ink),
                     const Spacer(),
                     Container(
                       height: 7,

@@ -15,6 +15,7 @@ import 'package:nexa_files/l10n/app_localizations.dart';
 import 'package:nexa_files/ui/analysis/items_page.dart';
 import 'package:nexa_files/ui/analysis/stage_view.dart';
 import 'package:nexa_files/ui/widgets/common.dart';
+import 'package:nexa_files/ui/widgets/line_icon.dart';
 
 void main() {
   late Directory dir;
@@ -229,7 +230,7 @@ void main() {
     );
     bool hidden() => tester.widget<TextField>(find.byType(TextField)).obscureText;
     expect(hidden(), isTrue);
-    await tester.tap(find.byIcon(Icons.visibility_rounded));
+    await tester.tap(find.byWidgetPredicate((w) => w is LineIcon && w.icon == Icons.visibility_rounded));
     await tester.pump();
     expect(hidden(), isFalse);
   });

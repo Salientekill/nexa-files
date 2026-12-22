@@ -181,7 +181,7 @@ class _Tab extends StatelessWidget {
                           const SizedBox(width: 6),
                         ],
                         ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 110),
+                          constraints: const BoxConstraints(maxWidth: 130),
                           child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: text),
                         ),
                       ],

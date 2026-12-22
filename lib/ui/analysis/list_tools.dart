@@ -4,6 +4,7 @@ import '../../core/analysis.dart';
 import '../../core/format.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 /// "Selecionar tudo" marca no máximo isto: listas de centenas de milhares travariam a tela e a memória.
 const selectAllMax = 20000;
@@ -24,7 +25,7 @@ class SortButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopupMenuButton<ItemSort>(
     tooltip: context.l10n.browserSort,
-    icon: const Icon(Icons.sort_rounded),
+    icon: const LineIcon(Icons.sort_rounded),
     onSelected: onChanged,
     itemBuilder: (_) => [
       for (final s in ItemSort.values) CheckedPopupMenuItem(value: s, checked: s == value, child: Text(s.label)),
@@ -48,7 +49,7 @@ class SelectionBar extends StatelessWidget {
             Expanded(
               child: TextButton.icon(
                 onPressed: onTap,
-                icon: Icon(icon),
+                icon: LineIcon(icon),
                 label: Text(label),
                 style: TextButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               ),

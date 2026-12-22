@@ -220,7 +220,7 @@ class _GuestBanner extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: Card(
               child: ListTile(
-                leading: const Icon(Icons.lock_open_rounded),
+                leading: const LineIcon(Icons.lock_open_rounded),
                 title: Text(context.l10n.linkSharingWith(guest.name)),
                 subtitle: guest.peer == null
                     ? Text(guest.host)
@@ -262,7 +262,7 @@ class _Shortcuts extends StatelessWidget {
     return GridView(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
+        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * (largeText(context) ? 2.5 : 1.3),
       ),
       shrinkWrap: true,
       padding: EdgeInsets.zero,
@@ -276,7 +276,7 @@ class _Shortcuts extends StatelessWidget {
           tool('backup', Icons.cloud_upload_rounded, l10n.netBackupShort, toolColor('backup'), const AutoBackupPage()),
           tool('history', Icons.history_rounded, l10n.netHistory, const Color(0xFF8E7CF0), const TransferHistoryPage()),
         ])
-          ToolTile(t),
+          ToolTile(t, labelLines: largeText(context) ? 2 : 1),
       ],
     );
   }

@@ -13,6 +13,7 @@ import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/run_each.dart';
+import '../widgets/line_icon.dart';
 
 /// Encontra lixo comum e apaga só o que a pessoa marcar.
 class CleanerPage extends StatefulWidget {
@@ -156,7 +157,7 @@ class _CleanerPageState extends State<CleanerPage> {
                   onPressed: _checked.isEmpty || _cleaning ? null : _clean,
                   icon: _cleaning
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.cleaning_services_rounded),
+                      : const LineIcon(Icons.cleaning_services_rounded),
                   label: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Text(context.l10n.analysisCleanButton(formatBytes(_checkedSize))),
@@ -227,7 +228,7 @@ class _CleanerPageState extends State<CleanerPage> {
               '${formatBytes(g.size)} • ${context.l10n.nItems(g.items.length)}\n${g.description}',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
-            trailing: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            trailing: LineIcon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
             onTap: () => setState(() => open ? _open.remove(g.kind) : _open.add(g.kind)),
           ),
           if (g.kind == JunkKind.leftovers)
