@@ -16,6 +16,7 @@ import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/line_icon.dart';
+import '../widgets/drag_select.dart';
 
 /// Conteúdo de um compactado (ZIP, APK, 7z, RAR, TAR, GZ) sem extrair: navega pelas pastas, abre um
 /// item (só ele é extraído, para o cache), seleciona e extrai só o escolhido, ou extrai tudo.
@@ -233,40 +234,52 @@ class _ZipViewerState extends State<ZipViewer> {
     final items = _children;
     final (fileCount, total) = _summary;
     final scheme = Theme.of(context).colorScheme;
-    return ListView.builder(
-      padding: const EdgeInsets.only(bottom: 96),
-      itemCount: items.length + 1,
-      itemBuilder: (context, i) {
-        if (i == 0) {
-          return ListTile(
-            leading: _dir.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: context.l10n.viewerParentFolder,
-                    icon: const LineIcon(Icons.arrow_upward_rounded),
-                    onPressed: () => setState(() => _dir = parentInArchive(_dir)),
-                  ),
-            title: Text(
-              _dir.isEmpty
-                  ? context.l10n.viewerArchiveSummary(context.l10n.nFiles(fileCount), formatBytes(total))
-                  : '/$_dir',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    return DragSelect<String>(
+      selected: _selected,
+      keyAt: (i) => i < items.length ? items[i].name : null,
+      onChanged: (next) => setState(
+        () => _selected
+          ..clear()
+          ..addAll(next),
+      ),
+      child: ListView.builder(
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: items.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) {
+            return ListTile(
+              leading: _dir.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: context.l10n.viewerParentFolder,
+                      icon: const LineIcon(Icons.arrow_upward_rounded),
+                      onPressed: () => setState(() => _dir = parentInArchive(_dir)),
+                    ),
+              title: Text(
+                _dir.isEmpty
+                    ? context.l10n.viewerArchiveSummary(context.l10n.nFiles(fileCount), formatBytes(total))
+                    : '/$_dir',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(context.l10n.viewerArchiveHint, style: TextStyle(color: scheme.onSurfaceVariant)),
+            );
+          }
+          final e = items[i - 1];
+          final selected = _selected.contains(e.name);
+          return DragSelectItem(
+            index: i - 1,
+            builder: (context, hold) => ListTile(
+              selected: selected,
+              leading: FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
+              title: Text(baseName(e.name), maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: selected ? const LineIcon(Icons.check_circle_rounded) : Text(formatBytes(e.size)),
+              onTap: () => _tap(e),
+              onLongPress: hold,
             ),
-            subtitle: Text(context.l10n.viewerArchiveHint, style: TextStyle(color: scheme.onSurfaceVariant)),
           );
-        }
-        final e = items[i - 1];
-        final selected = _selected.contains(e.name);
-        return ListTile(
-          selected: selected,
-          leading: FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
-          title: Text(baseName(e.name), maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: selected ? const LineIcon(Icons.check_circle_rounded) : Text(formatBytes(e.size)),
-          onTap: () => _tap(e),
-          onLongPress: () => _toggle(e),
-        );
-      },
+        },
+      ),
     );
   }
 }

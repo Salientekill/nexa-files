@@ -21,7 +21,7 @@ void main() {
             items: items,
             controller: ScrollController(),
             header: const SizedBox(),
-            tile: (_) => const ColoredBox(color: Colors.red),
+            tile: (_, _) => const ColoredBox(color: Colors.red),
             onNearEnd: () {},
             byDate: true,
             total: 40,

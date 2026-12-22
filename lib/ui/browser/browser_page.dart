@@ -28,6 +28,7 @@ import 'details_sheet.dart';
 import 'clipboard_sheet.dart';
 import 'entry_actions.dart';
 import 'saf_access_card.dart';
+import '../widgets/drag_select.dart';
 
 class BrowserPage extends StatefulWidget {
   const BrowserPage({super.key});
@@ -105,6 +106,8 @@ class _BrowserPageState extends State<BrowserPage> {
     if (_searching) return _closeSearch();
     _ctrl.back();
   }
+
+  bool _dragging = false; // seleção arrastando em andamento
 
   void _onPointerDown(PointerDownEvent e) {
     if (!_desktop || e.kind != PointerDeviceKind.mouse) return;
@@ -273,7 +276,8 @@ class _BrowserPageState extends State<BrowserPage> {
                         ? const _Late(Duration(milliseconds: 250), child: LinearProgressIndicator(minHeight: 2))
                         : null,
                   ),
-                  if (_app.clipboard != null && !selecting) PasteBar(targetDir: t.path),
+                  // Durante o arrasto ela fica: sumir no meio faria a lista subir debaixo do dedo.
+                  if (_app.clipboard != null && (!selecting || _dragging)) PasteBar(targetDir: t.path),
                   Expanded(child: _desktop ? _dropTarget(t) : _content(t)),
                 ],
               ),
@@ -758,7 +762,7 @@ class _BrowserPageState extends State<BrowserPage> {
     final end = pageEnd(context, extra: 96 + (t.selected.isEmpty ? 0 : FloatingBar.extentOf(context)));
     // Uma posição guardada por pasta (e por visita): entrar abre no topo, voltar e subir devolvem onde estava.
     final place = PageStorageKey('${identityHashCode(t)}|${t.path}|${t.visits[t.path] ?? 0}|$mode');
-    return RefreshIndicator(
+    final list = RefreshIndicator(
       onRefresh: _ctrl.refresh,
       // Polegar arrastável para pastas longas (como o "scroll thumb" do ES).
       child: Scrollbar(
@@ -778,12 +782,15 @@ class _BrowserPageState extends State<BrowserPage> {
                 itemCount: items.length,
                 itemBuilder: (_, j) {
                   final e = items[j];
-                  return EntryGridTile(
-                    entry: e,
-                    selected: t.selected.contains(e.path),
-                    onTap: () => _activate(e),
-                    onLongPress: () => _ctrl.toggleSelect(e.path),
-                    onMenu: () => showEntryMenu(context, e),
+                  return DragSelectItem(
+                    index: j,
+                    builder: (context, hold) => EntryGridTile(
+                      entry: e,
+                      selected: t.selected.contains(e.path),
+                      onTap: () => _activate(e),
+                      onLongPress: () => _hold(e, hold),
+                      onMenu: () => showEntryMenu(context, e),
+                    ),
                   );
                 },
               )
@@ -795,19 +802,36 @@ class _BrowserPageState extends State<BrowserPage> {
                 itemExtent: compact ? 44 + grow * 22 : 56 + grow * 38,
                 itemBuilder: (_, j) {
                   final e = items[j];
-                  return EntryListTile(
-                    entry: e,
-                    compact: compact,
-                    selected: t.selected.contains(e.path),
-                    selecting: t.selected.isNotEmpty,
-                    onTap: () => _activate(e),
-                    onLongPress: () => _ctrl.toggleSelect(e.path),
-                    onMenu: () => showEntryMenu(context, e),
+                  return DragSelectItem(
+                    index: j,
+                    builder: (context, hold) => EntryListTile(
+                      entry: e,
+                      compact: compact,
+                      selected: t.selected.contains(e.path),
+                      selecting: t.selected.isNotEmpty,
+                      onTap: () => _activate(e),
+                      onLongPress: () => _hold(e, hold),
+                      onMenu: () => showEntryMenu(context, e),
+                    ),
                   );
                 },
               ),
       ),
     );
+    return DragSelect<String>(
+      selected: t.selected,
+      keyAt: (i) => i < items.length ? items[i].path : null,
+      onChanged: _ctrl.setSelected,
+      onDragging: (on) => setState(() => _dragging = on),
+      bottomInset: MediaQuery.paddingOf(context).bottom + FloatingBar.extentOf(context),
+      child: list,
+    );
+  }
+
+  /// Segurar um item: marca, e deslizar sem soltar marca os vizinhos.
+  void _hold(FsEntry e, VoidCallback start) {
+    _ctrl.tab.anchor = e.path;
+    start();
   }
 }
 

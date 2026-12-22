@@ -29,6 +29,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import 'sync_dialog.dart';
 import '../widgets/line_icon.dart';
+import '../widgets/drag_select.dart';
 
 /// Navega num servidor. Baixar e enviar (arquivos ou pastas) rodam em segundo plano, em outra conexão
 /// ([RemoteTransferTask]): dá para continuar navegando ou sair da tela.
@@ -511,51 +512,63 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
         ? EmptyState(icon: Icons.folder_open_rounded, title: context.l10n.commonEmptyFolder)
         : RefreshIndicator(
             onRefresh: _load,
-            child: ListView.builder(
-              itemCount: entries.length,
-              itemBuilder: (_, i) {
-                final e = entries[i];
-                final selected = _selected.contains(e.path);
-                void toggle() => setState(() => selected ? _selected.remove(e.path) : _selected.add(e.path));
-                return ListTile(
-                  selected: selected,
-                  onLongPress: toggle,
-                  leading: _thumb(e) ?? FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
-                  title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text(
-                    [
-                      if (!e.isDir) formatBytes(e.size),
-                      if (e.modified != null) formatRelativeDate(e.modified!),
-                    ].join(' · '),
-                  ),
-                  onTap: _selected.isNotEmpty
-                      ? toggle
-                      : e.isDir
-                      ? () => _open(e.path)
-                      : _canStream(e)
-                      ? () => _view(e)
-                      : () => _download([e]),
-                  trailing: _selected.isNotEmpty
-                      ? LineIcon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
-                      : PopupMenuButton<String>(
-                          onSelected: (v) => switch (v) {
-                            'open' => _openRemote(e),
-                            'dl' => _download([e]),
-                            'ren' => _rename(e),
-                            _ => _delete([e]),
-                          },
-                          itemBuilder: (_) => [
-                            if (!e.isDir) PopupMenuItem(value: 'open', child: Text(context.l10n.netOpenInOther)),
-                            PopupMenuItem(value: 'dl', child: Text(context.l10n.netDownload)),
-                            // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
-                            if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
-                                !(widget.server.kind == RemoteKind.s3 && e.isDir))
-                              PopupMenuItem(value: 'ren', child: Text(context.l10n.rename)),
-                            PopupMenuItem(value: 'del', child: Text(context.l10n.delete)),
-                          ],
-                        ),
-                );
-              },
+            child: DragSelect<String>(
+              selected: _selected,
+              keyAt: (i) => i < entries.length ? entries[i].path : null,
+              onChanged: (next) => setState(
+                () => _selected
+                  ..clear()
+                  ..addAll(next),
+              ),
+              child: ListView.builder(
+                itemCount: entries.length,
+                itemBuilder: (_, i) {
+                  final e = entries[i];
+                  final selected = _selected.contains(e.path);
+                  void toggle() => setState(() => selected ? _selected.remove(e.path) : _selected.add(e.path));
+                  return DragSelectItem(
+                    index: i,
+                    builder: (context, hold) => ListTile(
+                      selected: selected,
+                      onLongPress: hold,
+                      leading: _thumb(e) ?? FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
+                      title: Text(e.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(
+                        [
+                          if (!e.isDir) formatBytes(e.size),
+                          if (e.modified != null) formatRelativeDate(e.modified!),
+                        ].join(' · '),
+                      ),
+                      onTap: _selected.isNotEmpty
+                          ? toggle
+                          : e.isDir
+                          ? () => _open(e.path)
+                          : _canStream(e)
+                          ? () => _view(e)
+                          : () => _download([e]),
+                      trailing: _selected.isNotEmpty
+                          ? LineIcon(selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded)
+                          : PopupMenuButton<String>(
+                              onSelected: (v) => switch (v) {
+                                'open' => _openRemote(e),
+                                'dl' => _download([e]),
+                                'ren' => _rename(e),
+                                _ => _delete([e]),
+                              },
+                              itemBuilder: (_) => [
+                                if (!e.isDir) PopupMenuItem(value: 'open', child: Text(context.l10n.netOpenInOther)),
+                                PopupMenuItem(value: 'dl', child: Text(context.l10n.netDownload)),
+                                // Na raiz do SMB os itens são compartilhamentos; S3 só renomeia arquivos.
+                                if (!(widget.server.kind == RemoteKind.smb && _path == '/') &&
+                                    !(widget.server.kind == RemoteKind.s3 && e.isDir))
+                                  PopupMenuItem(value: 'ren', child: Text(context.l10n.rename)),
+                                PopupMenuItem(value: 'del', child: Text(context.l10n.delete)),
+                              ],
+                            ),
+                    ),
+                  );
+                },
+              ),
             ),
           );
   }
