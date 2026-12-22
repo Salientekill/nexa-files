@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -132,9 +132,11 @@ Future<void> _downloadAndInstall(BuildContext context, ReleaseInfo release, Rele
     );
     if (cancelled || !context.mounted) return;
     Navigator.of(context).pop();
-    final r = await OpenFilex.open(apk.path, type: 'application/vnd.android.package-archive');
-    if (r.type != ResultType.done && context.mounted) {
-      showSnack(context, context.l10n.uiUpdateInstallerFailed(r.message));
+    // Direto no instalador: por "abrir arquivo" o Android perguntaria com qual app, e o Nexa também abre .apk.
+    try {
+      await installApk(apk.path);
+    } on PlatformException catch (e) {
+      if (context.mounted) showSnack(context, context.l10n.uiUpdateInstallerFailed(e.message ?? e.code));
     }
   } on Object catch (e) {
     if (cancelled || !context.mounted) return;
