@@ -1163,8 +1163,6 @@
   "homeShow": "Show",
   "homeSeeAll": "See all",
   "homeNothingRecent": "Nothing changed in the last 3 days.",
-  "homeRecentImagesIn": "{count, plural, =0{{count} images in {folder}} =1{{count} image in {folder}} other{{count} images in {folder}}}",
-  "homeRecentFilesIn": "{count, plural, =0{{count} files in {folder}} =1{{count} file in {folder}} other{{count} files in {folder}}}",
   "homeBookmarks": "Bookmarks",
   "homeBookmarksEmpty": "In the ⋮ menu of a folder or file, tap \"Add to bookmarks\".",
   "toolsDefaultBaseName": "File",

@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../analysis/items_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
+import '../floating_nav_bar.dart';
 import '../widgets/common.dart';
 import 'browser_controller.dart';
 import 'browser_keys.dart';
@@ -700,7 +701,7 @@ class _BrowserPageState extends State<BrowserPage> {
             ? GridView.builder(
                 key: place,
                 controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
+                padding: EdgeInsets.fromLTRB(12, 4, 12, pageEnd(context, extra: 96)),
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: big ? 200 : 128,
                   mainAxisExtent: (big ? 214 : 142) + grow * 50,
@@ -723,7 +724,7 @@ class _BrowserPageState extends State<BrowserPage> {
             : ListView.builder(
                 key: place,
                 controller: _scroll,
-                padding: const EdgeInsets.only(bottom: 120),
+                padding: EdgeInsets.only(bottom: pageEnd(context, extra: 96)),
                 itemCount: items.length + (up ? 1 : 0),
                 itemExtent: compact ? 50 + grow * 22 : 68 + grow * 38,
                 itemBuilder: (_, j) {

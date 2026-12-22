@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../trash_page.dart';
+import '../floating_nav_bar.dart';
 import '../widgets/common.dart';
 import 'app_storage_card.dart';
 import 'cleaner_page.dart';
@@ -105,7 +106,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
             onRefresh: () =>
                 insights.recheck(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao atualizar: $e')),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110)),
               children: [
                 StorageHero(
                   volumes: app.volumes,

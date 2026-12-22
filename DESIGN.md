@@ -152,19 +152,23 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 
 ### Hierarchy
 - **App bar title** (700, 20px): every screen's top bar, left-aligned.
-- **Card title** (700, 17px; 800 on the Rede Wi-Fi hero): titles inside home cards (Recentes, Favoritos).
+- **Card title** (600, 13.5px, up to 2 lines on home; 800 17px on the Rede Wi-Fi hero). A long word shrinks instead of breaking.
+- **Home section title** (700, 14px): Recentes, Favoritos, with a collapse arrow and "Ver tudo" (600, 12.5px, primary).
 - **Section header** (700, `titleMedium` ~16px): `SectionHeader` above each card group.
 - **Body** (400, 14px): list titles and copy; secondary lines in `onSurfaceVariant`.
 - **Caption** (400, 12px): sizes, dates, card subtitles in `onSurfaceVariant`.
-- **Tile label** (500, 12.5px, one line, ellipsis): ToolTile and ThemePicker labels.
-- **Nav label** (600, 12px): NavigationBar.
+- **Tile label** (500, 11px, one line, ellipsis): ToolTile and ThemePicker labels.
+- **Nav label** (600, 12.5px): only on the active item of `FloatingNavBar`.
 
 ## Layout
 
-- Screens are a `ListView` of SectionHeader + Card pairs. Page padding 12px on home, 16px elsewhere; bottom padding 120px on tab pages to clear the NavigationBar and TasksPanel.
+- Screens are a `ListView` of SectionHeader + Card pairs. Page padding 12px on home, 16px elsewhere; tab pages end with `pageEnd(context)`, which clears the floating bar plus whatever else floats ("+", TasksPanel). Never hardcode that space.
 - Gaps between cards 10-12px; card inner padding 14px (compact), 16px (list cards), 20px (hero card).
 - Tool grids: 5 columns on home (8 above 600px wide); 4 columns in Caixa de ferramentas (6 above 600px), fixed 92px row height.
-- Shell: NavigationBar (68px) below 840px; NavigationRail with app icon at 840px and wider. Four tabs: Início, Arquivos, Análise, Rede. The drawer belongs to the shell Scaffold so it covers the bottom bar.
+- Shell: `FloatingNavBar` (58px capsule, radius 22, 12px from the edges, content scrolls under it) below 840px. Only the active tab shows its label; every tab responds across its full share of the width. With files selected in Arquivos the action bar replaces it.
+- Window strip (`tab_strip.dart`): 32px chips, radius 10, 48px touch height; the active one is `secondaryContainer` with a 2px primary line at the bottom. The boxed number is how many windows are open.
+- Home sections (tools, Recentes, Favoritos) sit straight on the background, no card. Recentes is a flat list of the last 4 files.
+- At 840px and wider: NavigationRail with app icon. Four tabs: Início, Arquivos, Análise, Rede. The drawer belongs to the shell Scaffold so it covers the bottom bar.
 - Touch targets at least 48dp; text scales with the system font size.
 
 ## Elevation & Depth
@@ -172,7 +176,7 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 Flat and tonal. Cards, app bar (`scrolledUnderElevation: 0`, transparent tint) and navigation are elevation 0; depth is the neutral surface ladder on black.
 
 ### Named Rules
-**The Tonal Depth Rule.** Lift a surface by moving it one container step, never with a shadow. Cards carry a 1px `outlineVariant` line.
+**The Tonal Depth Rule.** Lift a surface by moving it one container step, never with a shadow. The one exception is the floating bottom bar. Cards carry a 1px `outlineVariant` line.
 
 ## Shapes
 

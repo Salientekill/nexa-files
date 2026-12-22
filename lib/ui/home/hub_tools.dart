@@ -386,24 +386,24 @@ class ToolTile extends StatelessWidget {
     borderRadius: BorderRadius.circular(16),
     onTap: onTap ?? () => tool.open(context),
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              IconBadge(tool.icon, tool.color, size: 48),
+              IconBadge(tool.icon, tool.color, size: 44),
               if (badge != null) Positioned(top: -6, right: -6, child: badge!),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
           Text(
             tool.label,
             maxLines: labelLines,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
           ),
         ],
       ),

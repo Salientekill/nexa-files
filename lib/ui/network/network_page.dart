@@ -9,6 +9,7 @@ import '../../network/server_passwords.dart';
 import '../app_lock.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
+import '../floating_nav_bar.dart';
 import '../widgets/common.dart';
 import 'auto_backup_page.dart';
 import 'device_link_gate.dart';
@@ -96,7 +97,7 @@ class NetworkPage extends StatelessWidget {
           builder: (context, box) {
             const around = [_GuestBanner(), NearbyRadar()];
             final rest = [const SizedBox(height: 12), _Shortcuts(folder: folder), ..._servers(context)];
-            const padding = EdgeInsets.fromLTRB(16, 0, 16, 32);
+            final padding = EdgeInsets.fromLTRB(16, 0, 16, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110));
             if (box.maxWidth < 900) return ListView(padding: padding, children: [...around, ...rest]);
             return SingleChildScrollView(
               padding: padding,

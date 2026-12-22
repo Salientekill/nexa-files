@@ -52,6 +52,12 @@ final Map<IconData, String> _paths = {
       'M8 10h.01M12 7h.01M16 10h.01',
   Icons.visibility_rounded: _eye,
   Icons.save_alt_rounded: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  Icons.home_rounded: 'M4 11l8-6 8 6v8H4z',
+  Icons.folder_rounded: 'M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  Icons.pie_chart_rounded: 'M12 4a8 8 0 1 0 8 8h-8z',
+  Icons.wifi_tethering_rounded: _signal,
+  Icons.menu_rounded: 'M4 7h16M4 12h16M4 17h16',
+  Icons.search_rounded: 'M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M16 16l4 4',
   // Mesma linguagem, para o que o quadro não mostra
   Icons.code_rounded: 'M9 7l-5 5 5 5M15 7l5 5-5 5',
   Icons.insert_drive_file_rounded: 'M7 3h7l4 4v14H7zM14 3v4h4',

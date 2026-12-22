@@ -77,6 +77,7 @@ ThemeData buildTheme(ColorScheme scheme) {
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      actionsIconTheme: IconThemeData(color: scheme.onSurface),
       titleTextStyle: TextStyle(
         fontFamily: 'Inter',
         fontSize: 20,

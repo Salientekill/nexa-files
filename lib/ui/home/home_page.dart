@@ -17,7 +17,9 @@ import '../settings_page.dart';
 import '../shell.dart';
 import '../update_prompt.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import 'hub_tools.dart';
+import '../floating_nav_bar.dart';
 import '../../l10n/l10n.dart';
 
 /// Hub inicial no estilo do ES File Explorer: biblioteca, armazenamento, ferramentas, recentes e favoritos.
@@ -29,7 +31,6 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppState.instance;
-    final scheme = Theme.of(context).colorScheme;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
@@ -40,10 +41,12 @@ class HomePage extends StatelessWidget {
         final analyze = _AnalyzeCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.value = Nav.analysis);
         return Scaffold(
           appBar: AppBar(
+            toolbarHeight: 48,
+            leadingWidth: 48,
             // O menu lateral pertence ao Scaffold da shell, para cobrir também a barra de abas.
             leading: IconButton(
               tooltip: l10n.homeMenu,
-              icon: const Icon(Icons.menu_rounded),
+              icon: const LineIcon(Icons.menu_rounded, size: 22),
               onPressed: () => Shell.scaffoldKey.currentState?.openDrawer(),
             ),
             titleSpacing: 0,
@@ -51,7 +54,7 @@ class HomePage extends StatelessWidget {
             actions: [
               IconButton(
                 tooltip: l10n.homeSearchAll,
-                icon: const Icon(Icons.search_rounded),
+                icon: const LineIcon(Icons.search_rounded, size: 22),
                 onPressed: () async {
                   final q = await promptText(
                     context,
@@ -82,22 +85,25 @@ class HomePage extends StatelessWidget {
               await app.refreshVolumes();
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 120),
+              padding: EdgeInsets.fromLTRB(12, 8, 12, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110)),
               children: [
                 _Library(
                   onOpen: (k) => k == null ? _push(context, const AppsPage()) : _push(context, ItemsPage.kind(root, k)),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // Um pouco mais largo ao lado da análise: "Armazenamento" não cabe na metade em tela estreita.
                       Expanded(
+                        flex: external == null ? 9 : 8,
                         child: _StorageCard(volume: app.volumes.firstOrNull, onTap: () => Nav.instance.openPlace(root)),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       // Com cartão SD ou pendrive, ele fica ao lado do interno e a análise desce.
                       Expanded(
+                        flex: 8,
                         child: external == null
                             ? analyze
                             : _StorageCard(volume: external, onTap: () => Nav.instance.openPlace(external.path)),
@@ -105,42 +111,37 @@ class HomePage extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (external != null) ...[const SizedBox(height: 10), analyze],
+                if (external != null) ...[const SizedBox(height: 8), analyze],
                 for (final v in app.volumes.skip(1).where((v) => v != external)) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   _StorageCard(volume: v, onTap: () => Nav.instance.openPlace(v.path)),
                 ],
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: GridView(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
-                        mainAxisExtent: 92,
-                      ),
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      physics: const NeverScrollableScrollPhysics(),
-                      children: [
-                        for (final t in tools) ToolTile(t),
-                        ToolTile(
-                          HubTool(
-                            'all',
-                            Icons.widgets_rounded,
-                            l10n.homeAll,
-                            scheme.outline,
-                            ToolCategory.system,
-                            (c) => _push(c, const AllToolsPage()),
-                          ),
-                        ),
-                      ],
-                    ),
+                const SizedBox(height: 9),
+                GridView(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+                    // Ícone 44, vãos de 5 e uma linha de nome, que cresce com a letra do sistema.
+                    mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
                   ),
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    for (final t in tools) ToolTile(t),
+                    ToolTile(
+                      HubTool(
+                        'all',
+                        Icons.widgets_rounded,
+                        l10n.homeAll,
+                        const Color(0xFF64748B),
+                        ToolCategory.system,
+                        (c) => _push(c, const AllToolsPage()),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
                 const RecentTimeline(),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 const _Favorites(),
               ],
             ),
@@ -169,34 +170,28 @@ class _Library extends StatelessWidget {
       else
         (FileKind.apk, l10n.homeLibPrograms, Icons.apps_rounded, FileKind.apk.accent),
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          for (final (kind, label, icon, color) in items)
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => onOpen(kind),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    children: [
-                      IconBadge(icon, color, size: 52),
-                      const SizedBox(height: 8),
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                      ),
-                    ],
+    return Row(
+      children: [
+        for (final (kind, label, icon, color) in items)
+          Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => onOpen(kind),
+              child: Column(
+                children: [
+                  IconBadge(icon, color, size: 52),
+                  const SizedBox(height: 5),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
                   ),
-                ),
+                ],
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -214,29 +209,26 @@ class _StorageCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 88),
+          padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              UsageRing(f),
+              // Azul no dia a dia; vermelho só quando falta espaço de verdade.
+              UsageRing(f, size: 48, stroke: 5, color: f >= .9 ? UsageBar.statusColor(f) : scheme.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      v?.label ?? context.l10n.homeStorage,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2),
-                    ),
+                    _CardTitle(v?.label ?? context.l10n.homeStorage),
                     const SizedBox(height: 2),
                     Text(
                       v == null ? '—' : context.l10n.homeFree(formatBytes(v.free)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -246,6 +238,26 @@ class _StorageCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Nome no cartão, em até 2 linhas. Uma palavra comprida ("Armazenamento") encolhe em vez de quebrar no meio.
+class _CardTitle extends StatelessWidget {
+  const _CardTitle(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.2);
+    final words = text.split(' ');
+    if (words.length == 2 && words.any((w) => w.length > 10 && w.length < 20)) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(words.join('\n'), semanticsLabel: text, style: style),
+      );
+    }
+    return Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: style);
   }
 }
 
@@ -271,28 +283,24 @@ class _AnalyzeCard extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, int freeable) {
-    final low = (volume?.usedFraction ?? 0) >= .85;
+    final low = (volume?.usedFraction ?? 0) >= .9;
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 88),
+          padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              Icon(Icons.pie_chart_rounded, size: 44, color: low ? UsageBar.statusColor(.95) : scheme.primary),
-              const SizedBox(width: 12),
+              LineIcon(Icons.donut_large_rounded, size: 40, color: low ? UsageBar.statusColor(.95) : scheme.primary),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      low ? context.l10n.homeLowSpace : context.l10n.homeAnalyzeSpace,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    _CardTitle(low ? context.l10n.homeLowSpace : context.l10n.homeAnalyzeSpace),
                     const SizedBox(height: 2),
                     Text(
                       freeable > 0
@@ -300,9 +308,11 @@ class _AnalyzeCard extends StatelessWidget {
                           : low
                           ? context.l10n.homeLowSpaceHint
                           : context.l10n.homeAnalyzeSpaceHint,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                      style: freeable > 0
+                          ? TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: scheme.primary)
+                          : TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -315,7 +325,7 @@ class _AnalyzeCard extends StatelessWidget {
   }
 }
 
-/// "Recentes" em linha do tempo: arquivos dos últimos 3 dias agrupados por pasta, com miniaturas.
+/// "Recentes": os 4 últimos arquivos dos últimos 3 dias, um por linha.
 class RecentTimeline extends StatefulWidget {
   const RecentTimeline({super.key});
 
@@ -363,7 +373,12 @@ class _RecentTimelineState extends State<RecentTimeline> {
     _reload();
   }
 
-  void _reload() => setState(() => RecentTimeline._cache = RecentTimeline._recent(primaryRoot()));
+  void _reload() {
+    final next = RecentTimeline._recent(primaryRoot());
+    setState(() {
+      RecentTimeline._cache = next;
+    });
+  }
 
   /// Voltou para o Início: confere de novo, porque um arquivo da lista pode ter sido apagado em outra tela.
   @override
@@ -390,132 +405,105 @@ class _RecentTimelineState extends State<RecentTimeline> {
     final future = RecentTimeline._cache ??= StorageIndexService.instance
         .ensureLoaded(root)
         .then((_) => RecentTimeline._recent(root));
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SectionTitle(
-              context.l10n.homeRecent,
-              open: _visible,
-              onToggle: () => setState(() => AppState.instance.toggleHomeSection('recent')),
-              onSeeAll: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
-            ),
-            if (_visible)
-              FutureBuilder<List<AnalysisItem>>(
-                future: future,
-                builder: (context, snap) {
-                  if (!snap.hasData) {
-                    return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
-                  }
-                  final groups = <String, List<AnalysisItem>>{};
-                  for (final i in snap.data!) {
-                    (groups[parentOf(i.path)] ??= []).add(i);
-                  }
-                  if (groups.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(context.l10n.homeNothingRecent, style: TextStyle(color: scheme.onSurfaceVariant)),
-                    );
-                  }
-                  return Column(children: [for (final e in groups.entries.take(4)) _group(context, e.key, e.value)]);
-                },
-              ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          context.l10n.homeRecent,
+          open: _visible,
+          onToggle: () => setState(() => AppState.instance.toggleHomeSection('recent')),
+          onSeeAll: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ItemsPage.recent(root))),
         ),
-      ),
+        if (_visible)
+          FutureBuilder<List<AnalysisItem>>(
+            future: future,
+            builder: (context, snap) {
+              if (!snap.hasData) {
+                return const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator());
+              }
+              if (snap.data!.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(context.l10n.homeNothingRecent, style: TextStyle(color: scheme.onSurfaceVariant)),
+                );
+              }
+              final entries = [
+                for (final i in snap.data!) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!),
+              ];
+              return Column(children: [for (final e in entries.take(4)) _row(context, e, entries)]);
+            },
+          ),
+      ],
     );
   }
 
-  Widget _group(BuildContext context, String dir, List<AnalysisItem> items) {
-    final scheme = Theme.of(context).colorScheme;
-    final kinds = items.map((i) => FileKind.of(i.path)).toSet();
-    final images = kinds.length == 1 && kinds.first == FileKind.image;
-    final folder = AppState.instance.displayName(dir);
-    final what = images
-        ? context.l10n.homeRecentImagesIn(items.length, folder)
-        : context.l10n.homeRecentFilesIn(items.length, folder);
-    final entries = [for (final i in items) FsEntry(path: i.path, isDir: false, size: i.size, modified: i.modified!)];
-    // Um arquivo só: uma linha basta.
-    if (items.length == 1) {
-      return ListTile(
-        contentPadding: const EdgeInsets.only(right: 12),
-        leading: FileIcon(path: entries.first.path, isDir: false, size: 48),
-        title: Text(entries.first.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${_ago(items.first.modified!)} • $folder', maxLines: 1, overflow: TextOverflow.ellipsis),
-        onTap: () => openEntry(context, entries.first, siblings: entries),
-        trailing: IconButton(
-          tooltip: context.l10n.openFolder,
-          icon: const Icon(Icons.folder_open_rounded),
-          onPressed: () => Nav.instance.openFolder(dir),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, right: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: () => Nav.instance.openFolder(dir),
-            child: Row(
-              children: [
-                Text(
-                  _ago(items.first.modified!),
-                  style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    what,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, size: 18, color: scheme.outline),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            // Foto se reconhece pela miniatura; o resto, pelo nome.
-            height: images ? 72 : 76 + MediaQuery.textScalerOf(context).scale(16),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: entries.length.clamp(0, 8),
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) => Semantics(
-                button: true,
-                label: images ? entries[i].name : null,
-                child: GestureDetector(
-                  onTap: () => openEntry(context, entries[i], siblings: entries),
-                  child: SizedBox(
-                    width: 72,
-                    child: Column(
-                      children: [
-                        FileIcon(path: entries[i].path, isDir: false, size: 72),
-                        if (!images) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            entries[i].name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, height: 1.2),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+  Widget _row(BuildContext context, FsEntry e, List<FsEntry> all) {
+    final dir = parentOf(e.path);
+    return _HomeRow(
+      icon: FileIcon(path: e.path, isDir: false, size: 40),
+      title: e.name,
+      subtitle: [AppState.instance.displayName(dir), formatBytes(e.size), _ago(e.modified)].join(' · '),
+      onTap: () => openEntry(context, e, siblings: all),
+      trailing: IconButton(
+        tooltip: context.l10n.openFolder,
+        icon: LineIcon(Icons.folder_rounded, size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        onPressed: () => Nav.instance.openFolder(dir),
       ),
     );
   }
+}
+
+/// Linha de Recentes e Favoritos: ícone 40, nome, detalhe e um botão.
+class _HomeRow extends StatelessWidget {
+  const _HomeRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    required this.trailing,
+  });
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    ),
+  );
 }
 
 /// Título de uma seção do Início; tocar nele recolhe ou mostra.
@@ -537,15 +525,16 @@ class _SectionTitle extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             onTap: onToggle,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 40),
               child: Row(
                 children: [
                   Flexible(
-                    child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(width: 4),
                   Icon(
                     open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                    size: 18,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ],
@@ -554,7 +543,17 @@ class _SectionTitle extends StatelessWidget {
           ),
         ),
       ),
-      if (onSeeAll != null && open) TextButton(onPressed: onSeeAll, child: Text(context.l10n.homeSeeAll)),
+      if (onSeeAll != null && open)
+        TextButton(
+          onPressed: onSeeAll,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 40),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.only(left: 12),
+            textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+          child: Text(context.l10n.homeSeeAll),
+        ),
     ],
   );
 }
@@ -573,41 +572,32 @@ class _FavoritesState extends State<_Favorites> {
   Widget build(BuildContext context) {
     final app = AppState.instance;
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 4, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _SectionTitle(
-              context.l10n.homeBookmarks,
-              open: _visible,
-              onToggle: () => setState(() => AppState.instance.toggleHomeSection('bookmarks')),
-            ),
-            if (_visible && app.bookmarks.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8, right: 12),
-                child: Text(context.l10n.homeBookmarksEmpty, style: TextStyle(color: scheme.onSurfaceVariant)),
-              ),
-            if (_visible)
-              for (final b in app.bookmarks)
-                ListTile(
-                  contentPadding: const EdgeInsets.only(right: 4),
-                  // Favorito pode ser arquivo: sem extensão conhecida, mostra como pasta.
-                  leading: PathIcon(path: b, size: 40, missingIsDir: true),
-                  title: Text(app.displayName(b)),
-                  subtitle: Text(app.friendlyPath(b), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  onTap: () => openBookmark(context, b),
-                  trailing: IconButton(
-                    tooltip: context.l10n.browserRemoveBookmark,
-                    icon: const Icon(Icons.star_rounded),
-                    color: scheme.primary,
-                    onPressed: () => app.toggleBookmark(b),
-                  ),
-                ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(
+          context.l10n.homeBookmarks,
+          open: _visible,
+          onToggle: () => setState(() => AppState.instance.toggleHomeSection('bookmarks')),
         ),
-      ),
+        if (_visible && app.bookmarks.isEmpty)
+          Text(context.l10n.homeBookmarksEmpty, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+        if (_visible)
+          for (final b in app.bookmarks)
+            _HomeRow(
+              // Favorito pode ser arquivo: sem extensão conhecida, mostra como pasta.
+              icon: PathIcon(path: b, size: 40, missingIsDir: true),
+              title: app.displayName(b),
+              subtitle: app.friendlyPath(b),
+              onTap: () => openBookmark(context, b),
+              trailing: IconButton(
+                tooltip: context.l10n.browserRemoveBookmark,
+                icon: const Icon(Icons.star_rounded, size: 20),
+                color: scheme.primary,
+                onPressed: () => app.toggleBookmark(b),
+              ),
+            ),
+      ],
     );
   }
 }

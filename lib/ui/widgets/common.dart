@@ -34,10 +34,11 @@ class IconBadge extends StatelessWidget {
 
 /// Anel de uso com a porcentagem no meio (mesma linguagem do card de armazenamento da tela inicial).
 class UsageRing extends StatelessWidget {
-  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5});
+  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5, this.color});
   final double fraction;
   final double size;
   final double stroke;
+  final Color? color; // null = cor de status
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -50,18 +51,22 @@ class UsageRing extends StatelessWidget {
           tween: Tween(begin: 0, end: fraction),
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
-          builder: (context, f, _) => CircularProgressIndicator(
-            value: f,
-            strokeWidth: stroke,
-            strokeCap: StrokeCap.round,
-            color: UsageBar.statusColor(fraction),
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          // O traço é desenhado sobre a borda: sem a folga, o anel passa de [size].
+          builder: (context, f, _) => Padding(
+            padding: EdgeInsets.all(size / 12),
+            child: CircularProgressIndicator(
+              value: f,
+              strokeWidth: stroke,
+              strokeCap: StrokeCap.round,
+              color: color ?? UsageBar.statusColor(fraction),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            ),
           ),
         ),
         Center(
           child: Text(
             '${(fraction * 100).round()}%',
-            style: TextStyle(fontSize: size * .26, fontWeight: FontWeight.w800),
+            style: TextStyle(fontSize: size * .23, fontWeight: FontWeight.w700),
           ),
         ),
       ],

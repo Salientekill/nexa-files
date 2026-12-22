@@ -205,7 +205,12 @@ class SelectionActions extends StatelessWidget {
             children: [
               Icon(icon, color: color),
               const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 12, color: color)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: color),
+              ),
             ],
           ),
         ),

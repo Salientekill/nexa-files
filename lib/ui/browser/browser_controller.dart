@@ -147,7 +147,10 @@ class BrowserController extends ChangeNotifier {
   }
 
   Future<void> ensureLoaded() async {
-    if (tab.entries.isEmpty && tab.error == null) await refresh();
+    if (tab.entries.isNotEmpty || tab.error != null) return;
+    // Chamado enquanto a tela é montada: ela já lê o "carregando", e avisar agora seria no meio da montagem.
+    tab.loading = true;
+    await refresh(quiet: true);
   }
 
   StreamSubscription<FileSystemEvent>? _watch;

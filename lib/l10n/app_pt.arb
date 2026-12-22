@@ -2826,32 +2826,8 @@
   "homeRecent": "Recentes",
   "homeHide": "Ocultar",
   "homeShow": "Mostrar",
-  "homeSeeAll": "Ver todos",
+  "homeSeeAll": "Ver tudo",
   "homeNothingRecent": "Nada alterado nos últimos 3 dias.",
-  "homeRecentImagesIn": "{count, plural, =0{{count} imagens de {folder}} =1{{count} imagem de {folder}} other{{count} imagens de {folder}}}",
-  "@homeRecentImagesIn": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
-  "homeRecentFilesIn": "{count, plural, =0{{count} arquivos de {folder}} =1{{count} arquivo de {folder}} other{{count} arquivos de {folder}}}",
-  "@homeRecentFilesIn": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      },
-      "folder": {
-        "type": "String"
-      }
-    }
-  },
   "homeBookmarks": "Favoritos",
   "homeBookmarksEmpty": "No menu ⋮ de uma pasta ou arquivo, toque em \"Adicionar aos favoritos\".",
   "toolsDefaultBaseName": "Arquivo",
