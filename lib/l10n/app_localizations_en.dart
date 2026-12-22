@@ -7479,6 +7479,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceDensityCompact => 'Compact';
 
   @override
+  String get appearanceWidget => 'Phone home screen';
+
+  @override
+  String get appearanceWidgetAdd => 'Add the widget';
+
+  @override
+  String get appearanceWidgetHint => 'Free space and Nexa shortcuts';
+
+  @override
   String get appearanceReset => 'Back to the Nexa look';
 
   @override

@@ -11308,6 +11308,24 @@ abstract class AppLocalizations {
   /// **'Compacta'**
   String get appearanceDensityCompact;
 
+  /// No description provided for @appearanceWidget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tela inicial do celular'**
+  String get appearanceWidget;
+
+  /// No description provided for @appearanceWidgetAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar o widget'**
+  String get appearanceWidgetAdd;
+
+  /// No description provided for @appearanceWidgetHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Espaço livre e atalhos do Nexa'**
+  String get appearanceWidgetHint;
+
   /// No description provided for @appearanceReset.
   ///
   /// In pt, this message translates to:

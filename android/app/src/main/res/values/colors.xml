@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget da tela inicial: os tons de lib/ui/theme.dart. Com o tema "Automático" o Android troca sozinho. -->
+<resources>
+    <color name="widget_card">@color/widget_card_light</color>
+    <color name="widget_line">@color/widget_line_light</color>
+    <color name="widget_text">@color/widget_text_light</color>
+    <color name="widget_muted">@color/widget_muted_light</color>
+    <color name="widget_card_light">#FFFFFF</color>
+    <color name="widget_line_light">#DDE1E8</color>
+    <color name="widget_text_light">#14171C</color>
+    <color name="widget_muted_light">#5B6270</color>
+    <color name="widget_card_dark">#151515</color>
+    <color name="widget_line_dark">#262626</color>
+    <color name="widget_text_dark">#F2F2F2</color>
+    <color name="widget_muted_dark">#A3A3A3</color>
+</resources>
