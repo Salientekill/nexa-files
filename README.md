@@ -60,7 +60,10 @@ Toque em cada seção para abrir.
 - A pasta aberta se atualiza sozinha quando chega um arquivo
 - Comparar pastas (ex.: celular × backup) e copiar só o que falta
 - Fixar pastas e arquivos no topo, várias de uma vez; nomes em ordem natural
-- Renomear em lote, busca na pasta e nas subpastas, favoritos, atalho na tela inicial
+- Renomear em lote, favoritos, atalho na tela inicial
+- Busca enquanto se digita, sem depender de acentos nem da ordem das palavras, com as últimas buscas
+- Seleção arrastando o dedo; cópias com pausa, continuação e fila
+- Widget da tela inicial com o espaço livre e atalhos (Android)
 - ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
 - Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
 
