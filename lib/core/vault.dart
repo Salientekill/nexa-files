@@ -145,20 +145,22 @@ bool isWeakVaultPassword(String p) {
 
 /// Devolve a chave mestra ou lança [VaultException] com senha errada.
 Uint8List unlockVault(String dir, String password) {
-  final Map<String, dynamic> j;
   final int iter;
+  final Uint8List salt, nonce, wrapped;
   try {
-    j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
-    iter = j['iter'] as int;
+    final j = jsonDecode(File(joinPath(dir, _keyFile)).readAsStringSync()) as Map<String, dynamic>;
+    Uint8List b(String k) => base64.decode(j[k] as String);
+    (iter, salt, nonce, wrapped) = (j['iter'] as int, b('salt'), b('nonce'), b('key'));
   } on Object {
+    // Inclui campo faltando ou base64 inválido: antes vazavam TypeError/FormatException em vez da mensagem.
     throw VaultException(currentL10n.coreVaultKeyDamaged);
   }
-  // Limite: um vault.json adulterado com iterações absurdas travaria o desbloqueio.
-  if (iter < 1 || iter > 10000000) throw VaultException(currentL10n.coreVaultKeyDamaged);
-  Uint8List b(String k) => base64.decode(j[k] as String);
+  // Limite: um vault.json adulterado com iterações absurdas travaria o desbloqueio. O nonce tem 8 bytes (o
+  // contador ocupa o resto do IV); outro tamanho dava RangeError.
+  if (iter < 1 || iter > 10000000 || nonce.length != 8) throw VaultException(currentL10n.coreVaultKeyDamaged);
   final Uint8List master;
   try {
-    master = _unseal(_derive(password, b('salt'), iter), b('nonce'), 0, 1, b('key'));
+    master = _unseal(_derive(password, salt, iter), nonce, 0, 1, wrapped);
   } on VaultException {
     throw VaultException(currentL10n.coreVaultWrongPassword);
   }
@@ -317,7 +319,7 @@ List<VaultItem> listVault(Uint8List key, String vaultDir) {
       // Arquivo estranho/corrompido: não derruba a lista inteira.
     }
   }
-  return items..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  return items..sort((a, b) => compareNames(a.name, b.name));
 }
 
 /// Cifra e confere o conteúdo inteiro (MAC de todos os blocos): depois disso dá para apagar o original.

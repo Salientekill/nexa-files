@@ -148,18 +148,27 @@ class Trash {
     }
     final info = File(item.infoPath);
     if (await info.exists()) await info.delete();
-    purgeLater();
+    purgeLater().ignore(); // em segundo plano; o que falhar fica para a próxima vez
   }
 
   static final _purging = <String, Future<void>>{}; // raiz -> limpeza em andamento
+  // Pedidos que chegaram com a limpeza já rodando. Sem isso, um item renomeado para purge/ enquanto ela listava
+  // a pasta pela última vez (vazia) ficava no disco até a lixeira abrir de novo.
+  static final _again = <String>{};
 
   /// Apaga o que está em purge/, inclusive o que sobrou se o app fechou no meio. Um por raiz de cada vez.
   Future<void> purgeLater() async {
-    await Future.wait([for (final root in _roots) _purging[root] ??= _purge(root)]);
+    final waits = <Future<void>>[];
+    for (final root in _roots) {
+      final running = _purging[root];
+      if (running != null) _again.add(root); // a que está rodando dá mais uma volta antes de terminar
+      waits.add(running ?? (_purging[root] = _purge(root)));
+    }
+    await Future.wait(waits);
   }
 
   Future<void> _purge(String root) async {
-    await Future<void>.value(); // deixa o ??= gravar no mapa antes do finally poder remover
+    await Future<void>.value(); // deixa purgeLater gravar no mapa antes do finally poder remover
     final dir = Directory(joinPath(root, 'purge'));
     try {
       // Item por item (a pasta fica): apagar a pasta inteira falha se outro item entrar no meio.
@@ -167,7 +176,7 @@ class Trash {
         // Só uma pasta de verdade: se purge virou link, apagaríamos o conteúdo do destino.
         if (await FileSystemEntity.type(dir.path, followLinks: false) != FileSystemEntityType.directory) break;
         final left = await dir.list(followLinks: false).toList();
-        if (left.isEmpty) break;
+        if (left.isEmpty && !_again.remove(root)) break;
         for (final e in left) {
           await deletePermanently(e.path);
         }
@@ -175,6 +184,7 @@ class Trash {
     } on FileSystemException {
       // Sem permissão ou em uso: fica para a próxima vez que a lixeira abrir.
     } finally {
+      _again.remove(root);
       _purging.remove(root);
     }
   }

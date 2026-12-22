@@ -650,7 +650,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisAppParts.
   ///
   /// In pt, this message translates to:
-  /// **'App {app} • Dados {data} • Cache {cache}'**
+  /// **'App {app} · Dados {data} · Cache {cache}'**
   String analysisAppParts(String app, String data, String cache);
 
   /// No description provided for @analysisCleanConfirmTitle.
@@ -830,7 +830,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisUsedSpaceHint.
   ///
   /// In pt, this message translates to:
-  /// **'Espaço usado • toque e segure para ver um dia'**
+  /// **'Espaço usado · toque e segure para ver um dia'**
   String get analysisUsedSpaceHint;
 
   /// No description provided for @analysisHistoryChartLabel.
@@ -1214,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisLargeSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} arquivos com {minSize} ou mais • {total} no total} =1{{count} arquivo com {minSize} ou mais • {total} no total} other{{count} arquivos com {minSize} ou mais • {total} no total}}'**
+  /// **'{count, plural, =0{{count} arquivos com {minSize} ou mais · {total} no total} =1{{count} arquivo com {minSize} ou mais · {total} no total} other{{count} arquivos com {minSize} ou mais · {total} no total}}'**
   String analysisLargeSummary(int count, String minSize, String total);
 
   /// No description provided for @analysisCanBeFreed.
@@ -1232,13 +1232,13 @@ abstract class AppLocalizations {
   /// No description provided for @analysisSimilarGroup.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{Grupo {group} • {count} imagens parecidas} =1{Grupo {group} • {count} imagem parecida} other{Grupo {group} • {count} imagens parecidas}}'**
+  /// **'{count, plural, =0{Grupo {group} · {count} imagens parecidas} =1{Grupo {group} · {count} imagem parecida} other{Grupo {group} · {count} imagens parecidas}}'**
   String analysisSimilarGroup(int count, String group);
 
   /// No description provided for @analysisDuplicateGroup.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{Grupo {group} • {count} cópias de {size}} =1{Grupo {group} • {count} cópia de {size}} other{Grupo {group} • {count} cópias de {size}}}'**
+  /// **'{count, plural, =0{Grupo {group} · {count} cópias de {size}} =1{Grupo {group} · {count} cópia de {size}} other{Grupo {group} · {count} cópias de {size}}}'**
   String analysisDuplicateGroup(int count, String group, String size);
 
   /// No description provided for @analysisType.
@@ -1394,7 +1394,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisRecentSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{count} nos últimos {days} dias • {size}'**
+  /// **'{count} nos últimos {days} dias · {size}'**
   String analysisRecentSummary(int count, int days, String size);
 
   /// No description provided for @analysisJunkFiles.
@@ -1406,7 +1406,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisJunkSummary.
   ///
   /// In pt, this message translates to:
-  /// **'Miniaturas em cache e temporários • {size}'**
+  /// **'Miniaturas em cache e temporários · {size}'**
   String analysisJunkSummary(String size);
 
   /// No description provided for @analysisCleanNow.
@@ -1430,7 +1430,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisLargeCardSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{count} com {minSize} ou mais • {total}'**
+  /// **'{count} com {minSize} ou mais · {total}'**
   String analysisLargeCardSummary(int count, String minSize, String total);
 
   /// No description provided for @analysisRedundantFiles.
@@ -1442,7 +1442,7 @@ abstract class AppLocalizations {
   /// No description provided for @analysisRedundantSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) • {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}}}'**
+  /// **'{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) · {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) · {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) · {size}}}'**
   String analysisRedundantSummary(int count, String size);
 
   /// No description provided for @analysisRedundantHint.
@@ -1748,7 +1748,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewerQueueTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Fila • {tracks}'**
+  /// **'Fila · {tracks}'**
   String viewerQueueTitle(String tracks);
 
   /// No description provided for @viewerEnterName.
@@ -2858,7 +2858,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewerArchiveSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{files} • {size} descompactado'**
+  /// **'{files} · {size} descompactado'**
   String viewerArchiveSummary(String files, String size);
 
   /// No description provided for @viewerArchiveHint.
@@ -3176,7 +3176,7 @@ abstract class AppLocalizations {
   /// No description provided for @netProgressOf.
   ///
   /// In pt, this message translates to:
-  /// **'{done} de {total} • {name}'**
+  /// **'{done} de {total} · {name}'**
   String netProgressOf(int done, int total, String name);
 
   /// No description provided for @netCancelled.
@@ -3218,7 +3218,7 @@ abstract class AppLocalizations {
   /// No description provided for @netWifiOnlySuffix.
   ///
   /// In pt, this message translates to:
-  /// **' • só no Wi-Fi'**
+  /// **' · só no Wi-Fi'**
   String get netWifiOnlySuffix;
 
   /// No description provided for @netNeverRun.
@@ -3230,7 +3230,7 @@ abstract class AppLocalizations {
   /// No description provided for @netLastRun.
   ///
   /// In pt, this message translates to:
-  /// **'Última: {date} • {result}'**
+  /// **'Última: {date} · {result}'**
   String netLastRun(String date, String result);
 
   /// No description provided for @netRunNow.
@@ -3668,7 +3668,7 @@ abstract class AppLocalizations {
   /// No description provided for @netTransferProgress.
   ///
   /// In pt, this message translates to:
-  /// **'{name} • {done} de {total}'**
+  /// **'{name} · {done} de {total}'**
   String netTransferProgress(String name, String done, String total);
 
   /// No description provided for @netSendCancelled.
@@ -4832,7 +4832,7 @@ abstract class AppLocalizations {
   /// No description provided for @browserHiddenFromList.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} itens ocultos da lista • Configurações › Itens ocultos} =1{{count} item oculto da lista • Configurações › Itens ocultos} other{{count} itens ocultos da lista • Configurações › Itens ocultos}}'**
+  /// **'{count, plural, =0{{count} itens ocultos da lista · Configurações › Itens ocultos} =1{{count} item oculto da lista · Configurações › Itens ocultos} other{{count} itens ocultos da lista · Configurações › Itens ocultos}}'**
   String browserHiddenFromList(int count);
 
   /// No description provided for @browserPathCopied.
@@ -5930,7 +5930,7 @@ abstract class AppLocalizations {
   /// No description provided for @appsSummary.
   ///
   /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} apps • {size} em APKs} =1{{count} app • {size} em APKs} other{{count} apps • {size} em APKs}}'**
+  /// **'{count, plural, =0{{count} apps · {size} em APKs} =1{{count} app · {size} em APKs} other{{count} apps · {size} em APKs}}'**
   String appsSummary(int count, String size);
 
   /// No description provided for @appsSystem.
@@ -6626,7 +6626,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSeeAll.
   ///
   /// In pt, this message translates to:
-  /// **'Ver todos'**
+  /// **'Ver tudo'**
   String get homeSeeAll;
 
   /// No description provided for @homeNothingRecent.
@@ -6634,18 +6634,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nada alterado nos últimos 3 dias.'**
   String get homeNothingRecent;
-
-  /// No description provided for @homeRecentImagesIn.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} imagens de {folder}} =1{{count} imagem de {folder}} other{{count} imagens de {folder}}}'**
-  String homeRecentImagesIn(int count, String folder);
-
-  /// No description provided for @homeRecentFilesIn.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =0{{count} arquivos de {folder}} =1{{count} arquivo de {folder}} other{{count} arquivos de {folder}}}'**
-  String homeRecentFilesIn(int count, String folder);
 
   /// No description provided for @homeBookmarks.
   ///
@@ -6842,7 +6830,7 @@ abstract class AppLocalizations {
   /// No description provided for @toolsDownloadDone.
   ///
   /// In pt, this message translates to:
-  /// **'Concluído • {size}'**
+  /// **'Concluído · {size}'**
   String toolsDownloadDone(String size);
 
   /// No description provided for @toolsDownloadFailed.
@@ -7226,7 +7214,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCheckUpdatesNow.
   ///
   /// In pt, this message translates to:
-  /// **'Procurar atualização agora'**
+  /// **'Verificar atualizações'**
   String get settingsCheckUpdatesNow;
 
   /// No description provided for @settingsExportDiagnostics.
@@ -7310,7 +7298,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAutoCleanLast.
   ///
   /// In pt, this message translates to:
-  /// **'Última: {date} • {freed} liberados ({items})'**
+  /// **'Última: {date} · {freed} liberados ({items})'**
   String settingsAutoCleanLast(String date, String freed, String items);
 
   /// No description provided for @settingsAutoCleanWindowsNote.
@@ -7354,12 +7342,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Cores do papel de parede'**
   String get settingsDynamicColor;
-
-  /// No description provided for @settingsDynamicColorHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Material You (Android 12+)'**
-  String get settingsDynamicColorHint;
 
   /// No description provided for @settingsShowHidden.
   ///
@@ -8021,12 +8003,6 @@ abstract class AppLocalizations {
   /// **'Nenhuma subpasta'**
   String get commonNoSubfolders;
 
-  /// No description provided for @commonThemeSystem.
-  ///
-  /// In pt, this message translates to:
-  /// **'Sistema'**
-  String get commonThemeSystem;
-
   /// No description provided for @commonThemeLight.
   ///
   /// In pt, this message translates to:
@@ -8080,24 +8056,6 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Cor {name}'**
   String commonAppColorSemantics(String name);
-
-  /// No description provided for @commonThemeSemantics.
-  ///
-  /// In pt, this message translates to:
-  /// **'Tema {name}'**
-  String commonThemeSemantics(String name);
-
-  /// No description provided for @commonSeedIndigo.
-  ///
-  /// In pt, this message translates to:
-  /// **'Indigo'**
-  String get commonSeedIndigo;
-
-  /// No description provided for @commonSeedBlue.
-  ///
-  /// In pt, this message translates to:
-  /// **'Azul'**
-  String get commonSeedBlue;
 
   /// No description provided for @commonSeedTeal.
   ///
@@ -8438,7 +8396,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiTrashDeletedAt.
   ///
   /// In pt, this message translates to:
-  /// **'{size} • excluído {date}'**
+  /// **'{size} · excluído {date}'**
   String uiTrashDeletedAt(String date, String size);
 
   /// No description provided for @uiTrashRestored.
@@ -9866,7 +9824,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkVisible.
   ///
   /// In pt, this message translates to:
-  /// **'Aparecer para outros aparelhos'**
+  /// **'Visível para outros aparelhos'**
   String get linkVisible;
 
   /// No description provided for @linkVisibleHint.
@@ -10742,7 +10700,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsTopicAppearanceHint.
   ///
   /// In pt, this message translates to:
-  /// **'Tema, cores e idioma'**
+  /// **'Tema, cor, ícones, pastas e barra'**
   String get settingsTopicAppearanceHint;
 
   /// No description provided for @settingsTopicDisplayHint.
@@ -11158,6 +11116,114 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta.'**
   String get safDenied;
+
+  /// No description provided for @homeVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'versão {v}'**
+  String homeVersion(String v);
+
+  /// No description provided for @browserSlowFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrindo uma pasta grande…'**
+  String get browserSlowFolder;
+
+  /// No description provided for @appearanceThemeAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automático'**
+  String get appearanceThemeAuto;
+
+  /// No description provided for @appearanceNexaBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul do Nexa'**
+  String get appearanceNexaBlue;
+
+  /// No description provided for @appearanceIcons.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estilo dos ícones'**
+  String get appearanceIcons;
+
+  /// No description provided for @appearanceIconsSquare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quadrado'**
+  String get appearanceIconsSquare;
+
+  /// No description provided for @appearanceIconsCircle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Círculo'**
+  String get appearanceIconsCircle;
+
+  /// No description provided for @appearanceIconsOutline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contorno'**
+  String get appearanceIconsOutline;
+
+  /// No description provided for @appearanceFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor das pastas'**
+  String get appearanceFolders;
+
+  /// No description provided for @appearanceFoldersBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get appearanceFoldersBlue;
+
+  /// No description provided for @appearanceFoldersYellow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Amarela'**
+  String get appearanceFoldersYellow;
+
+  /// No description provided for @appearanceBar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Barra de baixo'**
+  String get appearanceBar;
+
+  /// No description provided for @appearanceBarFloating.
+  ///
+  /// In pt, this message translates to:
+  /// **'Flutuante'**
+  String get appearanceBarFloating;
+
+  /// No description provided for @appearanceBarFixed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fixa'**
+  String get appearanceBarFixed;
+
+  /// No description provided for @appearanceDensity.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lista de arquivos'**
+  String get appearanceDensity;
+
+  /// No description provided for @appearanceDensityNormal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Normal'**
+  String get appearanceDensityNormal;
+
+  /// No description provided for @appearanceDensityCompact.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compacta'**
+  String get appearanceDensityCompact;
+
+  /// No description provided for @appearanceReset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao visual do Nexa'**
+  String get appearanceReset;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

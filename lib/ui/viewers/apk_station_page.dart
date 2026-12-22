@@ -10,6 +10,7 @@ import '../incoming_flows.dart';
 import '../widgets/common.dart';
 import 'zip_viewer.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// "Estação" de um APK aberto por outro app (como a "file transfer station" do ES): cartão com ícone,
 /// nome, versão, pacote, versão instalada e tamanho; Instalar, Compartilhar, Copiar para… e Detalhes.
@@ -65,7 +66,7 @@ class ApkStationPage extends StatelessWidget {
                 onPressed: () => installApk(entry.path).catchError((Object e) {
                   if (context.mounted) showSnack(context, context.l10n.viewerApkInstallerError(describeError(e)));
                 }),
-                icon: const Icon(Icons.install_mobile_rounded),
+                icon: const LineIcon(Icons.install_mobile_rounded),
                 label: Text(info?.installed != null ? context.l10n.viewerApkReinstall : context.l10n.viewerApkInstall),
               ),
               const SizedBox(height: 8),
@@ -74,7 +75,7 @@ class ApkStationPage extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => shareEntries([entry], context: context),
-                      icon: const Icon(Icons.share_rounded),
+                      icon: const LineIcon(Icons.share_rounded),
                       label: Text(context.l10n.share),
                     ),
                   ),
@@ -82,7 +83,7 @@ class ApkStationPage extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => saveToFolderFlow(context, () => [entry.path], move: false),
-                      icon: const Icon(Icons.file_copy_rounded),
+                      icon: const LineIcon(Icons.file_copy_rounded),
                       label: Text(context.l10n.copyTo),
                     ),
                   ),
@@ -91,14 +92,14 @@ class ApkStationPage extends StatelessWidget {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () => showDetails(context, entry),
-                icon: const Icon(Icons.info_outline_rounded),
+                icon: const LineIcon(Icons.info_outline_rounded),
                 label: Text(context.l10n.details),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () =>
                     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ZipViewer(path: entry.path))),
-                icon: const Icon(Icons.folder_zip_outlined),
+                icon: const LineIcon(Icons.folder_zip_outlined),
                 label: Text(context.l10n.viewerApkViewContents),
               ),
             ],

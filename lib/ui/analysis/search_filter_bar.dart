@@ -4,6 +4,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/search_filter.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 const _mb = 1024 * 1024;
 
@@ -63,7 +64,7 @@ class SearchFilterBar extends StatelessWidget {
   }) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: FilterChip(
-      avatar: Icon(icon, size: 18),
+      avatar: LineIcon(icon, size: 18),
       label: Text(label),
       selected: active,
       showCheckmark: false,
@@ -89,14 +90,14 @@ class SearchFilterBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.clear_all_rounded),
+                leading: const LineIcon(Icons.clear_all_rounded),
                 title: Text(context.l10n.analysisAnyType),
                 selected: filter.kind == null,
                 onTap: () => Navigator.pop(ctx, (null,)),
               ),
               for (final k in FileKind.values)
                 ListTile(
-                  leading: Icon(k.icon, color: k.accent),
+                  leading: LineIcon(k.icon, color: k.accent),
                   title: Text(k.label),
                   selected: filter.kind == k,
                   onTap: () => Navigator.pop(ctx, (k,)),
@@ -119,7 +120,7 @@ class SearchFilterBar extends StatelessWidget {
           children: [
             for (final m in ModifiedWithin.values)
               ListTile(
-                leading: Icon(
+                leading: LineIcon(
                   m == filter.modified ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
                 ),
                 title: Text(m.label),

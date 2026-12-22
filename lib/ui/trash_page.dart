@@ -9,6 +9,7 @@ import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
 import 'widgets/common.dart';
 import 'widgets/error_text.dart';
+import 'widgets/line_icon.dart';
 
 class TrashPage extends StatefulWidget {
   const TrashPage({super.key});
@@ -77,7 +78,7 @@ class _TrashPageState extends State<TrashPage> {
           if (items != null && items.isNotEmpty)
             TextButton.icon(
               onPressed: _busy ? null : _emptyAll,
-              icon: const Icon(Icons.delete_forever_rounded),
+              icon: const LineIcon(Icons.delete_forever_rounded),
               label: Text(l.uiTrashEmptyAction),
             ),
         ],
@@ -94,7 +95,7 @@ class _TrashPageState extends State<TrashPage> {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                     child: Text(
-                      '${l.nItems(items.length)} • ${formatBytes(total)}',
+                      '${l.nItems(items.length)} · ${formatBytes(total)}',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   );
@@ -114,7 +115,7 @@ class _TrashPageState extends State<TrashPage> {
                     children: [
                       IconButton(
                         tooltip: l.settingsRestore,
-                        icon: const Icon(Icons.restore_rounded),
+                        icon: const LineIcon(Icons.restore_rounded),
                         onPressed: _busy
                             ? null
                             : () => _run(
@@ -124,7 +125,7 @@ class _TrashPageState extends State<TrashPage> {
                       ),
                       IconButton(
                         tooltip: l.uiTrashDeleteForever,
-                        icon: const Icon(Icons.delete_forever_rounded),
+                        icon: const LineIcon(Icons.delete_forever_rounded),
                         onPressed: _busy
                             ? null
                             : () async {

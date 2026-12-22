@@ -6,6 +6,7 @@ import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../tools/pdf_flows.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 /// Leitor de PDF: rolagem contínua, pinça para zoom, busca de texto com destaque, modo noturno,
 /// ir para página, extrair páginas e PDFs com senha.
@@ -79,7 +80,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     return AppBar(
       leading: IconButton(
         tooltip: context.l10n.viewerCloseSearch,
-        icon: const Icon(Icons.close_rounded),
+        icon: const LineIcon(Icons.close_rounded),
         onPressed: _closeSearch,
       ),
       title: TextField(
@@ -99,12 +100,12 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
       actions: [
         IconButton(
           tooltip: context.l10n.viewerPrevious,
-          icon: const Icon(Icons.keyboard_arrow_up_rounded),
+          icon: const LineIcon(Icons.keyboard_arrow_up_rounded),
           onPressed: matches.isEmpty ? null : _searcher.goToPrevMatch,
         ),
         IconButton(
           tooltip: context.l10n.viewerNextMatch,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+          icon: const LineIcon(Icons.keyboard_arrow_down_rounded),
           onPressed: matches.isEmpty ? null : _searcher.goToNextMatch,
         ),
       ],
@@ -119,19 +120,23 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         if (_pages > 0)
           Text(
             context.l10n.viewerPageOf(_page ?? 1, _pages),
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
       ],
     ),
     actions: [
       IconButton(
         tooltip: context.l10n.viewerSearch,
-        icon: const Icon(Icons.search_rounded),
+        icon: const LineIcon(Icons.search_rounded),
         onPressed: () => setState(() => _searching = true),
       ),
       IconButton(
         tooltip: _night ? context.l10n.viewerNormalMode : context.l10n.viewerNightMode,
-        icon: Icon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+        icon: LineIcon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
         onPressed: () => setState(() => _night = !_night),
       ),
       PopupMenuButton<String>(
@@ -146,7 +151,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
             PopupMenuItem(
               value: 'goto',
               child: ListTile(
-                leading: const Icon(Icons.low_priority_rounded),
+                leading: const LineIcon(Icons.low_priority_rounded),
                 title: Text(context.l10n.viewerGoToPage),
               ),
             ),
@@ -154,13 +159,13 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
             PopupMenuItem(
               value: 'extract',
               child: ListTile(
-                leading: const Icon(Icons.content_copy_rounded),
+                leading: const LineIcon(Icons.content_copy_rounded),
                 title: Text(context.l10n.viewerExtractPages),
               ),
             ),
           PopupMenuItem(
             value: 'share',
-            child: ListTile(leading: const Icon(Icons.share_rounded), title: Text(context.l10n.share)),
+            child: ListTile(leading: const LineIcon(Icons.share_rounded), title: Text(context.l10n.share)),
           ),
         ],
       ),

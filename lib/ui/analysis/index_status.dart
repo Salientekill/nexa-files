@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import '../widgets/error_text.dart';
 
 /// "analisado há 5 min": idade do índice de armazenamento.
@@ -34,8 +35,8 @@ class IndexRefreshButton extends StatelessWidget {
         }
         final at = s.lastScan(path);
         return PopupMenuButton<bool>(
-          tooltip: at == null ? context.l10n.refresh : '${context.l10n.refresh} • ${analyzedAgo(at)}',
-          icon: const Icon(Icons.refresh_rounded),
+          tooltip: at == null ? context.l10n.refresh : '${context.l10n.refresh} · ${analyzedAgo(at)}',
+          icon: const LineIcon(Icons.refresh_rounded, size: 22),
           onSelected: (incremental) => s
               .refresh(path, incremental: incremental)
               .then(
@@ -48,7 +49,7 @@ class IndexRefreshButton extends StatelessWidget {
             PopupMenuItem(
               value: true,
               child: ListTile(
-                leading: const Icon(Icons.update_rounded),
+                leading: const LineIcon(Icons.update_rounded),
                 title: Text(context.l10n.refresh),
                 subtitle: Text(context.l10n.analysisRefreshIncrementalHint),
               ),
@@ -56,7 +57,7 @@ class IndexRefreshButton extends StatelessWidget {
             PopupMenuItem(
               value: false,
               child: ListTile(
-                leading: const Icon(Icons.restart_alt_rounded),
+                leading: const LineIcon(Icons.restart_alt_rounded),
                 title: Text(context.l10n.analysisRescanAll),
                 subtitle: Text(context.l10n.analysisRescanAllHint),
               ),

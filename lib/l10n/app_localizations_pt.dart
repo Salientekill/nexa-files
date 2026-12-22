@@ -467,7 +467,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisAppParts(String app, String data, String cache) {
-    return 'App $app • Dados $data • Cache $cache';
+    return 'App $app · Dados $data · Cache $cache';
   }
 
   @override
@@ -608,7 +608,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisNoRecordsPeriod => 'Sem registros neste período';
 
   @override
-  String get analysisUsedSpaceHint => 'Espaço usado • toque e segure para ver um dia';
+  String get analysisUsedSpaceHint => 'Espaço usado · toque e segure para ver um dia';
 
   @override
   String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay) {
@@ -904,9 +904,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString arquivos com $minSize ou mais • $total no total',
-      one: '$countString arquivo com $minSize ou mais • $total no total',
-      zero: '$countString arquivos com $minSize ou mais • $total no total',
+      other: '$countString arquivos com $minSize ou mais · $total no total',
+      one: '$countString arquivo com $minSize ou mais · $total no total',
+      zero: '$countString arquivos com $minSize ou mais · $total no total',
     );
     return '$_temp0';
   }
@@ -927,9 +927,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Grupo $group • $countString imagens parecidas',
-      one: 'Grupo $group • $countString imagem parecida',
-      zero: 'Grupo $group • $countString imagens parecidas',
+      other: 'Grupo $group · $countString imagens parecidas',
+      one: 'Grupo $group · $countString imagem parecida',
+      zero: 'Grupo $group · $countString imagens parecidas',
     );
     return '$_temp0';
   }
@@ -942,9 +942,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Grupo $group • $countString cópias de $size',
-      one: 'Grupo $group • $countString cópia de $size',
-      zero: 'Grupo $group • $countString cópias de $size',
+      other: 'Grupo $group · $countString cópias de $size',
+      one: 'Grupo $group · $countString cópia de $size',
+      zero: 'Grupo $group · $countString cópias de $size',
     );
     return '$_temp0';
   }
@@ -1071,7 +1071,7 @@ class AppLocalizationsPt extends AppLocalizations {
     final intl.NumberFormat daysNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String daysString = daysNumberFormat.format(days);
 
-    return '$countString nos últimos $daysString dias • $size';
+    return '$countString nos últimos $daysString dias · $size';
   }
 
   @override
@@ -1079,7 +1079,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String analysisJunkSummary(String size) {
-    return 'Miniaturas em cache e temporários • $size';
+    return 'Miniaturas em cache e temporários · $size';
   }
 
   @override
@@ -1096,7 +1096,7 @@ class AppLocalizationsPt extends AppLocalizations {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
 
-    return '$countString com $minSize ou mais • $total';
+    return '$countString com $minSize ou mais · $total';
   }
 
   @override
@@ -1110,9 +1110,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString itens (.tmp, .log, vazios e pastas vazias) • $size',
-      one: '$countString item (.tmp, .log, vazios e pastas vazias) • $size',
-      zero: '$countString itens (.tmp, .log, vazios e pastas vazias) • $size',
+      other: '$countString itens (.tmp, .log, vazios e pastas vazias) · $size',
+      one: '$countString item (.tmp, .log, vazios e pastas vazias) · $size',
+      zero: '$countString itens (.tmp, .log, vazios e pastas vazias) · $size',
     );
     return '$_temp0';
   }
@@ -1320,7 +1320,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerQueueTitle(String tracks) {
-    return 'Fila • $tracks';
+    return 'Fila · $tracks';
   }
 
   @override
@@ -1978,7 +1978,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String viewerArchiveSummary(String files, String size) {
-    return '$files • $size descompactado';
+    return '$files · $size descompactado';
   }
 
   @override
@@ -2179,7 +2179,7 @@ class AppLocalizationsPt extends AppLocalizations {
     final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String totalString = totalNumberFormat.format(total);
 
-    return '$doneString de $totalString • $name';
+    return '$doneString de $totalString · $name';
   }
 
   @override
@@ -2204,14 +2204,14 @@ class AppLocalizationsPt extends AppLocalizations {
       'Envie fotos, vídeos ou documentos sozinho para um servidor seu. Só manda o que ainda não está lá e nunca apaga nada.';
 
   @override
-  String get netWifiOnlySuffix => ' • só no Wi-Fi';
+  String get netWifiOnlySuffix => ' · só no Wi-Fi';
 
   @override
   String get netNeverRun => 'Ainda não rodou';
 
   @override
   String netLastRun(String date, String result) {
-    return 'Última: $date • $result';
+    return 'Última: $date · $result';
   }
 
   @override
@@ -2495,7 +2495,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String netTransferProgress(String name, String done, String total) {
-    return '$name • $done de $total';
+    return '$name · $done de $total';
   }
 
   @override
@@ -3198,9 +3198,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString itens ocultos da lista • Configurações › Itens ocultos',
-      one: '$countString item oculto da lista • Configurações › Itens ocultos',
-      zero: '$countString itens ocultos da lista • Configurações › Itens ocultos',
+      other: '$countString itens ocultos da lista · Configurações › Itens ocultos',
+      one: '$countString item oculto da lista · Configurações › Itens ocultos',
+      zero: '$countString itens ocultos da lista · Configurações › Itens ocultos',
     );
     return '$_temp0';
   }
@@ -3968,9 +3968,9 @@ class AppLocalizationsPt extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString apps • $size em APKs',
-      one: '$countString app • $size em APKs',
-      zero: '$countString apps • $size em APKs',
+      other: '$countString apps · $size em APKs',
+      one: '$countString app · $size em APKs',
+      zero: '$countString apps · $size em APKs',
     );
     return '$_temp0';
   }
@@ -4358,40 +4358,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeShow => 'Mostrar';
 
   @override
-  String get homeSeeAll => 'Ver todos';
+  String get homeSeeAll => 'Ver tudo';
 
   @override
   String get homeNothingRecent => 'Nada alterado nos últimos 3 dias.';
-
-  @override
-  String homeRecentImagesIn(int count, String folder) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString imagens de $folder',
-      one: '$countString imagem de $folder',
-      zero: '$countString imagens de $folder',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String homeRecentFilesIn(int count, String folder) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString arquivos de $folder',
-      one: '$countString arquivo de $folder',
-      zero: '$countString arquivos de $folder',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get homeBookmarks => 'Favoritos';
@@ -4533,7 +4503,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String toolsDownloadDone(String size) {
-    return 'Concluído • $size';
+    return 'Concluído · $size';
   }
 
   @override
@@ -4786,7 +4756,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsCheckUpdatesHint => 'Consulta o GitHub do Nexa no máximo a cada 12 horas';
 
   @override
-  String get settingsCheckUpdatesNow => 'Procurar atualização agora';
+  String get settingsCheckUpdatesNow => 'Verificar atualizações';
 
   @override
   String get settingsExportDiagnostics => 'Exportar diagnóstico';
@@ -4852,7 +4822,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String settingsAutoCleanLast(String date, String freed, String items) {
-    return 'Última: $date • $freed liberados ($items)';
+    return 'Última: $date · $freed liberados ($items)';
   }
 
   @override
@@ -4879,9 +4849,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsDynamicColor => 'Cores do papel de parede';
-
-  @override
-  String get settingsDynamicColorHint => 'Material You (Android 12+)';
 
   @override
   String get settingsShowHidden => 'Mostrar arquivos ocultos';
@@ -5279,9 +5246,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonNoSubfolders => 'Nenhuma subpasta';
 
   @override
-  String get commonThemeSystem => 'Sistema';
-
-  @override
   String get commonThemeLight => 'Claro';
 
   @override
@@ -5309,17 +5273,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String commonAppColorSemantics(String name) {
     return 'Cor $name';
   }
-
-  @override
-  String commonThemeSemantics(String name) {
-    return 'Tema $name';
-  }
-
-  @override
-  String get commonSeedIndigo => 'Indigo';
-
-  @override
-  String get commonSeedBlue => 'Azul';
 
   @override
   String get commonSeedTeal => 'Verde-água';
@@ -5537,7 +5490,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String uiTrashDeletedAt(String date, String size) {
-    return '$size • excluído $date';
+    return '$size · excluído $date';
   }
 
   @override
@@ -6351,7 +6304,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get linkVisible => 'Aparecer para outros aparelhos';
+  String get linkVisible => 'Visível para outros aparelhos';
 
   @override
   String get linkVisibleHint => 'Com o Nexa aberto. Ninguém abre nada sem você permitir.';
@@ -6874,7 +6827,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsAllTopics => 'Todas as configurações';
 
   @override
-  String get settingsTopicAppearanceHint => 'Tema, cores e idioma';
+  String get settingsTopicAppearanceHint => 'Tema, cor, ícones, pastas e barra';
 
   @override
   String get settingsTopicDisplayHint => 'Arquivos ocultos, miniaturas e contagem nas pastas';
@@ -7124,4 +7077,60 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get safDenied => 'O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta.';
+
+  @override
+  String homeVersion(String v) {
+    return 'versão $v';
+  }
+
+  @override
+  String get browserSlowFolder => 'Abrindo uma pasta grande…';
+
+  @override
+  String get appearanceThemeAuto => 'Automático';
+
+  @override
+  String get appearanceNexaBlue => 'Azul do Nexa';
+
+  @override
+  String get appearanceIcons => 'Estilo dos ícones';
+
+  @override
+  String get appearanceIconsSquare => 'Quadrado';
+
+  @override
+  String get appearanceIconsCircle => 'Círculo';
+
+  @override
+  String get appearanceIconsOutline => 'Contorno';
+
+  @override
+  String get appearanceFolders => 'Cor das pastas';
+
+  @override
+  String get appearanceFoldersBlue => 'Azul';
+
+  @override
+  String get appearanceFoldersYellow => 'Amarela';
+
+  @override
+  String get appearanceBar => 'Barra de baixo';
+
+  @override
+  String get appearanceBarFloating => 'Flutuante';
+
+  @override
+  String get appearanceBarFixed => 'Fixa';
+
+  @override
+  String get appearanceDensity => 'Lista de arquivos';
+
+  @override
+  String get appearanceDensityNormal => 'Normal';
+
+  @override
+  String get appearanceDensityCompact => 'Compacta';
+
+  @override
+  String get appearanceReset => 'Voltar ao visual do Nexa';
 }

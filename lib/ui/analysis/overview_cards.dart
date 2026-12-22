@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/folder_icon.dart';
 import 'items_page.dart';
 import 'folder_sizes_page.dart';
+import '../widgets/line_icon.dart';
 
 // Cards da Análise no formato do ES: título com o total em destaque, uma linha de explicação, prévia
 // dos maiores itens e "Ver tudo →" para a lista completa.
@@ -91,7 +92,7 @@ class PreviewCard extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onOpen,
                   iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  icon: const LineIcon(Icons.arrow_forward_rounded, size: 18),
                   label: Text(
                     action ?? context.l10n.analysisSeeAll,
                     style: const TextStyle(fontWeight: FontWeight.w700),
@@ -226,7 +227,7 @@ class AllFilesCard extends StatelessWidget {
             [
               context.l10n.analysisShareOfStorage(formatPercent(e.share)),
               if (e.item.isDir) context.l10n.nFiles(e.files) else _where(e.item.path),
-            ].join(' • '),
+            ].join(' · '),
             bar: (
               total > 0 ? e.item.size / total : 0,
               e.item.isDir
@@ -255,7 +256,7 @@ class RecentCard extends StatelessWidget {
     why: context.l10n.analysisRecentWhy(recent.count, recentCreatedDays),
     rows: [
       for (final i in recent.newest)
-        itemPreview(context, root, i, '${formatRelativeDate(i.modified!)} • ${_where(i.path)}'),
+        itemPreview(context, root, i, '${formatRelativeDate(i.modified!)} · ${_where(i.path)}'),
     ],
     onOpen: () => _push(context, ItemsPage.recent(root, days: recentCreatedDays)),
   );
@@ -288,7 +289,7 @@ class AppFoldersCard extends StatelessWidget {
             subtitle: [
               context.l10n.nFiles(a.files),
               if (a.folders.length > 1) context.l10n.nFolders(a.folders.length),
-            ].join(' • '),
+            ].join(' · '),
             onTap: () => _openApp(context, a),
             onLongPress: a.folders.length == 1 ? () => showEntryMenu(context, _entry(a.folders.first)) : null,
           ),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../l10n/l10n.dart';
+import 'widgets/line_icon.dart';
 
 const _relockAfter = Duration(seconds: 30);
 final _auth = LocalAuthentication();
@@ -110,7 +111,7 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
                     const SizedBox(height: 24),
                     FilledButton.icon(
                       onPressed: _unlock,
-                      icon: const Icon(Icons.fingerprint_rounded),
+                      icon: const LineIcon(Icons.fingerprint_rounded),
                       label: Text(context.l10n.uiUnlock),
                     ),
                   ],

@@ -72,4 +72,19 @@ void main() {
     nav.value = Nav.files;
     expect(ctrl.tabs, hasLength(1), reason: 'abrir Arquivos sem abas cria a da pasta inicial');
   });
+
+  test('janelas em pastas diferentes de mesmo nome mostram a de cima', () {
+    BrowserTab at(String p) => BrowserTab([internal, ...p.split('/')].join(Platform.pathSeparator));
+    final a = at('DCIM/Camera'), b = at('Backup/Camera'), c = at('Music');
+    final before = [...ctrl.tabs];
+    ctrl.tabs
+      ..clear()
+      ..addAll([a, b, c]);
+    expect([for (final t in ctrl.tabs) ctrl.labelOf(t)], ['DCIM/Camera', 'Backup/Camera', 'Music']);
+    ctrl.tabs.remove(b);
+    expect(ctrl.labelOf(a), 'Camera');
+    ctrl.tabs
+      ..clear()
+      ..addAll(before);
+  });
 }

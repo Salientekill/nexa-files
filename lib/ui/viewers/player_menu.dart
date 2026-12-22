@@ -299,7 +299,7 @@ Future<void> showMediaInfoSheet(BuildContext context, fvp.MediaInfo? info, Strin
   final l = context.l10n;
   String? lang(Map<String, String> m) => m['language'] ?? m['LANGUAGE'];
   String kbps(int b) => b > 0 ? '${(b / 1000).round()} kbps' : '';
-  String join(List<String?> parts) => parts.where((p) => p != null && p.isNotEmpty).join(' • ');
+  String join(List<String?> parts) => parts.where((p) => p != null && p.isNotEmpty).join(' · ');
   final rows = <(String, String)>[
     (l.viewerInfoFile, name),
     if (info != null) ...[

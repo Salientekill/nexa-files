@@ -9,11 +9,13 @@ import '../../core/file_kinds.dart';
 import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import 'folder_icon.dart';
+import '../theme.dart';
+import 'line_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 
-/// Ícone em quadrado arredondado colorido, a assinatura visual da tela inicial; usado em listas,
+/// Ícone de traço branco em quadrado arredondado de cor cheia, a assinatura visual da tela inicial; usado em listas,
 /// cards e menus do app inteiro para cada recurso ter sempre a mesma cor.
 class IconBadge extends StatelessWidget {
   const IconBadge(this.icon, this.color, {super.key, this.size = 40});
@@ -22,27 +24,25 @@ class IconBadge extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .3),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color.lerp(color, Colors.white, .18)!, color],
-      ),
-    ),
-    child: Icon(icon, color: Colors.white, size: size * .54),
-  );
+  Widget build(BuildContext context) {
+    final (box, ink) = NexaStyle.from(context).badge(color, size, Theme.of(context).brightness);
+    return Container(
+      width: size,
+      height: size,
+      decoration: box,
+      alignment: Alignment.center,
+      child: LineIcon(icon, color: ink, size: size * (size > 48 ? .46 : .5)),
+    );
+  }
 }
 
 /// Anel de uso com a porcentagem no meio (mesma linguagem do card de armazenamento da tela inicial).
 class UsageRing extends StatelessWidget {
-  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5});
+  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5, this.color});
   final double fraction;
   final double size;
   final double stroke;
+  final Color? color; // null = cor de status
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -55,24 +55,35 @@ class UsageRing extends StatelessWidget {
           tween: Tween(begin: 0, end: fraction),
           duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 700),
           curve: Curves.easeOutCubic,
-          builder: (context, f, _) => CircularProgressIndicator(
-            value: f,
-            strokeWidth: stroke,
-            strokeCap: StrokeCap.round,
-            color: UsageBar.statusColor(fraction),
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          // O traço é desenhado sobre a borda: sem a folga, o anel passa de [size].
+          builder: (context, f, _) => Padding(
+            padding: EdgeInsets.all(size / 12),
+            child: CircularProgressIndicator(
+              value: f,
+              strokeWidth: stroke,
+              strokeCap: StrokeCap.round,
+              color: color ?? UsageBar.statusColor(fraction),
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            ),
           ),
         ),
         Center(
           child: Text(
             '${(fraction * 100).round()}%',
-            style: TextStyle(fontSize: size * .26, fontWeight: FontWeight.w800),
+            textScaler: TextScaler.noScaling, // cabe só dentro do anel
+            style: TextStyle(fontSize: size * .23, fontWeight: FontWeight.w700),
           ),
         ),
       ],
     ),
   );
 }
+
+/// Letra do sistema bem maior que o normal: grades com menos colunas, cartões empilhados e nomes em duas linhas.
+bool largeText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;
+
+/// Colunas de uma grade de ícones com nome embaixo: 5 vira 3 com letra grande, para o nome caber.
+int iconColumns(BuildContext context, int normal) => largeText(context) ? (normal * .6).ceil() : normal;
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key, this.trailing});
@@ -81,14 +92,70 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+    padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
     child: Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
         ),
         ?trailing,
       ],
+    ),
+  );
+}
+
+/// Linha das listas de Análise, Rede e Configurações: ícone 40, nome, explicação e um valor ou seta à direita.
+class LineRow extends StatelessWidget {
+  const LineRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.height = 52,
+    required this.onTap,
+  });
+  final Widget icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final double height; // mínima: cresce com a letra do sistema
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: largeText(context) ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+                if (subtitle case final s?)
+                  Text(
+                    s,
+                    maxLines: largeText(context) ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing case final t?) ...[const SizedBox(width: 12), t],
+        ],
+      ),
     ),
   );
 }
@@ -126,7 +193,7 @@ class WarningText extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Icon(Icons.warning_amber_rounded, color: Color(0xFFF5A524), size: 22),
+      const LineIcon(Icons.warning_amber_rounded, color: Color(0xFFF5A524), size: 22),
       const SizedBox(width: 10),
       Expanded(
         child: Text(
@@ -175,7 +242,7 @@ class _PasswordFieldState extends State<PasswordField> {
       errorText: widget.error,
       suffixIcon: IconButton(
         tooltip: _hidden ? context.l10n.showPassword : context.l10n.hidePassword,
-        icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+        icon: LineIcon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
         onPressed: () => setState(() => _hidden = !_hidden),
       ),
     ),
@@ -210,7 +277,7 @@ class EmptyState extends StatelessWidget {
                 width: 104,
                 height: 104,
                 decoration: BoxDecoration(color: scheme.surfaceContainerHigh, shape: BoxShape.circle),
-                child: Icon(icon, size: 48, color: scheme.primary),
+                child: LineIcon(icon, size: 48, color: scheme.primary),
               ),
             ),
             const SizedBox(height: 20),
@@ -234,7 +301,7 @@ class EmptyState extends StatelessWidget {
 
 /// Cores que as pessoas já ligam a cada tipo de documento.
 const _extColors = {
-  'pdf': Color(0xFFD93A3A),
+  'pdf': Color(0xFFF43F5E),
   'doc': _word, 'docx': _word, 'odt': _word, 'rtf': _word, //
   'xls': _sheet, 'xlsx': _sheet, 'ods': _sheet, 'csv': _sheet,
   'ppt': _slides, 'pptx': _slides, 'odp': _slides,
@@ -290,7 +357,7 @@ class _PathIconState extends State<PathIcon> {
       FileIcon(path: widget.path, isDir: _isDir ?? widget.missingIsDir, size: widget.size);
 }
 
-/// Ícone do arquivo: miniatura real para imagens, ícone colorido por categoria para o resto.
+/// Ícone do arquivo: miniatura real para imagens, desenho de traço na cor da categoria para o resto.
 class FileIcon extends StatelessWidget {
   const FileIcon({
     super.key,
@@ -315,10 +382,9 @@ class FileIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isDir) return local ? FolderIcon(path: path, size: size) : FolderIcon(emblem: folderEmblem(path), size: size);
-    final b = Theme.of(context).brightness;
     final kind = FileKind.ofFile(path);
     final pdf = extensionOf(path) == 'pdf';
-    final color = _extColors[extensionOf(path)] ?? kind.color(b);
+    final color = _extColors[extensionOf(path)] ?? kind.accent;
     final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     final thumbs = AppState.instance.settings.thumbnails;
@@ -333,11 +399,11 @@ class FileIcon extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: px, // decodifica no tamanho da miniatura: rolagem leve mesmo com fotos de 50 MP
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) => _tile(color, icon, radius),
+          errorBuilder: (_, _, _) => IconBadge(icon, color, size: size),
         ),
       );
     }
-    final tile = _tile(color, icon, radius);
+    final tile = IconBadge(icon, color, size: size);
     if (!thumbs || !local || !hasMediaThumb(path)) return tile;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return FutureBuilder<Uint8List?>(
@@ -355,7 +421,7 @@ class FileIcon extends StatelessWidget {
           alignment: Alignment.center,
           children: [
             img,
-            Icon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
+            LineIcon(Icons.play_circle_fill_rounded, color: Colors.white.withValues(alpha: .9), size: size * .4),
             if (modified != null && VideoSeen.isNew(path, modified!))
               Positioned(
                 left: 2,
@@ -389,38 +455,10 @@ class FileIcon extends StatelessWidget {
       },
     );
   }
-
-  Widget _tile(Color color, IconData icon, BorderRadius radius) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, borderRadius: radius),
-    child: _label == null
-        ? Icon(icon, color: Colors.white, size: size * .58)
-        : ExcludeSemantics(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white, size: size * .42),
-                Text(
-                  _label!,
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(color: Colors.white, fontSize: size * .22, fontWeight: FontWeight.w800, height: 1.1),
-                ),
-              ],
-            ),
-          ),
-  );
-
-  /// "XLSX" no ícone, quando o desenho sozinho não diz o tipo. null: ícone pequeno ou extensão longa.
-  String? get _label {
-    final ext = extensionOf(path);
-    if (size < 40 || !RegExp(r'^[a-z0-9]{1,4}$').hasMatch(ext)) return null;
-    return const {FileKind.video, FileKind.audio, FileKind.apk}.contains(FileKind.of(path)) ? null : ext.toUpperCase();
-  }
 }
 
 String entrySubtitle(FsEntry e) =>
-    e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} • ${formatRelativeDate(e.modified)}';
+    e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} · ${formatRelativeDate(e.modified)}';
 
 /// [action]: botão no aviso (rótulo, ação), como "Desfazer". Com botão o aviso fica alguns segundos a mais e, com
 /// leitor de tela, só some quando fechado: dá tempo de chegar até o botão.

@@ -6,6 +6,7 @@ import '../../core/jobs.dart';
 import '../../l10n/l10n.dart';
 import 'common.dart';
 import 'error_text.dart';
+import 'line_icon.dart';
 
 Job<Map<String, String>> _checksumJob(String path) => Job.start((_) => fileChecksums(path));
 
@@ -66,7 +67,7 @@ class _ChecksumSectionState extends State<ChecksumSection> {
         child: _job == null
             ? OutlinedButton.icon(
                 onPressed: _compute,
-                icon: const Icon(Icons.verified_rounded),
+                icon: const LineIcon(Icons.verified_rounded),
                 label: Text(context.l10n.commonChecksumVerify),
               )
             : Row(
@@ -93,7 +94,7 @@ class _ChecksumSectionState extends State<ChecksumSection> {
                 ),
                 IconButton(
                   tooltip: context.l10n.copy,
-                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  icon: const LineIcon(Icons.copy_rounded, size: 18),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: e.value));
                     showSnack(context, context.l10n.commonChecksumCopied(e.key));
@@ -104,7 +105,7 @@ class _ChecksumSectionState extends State<ChecksumSection> {
           ),
         TextButton.icon(
           onPressed: _compare,
-          icon: const Icon(Icons.compare_arrows_rounded),
+          icon: const LineIcon(Icons.compare_arrows_rounded),
           label: Text(context.l10n.commonChecksumCompareButton),
         ),
       ],

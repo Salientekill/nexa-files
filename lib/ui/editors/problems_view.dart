@@ -4,6 +4,7 @@ import 'package:re_editor/re_editor.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'problems.dart';
+import '../widgets/line_icon.dart';
 
 /// Bolinha na margem das linhas com problema (vermelha se há erro, cinza se só dica); tocar mostra a mensagem.
 class ProblemDots extends StatelessWidget {
@@ -78,8 +79,8 @@ Future<void> showProblemsSheet(BuildContext context, List<Problem> problems, Val
           for (final p in problems)
             ListTile(
               leading: p.hint
-                  ? Icon(Icons.lightbulb_outline_rounded, color: Theme.of(ctx).colorScheme.outline)
-                  : Icon(Icons.error_rounded, color: Theme.of(ctx).colorScheme.error),
+                  ? LineIcon(Icons.lightbulb_outline_rounded, color: Theme.of(ctx).colorScheme.outline)
+                  : LineIcon(Icons.error_rounded, color: Theme.of(ctx).colorScheme.error),
               title: Text(p.message),
               subtitle: Text('${p.line + 1}:${p.col + 1}'),
               onTap: () {

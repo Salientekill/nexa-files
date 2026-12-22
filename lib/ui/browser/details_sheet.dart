@@ -16,6 +16,7 @@ import '../home/hub_tools.dart';
 import '../widgets/checksum_section.dart';
 import '../widgets/common.dart';
 import 'entry_more_actions.dart';
+import '../widgets/line_icon.dart';
 
 // "Detalhes" (como no ES): caminho, datas, permissões, conteúdo de pastas, EXIF de fotos,
 // duração/codecs de mídia e dados de APK. Também a versão para vários itens selecionados.
@@ -70,7 +71,7 @@ Future<void> showDetails(BuildContext context, FsEntry e) async {
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: FilledButton.tonalIcon(
-            icon: const Icon(Icons.dashboard_rounded),
+            icon: const LineIcon(Icons.dashboard_rounded),
             label: Text(ctx.l10n.browserAnalyzeFolder),
             onPressed: () {
               Navigator.pop(ctx);
@@ -267,7 +268,7 @@ class _ImageRows extends StatelessWidget {
               ),
               Row(
                 children: [
-                  Icon(Icons.location_on_rounded, size: 18, color: scheme.error),
+                  LineIcon(Icons.location_on_rounded, size: 18, color: scheme.error),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

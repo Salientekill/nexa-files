@@ -28,7 +28,7 @@ class HiddenItemsPage extends StatelessWidget {
                   context.l10n.settingsHiddenItems,
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
-                Text(context.l10n.uiHiddenNotice, style: const TextStyle(fontSize: 12)),
+                Text(context.l10n.uiHiddenNotice, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
               ],
             ),
           ),

@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../core/app_state.dart';
 import '../core/platform_bridge.dart';
 import '../l10n/l10n.dart';
+import 'widgets/line_icon.dart';
 
 /// No Android, um gerenciador de arquivos precisa de "Acesso a todos os arquivos" (Android 11+)
 /// ou da permissão de armazenamento clássica (Android 10 e anteriores).
@@ -74,7 +75,7 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(28)),
-                child: Icon(Icons.folder_special_rounded, size: 48, color: scheme.onPrimaryContainer),
+                child: LineIcon(Icons.folder_special_rounded, size: 48, color: scheme.onPrimaryContainer),
               ),
               const SizedBox(height: 28),
               Text(
@@ -91,7 +92,7 @@ class _PermissionGateState extends State<PermissionGate> with WidgetsBindingObse
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _request,
-                  icon: const Icon(Icons.lock_open_rounded),
+                  icon: const LineIcon(Icons.lock_open_rounded),
                   label: Padding(padding: const EdgeInsets.all(14), child: Text(context.l10n.uiAllowAccess)),
                 ),
               ),

@@ -7,6 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/overview.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 const _maxBlocks = 60;
 const _minBlock = Size(64, 46); // menor que isto não cabe o nome: vai para "menores"
@@ -144,7 +145,7 @@ class _Block extends StatelessWidget {
                           if ((isDir || selected) && c.maxWidth > 70)
                             Padding(
                               padding: const EdgeInsets.only(right: 4),
-                              child: Icon(
+                              child: LineIcon(
                                 selected ? Icons.check_circle_rounded : Icons.folder_rounded,
                                 size: 14,
                                 color: ink,
@@ -163,7 +164,7 @@ class _Block extends StatelessWidget {
                     ),
                     if (c.maxHeight > 32)
                       Text(
-                        c.maxWidth > 96 ? '${formatBytes(size)} • ${formatPercent(share)}' : formatBytes(size),
+                        c.maxWidth > 96 ? '${formatBytes(size)} · ${formatPercent(share)}' : formatBytes(size),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: ink.withValues(alpha: .85), fontSize: 11.5),

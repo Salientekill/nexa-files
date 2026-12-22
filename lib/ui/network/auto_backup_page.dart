@@ -15,6 +15,7 @@ import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
 import '../widgets/folder_picker_page.dart';
+import '../widgets/line_icon.dart';
 
 /// Backup automático: pastas do aparelho enviadas sozinhas para um servidor salvo.
 class AutoBackupPage extends StatefulWidget {
@@ -112,7 +113,7 @@ class _AutoBackupPageState extends State<AutoBackupPage> {
       appBar: AppBar(title: Text(context.l10n.netAutoBackupTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
-        icon: const Icon(Icons.add_rounded),
+        icon: const LineIcon(Icons.add_rounded),
         label: Text(context.l10n.netNewBackup),
       ),
       body: rules == null

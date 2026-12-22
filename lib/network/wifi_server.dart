@@ -143,7 +143,7 @@ class WifiServer {
     for (final e in entries) {
       final childRel = rel.isEmpty ? e.name : '$rel/${e.name}';
       final href = e.isDir ? link('', childRel) : link('dl', childRel);
-      final meta = e.isDir ? currentL10n.networkWebFolder : '${formatBytes(e.size)} • ${formatDate(e.modified)}';
+      final meta = e.isDir ? currentL10n.networkWebFolder : '${formatBytes(e.size)} · ${formatDate(e.modified)}';
       rows.write(
         '<a class="row" href="$href"><span class="ic">${e.isDir ? '📁' : '📄'}</span>'
         '<span class="nm">${esc.convert(e.name)}</span><span class="mt">$meta</span></a>',

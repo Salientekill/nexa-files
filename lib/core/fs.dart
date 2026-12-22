@@ -102,10 +102,24 @@ String commonParent(List<String> paths) {
 
 enum SortBy { name, size, date, type }
 
+/// Chave para ordenar nomes como as pessoas leem: "nota_2" antes de "nota_10". Cada número vira "0", a quantidade de
+/// algarismos e os algarismos, então comparar as chaves como texto já compara os números.
+String naturalKey(String name) => name.toLowerCase().replaceAllMapped(_digits, (m) {
+  final n = m[1]!;
+  return '0${String.fromCharCode(n.length)}$n';
+});
+final _digits = RegExp('0*([0-9]+)');
+
+/// Compara dois nomes na ordem natural; iguais por essa regra ("01" e "1") desempatam pelo texto.
+int compareNames(String a, String b) {
+  final r = naturalKey(a).compareTo(naturalKey(b));
+  return r != 0 ? r : a.compareTo(b);
+}
+
 List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = false}) {
   // Chaves calculadas uma vez por item: nome/extensão dentro do comparador eram recalculados
   // O(n log n) vezes (pasta com 20 mil arquivos: ~0,8 s na thread da interface).
-  final names = [for (final e in entries) e.name.toLowerCase()];
+  final names = [for (final e in entries) naturalKey(e.name)];
   final exts = by == SortBy.type ? [for (final e in entries) e.ext] : const <String>[];
   int cmp(int i, int j) {
     final a = entries[i], b = entries[j];
@@ -116,7 +130,8 @@ List<FsEntry> sortEntries(List<FsEntry> entries, SortBy by, {bool descending = f
       SortBy.date => a.modified.compareTo(b.modified),
       SortBy.type => exts[i].compareTo(exts[j]),
     };
-    final res = r != 0 ? r : names[i].compareTo(names[j]);
+    final byName = r != 0 ? r : names[i].compareTo(names[j]);
+    final res = byName != 0 ? byName : a.name.compareTo(b.name);
     return descending ? -res : res;
   }
 
@@ -246,18 +261,21 @@ Future<void> writeAtomic(String path, List<int> bytes) async {
 /// "foto.jpg" -> "foto (1).jpg" até achar um nome livre em [dir].
 Future<String> uniquePath(String dir, String name) async {
   var candidate = joinPath(dir, name);
-  if (await FileSystemEntity.type(candidate, followLinks: false) == FileSystemEntityType.notFound) {
-    return candidate;
-  }
+  if (await entryType(candidate) == FileSystemEntityType.notFound) return candidate;
   final dot = name.lastIndexOf('.');
   final stem = dot > 0 ? name.substring(0, dot) : name;
   final ext = dot > 0 ? name.substring(dot) : '';
   for (var i = 1; ; i++) {
     candidate = joinPath(dir, '$stem ($i)$ext');
-    if (await FileSystemEntity.type(candidate, followLinks: false) == FileSystemEntityType.notFound) {
-      return candidate;
-    }
+    if (await entryType(candidate) == FileSystemEntityType.notFound) return candidate;
   }
+}
+
+/// Tipo de [path] sem seguir links. Em Android/data|obb liberada pelo SAF pergunta ao SAF: lá o stat comum diz
+/// "não existe" para tudo, e quem confia nele cria "nome (1)" ou ignora o "pular"/"substituir".
+Future<FileSystemEntityType> entryType(String path) async {
+  if (await safDoc(path) case final doc?) return safType(doc, path);
+  return FileSystemEntity.type(path, followLinks: false);
 }
 
 /// Como [uniquePath], mas já cria o arquivo vazio (exclusivo) e devolve o caminho. Entre achar o nome livre
@@ -278,33 +296,25 @@ Future<String> claimUniquePath(String dir, String name) async {
   }
 }
 
-Future<String> createFolder(String dir, String name) async {
-  final err = validateName(name);
-  if (err != null) throw FileSystemException(err, name);
-  final path = joinPath(dir, name.trim());
-  if (await safDoc(dir) case final parent?) {
-    await safCreate(parent, path, name.trim(), dir: true);
-    return path;
-  }
-  if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
-    throw FileSystemException(currentL10n.coreNameExists, path);
-  }
-  await Directory(path).create();
-  return path;
-}
+Future<String> createFolder(String dir, String name) => _createEntry(dir, name, folder: true);
 
-Future<String> createTextFile(String dir, String name) async {
+Future<String> createTextFile(String dir, String name) => _createEntry(dir, name, folder: false);
+
+Future<String> _createEntry(String dir, String name, {required bool folder}) async {
   final err = validateName(name);
   if (err != null) throw FileSystemException(err, name);
   final path = joinPath(dir, name.trim());
-  if (await safDoc(dir) case final parent?) {
-    await safCreate(parent, path, name.trim(), dir: false);
-    return path;
-  }
-  if (await FileSystemEntity.type(path) != FileSystemEntityType.notFound) {
+  // No SAF o Android criaria "nome (1)" sem avisar, e o caminho devolvido apontaria para outro item.
+  if (await entryType(path) != FileSystemEntityType.notFound) {
     throw FileSystemException(currentL10n.coreNameExists, path);
   }
-  await File(path).create();
+  if (await safDoc(dir) case final parent?) {
+    await safCreate(parent, path, name.trim(), dir: folder);
+  } else if (folder) {
+    await Directory(path).create();
+  } else {
+    await File(path).create();
+  }
   return path;
 }
 
@@ -314,6 +324,10 @@ Future<String> renameEntry(String path, String newName) async {
   final target = joinPath(parentOf(path), newName.trim());
   if (target == path) return path;
   if (await safDoc(path) case final doc?) {
+    // Só maiúsculas/minúsculas mudando é o próprio item; outro item com o nome faria o Android usar "nome (1)".
+    if (target.toLowerCase() != path.toLowerCase() && await entryType(target) != FileSystemEntityType.notFound) {
+      throw FileSystemException(currentL10n.coreNameExists, target);
+    }
     await safRename(doc, path, newName.trim());
     return target;
   }

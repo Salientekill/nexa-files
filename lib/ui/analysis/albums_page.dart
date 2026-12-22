@@ -128,7 +128,7 @@ class _AlbumTile extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           Text(
-            '${formatCount(album.count)} • ${formatBytes(album.bytes)}',
+            '${formatCount(album.count)} · ${formatBytes(album.bytes)}',
             style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
           ),
         ],

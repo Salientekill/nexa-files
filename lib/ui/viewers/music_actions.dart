@@ -9,6 +9,7 @@ import '../../core/play_queue.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Playlists salvas, "Adicionar à playlist" e "Definir como toque" (player e menu do arquivo).
 Future<PlaylistStore> playlistStore() async =>
@@ -32,13 +33,13 @@ Future<void> addToPlaylist(BuildContext context, List<String> paths) async {
             title: Text(ctx.l10n.viewerAddToPlaylist, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           ListTile(
-            leading: const Icon(Icons.playlist_add_rounded),
+            leading: const LineIcon(Icons.playlist_add_rounded),
             title: Text(ctx.l10n.viewerNewPlaylistItem),
             onTap: () => Navigator.pop(ctx, newOne),
           ),
           for (final p in lists)
             ListTile(
-              leading: const Icon(Icons.queue_music_rounded),
+              leading: const LineIcon(Icons.queue_music_rounded),
               title: Text(p.name),
               subtitle: Text(ctx.l10n.nTracks(p.paths.length)),
               onTap: () => Navigator.pop(ctx, p.name),
@@ -80,7 +81,7 @@ Future<Playlist?> pickPlaylist(BuildContext context) async {
               ListTile(title: Text(ctx.l10n.viewerNoPlaylists), subtitle: Text(ctx.l10n.viewerNoPlaylistsHint)),
             for (final p in lists)
               ListTile(
-                leading: const Icon(Icons.queue_music_rounded),
+                leading: const LineIcon(Icons.queue_music_rounded),
                 title: Text(p.name),
                 subtitle: Text(ctx.l10n.nTracks(p.paths.length)),
                 onTap: () => Navigator.pop(ctx, p),
@@ -141,7 +142,7 @@ Future<void> setAsRingtone(BuildContext context, String path) async {
             ('notification', Icons.notifications_rounded, ctx.l10n.viewerRingtoneNotification),
             ('alarm', Icons.alarm_rounded, ctx.l10n.viewerRingtoneAlarm),
           ])
-            ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(ctx, id)),
+            ListTile(leading: LineIcon(icon), title: Text(label), onTap: () => Navigator.pop(ctx, id)),
         ],
       ),
     ),

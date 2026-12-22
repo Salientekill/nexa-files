@@ -16,6 +16,7 @@ import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart' show openExternally;
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 const _rawPhotos = {'raw', 'cr2', 'nef', 'arw', 'dng'};
 
@@ -76,18 +77,18 @@ class _DocumentViewerPageState extends State<DocumentViewerPage> {
               if (content is List) ...[
                 IconButton(
                   tooltip: l10n.docSmaller,
-                  icon: const Icon(Icons.text_decrease_rounded),
+                  icon: const LineIcon(Icons.text_decrease_rounded),
                   onPressed: () => _zoom(-.15),
                 ),
                 IconButton(
                   tooltip: l10n.docLarger,
-                  icon: const Icon(Icons.text_increase_rounded),
+                  icon: const LineIcon(Icons.text_increase_rounded),
                   onPressed: () => _zoom(.15),
                 ),
               ],
               IconButton(
                 tooltip: l10n.netOpenInOther,
-                icon: const Icon(Icons.open_in_new_rounded),
+                icon: const LineIcon(Icons.open_in_new_rounded),
                 onPressed: () => openExternally(context, widget.path),
               ),
             ],
@@ -126,7 +127,7 @@ Widget _image(Uint8List bytes, {BoxFit? fit}) => Image.memory(
   bytes,
   fit: fit,
   gaplessPlayback: true,
-  errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined, size: 48),
+  errorBuilder: (_, _, _) => const LineIcon(Icons.broken_image_outlined, size: 48),
 );
 
 class _Sheets extends StatefulWidget {
@@ -379,20 +380,20 @@ class _BookState extends State<_Book> {
             children: [
               IconButton(
                 tooltip: context.l10n.docPrevious,
-                icon: const Icon(Icons.chevron_left_rounded),
+                icon: const LineIcon(Icons.chevron_left_rounded),
                 onPressed: _index == 0 ? null : () => go(_index - 1),
               ),
               Expanded(
                 child: TextButton.icon(
                   onPressed: _summary,
-                  icon: const Icon(Icons.toc_rounded),
+                  icon: const LineIcon(Icons.toc_rounded),
                   label: Text(_title(_index), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
               Text('${_index + 1}/${last + 1}'),
               IconButton(
                 tooltip: context.l10n.docNext,
-                icon: const Icon(Icons.chevron_right_rounded),
+                icon: const LineIcon(Icons.chevron_right_rounded),
                 onPressed: _index == last ? null : () => go(_index + 1),
               ),
             ],

@@ -13,6 +13,7 @@ import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/run_each.dart';
+import '../widgets/line_icon.dart';
 
 /// Encontra lixo comum e apaga só o que a pessoa marcar.
 class CleanerPage extends StatefulWidget {
@@ -129,7 +130,7 @@ class _CleanerPageState extends State<CleanerPage> {
         if (freed > 0 || trashed == 0) l.analysisFreed(formatBytes(freed)),
         if (trashed > 0) l.analysisCleanTrashed(formatBytes(trashed)),
         if (r.failed > 0) l.analysisInUseSkipped(r.failed),
-      ].join(' • '),
+      ].join(' · '),
     );
     setState(() {
       _groups = [
@@ -156,7 +157,7 @@ class _CleanerPageState extends State<CleanerPage> {
                   onPressed: _checked.isEmpty || _cleaning ? null : _clean,
                   icon: _cleaning
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.cleaning_services_rounded),
+                      : const LineIcon(Icons.cleaning_services_rounded),
                   label: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Text(context.l10n.analysisCleanButton(formatBytes(_checkedSize))),
@@ -224,10 +225,10 @@ class _CleanerPageState extends State<CleanerPage> {
             ),
             title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(
-              '${formatBytes(g.size)} • ${context.l10n.nItems(g.items.length)}\n${g.description}',
+              '${formatBytes(g.size)} · ${context.l10n.nItems(g.items.length)}\n${g.description}',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
-            trailing: Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            trailing: LineIcon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
             onTap: () => setState(() => open ? _open.remove(g.kind) : _open.add(g.kind)),
           ),
           if (g.kind == JunkKind.leftovers)
@@ -244,6 +245,6 @@ class _CleanerPageState extends State<CleanerPage> {
     value: _checked.contains(i.path),
     onChanged: _cleaning ? null : (v) => setState(() => v! ? _checked.add(i.path) : _checked.remove(i.path)),
     title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-    subtitle: Text('${formatBytes(i.size)} • ${parentOf(i.path)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text('${formatBytes(i.size)} · ${parentOf(i.path)}', maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 }

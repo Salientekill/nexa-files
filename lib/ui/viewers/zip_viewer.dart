@@ -15,6 +15,7 @@ import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import '../widgets/line_icon.dart';
 
 /// Conteúdo de um compactado (ZIP, APK, 7z, RAR, TAR, GZ) sem extrair: navega pelas pastas, abre um
 /// item (só ele é extraído, para o cache), seleciona e extrai só o escolhido, ou extrai tudo.
@@ -164,7 +165,7 @@ class _ZipViewerState extends State<ZipViewer> {
             if (selecting)
               IconButton(
                 tooltip: context.l10n.viewerClearSelection,
-                icon: const Icon(Icons.close_rounded),
+                icon: const LineIcon(Icons.close_rounded),
                 onPressed: () => setState(_selected.clear),
               ),
           ],
@@ -176,7 +177,7 @@ class _ZipViewerState extends State<ZipViewer> {
                   await extractFlow(context, widget.path, destDir: widget.extractTo);
                   if (context.mounted) Navigator.pop(context);
                 },
-          icon: const Icon(Icons.unarchive_rounded),
+          icon: const LineIcon(Icons.unarchive_rounded),
           label: Text(selecting ? context.l10n.viewerExtractSelectedTo : context.l10n.viewerExtractAll),
         ),
         body: FutureBuilder<List<ZipEntryInfo>>(
@@ -242,7 +243,7 @@ class _ZipViewerState extends State<ZipViewer> {
                 ? null
                 : IconButton(
                     tooltip: context.l10n.viewerParentFolder,
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                    icon: const LineIcon(Icons.arrow_upward_rounded),
                     onPressed: () => setState(() => _dir = parentInArchive(_dir)),
                   ),
             title: Text(
@@ -261,7 +262,7 @@ class _ZipViewerState extends State<ZipViewer> {
           selected: selected,
           leading: FileIcon(path: e.name, isDir: e.isDir, size: 40, local: false),
           title: Text(baseName(e.name), maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: selected ? const Icon(Icons.check_circle_rounded) : Text(formatBytes(e.size)),
+          trailing: selected ? const LineIcon(Icons.check_circle_rounded) : Text(formatBytes(e.size)),
           onTap: () => _tap(e),
           onLongPress: () => _toggle(e),
         );

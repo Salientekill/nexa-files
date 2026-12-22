@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import '../shell.dart';
 import 'browser_controller.dart';
 
@@ -50,7 +51,7 @@ class WindowsPage extends StatelessWidget {
             Nav.instance.value = Nav.files;
             Navigator.pop(context);
           },
-          icon: const Icon(Icons.add_rounded),
+          icon: const LineIcon(Icons.add_rounded, size: 22),
           label: Text(context.l10n.browserNewWindow),
         ),
         body: GridView.builder(
@@ -79,12 +80,14 @@ class _Window extends StatelessWidget {
     final tab = ctrl.tabs[index];
     final scheme = Theme.of(context).colorScheme;
     final active = index == ctrl.index;
-    final preview = tab.entries.take(8).toList();
-    return Material(
-      color: active ? scheme.secondaryContainer : scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(20),
+    final preview = tab.entries.take(6).toList();
+    return Card(
+      // A aberta ganha só o contorno azul; o cartão é igual aos outros.
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: active ? scheme.primary : scheme.outlineVariant, width: active ? 1.5 : 1),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: () {
           ctrl.switchTab(index);
           Nav.instance.value = Nav.files;
@@ -102,13 +105,13 @@ class _Window extends StatelessWidget {
                       ctrl.labelOf(tab),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                   IconButton(
                     tooltip: context.l10n.browserCloseWindow,
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: LineIcon(Icons.close_rounded, size: 18, color: scheme.onSurfaceVariant),
                     onPressed: () {
                       ctrl.closeTab(index);
                       if (ctrl.tabs.isNotEmpty) return;
@@ -123,12 +126,12 @@ class _Window extends StatelessWidget {
                 AppState.instance.friendlyPath(tab.path),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 10),
               Expanded(
                 child: preview.isEmpty
-                    ? Center(child: Icon(Icons.folder_open_rounded, color: scheme.outline))
+                    ? Center(child: LineIcon(Icons.folder_rounded, color: scheme.outline))
                     : Wrap(
                         spacing: 8,
                         runSpacing: 8,

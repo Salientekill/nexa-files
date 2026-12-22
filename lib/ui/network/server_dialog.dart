@@ -12,6 +12,7 @@ import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 (IconData, Color) kindLook(RemoteKind kind) => switch (kind) {
   RemoteKind.sftp => (Icons.terminal_rounded, const Color(0xFF607D8B)),
@@ -34,7 +35,7 @@ Future<bool> checkHostKey(BuildContext context, RemoteServer server, String fing
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(Icons.gpp_bad_rounded, color: Theme.of(ctx).colorScheme.error),
+        icon: LineIcon(Icons.gpp_bad_rounded, color: Theme.of(ctx).colorScheme.error),
         title: Text(ctx.l10n.netHostChangedTitle),
         content: Text(ctx.l10n.netHostChangedMessage(known, fingerprint)),
         actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.l10n.netGotIt))],
@@ -205,7 +206,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 if (keyAuth)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.key_rounded),
+                    leading: const LineIcon(Icons.key_rounded),
                     title: Text(
                       keyPem != null
                           ? ctx.l10n.netKeyChosen
@@ -327,7 +328,7 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
       kind: RemoteKind.gdrive,
       host: 'drive.google.com',
       user: email,
-      label: label.isEmpty ? 'Google Drive • $email' : label,
+      label: label.isEmpty ? 'Google Drive · $email' : label,
     );
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);

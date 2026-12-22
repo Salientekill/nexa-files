@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../shell.dart' show Nav;
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
+import '../widgets/line_icon.dart';
 
 /// "Comparar com…": escolhe a segunda pasta (se não veio) e abre a comparação.
 Future<void> compareFoldersFlow(BuildContext context, String a, [String? b]) async {
@@ -198,7 +199,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
             children: [
               Row(
                 children: [
-                  Icon(
+                  LineIcon(
                     r.identical ? Icons.check_circle_rounded : Icons.difference_rounded,
                     color: r.identical ? const Color(0xFF17A34A) : scheme.primary,
                   ),
@@ -217,7 +218,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => _run(deep: true),
-                  icon: const Icon(Icons.fact_check_rounded),
+                  icon: const LineIcon(Icons.fact_check_rounded),
                   label: Text(l10n.compareCheckContent),
                 ),
               ],
@@ -233,10 +234,10 @@ class _FolderComparePageState extends State<FolderComparePage> {
         for (final d in r.different)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.insert_drive_file_outlined),
+            leading: const LineIcon(Icons.insert_drive_file_outlined),
             title: Text(d.rel, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              '$_nameA: ${_sizeOrFolder(d.a)} • $_nameB: ${_sizeOrFolder(d.b)}',
+              '$_nameA: ${_sizeOrFolder(d.a)} · $_nameB: ${_sizeOrFolder(d.b)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -263,16 +264,16 @@ class _FolderComparePageState extends State<FolderComparePage> {
         alignment: AlignmentDirectional.centerStart,
         child: FilledButton.tonalIcon(
           onPressed: _copying ? null : () => _copy(items, from, to, toDirs, toName),
-          icon: const Icon(Icons.file_copy_rounded),
+          icon: const LineIcon(Icons.file_copy_rounded),
           label: Text(l10n.compareCopyTo(toName), maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       ),
       for (final o in items)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(o.dir ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
+          leading: LineIcon(o.dir ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
           title: Text(o.rel, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(o.dir ? '${l10n.nFiles(o.files)} • ${formatBytes(o.bytes)}' : formatBytes(o.bytes)),
+          subtitle: Text(o.dir ? '${l10n.nFiles(o.files)} · ${formatBytes(o.bytes)}' : formatBytes(o.bytes)),
           onTap: () => _reveal(from, o.rel, dir: o.dir),
         ),
     ];

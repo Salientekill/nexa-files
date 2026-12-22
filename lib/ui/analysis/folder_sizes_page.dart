@@ -17,6 +17,7 @@ import '../widgets/common.dart';
 import 'index_status.dart';
 import 'list_tools.dart';
 import 'treemap.dart';
+import '../widgets/line_icon.dart';
 
 // Colunas da linha (tamanho, % do armazenamento, arquivos/pastas), iguais no cabeçalho fixo.
 const _flex = (4, 4, 3);
@@ -245,26 +246,26 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
         appBar: AppBar(
           title: Text(
             selecting
-                ? '${context.l10n.nSelected(_selected.length)} • ${formatBytes(picked)}'
+                ? '${context.l10n.nSelected(_selected.length)} · ${formatBytes(picked)}'
                 : context.l10n.analysisAllFiles,
           ),
           actions: [
             if (selecting && entries != null) ...[
               IconButton(
                 tooltip: context.l10n.analysisSelectRange,
-                icon: const Icon(Icons.compare_arrows_rounded),
+                icon: const LineIcon(Icons.compare_arrows_rounded),
                 onPressed: () => _selectRange(entries),
               ),
               IconButton(
                 tooltip: context.l10n.analysisSelectAll,
-                icon: const Icon(Icons.select_all_rounded),
+                icon: const LineIcon(Icons.select_all_rounded),
                 onPressed: _selectAll,
               ),
             ] else ...[
               if (!_blocks) SortButton(value: _sort, onChanged: (s) => setState(() => _sort = s)),
               IconButton(
                 tooltip: _blocks ? context.l10n.analysisViewList : context.l10n.analysisViewBlocks,
-                icon: Icon(_blocks ? Icons.view_list_rounded : Icons.dashboard_rounded),
+                icon: LineIcon(_blocks ? Icons.view_list_rounded : Icons.dashboard_rounded),
                 onPressed: () => setState(() => _blocks = !_blocks),
               ),
               IndexRefreshButton(path: widget.root),
@@ -397,7 +398,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
                   child: Row(
                     children: [
                       for (final (i, (name, path)) in crumbs.indexed) ...[
-                        if (i > 0) const Icon(Icons.chevron_right_rounded, size: 18),
+                        if (i > 0) const LineIcon(Icons.chevron_right_rounded, size: 18),
                         TextButton(
                           onPressed: path == _path ? null : () => _enter(path),
                           child: Text(name, style: TextStyle(fontWeight: path == _path ? FontWeight.w700 : null)),

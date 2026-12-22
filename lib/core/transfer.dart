@@ -62,7 +62,7 @@ class TransferTask extends ChangeNotifier {
   int? get speed =>
       _clock.elapsedMilliseconds < 1000 ? null : (doneBytes - skippedBytes) * 1000 ~/ _clock.elapsedMilliseconds;
 
-  /// "12 MB de 40 MB • 5 MB/s • 6 s".
+  /// "12 MB de 40 MB · 5 MB/s · 6 s".
   String get progressText {
     final v = finished ? null : speed;
     return [
@@ -71,7 +71,7 @@ class TransferTask extends ChangeNotifier {
         '${formatBytes(v)}/s',
         if (totalBytes > doneBytes) formatRemaining(Duration(seconds: (totalBytes - doneBytes) ~/ v)),
       ],
-    ].join(' • ');
+    ].join(' · ');
   }
 
   @protected
@@ -140,6 +140,7 @@ class TransferTask extends ChangeNotifier {
   /// Arquivo: grava ao lado e troca num rename só (atômico); se falhar, o destino antigo continua intacto. No
   /// "mover", a origem só sai depois que a troca deu certo.
   Future<bool> _replace(String source, String dest) async {
+    if (await safDoc(parentOf(dest)) != null) return _safReplace(source, dest);
     // Sem seguir links: juntar "dentro" de um link gravaria (ou moveria) arquivos de outro lugar.
     bool isRealDir(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.directory;
     if (isRealDir(source) && isRealDir(dest)) {
@@ -182,8 +183,7 @@ class TransferTask extends ChangeNotifier {
   Future<(String, bool)?> _destinationFor(String source) async {
     final name = baseName(source);
     final dest = joinPath(targetDir, name);
-    final exists = await FileSystemEntity.type(dest, followLinks: false) != FileSystemEntityType.notFound;
-    if (!exists) return (dest, false);
+    if (await entryType(dest) == FileSystemEntityType.notFound) return (dest, false);
     if ((isWithin(dest, source) && isWithin(source, dest)) || await _sameItem(source, dest)) {
       // Mesmo lugar: copiar vira "nome (1)", mover não faz nada.
       return move ? null : (await uniquePath(targetDir, name), false);
@@ -256,10 +256,48 @@ class TransferTask extends ChangeNotifier {
     }
   }
 
+  /// "Substituir" dentro de Android/data|obb. Arquivo sobre arquivo troca pelo SAF (grava ao lado antes de apagar
+  /// o antigo). Com pasta de um dos lados ficam os dois: juntar pastas pelo SAF não foi feito.
+  Future<bool> _safReplace(String source, String dest) async {
+    if (await entryType(source) != FileSystemEntityType.file || await entryType(dest) != FileSystemEntityType.file) {
+      return _transfer(source, await uniquePath(parentOf(dest), baseName(dest)));
+    }
+    current = baseName(source);
+    final from = await safDoc(source);
+    final temp = from == null ? null : await uniquePath((await appTempDir()).path, baseName(source));
+    try {
+      if (from != null) await safCopyOut(from, source, temp!);
+      final n = await safReplaceFile(temp ?? source, dest);
+      if (from == null) doneBytes += n;
+    } finally {
+      if (temp != null) await deletePermanently(temp);
+    }
+    doneFiles++;
+    tick();
+    if (move) await _removeMoved(source, [source]);
+    return true;
+  }
+
+  /// Arquivos comuns em [path] (ele mesmo, se for arquivo), sem links.
+  static Future<List<String>> _filesIn(String path) async =>
+      switch (await FileSystemEntity.type(path, followLinks: false)) {
+        FileSystemEntityType.file => [path],
+        FileSystemEntityType.directory => (await Directory(
+          path,
+        ).list(recursive: true, followLinks: false).toList()).whereType<File>().map((f) => f.path).toList(),
+        _ => const [],
+      };
+
   /// Android/data|obb (SAF) de um dos lados: ali o Android não deixa usar File. true = copiado por aqui.
-  Future<bool> _safCopy(String source, String dest) async {
+  /// [copied]: no "mover" de uma pasta comum para o SAF, recebe os arquivos que existiam antes da cópia (os que
+  /// chegarem durante a cópia não foram copiados e não podem ser apagados).
+  Future<bool> _safCopy(String source, String dest, List<String>? copied) async {
     final from = await safDoc(source), into = await safDoc(parentOf(dest));
     if (from == null && into == null) return false;
+    // Link comum: o caminho normal recusa e avisa (o SAF o pularia sem dizer nada).
+    if (from == null && await FileSystemEntity.type(source, followLinks: false) == FileSystemEntityType.link) {
+      return false;
+    }
     current = baseName(source);
     if (into == null) {
       await safCopyOut(from!, source, dest); // o tamanho da origem SAF não entrou no total
@@ -274,9 +312,11 @@ class TransferTask extends ChangeNotifier {
       await safCopyOut(from, source, temp);
       src = temp;
     }
+    final before = from == null && copied != null ? await _filesIn(source) : const <String>[];
     try {
       final n = await safCopyIn(into, src, baseName(dest));
       if (from == null) doneBytes += n;
+      copied?.addAll(before);
     } finally {
       if (temp != null) await deletePermanently(temp);
     }
@@ -287,7 +327,7 @@ class TransferTask extends ChangeNotifier {
   /// Retorna false se algo falhou (nesse caso a origem não é apagada num "mover").
   /// [copied]: recebe as origens copiadas por inteiro (para o "mover" apagar só essas).
   Future<bool> _copy(String source, String dest, [List<String>? copied]) async {
-    if (await _safCopy(source, dest)) return true;
+    if (await _safCopy(source, dest, copied)) return true;
     final type = await FileSystemEntity.type(source, followLinks: false);
     if (type == FileSystemEntityType.directory) {
       await Directory(dest).create(recursive: true);

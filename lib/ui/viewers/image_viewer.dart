@@ -20,6 +20,7 @@ import '../editors/photo_ai_page.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Intervalos do slideshow, em segundos (os mesmos do ES).
 const slideIntervals = [1, 3, 5, 10, 15];
@@ -194,7 +195,7 @@ class _ImageViewerState extends State<ImageViewer> {
                 if (_paths.length > 1)
                   PopupMenuButton<int>(
                     tooltip: context.l10n.viewerSlideshow,
-                    icon: const Icon(Icons.slideshow_rounded),
+                    icon: const LineIcon(Icons.slideshow_rounded),
                     onSelected: _startSlideshow,
                     itemBuilder: (_) => [
                       for (final s in slideIntervals)
@@ -210,20 +211,20 @@ class _ImageViewerState extends State<ImageViewer> {
                       return IconButton(
                         tooltip: fav ? context.l10n.galleryFavoriteRemove : context.l10n.galleryFavoriteAdd,
                         isSelected: fav,
-                        icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+                        icon: LineIcon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded),
                         onPressed: () => AppState.instance.toggleFavoritePhoto(path),
                       );
                     },
                   ),
                 IconButton(
                   tooltip: context.l10n.share,
-                  icon: const Icon(Icons.share_rounded),
+                  icon: const LineIcon(Icons.share_rounded),
                   onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(path)])),
                 ),
                 if (editableImageExts.contains(ext))
                   IconButton(
                     tooltip: context.l10n.viewerEdit,
-                    icon: const Icon(Icons.edit_rounded),
+                    icon: const LineIcon(Icons.edit_rounded),
                     onPressed: () => editImageFlow(context, path),
                   ),
                 PopupMenuButton<String>(
@@ -271,7 +272,8 @@ class _ImageViewerState extends State<ImageViewer> {
                     fit: BoxFit.contain,
                     // Limita a decodificação à resolução da tela (fotos enormes não estouram a memória).
                     cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2).round(),
-                    errorBuilder: (_, _, _) => const Icon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
+                    errorBuilder: (_, _, _) =>
+                        const LineIcon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
                   ),
                 ),
               ),

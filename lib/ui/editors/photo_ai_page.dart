@@ -15,6 +15,7 @@ import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
 import 'image_editor_page.dart' show saveEditedImage;
+import '../widgets/line_icon.dart';
 
 enum _Back { none, white, black, blur, photo }
 
@@ -286,7 +287,7 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
       Text(l.photoAiEraseHint, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
       Row(
         children: [
-          const Icon(Icons.brush_rounded, size: 18),
+          const LineIcon(Icons.brush_rounded, size: 18),
           Expanded(
             child: Slider(
               value: _brush,
@@ -309,7 +310,7 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
       ),
       FilledButton.icon(
         onPressed: _marked && _busy == null ? _erase : null,
-        icon: const Icon(Icons.auto_fix_high_rounded),
+        icon: const LineIcon(Icons.auto_fix_high_rounded),
         label: Text(l.photoAiEraseRun),
       ),
     ],
@@ -318,7 +319,7 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
   Widget _backTools(AppLocalizations l) => _cut == null
       ? FilledButton.icon(
           onPressed: _busy == null ? _removeBackground : null,
-          icon: const Icon(Icons.auto_fix_high_rounded),
+          icon: const LineIcon(Icons.auto_fix_high_rounded),
           label: Text(l.photoAiBackRun),
         )
       : SingleChildScrollView(
@@ -360,7 +361,7 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
           actions: [
             IconButton(
               tooltip: l.timelineUndo,
-              icon: const Icon(Icons.undo_rounded),
+              icon: const LineIcon(Icons.undo_rounded),
               onPressed: _undo.isEmpty || busy != null
                   ? null
                   : () => setState(() {
@@ -417,12 +418,12 @@ class _PhotoAiPageState extends State<PhotoAiPage> {
                             segments: [
                               ButtonSegment(
                                 value: true,
-                                icon: const Icon(Icons.healing_rounded),
+                                icon: const LineIcon(Icons.healing_rounded),
                                 label: Text(l.photoAiErase),
                               ),
                               ButtonSegment(
                                 value: false,
-                                icon: const Icon(Icons.person_pin_rounded),
+                                icon: const LineIcon(Icons.person_pin_rounded),
                                 label: Text(l.photoAiBack),
                               ),
                             ],

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/saf.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 
 /// Aviso em Android/data|obb sem permissão: "Permitir acesso" abre o seletor do sistema já na pasta.
 class SafAccessCard extends StatelessWidget {
@@ -35,7 +36,7 @@ class SafAccessCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.lock_rounded, color: scheme.onSecondaryContainer),
+                LineIcon(Icons.lock_rounded, color: scheme.onSecondaryContainer),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(

@@ -8,6 +8,7 @@ import '../browser/browser_controller.dart';
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 enum _Mode { number, replace, template }
 
@@ -189,17 +190,17 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                       ButtonSegment(
                         value: _Mode.number,
                         label: Text(l10n.toolsModeNumber),
-                        icon: const Icon(Icons.format_list_numbered_rounded),
+                        icon: const LineIcon(Icons.format_list_numbered_rounded),
                       ),
                       ButtonSegment(
                         value: _Mode.replace,
                         label: Text(l10n.replace),
-                        icon: const Icon(Icons.find_replace_rounded),
+                        icon: const LineIcon(Icons.find_replace_rounded),
                       ),
                       ButtonSegment(
                         value: _Mode.template,
                         label: Text(l10n.toolsModeTemplate),
-                        icon: const Icon(Icons.tune_rounded),
+                        icon: const LineIcon(Icons.tune_rounded),
                       ),
                     ],
                     selected: {_mode},
@@ -280,7 +281,7 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _busy || errors > 0 || changes == 0 ? null : () => _apply(plan),
-                  icon: const Icon(Icons.drive_file_rename_outline_rounded),
+                  icon: const LineIcon(Icons.drive_file_rename_outline_rounded),
                   label: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(errors > 0 ? l10n.toolsFixNames(errors) : l10n.toolsRenameItems(changes)),

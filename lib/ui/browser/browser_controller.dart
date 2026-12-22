@@ -88,8 +88,18 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias.
-  String labelOf(BrowserTab t) => t.title == currentL10n.coreVolumeInternal ? currentL10n.browserTabInternal : t.title;
+  /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias. Duas pastas diferentes com o
+  /// mesmo nome mostram também a de cima: "DCIM/Camera" e "Backup/Camera".
+  String labelOf(BrowserTab t) {
+    final name = shortVolume(t.title);
+    final twin = tabs.any((o) => o.path != t.path && shortVolume(o.title) == name);
+    final up = parentOf(t.path);
+    return twin && up != t.path ? '${shortVolume(AppState.instance.displayName(up))}/$name' : name;
+  }
+
+  /// "Interno" no lugar de "Armazenamento interno", onde o espaço é pouco.
+  static String shortVolume(String label) =>
+      label == currentL10n.coreVolumeInternal ? currentL10n.browserTabInternal : label;
 
   /// Toque em um local (armazenamento, pasta do menu): abre outra janela. Se já há uma parada nele, mostra essa,
   /// para não juntar janelas iguais.
@@ -147,7 +157,10 @@ class BrowserController extends ChangeNotifier {
   }
 
   Future<void> ensureLoaded() async {
-    if (tab.entries.isEmpty && tab.error == null) await refresh();
+    if (tab.entries.isNotEmpty || tab.error != null) return;
+    // Chamado enquanto a tela é montada: ela já lê o "carregando", e avisar agora seria no meio da montagem.
+    tab.loading = true;
+    await refresh(quiet: true);
   }
 
   StreamSubscription<FileSystemEvent>? _watch;

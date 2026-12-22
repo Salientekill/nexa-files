@@ -6,12 +6,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/apps.dart';
 import '../../core/fs.dart';
+import '../theme.dart';
+import 'line_icon.dart';
 
-// Pastas amarelas com emblema (câmera no DCIM, nota em Music…) e ícone do app nas pastas criadas
+// Pastas azuis em duas camadas com emblema (câmera no DCIM, nota em Music…) e ícone do app nas pastas criadas
 // por apps (WhatsApp, Telegram, Android/data/<pacote>), como no ES File Explorer.
-
-const _folder = Color(0xFFFFB300);
-const _folderTab = Color(0xFFF59300);
 
 const _emblems = <String, IconData>{
   'dcim': Icons.photo_camera_rounded,
@@ -88,7 +87,8 @@ class FolderIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = path;
     final mark = emblem ?? (p == null ? null : folderEmblem(p));
-    final base = _shape(mark);
+    final (back, front, ink) = NexaStyle.from(context).folder(Theme.of(context).colorScheme);
+    final base = _shape(mark, back, front, ink);
     if (p == null || mark != null || !Platform.isAndroid || !AppState.instance.settings.folderAppIcons) return base;
     return FutureBuilder<Uint8List?>(
       future: _iconOf[p] ??= folderApp(p).then((pkg) => pkg == null ? null : appIcon(pkg)),
@@ -102,11 +102,24 @@ class FolderIcon extends StatelessWidget {
             children: [
               base,
               Positioned(
-                left: size * .3,
-                top: size * .36,
-                width: size * .42,
-                height: size * .42,
-                child: Image.memory(bytes, gaplessPlayback: true),
+                // 7,6 de 24 no canto de baixo, mais 0,4 de contorno
+                left: size * 11.2 / 24,
+                top: size * 10.5 / 24,
+                width: size * 8.4 / 24,
+                height: size * 8.4 / 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(size * 2.8 / 24),
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(size * .4 / 24),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(size * 2.4 / 24),
+                      child: Image.memory(bytes, gaplessPlayback: true),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -115,29 +128,37 @@ class FolderIcon extends StatelessWidget {
     );
   }
 
-  Widget _shape(IconData? mark) => SizedBox(
+  Widget _shape(IconData? mark, Color back, Color front, Color ink) => SizedBox(
     width: size,
     height: size,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Icon(Icons.folder_rounded, size: size, color: _folder),
-        // aba mais escura, como uma pasta de papel
-        Positioned(
-          left: size * .1,
-          top: size * .16,
-          child: Container(
-            width: size * .36,
-            height: size * .07,
-            decoration: BoxDecoration(color: _folderTab, borderRadius: BorderRadius.circular(size * .03)),
-          ),
-        ),
-        if (mark != null)
-          Positioned(
-            top: size * .38,
-            child: Icon(mark, size: size * .38, color: Colors.white),
-          ),
-      ],
+    child: CustomPaint(
+      painter: _FolderPainter(back, front),
+      child: mark == null
+          ? null
+          : Align(
+              alignment: const Alignment(0, .3),
+              child: Icon(mark, size: size * .32, color: ink),
+            ),
     ),
   );
+}
+
+class _FolderPainter extends CustomPainter {
+  const _FolderPainter(this.back, this.front);
+  final Color back, front;
+
+  static const _back =
+      'M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l2 2h8.8A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z';
+  static const _front = 'M3 9.5h18v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z';
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24);
+    canvas
+      ..drawPath(svgPath(_back), Paint()..color = back)
+      ..drawPath(svgPath(_front), Paint()..color = front);
+  }
+
+  @override
+  bool shouldRepaint(_FolderPainter old) => old.back != back || old.front != front;
 }

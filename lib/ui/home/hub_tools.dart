@@ -33,6 +33,7 @@ import '../viewers/video_page.dart';
 import '../widgets/common.dart';
 import '../widgets/file_picker_page.dart';
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 /// Seções da Caixa de ferramentas (como no ES).
 enum ToolCategory {
@@ -113,7 +114,7 @@ List<HubTool> hubTools() {
       'zip',
       Icons.folder_zip_rounded,
       'ZIP/RAR',
-      const Color(0xFF2A78D6),
+      const Color(0xFF6366F1),
       ToolCategory.files,
       (c) => _push(c, ItemsPage.kind(primaryRoot(), FileKind.archive)),
     ),
@@ -129,7 +130,7 @@ List<HubTool> hubTools() {
       'trash',
       Icons.delete_outline_rounded,
       l.homeToolTrash,
-      const Color(0xFF7A7FB0),
+      const Color(0xFF94A3B8),
       ToolCategory.files,
       (c) => _push(c, const TrashPage()),
     ),
@@ -137,16 +138,16 @@ List<HubTool> hubTools() {
       'vault',
       Icons.lock_rounded,
       l.homeToolVault,
-      const Color(0xFF8E6CEF),
+      const Color(0xFFA855F7),
       ToolCategory.files,
       (c) => _push(c, const VaultPage()),
     ),
-    HubTool('editor', Icons.edit_note_rounded, l.homeToolEditor, const Color(0xFF3D8BFD), ToolCategory.files, _newNote),
+    HubTool('editor', Icons.edit_note_rounded, l.homeToolEditor, const Color(0xFF3B82F6), ToolCategory.files, _newNote),
     HubTool(
       'downloader',
       Icons.download_rounded,
       'Downloader',
-      const Color(0xFF5B6BE8),
+      const Color(0xFF8B5CF6),
       ToolCategory.files,
       (c) => _push(c, const DownloaderPage()),
     ),
@@ -163,7 +164,7 @@ List<HubTool> hubTools() {
       'clean',
       Icons.cleaning_services_rounded,
       l.homeToolClean,
-      const Color(0xFFB07A52),
+      const Color(0xFFF97316),
       ToolCategory.clean,
       (c) => _push(c, CleanerPage(root: primaryRoot())),
     ),
@@ -204,7 +205,7 @@ List<HubTool> hubTools() {
         'apps',
         Icons.apps_rounded,
         'Apps',
-        const Color(0xFF00A86B),
+        const Color(0xFF10B981),
         ToolCategory.clean,
         (c) => _push(c, const AppsPage()),
       ),
@@ -213,7 +214,7 @@ List<HubTool> hubTools() {
       'cloud',
       Icons.cloud_rounded,
       l.homeToolCloud,
-      const Color(0xFF1BAF7A),
+      const Color(0xFF0EA5E9),
       ToolCategory.network,
       (_) => Nav.instance.value = Nav.network,
     ),
@@ -248,7 +249,7 @@ List<HubTool> hubTools() {
       'send',
       Icons.send_to_mobile_rounded,
       l.homeToolSend,
-      const Color(0xFF34A853),
+      const Color(0xFF22C55E),
       ToolCategory.transfer,
       (c) => _push(c, const NearbyPage()),
     ),
@@ -256,7 +257,7 @@ List<HubTool> hubTools() {
       'pc',
       Icons.computer_rounded,
       l.homeToolPc,
-      const Color(0xFF26A69A),
+      const Color(0xFF14B8A6),
       ToolCategory.transfer,
       (c) => _push(c, FtpServerPage(root: primaryRoot())),
     ),
@@ -361,7 +362,7 @@ List<HubTool> hubTools() {
       'settings',
       Icons.settings_rounded,
       l.settings,
-      const Color(0xFF7A8699),
+      const Color(0xFF64748B),
       ToolCategory.system,
       (c) => _push(c, const SettingsPage()),
     ),
@@ -386,24 +387,24 @@ class ToolTile extends StatelessWidget {
     borderRadius: BorderRadius.circular(16),
     onTap: onTap ?? () => tool.open(context),
     child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              IconBadge(tool.icon, tool.color, size: 48),
+              IconBadge(tool.icon, tool.color, size: 44),
               if (badge != null) Positioned(top: -6, right: -6, child: badge!),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
           Text(
             tool.label,
             maxLines: labelLines,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, height: 1.2),
           ),
         ],
       ),
@@ -436,10 +437,13 @@ class _AllToolsPageState extends State<AllToolsPage> {
     final l10n = context.l10n;
     final all = hubTools();
     final mine = homeTools();
-    final columns = MediaQuery.sizeOf(context).width > 600 ? 6 : 4;
+    final columns = iconColumns(context, MediaQuery.sizeOf(context).width > 600 ? 6 : 4);
     Widget grid(List<HubTool> tools, {required bool inMine}) => GridView(
       // Altura fixa = ícone + rótulo: sem a sobra embaixo que a proporção .9 deixava.
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: 92),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: columns,
+        mainAxisExtent: 64 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
+      ),
       shrinkWrap: true,
       padding: const EdgeInsets.symmetric(vertical: 8),
       physics: const NeverScrollableScrollPhysics(),
@@ -453,7 +457,7 @@ class _AllToolsPageState extends State<AllToolsPage> {
                 : CircleAvatar(
                     radius: 10,
                     backgroundColor: inMine || mine.any((m) => m.id == t.id) ? scheme.error : scheme.primary,
-                    child: Icon(
+                    child: LineIcon(
                       inMine || mine.any((m) => m.id == t.id) ? Icons.remove_rounded : Icons.add_rounded,
                       size: 14,
                       color: Colors.white,

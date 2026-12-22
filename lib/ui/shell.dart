@@ -4,12 +4,14 @@ import '../l10n/l10n.dart';
 import 'analysis/analysis_page.dart';
 import 'browser/browser_controller.dart';
 import 'browser/browser_page.dart';
+import 'floating_nav_bar.dart';
 import 'home/home_drawer.dart';
 import 'home/home_page.dart';
 import 'network/network_page.dart';
 import 'tab_strip.dart';
 import 'tasks_panel.dart';
 import 'volume_watcher.dart';
+import 'widgets/line_icon.dart';
 import 'widgets/swipe_switcher.dart';
 
 /// Aba atual do app. Outras telas usam [openFolder] para pular para o navegador.
@@ -59,13 +61,16 @@ class Shell extends StatelessWidget {
   const Shell({super.key});
 
   static final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Menu lateral aberto. O Android precisa saber antes do gesto de voltar, senão fecha o app em vez do menu.
+  static final drawerOpen = ValueNotifier(false);
   static const _pagesKey = ValueKey('pages');
 
-  static List<(IconData, IconData, String)> _destinations(AppLocalizations l) => [
-    (Icons.space_dashboard_outlined, Icons.space_dashboard_rounded, l.uiTabHome),
-    (Icons.folder_outlined, Icons.folder_rounded, l.uiTabFiles),
-    (Icons.pie_chart_outline_rounded, Icons.pie_chart_rounded, l.uiTabAnalysis),
-    (Icons.wifi_tethering_rounded, Icons.wifi_tethering_rounded, l.uiTabNetwork),
+  static List<(IconData, String)> _destinations(AppLocalizations l) => [
+    (Icons.home_rounded, l.uiTabHome),
+    (Icons.folder_rounded, l.uiTabFiles),
+    (Icons.pie_chart_rounded, l.uiTabAnalysis),
+    (Icons.wifi_tethering_rounded, l.uiTabNetwork),
   ];
 
   @override
@@ -78,18 +83,18 @@ class Shell extends StatelessWidget {
           index: index,
           children: const [HomePage(), BrowserPage(), AnalysisPage(), NetworkPage()],
         );
-        final tabbed = index == Nav.home || index == Nav.files;
-        final body = Stack(
+        // O contexto é o de dentro do Scaffold: só ali o MediaQuery já conta a barra flutuante.
+        Widget body(BuildContext context) => Stack(
           children: [
             Column(
               children: [
-                if (tabbed) const SafeArea(bottom: false, child: TabStrip()),
+                const SafeArea(bottom: false, child: TabStrip()),
                 Expanded(
                   // A faixa já desviou da barra de status. A chave guarda o estado das telas quando ela some.
                   key: _pagesKey,
                   child: MediaQuery.removePadding(
                     context: context,
-                    removeTop: tabbed,
+                    removeTop: true,
                     child: SwipeSwitcher(onSwipe: Nav.instance.step, child: pages),
                   ),
                 ),
@@ -104,6 +109,7 @@ class Shell extends StatelessWidget {
           return Scaffold(
             key: scaffoldKey,
             drawer: const HomeDrawer(),
+            onDrawerChanged: (open) => drawerOpen.value = open,
             drawerEnableOpenDragGesture: index == Nav.home,
             body: Row(
               children: [
@@ -119,27 +125,39 @@ class Shell extends StatelessWidget {
                     ),
                   ),
                   destinations: [
-                    for (final (icon, sel, label) in _destinations(context.l10n))
-                      NavigationRailDestination(icon: Icon(icon), selectedIcon: Icon(sel), label: Text(label)),
+                    for (final (icon, label) in _destinations(context.l10n))
+                      NavigationRailDestination(icon: LineIcon(icon), label: Text(label)),
                   ],
                 ),
-                Expanded(child: body),
+                Expanded(child: Builder(builder: body)),
               ],
             ),
           );
         }
+        final browser = BrowserController.instance;
         return Scaffold(
           key: scaffoldKey,
           drawer: const HomeDrawer(),
+          onDrawerChanged: (open) => drawerOpen.value = open,
           drawerEnableOpenDragGesture: index == Nav.home,
-          body: body,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: index,
-            onDestinationSelected: go,
-            destinations: [
-              for (final (icon, sel, label) in _destinations(context.l10n))
-                NavigationDestination(icon: Icon(icon), selectedIcon: Icon(sel), label: label),
-            ],
+          // As telas passam por baixo da barra flutuante; o Scaffold avisa a altura dela em MediaQuery.padding.
+          extendBody: true,
+          body: Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              // O botão "+" de uma tela interna olha o viewPadding.
+              return MediaQuery(
+                data: media.copyWith(viewPadding: media.viewPadding.copyWith(bottom: media.padding.bottom)),
+                child: Builder(builder: body),
+              );
+            },
+          ),
+          // Com arquivos marcados, a barra de ações fica no lugar dela.
+          bottomNavigationBar: ListenableBuilder(
+            listenable: browser,
+            builder: (context, _) => index == Nav.files && browser.tab.selected.isNotEmpty
+                ? SizedBox(height: MediaQuery.paddingOf(context).bottom)
+                : FloatingNavBar(index: index, items: _destinations(context.l10n), onTap: go),
           ),
         );
       },
@@ -147,8 +165,8 @@ class Shell extends StatelessWidget {
   }
 }
 
-/// Como um IndexedStack (cada aba guarda seu estado), mas a troca de aba é um "fade through" do
-/// Material: a aba nova surge com leve zoom enquanto a antiga some. Abas fora de vista não animam.
+/// Como um IndexedStack (cada aba guarda seu estado), mas a aba nova surge esmaecendo. A antiga some na hora: animar
+/// as duas, e com zoom, travava a troca. Abas fora de vista não animam.
 class _FadeThroughStack extends StatelessWidget {
   const _FadeThroughStack({required this.index, required this.children});
   final int index;
@@ -180,15 +198,12 @@ class _Fading extends StatelessWidget {
       excluding: !visible,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: visible ? 1 : 0),
-        duration: instant ? Duration.zero : Duration(milliseconds: visible ? 260 : 120),
-        curve: visible ? Curves.easeOutCubic : Curves.easeIn,
+        duration: instant ? Duration.zero : Duration(milliseconds: visible ? 160 : 0),
+        curve: Curves.easeOutCubic,
         // Mesma árvore em todos os quadros: trocar a estrutura recriaria a aba e perderia o estado.
         builder: (context, t, child) => Offstage(
           offstage: t == 0,
-          child: Opacity(
-            opacity: t,
-            child: Transform.scale(scale: .97 + .03 * t, child: child),
-          ),
+          child: Opacity(opacity: t, child: child),
         ),
         // Só a aba escondida para de animar; o esmaecimento acima continua rodando.
         child: TickerMode(enabled: visible, child: child),

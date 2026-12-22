@@ -122,7 +122,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
             itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'sleep',
-                child: Text(_np.sleeping ? '${l.viewerSleepTimer} • ${l.viewerActive}' : l.viewerSleepTimer),
+                child: Text(_np.sleeping ? '${l.viewerSleepTimer} · ${l.viewerActive}' : l.viewerSleepTimer),
               ),
               PopupMenuItem(value: 'audio', child: Text(l.viewerEqualizer)),
               PopupMenuItem(value: 'playlists', child: Text(l.viewerPlaylists)),

@@ -19,6 +19,7 @@ import '../../network/wormhole_job.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
 import 'nearby_page.dart' show nearbySaveDir;
+import '../widgets/line_icon.dart';
 
 /// Enviar ([paths] preenchido) ou receber por código curto, sem estar na mesma rede.
 class WormholePage extends StatefulWidget {
@@ -262,12 +263,12 @@ class _WormholePageState extends State<WormholePage> {
                 spacing: 8,
                 children: [
                   FilledButton.tonalIcon(
-                    icon: const Icon(Icons.copy_rounded),
+                    icon: const LineIcon(Icons.copy_rounded),
                     label: Text(l10n.copy),
                     onPressed: () => Clipboard.setData(ClipboardData(text: code)),
                   ),
                   FilledButton.tonalIcon(
-                    icon: const Icon(Icons.share_rounded),
+                    icon: const LineIcon(Icons.share_rounded),
                     label: Text(l10n.share),
                     onPressed: () => SharePlus.instance.share(ShareParams(text: l10n.wormShareText(code))),
                   ),
@@ -301,7 +302,7 @@ class _WormholePageState extends State<WormholePage> {
             if (_received && !_running) ...[
               const SizedBox(height: 12),
               FilledButton.tonalIcon(
-                icon: const Icon(Icons.folder_open_rounded),
+                icon: const LineIcon(Icons.folder_open_rounded),
                 label: Text(l10n.openFolder),
                 onPressed: () {
                   Navigator.of(context).popUntil((r) => r.isFirst);

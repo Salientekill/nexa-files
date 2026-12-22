@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../widgets/line_icon.dart';
+
 /// Símbolos que o teclado do celular esconde (segunda página da barra, como no Acode).
 /// Pares como "()" entram juntos, com o cursor no meio.
 const quickSymbols = [
@@ -106,7 +108,7 @@ class _QuickKeysBarState extends State<QuickKeysBar> {
       ),
     );
     Widget label(String s) => Text(s, style: const TextStyle(fontFamily: 'monospace', fontSize: 15));
-    Widget icon(IconData i) => Icon(i, size: 22);
+    Widget icon(IconData i) => LineIcon(i, size: 22);
     Widget row(List<Widget> keys) => Expanded(child: Row(children: keys));
 
     final actions = Column(

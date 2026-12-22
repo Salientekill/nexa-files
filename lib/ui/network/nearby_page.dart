@@ -22,6 +22,7 @@ import 'transfer_history_page.dart';
 import 'wifi_share_page.dart';
 import 'wormhole_page.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// Remetente: envia/recebe arquivos entre aparelhos com o Nexa na mesma rede Wi-Fi.
 class NearbyPage extends StatelessWidget {
@@ -40,22 +41,22 @@ class NearbyPage extends StatelessWidget {
           if (Platform.isAndroid)
             IconButton(
               tooltip: context.l10n.netShareNexa,
-              icon: const Icon(Icons.qr_code_2_rounded),
+              icon: const LineIcon(Icons.qr_code_2_rounded),
               onPressed: () =>
                   Navigator.of(context)
                       .push(MaterialPageRoute<void>(builder: (_) => const WifiSharePage(root: '', shareApp: true))),
             ),
           IconButton(
             tooltip: context.l10n.netHistory,
-            icon: const Icon(Icons.history_rounded),
+            icon: const LineIcon(Icons.history_rounded),
             onPressed: () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TransferHistoryPage())),
           ),
         ],
         bottom: TabBar(
           tabs: [
-            Tab(icon: const Icon(Icons.upload_rounded), text: context.l10n.netSend),
-            Tab(icon: const Icon(Icons.download_rounded), text: context.l10n.netReceive),
+            Tab(icon: const LineIcon(Icons.upload_rounded), text: context.l10n.netSend),
+            Tab(icon: const LineIcon(Icons.download_rounded), text: context.l10n.netReceive),
           ],
         ),
       ),
@@ -258,7 +259,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
                     title: Text(baseName(p), maxLines: 1, overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
                       tooltip: l10n.remove,
-                      icon: const Icon(Icons.close_rounded, size: 18),
+                      icon: const LineIcon(Icons.close_rounded, size: 18),
                       onPressed: () => setState(() => _paths.remove(p)),
                     ),
                   ),
@@ -272,7 +273,7 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
               leading: IconBadge(Icons.dialpad_rounded, toolColor('send')),
               title: Text(l10n.wormSendTitle),
               subtitle: Text(l10n.wormSendHint),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: const LineIcon(Icons.chevron_right_rounded),
               enabled: _progress == null,
               onTap: () =>
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WormholePage(paths: [..._paths]))),
@@ -295,13 +296,13 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
                     ),
                     title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     subtitle: Text(p.host),
-                    trailing: const Icon(Icons.send_rounded),
+                    trailing: const LineIcon(Icons.send_rounded),
                     enabled: _progress == null,
                     onTap: () => _send(p),
                   ),
                 if (_peers.isEmpty)
                   ListTile(
-                    leading: const Icon(Icons.radar_rounded),
+                    leading: const LineIcon(Icons.radar_rounded),
                     title: Text(l10n.netSearching),
                     subtitle: Text(_searchError ?? l10n.netNearbyHint),
                   ),
@@ -437,7 +438,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
         leading: const IconBadge(Icons.dialpad_rounded, receiveColor),
         title: Text(context.l10n.wormReceiveTitle),
         subtitle: Text(context.l10n.wormReceiveHint),
-        trailing: const Icon(Icons.chevron_right_rounded),
+        trailing: const LineIcon(Icons.chevron_right_rounded),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WormholePage())),
       ),
     );
@@ -481,7 +482,7 @@ class _ReceiveTabState extends State<_ReceiveTab> with AutomaticKeepAliveClientM
               Navigator.of(context).popUntil((r) => r.isFirst);
               Nav.instance.openFolder(nearbySaveDir());
             },
-            icon: const Icon(Icons.folder_open_rounded),
+            icon: const LineIcon(Icons.folder_open_rounded),
             label: Text(context.l10n.openFolder),
           ),
         ],

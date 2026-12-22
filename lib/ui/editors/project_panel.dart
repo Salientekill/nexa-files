@@ -7,6 +7,7 @@ import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'code_languages.dart';
+import '../widgets/line_icon.dart';
 
 /// Pasta do projeto e arquivos abertos em abas, como no VS Code/Acode. Vale enquanto o app está aberto.
 abstract final class EditorSession {
@@ -38,7 +39,7 @@ Future<List<String>> projectFiles(String root, {int max = 5000}) async {
     } on FileSystemException {
       return;
     }
-    items.sort((a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
+    items.sort((a, b) => compareNames(a.path, b.path));
     for (final e in items) {
       if (out.length >= max) return;
       final name = baseName(e.path);
@@ -102,18 +103,18 @@ class _ProjectDrawerState extends State<ProjectDrawer> {
         child: Column(
           children: [
             ListTile(
-              leading: const Icon(Icons.folder_open_rounded),
+              leading: const LineIcon(Icons.folder_open_rounded),
               title: Text(baseName(_root), maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(l.editorProject),
               trailing: IconButton(
                 tooltip: l.editorParentFolder,
-                icon: const Icon(Icons.drive_folder_upload_rounded),
+                icon: const LineIcon(Icons.drive_folder_upload_rounded),
                 onPressed: parentOf(_root) == _root ? null : () => setState(() => EditorSession.root = parentOf(_root)),
               ),
             ),
             ListTile(
               dense: true,
-              leading: const Icon(Icons.manage_search_rounded),
+              leading: const LineIcon(Icons.manage_search_rounded),
               title: Text(l.editorSearchInFiles),
               onTap: widget.onSearch,
             ),
@@ -145,7 +146,7 @@ class _Folder extends StatelessWidget {
           ..removeWhere((e) => baseName(e.path).startsWith('.'))
           ..sort((a, b) {
             final d = (b is Directory ? 1 : 0) - (a is Directory ? 1 : 0); // pastas primeiro
-            return d != 0 ? d : baseName(a.path).toLowerCase().compareTo(baseName(b.path).toLowerCase());
+            return d != 0 ? d : compareNames(baseName(a.path), baseName(b.path));
           });
         final pad = EdgeInsets.only(left: 12.0 + depth * 14, right: 8);
         return Column(
@@ -155,7 +156,7 @@ class _Folder extends StatelessWidget {
                 ExpansionTile(
                   tilePadding: pad,
                   dense: true,
-                  leading: const Icon(Icons.folder_rounded, size: 20),
+                  leading: const LineIcon(Icons.folder_rounded, size: 20),
                   title: Text(baseName(e.path), maxLines: 1, overflow: TextOverflow.ellipsis),
                   // Só lista o conteúdo quando abre: node_modules não pesa enquanto fechado.
                   children: [_Folder(path: e.path, current: current, onOpen: onOpen, depth: depth + 1)],
@@ -208,7 +209,7 @@ class EditorTabs extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       iconSize: 16,
                       tooltip: context.l10n.editorCloseTab,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const LineIcon(Icons.close_rounded),
                       onPressed: () => onClose(p),
                     ),
                   ],
@@ -315,7 +316,7 @@ class _FilterSheetState<T> extends State<_FilterSheet<T>> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
                 autofocus: true,
-                decoration: InputDecoration(hintText: widget.hint, prefixIcon: const Icon(Icons.search_rounded)),
+                decoration: InputDecoration(hintText: widget.hint, prefixIcon: const LineIcon(Icons.search_rounded)),
                 textInputAction: TextInputAction.search,
                 onChanged: widget.submitOnly ? null : _run,
                 onSubmitted: _run,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/analysis.dart';
 import 'package:nexa_files/l10n/app_localizations.dart';
 import 'package:nexa_files/ui/analysis/items_page.dart';
+import 'package:nexa_files/ui/widgets/line_icon.dart';
 import 'package:nexa_files/ui/analysis/list_tools.dart';
 import 'package:nexa_files/ui/widgets/common.dart';
 import 'package:nexa_files/ui/widgets/run_each.dart';
@@ -12,6 +13,8 @@ Widget _app(Widget home) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
   home: home,
 );
+
+Finder findLineIcon(IconData icon) => find.byWidgetPredicate((w) => w is LineIcon && w.icon == icon);
 
 void main() {
   testWidgets('ordenar uma lista pronta e selecionar tudo', (tester) async {
@@ -31,12 +34,12 @@ void main() {
     }
 
     expect(shown(), ['b.txt', 'a.txt', 'c.txt']);
-    await tester.tap(find.byIcon(Icons.sort_rounded));
+    await tester.tap(findLineIcon(Icons.sort_rounded));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(CheckedPopupMenuItem<ItemSort>).first); // maiores primeiro
     await tester.pumpAndSettle();
     expect(shown(), ['c.txt', 'b.txt', 'a.txt']);
-    await tester.tap(find.byIcon(Icons.select_all_rounded));
+    await tester.tap(findLineIcon(Icons.select_all_rounded));
     await tester.pump();
     expect(tester.widgetList<Checkbox>(find.byType(Checkbox)).every((c) => c.value!), isTrue);
   });
@@ -96,7 +99,7 @@ void main() {
     final items = [for (var i = 0; i < selectAllMax + 5; i++) AnalysisItem(path: '/x/$i.txt', size: 1)];
     await tester.pumpWidget(_app(ItemsPage.list('/x', 'Lista', '', items)));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.select_all_rounded));
+    await tester.tap(findLineIcon(Icons.select_all_rounded));
     await tester.pump();
     expect(find.textContaining('20'), findsWidgets);
     expect(find.byType(SnackBar), findsOneWidget);

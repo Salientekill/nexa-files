@@ -14,6 +14,11 @@ import 'platform_bridge.dart';
 import 'transfer.dart';
 import 'trash.dart';
 
+/// Escolhas da tela Aparência. O primeiro valor de cada uma é o padrão do Nexa.
+enum IconShape { square, circle, outline }
+
+enum FolderTint { blue, yellow, accent }
+
 enum ViewMode {
   list('list'),
   compact('compact'),
@@ -50,13 +55,16 @@ enum VideoEndAction {
 class Settings {
   const Settings({
     this.themeMode = ThemeMode.dark,
-    this.dynamicColor = true,
+    this.dynamicColor = false,
     this.showHidden = false,
     this.viewMode = ViewMode.list,
     this.sortBy = SortBy.name,
     this.sortDesc = false,
     this.useTrash = true,
-    this.oled = true,
+    this.oled = false,
+    this.iconShape = IconShape.square,
+    this.folderTint = FolderTint.blue,
+    this.fixedBar = false,
     this.autoCleanDays = 0,
     this.subtitleScale = 1,
     this.subtitleColor = 0xFFFFFFFF,
@@ -111,6 +119,9 @@ class Settings {
   final SortBy sortBy;
   final bool sortDesc;
   final bool useTrash;
+  final IconShape iconShape;
+  final FolderTint folderTint;
+  final bool fixedBar; // barra de baixo colada na borda, em vez de flutuante
   final bool oled; // tema escuro em preto puro (economiza bateria em telas OLED/AMOLED)
   final int autoCleanDays; // 0 = desligada
   // Estilo das legendas no player.
@@ -169,6 +180,9 @@ class Settings {
     bool? sortDesc,
     bool? useTrash,
     bool? oled,
+    IconShape? iconShape,
+    FolderTint? folderTint,
+    bool? fixedBar,
     int? autoCleanDays,
     double? subtitleScale,
     int? subtitleColor,
@@ -223,6 +237,9 @@ class Settings {
     sortDesc: sortDesc ?? this.sortDesc,
     useTrash: useTrash ?? this.useTrash,
     oled: oled ?? this.oled,
+    iconShape: iconShape ?? this.iconShape,
+    folderTint: folderTint ?? this.folderTint,
+    fixedBar: fixedBar ?? this.fixedBar,
     autoCleanDays: autoCleanDays ?? this.autoCleanDays,
     subtitleScale: subtitleScale ?? this.subtitleScale,
     subtitleColor: subtitleColor ?? this.subtitleColor,
@@ -279,6 +296,9 @@ class Settings {
     'sortDesc': sortDesc,
     'useTrash': useTrash,
     'oled': oled,
+    'iconShape': iconShape.name,
+    'folderTint': folderTint.name,
+    'fixedBar': fixedBar,
     'autoCleanDays': autoCleanDays,
     'subtitleScale': subtitleScale,
     'subtitleColor': subtitleColor,
@@ -323,6 +343,7 @@ class Settings {
     'galleryColumns': galleryColumns,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
+    'identity': _identity,
     'language': language,
   };
 
@@ -330,15 +351,19 @@ class Settings {
     T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
         values.where((v) => v.name == name).firstOrNull ?? fallback;
     const d = Settings();
+    final oldLook = ((j['identity'] as num?)?.toInt() ?? 0) < _identity;
     return Settings(
       themeMode: pick(ThemeMode.values, j['themeMode'], d.themeMode),
-      dynamicColor: j['dynamicColor'] as bool? ?? d.dynamicColor,
+      dynamicColor: oldLook ? d.dynamicColor : j['dynamicColor'] as bool? ?? d.dynamicColor,
       showHidden: j['showHidden'] as bool? ?? d.showHidden,
       viewMode: pick(ViewMode.values, j['viewMode'], d.viewMode),
       sortBy: pick(SortBy.values, j['sortBy'], d.sortBy),
       sortDesc: j['sortDesc'] as bool? ?? d.sortDesc,
       useTrash: j['useTrash'] as bool? ?? d.useTrash,
-      oled: j['oled'] as bool? ?? d.oled,
+      oled: oldLook ? d.oled : j['oled'] as bool? ?? d.oled,
+      iconShape: pick(IconShape.values, j['iconShape'], d.iconShape),
+      folderTint: pick(FolderTint.values, j['folderTint'], d.folderTint),
+      fixedBar: j['fixedBar'] as bool? ?? d.fixedBar,
       autoCleanDays: (j['autoCleanDays'] as num?)?.toInt() ?? d.autoCleanDays,
       subtitleScale: (j['subtitleScale'] as num?)?.toDouble() ?? d.subtitleScale,
       subtitleColor: (j['subtitleColor'] as num?)?.toInt() ?? d.subtitleColor,
@@ -382,14 +407,17 @@ class Settings {
       devMode: j['devMode'] as bool? ?? d.devMode,
       galleryColumns: (j['galleryColumns'] as num?)?.toInt() ?? d.galleryColumns,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
-      seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
+      seedColor: oldLook ? d.seedColor : (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,
     );
   }
 }
 
 /// Indigo da marca: primeira opção de "Cor do app" e padrão.
-const defaultSeedColor = 0xFF3D5AFE;
+const defaultSeedColor = 0xFF6CB4FF; // azul do Nexa
+
+/// Versão da identidade visual gravada com as configurações: quem vem de antes passa uma vez para o azul do Nexa.
+const _identity = 113;
 
 /// Porta do servidor FTP: 0 = automática; fora disso, uma porta sem privilégio (1025–65534).
 int clampFtpPort(int port) => port <= 0 ? 0 : port.clamp(1025, 65534);
@@ -443,7 +471,7 @@ class RemoteServer {
   final String domain; // domínio/grupo de trabalho do SMB
   final bool keyAuth; // SFTP com chave privada; a "senha" salva vira a senha da chave
 
-  String get title => label.isNotEmpty ? label : '${kind.label} • $host';
+  String get title => label.isNotEmpty ? label : '${kind.label} · $host';
 
   Map<String, Object?> toJson() => {
     'kind': kind.name,
@@ -758,8 +786,10 @@ class AppState extends ChangeNotifier {
 
   bool isPinned(String path) => pinnedPaths.contains(path);
 
-  void togglePinned(String path) {
-    pinnedPaths = List.unmodifiable(isPinned(path) ? pinnedPaths.where((p) => p != path) : [...pinnedPaths, path]);
+  /// Fixa ou solta vários de uma vez.
+  void setPinned(Iterable<String> paths, {required bool pinned}) {
+    final set = paths.toSet();
+    pinnedPaths = List.unmodifiable([...pinnedPaths.where((p) => !set.contains(p)), if (pinned) ...set]);
     notifyListeners();
     _save();
   }

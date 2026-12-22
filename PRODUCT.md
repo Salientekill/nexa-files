@@ -21,15 +21,15 @@ All in one, free and open source, with no ads and no tracking, fast and light, a
 Phone in portrait, often one-handed; landscape for video. Large folders (thousands of items) and removable storage (SD, USB OTG, `/storage/emulated/0` and Xiaomi `999`). Windows: mouse, keyboard, resizable window.
 
 ## Capabilities and Constraints
-- Flutter 3.50 with `material_ui`; Material 3 with Android dynamic color (Material You) is the current theme basis; light, dark and OLED-black themes exist.
+- Flutter 3.50 with `material_ui`; Material 3 with the Nexa blue accent is the theme basis (Material You is optional); light, dark and OLED-black themes exist.
 - UI copy is Brazilian Portuguese with correct accents and real plurals.
 - Feature set is large; the design must keep it discoverable without crowding the first screen (customizable "Minhas ferramentas" on the home grid, the rest in "Caixa de ferramentas").
 - No network-loaded assets or fonts at runtime (offline-first, privacy).
 
 ## Brand Commitments
 - Name: Nexa Files. App icon: the yellow folder mark in `assets/icon/source.jpg`.
-- Yellow folders with app/emblem badges in the browser are a deliberate, recognizable trait.
-- The home screen's visual language is the app's identity (user-pinned 2026-12-12): colored gradient rounded-square icon badges with a fixed color per feature, round colored category buttons, tonal rounded cards. Every other screen inherits it; it is not to be replaced by a new visual world.
+- Two-layer blue folders with app/emblem badges in the browser are a deliberate, recognizable trait (chosen for 1.13).
+- The 1.13 identity, approved by the owner on 2026-12-18, is the app's identity: white line icons on solid color squares with a fixed color per feature, soft blue accent, Inter, neutral bordered cards. Every screen follows it; see DESIGN.md.
 - Dark pure-black (OLED) theme is the default and the priority, for battery saving; light and gray-dark stay available.
 
 ## Evidence on Hand

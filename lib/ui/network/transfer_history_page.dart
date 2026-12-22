@@ -65,7 +65,7 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    '${context.l10n.nItems(r.count)} • ${formatBytes(r.bytes)} • ${formatDate(r.at)}\n'
+                    '${context.l10n.nItems(r.count)} · ${formatBytes(r.bytes)} · ${formatDate(r.at)}\n'
                     '${AppState.instance.friendlyPath(r.folder)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

@@ -19,9 +19,9 @@ import '../tools/pdf_flows.dart';
 import '../vault/vault_page.dart';
 import '../viewers/media_player.dart';
 import '../viewers/video_page.dart';
-import '../analysis/analysis_page.dart';
 import '../widgets/common.dart';
-import '../widgets/folder_icon.dart';
+import '../floating_nav_bar.dart';
+import '../widgets/line_icon.dart';
 import '../network/nearby_page.dart';
 import 'entry_more_actions.dart';
 import 'browser_controller.dart';
@@ -42,7 +42,7 @@ class Breadcrumbs extends StatelessWidget {
       if (isWithin(v.path, path) && (vol == null || v.path.length > vol.path.length)) vol = v;
     }
     final base = vol?.path ?? (path.startsWith('/') ? '/' : path.substring(0, path.indexOf(RegExp(r'[\\/]')) + 1));
-    final crumbs = <(String, String)>[(vol?.label ?? base, base)];
+    final crumbs = <(String, String)>[(vol == null ? base : BrowserController.shortVolume(vol.label), base)];
     final rest = path.substring(base.length).split(RegExp(r'[\\/]')).where((s) => s.isNotEmpty);
     var acc = base;
     for (final seg in rest) {
@@ -65,7 +65,7 @@ class Breadcrumbs extends StatelessWidget {
           shrinkWrap: true,
           scrollDirection: Axis.horizontal,
           reverse: true,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.only(left: 8, right: 4),
           itemCount: crumbs.length,
           itemBuilder: (_, ri) {
             final i = crumbs.length - 1 - ri;
@@ -73,25 +73,27 @@ class Breadcrumbs extends StatelessWidget {
             final last = i == crumbs.length - 1;
             return Row(
               children: [
-                if (i > 0) Icon(Icons.chevron_right_rounded, size: 18, color: scheme.outline),
-                if (last)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                if (i > 0)
+                  ExcludeSemantics(
+                    child: Text('›', style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
+                  ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: last ? null : () => onTap(p),
+                  child: Container(
+                    height: 40,
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       label,
-                      style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: last ? scheme.onSurface : scheme.onSurfaceVariant,
+                        fontWeight: last ? FontWeight.w600 : FontWeight.w400,
+                      ),
                     ),
-                  )
-                else
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 36),
-                      foregroundColor: scheme.onSurfaceVariant,
-                    ),
-                    onPressed: () => onTap(p),
-                    child: Text(label),
                   ),
+                ),
               ],
             );
           },
@@ -112,27 +114,25 @@ class PasteBar extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      child: Material(
-        color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(18),
+      child: Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
           child: Row(
             children: [
-              Icon(clip.cut ? Icons.content_cut_rounded : Icons.copy_rounded, color: scheme.onTertiaryContainer),
+              LineIcon(clip.cut ? Icons.content_cut_rounded : Icons.copy_rounded, color: scheme.onSurface),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   clip.cut
                       ? context.l10n.browserPasteToMove(clip.paths.length)
                       : context.l10n.browserPasteToCopy(clip.paths.length),
-                  style: TextStyle(color: scheme.onTertiaryContainer, fontWeight: FontWeight.w600),
+                  style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
                 ),
               ),
               if (app.clipHistory.length > 1)
                 IconButton(
                   tooltip: context.l10n.browserClipboard,
-                  icon: Icon(Icons.history_rounded, color: scheme.onTertiaryContainer),
+                  icon: LineIcon(Icons.history_rounded, color: scheme.onSurface),
                   onPressed: () => showClipboardSheet(context, targetDir),
                 ),
               TextButton(onPressed: app.clearClipboard, child: Text(context.l10n.cancel)),
@@ -145,9 +145,11 @@ class PasteBar extends StatelessWidget {
   }
 }
 
+/// "10 itens · Nome ↑": mostra quantos são e a ordem; tocar troca a ordem.
 class SortButton extends StatelessWidget {
-  const SortButton({super.key, required this.settings});
+  const SortButton({super.key, required this.settings, required this.count});
   final Settings settings;
+  final int? count; // null: ainda lendo a pasta
 
   static String _label(AppLocalizations l, SortBy s) => switch (s) {
     SortBy.name => l.name,
@@ -161,7 +163,6 @@ class SortButton extends StatelessWidget {
     final app = AppState.instance;
     return PopupMenuButton<Object>(
       tooltip: context.l10n.browserSort,
-      icon: const Icon(Icons.sort_rounded),
       onSelected: (v) {
         if (v is SortBy) {
           // Tamanho e data fazem mais sentido do maior/mais novo para o menor/mais antigo.
@@ -180,6 +181,18 @@ class SortButton extends StatelessWidget {
           child: Text(context.l10n.browserSortDescending),
         ),
       ],
+      child: Container(
+        height: 40,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(left: 8, right: 12),
+        child: Text(
+          [
+            if (count case final n?) context.l10n.nItems(n),
+            '${_label(context.l10n, settings.sortBy)} ${settings.sortDesc ? '↓' : '↑'}',
+          ].join(' · '),
+          style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ),
     );
   }
 }
@@ -194,53 +207,74 @@ class SelectionActions extends StatelessWidget {
     final entries = controller.selectedEntries;
     final paths = [for (final e in entries) e.path];
     final dir = controller.tab.path;
+    final scheme = Theme.of(context).colorScheme;
     Widget action(IconData icon, String label, VoidCallback onTap, {Color? color}) => Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(height: 4),
-              Text(label, style: TextStyle(fontSize: 12, color: color)),
-            ],
-          ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            LineIcon(
+              icon,
+              size: 20,
+              stroke: icon == Icons.more_horiz_rounded ? 3 : 1.8,
+              color: color ?? scheme.onSurface.withValues(alpha: .87),
+            ),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 11,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: color ?? scheme.onSurface.withValues(alpha: .87),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
-    return BottomAppBar(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          action(Icons.copy_rounded, context.l10n.copy, () {
-            app.setClipboard(paths, cut: false);
+    final outer = Navigator.of(context).context;
+    void clip({required bool cut}) {
+      app.setClipboard(paths, cut: cut);
+      controller.clearSelection();
+    }
+
+    return FloatingBar(
+      children: [
+        action(Icons.copy_rounded, context.l10n.copy, () => clip(cut: false)),
+        action(Icons.drive_file_move_rounded, context.l10n.browserMove, () => clip(cut: true)),
+        action(Icons.delete_outline_rounded, context.l10n.delete, () => deleteFlow(outer, paths), color: scheme.error),
+        action(Icons.drive_file_rename_outline_rounded, context.l10n.rename, () {
+          if (entries.length == 1) {
             controller.clearSelection();
-          }),
-          action(Icons.content_cut_rounded, context.l10n.browserCut, () {
-            app.setClipboard(paths, cut: true);
-            controller.clearSelection();
-          }),
-          action(Icons.share_rounded, context.l10n.browserSend, () => shareEntries(entries, context: context)),
-          action(
-            Icons.delete_outline_rounded,
-            context.l10n.delete,
-            () => deleteFlow(Navigator.of(context).context, paths),
-            color: Theme.of(context).colorScheme.error,
-          ),
-          action(Icons.more_horiz_rounded, context.l10n.browserMore, () => _more(context, entries, dir)),
-        ],
-      ),
+            renameFlow(outer, entries.single);
+          } else {
+            _batchRename(outer, entries, dir);
+          }
+        }),
+        action(Icons.more_horiz_rounded, context.l10n.browserMore, () => _more(context, entries, dir)),
+      ],
     );
   }
+
+  void _batchRename(BuildContext context, List<FsEntry> entries, String dir) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => BatchRenamePage(dir: dir, names: [for (final e in entries) e.name]),
+    ),
+  );
 
   Future<void> _more(BuildContext context, List<FsEntry> entries, String dir) async {
     // Limpar a seleção tira esta barra da tela; as ações usam o contexto do navegador, que continua montado.
     final outer = Navigator.of(context).context;
     final paths = [for (final e in entries) e.path];
+    final app = AppState.instance;
+    final pinned = paths.every(app.isPinned);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -253,7 +287,7 @@ class SelectionActions extends StatelessWidget {
                   (entries.every((e) => !e.isDir && e.kind == FileKind.video) ||
                       entries.every((e) => !e.isDir && e.kind == FileKind.audio)))
                 ListTile(
-                  leading: const Icon(Icons.playlist_play_rounded),
+                  leading: const LineIcon(Icons.playlist_play_rounded),
                   title: Text(context.l10n.browserPlayInOrder),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -267,9 +301,27 @@ class SelectionActions extends StatelessWidget {
                     );
                   },
                 ),
+              ListTile(
+                leading: const LineIcon(Icons.push_pin_rounded),
+                title: Text(pinned ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  app.setPinned(paths, pinned: !pinned);
+                  controller.clearSelection();
+                  controller.refresh(quiet: true);
+                },
+              ),
+              ListTile(
+                leading: const LineIcon(Icons.share_rounded),
+                title: Text(context.l10n.browserSend),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  shareEntries(entries, context: outer);
+                },
+              ),
               if (controller.canSelectRange)
                 ListTile(
-                  leading: const Icon(Icons.linear_scale_rounded),
+                  leading: const LineIcon(Icons.linear_scale_rounded),
                   title: Text(context.l10n.browserSelectRange),
                   subtitle: Text(context.l10n.browserSelectRangeHint),
                   onTap: () {
@@ -278,7 +330,7 @@ class SelectionActions extends StatelessWidget {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.drive_file_move_rounded),
+                leading: const LineIcon(Icons.drive_file_move_rounded),
                 title: Text(context.l10n.moveTo),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -286,7 +338,7 @@ class SelectionActions extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.file_copy_rounded),
+                leading: const LineIcon(Icons.file_copy_rounded),
                 title: Text(context.l10n.copyTo),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -295,7 +347,7 @@ class SelectionActions extends StatelessWidget {
               ),
               if (entries.length == 2 && entries.every((e) => e.isDir))
                 ListTile(
-                  leading: const Icon(Icons.difference_rounded),
+                  leading: const LineIcon(Icons.difference_rounded),
                   title: Text(context.l10n.compareTitle),
                   subtitle: Text(context.l10n.compareWithHint),
                   onTap: () {
@@ -305,7 +357,7 @@ class SelectionActions extends StatelessWidget {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.send_to_mobile_rounded),
+                leading: const LineIcon(Icons.send_to_mobile_rounded),
                 title: Text(context.l10n.browserSendToDevice),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -313,31 +365,8 @@ class SelectionActions extends StatelessWidget {
                   Navigator.of(outer).push(MaterialPageRoute<void>(builder: (_) => NearbyPage(paths: paths)));
                 },
               ),
-              if (entries.length == 1)
-                ListTile(
-                  leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                  title: Text(context.l10n.rename),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    controller.clearSelection();
-                    renameFlow(outer, entries.first);
-                  },
-                ),
-              if (entries.length > 1)
-                ListTile(
-                  leading: const Icon(Icons.drive_file_rename_outline_rounded),
-                  title: Text(context.l10n.browserBatchRename),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    Navigator.of(outer).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => BatchRenamePage(dir: dir, names: [for (final e in entries) e.name]),
-                      ),
-                    );
-                  },
-                ),
               ListTile(
-                leading: const Icon(Icons.folder_zip_rounded),
+                leading: const LineIcon(Icons.folder_zip_rounded),
                 title: Text(context.l10n.browserCompressZip7z),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -347,7 +376,7 @@ class SelectionActions extends StatelessWidget {
               ),
               if (entries.length > 1 && entries.every((e) => e.ext == 'pdf'))
                 ListTile(
-                  leading: const Icon(Icons.merge_rounded),
+                  leading: const LineIcon(Icons.merge_rounded),
                   title: Text(context.l10n.browserMergePdfs),
                   subtitle: Text(context.l10n.browserInListOrder),
                   onTap: () {
@@ -359,7 +388,7 @@ class SelectionActions extends StatelessWidget {
               if (Platform.isAndroid &&
                   entries.every((e) => !e.isDir && (e.kind == FileKind.video || e.kind == FileKind.image)))
                 ListTile(
-                  leading: const Icon(Icons.movie_filter_rounded),
+                  leading: const LineIcon(Icons.movie_filter_rounded),
                   title: Text(context.l10n.timelineTool),
                   subtitle: Text(context.l10n.timelineToolHint),
                   onTap: () {
@@ -372,7 +401,7 @@ class SelectionActions extends StatelessWidget {
                 ),
               if (entries.length > 1 && entries.every((e) => e.kind == FileKind.video) && Platform.isAndroid)
                 ListTile(
-                  leading: const Icon(Icons.video_library_rounded),
+                  leading: const LineIcon(Icons.video_library_rounded),
                   title: Text(context.l10n.browserMergeVideos),
                   subtitle: Text(context.l10n.browserInListOrder),
                   onTap: () {
@@ -383,7 +412,7 @@ class SelectionActions extends StatelessWidget {
                 ),
               if (entries.every((e) => !e.isDir && e.kind == FileKind.image))
                 ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_rounded),
+                  leading: const LineIcon(Icons.picture_as_pdf_rounded),
                   title: Text(context.l10n.browserImagesToPdf),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -392,7 +421,7 @@ class SelectionActions extends StatelessWidget {
                   },
                 ),
               ListTile(
-                leading: const Icon(Icons.lock_rounded),
+                leading: const LineIcon(Icons.lock_rounded),
                 title: Text(context.l10n.browserMoveToVault),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -400,7 +429,7 @@ class SelectionActions extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.visibility_off_rounded),
+                leading: const LineIcon(Icons.visibility_off_rounded),
                 title: Text(context.l10n.browserHideFromList),
                 subtitle: Text(context.l10n.browserHideFromListHint),
                 onTap: () {
@@ -409,7 +438,7 @@ class SelectionActions extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.info_outline_rounded),
+                leading: const LineIcon(Icons.info_outline_rounded),
                 title: Text(context.l10n.details),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -447,36 +476,37 @@ class EntryListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Material(
-        color: selected ? scheme.secondaryContainer : Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: // A marca de seleção é só desenho: o leitor de tela precisa ouvir "selecionado" e saber o que o toque longo faz.
-        Semantics(
-          selected: selected,
-          onLongPressHint: context.l10n.browserSelectHint,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            onLongPress: onLongPress,
-            onSecondaryTap: onMenu,
+    final meta = TextStyle(color: scheme.onSurfaceVariant, fontSize: 12);
+    final box = compact ? 32.0 : 40.0;
+    return Material(
+      color: selected ? scheme.secondaryContainer.withValues(alpha: .5) : Colors.transparent,
+      // A marca de seleção é só desenho: o leitor de tela precisa ouvir "selecionado" e saber o que o toque longo faz.
+      child: Semantics(
+        selected: selected,
+        onLongPressHint: context.l10n.browserSelectHint,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          onSecondaryTap: onMenu,
+          child: Container(
+            margin: const EdgeInsets.only(left: 12),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: .55))),
+            ),
             child: Row(
               children: [
-                const SizedBox(width: 10),
-                Stack(
-                  children: [
-                    FileIcon(path: entry.path, isDir: entry.isDir, size: compact ? 32 : 44, modified: entry.modified),
-                    if (selected)
-                      Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(13)),
-                          child: Icon(Icons.check_rounded, color: scheme.onPrimary),
-                        ),
-                      ),
-                  ],
+                SizedBox.square(
+                  dimension: box,
+                  child: Center(
+                    child: FileIcon(
+                      path: entry.path,
+                      isDir: entry.isDir,
+                      size: entry.isDir ? box * .9 : box,
+                      modified: entry.modified,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -489,13 +519,13 @@ class EntryListTile extends StatelessWidget {
                               entry.name,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                              style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14.5, height: 1.25),
                             ),
                           ),
                           if (AppState.instance.isPinned(entry.path))
                             Padding(
                               padding: const EdgeInsets.only(left: 4),
-                              child: Icon(
+                              child: LineIcon(
                                 Icons.push_pin_rounded,
                                 size: 14,
                                 color: scheme.primary,
@@ -507,35 +537,51 @@ class EntryListTile extends StatelessWidget {
                       if (!compact) ...[
                         const SizedBox(height: 2),
                         if (entry.ext == 'apk' && Platform.isAndroid)
-                          apkSubtitle(
-                            entry.path,
-                            TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-                            fallback: entrySubtitle(entry),
-                          )
+                          apkSubtitle(entry.path, meta, fallback: entrySubtitle(entry))
+                        else if (entry.isDir)
+                          FolderCountText(entry, meta)
                         else
-                          entry.isDir
-                              ? FolderCountText(entry, TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5))
-                              : Text(
-                                  entrySubtitle(entry),
-                                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12.5),
-                                ),
+                          Text(entrySubtitle(entry), maxLines: 1, overflow: TextOverflow.ellipsis, style: meta),
                       ],
                     ],
                   ),
                 ),
-                if (!selecting)
-                  IconButton(
-                    tooltip: context.l10n.browserOptions,
-                    icon: const Icon(Icons.more_vert_rounded),
-                    onPressed: onMenu,
-                  )
-                else
-                  const SizedBox(width: 12),
+                // A mesma largura nos dois casos: marcar um arquivo não mexe no nome.
+                SizedBox(
+                  width: 48,
+                  child: selecting
+                      ? Center(child: _CheckBox(selected))
+                      : IconButton(
+                          tooltip: context.l10n.browserOptions,
+                          icon: LineIcon(Icons.more_vert_rounded, size: 20, color: scheme.onSurfaceVariant),
+                          onPressed: onMenu,
+                        ),
+                ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CheckBox extends StatelessWidget {
+  const _CheckBox(this.on);
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: on ? scheme.primary : null,
+        borderRadius: BorderRadius.circular(7),
+        border: on ? null : Border.all(color: scheme.onSurfaceVariant.withValues(alpha: .5), width: 2),
+      ),
+      child: on ? Center(child: LineIcon(Icons.check_rounded, size: 14, stroke: 3, color: scheme.onPrimary)) : null,
     );
   }
 }
@@ -610,7 +656,7 @@ class EntryGridTile extends StatelessWidget {
                           Positioned(
                             top: 0,
                             left: 0,
-                            child: Icon(
+                            child: LineIcon(
                               Icons.push_pin_rounded,
                               size: 16,
                               color: scheme.primary,
@@ -624,7 +670,7 @@ class EntryGridTile extends StatelessWidget {
                             child: CircleAvatar(
                               radius: 12,
                               backgroundColor: scheme.primary,
-                              child: Icon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
+                              child: LineIcon(Icons.check_rounded, size: 16, color: scheme.onPrimary),
                             ),
                           ),
                       ],
@@ -650,88 +696,6 @@ class EntryGridTile extends StatelessWidget {
   }
 }
 
-/// Linha ".." que sobe uma pasta.
-class UpListTile extends StatelessWidget {
-  const UpListTile({super.key, required this.onTap, this.compact = false, this.info});
-  final VoidCallback onTap;
-  final bool compact;
-  final Widget? info; // "16 itens • 315 MB" da pasta aberta
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Row(
-        children: [
-          const SizedBox(width: 10),
-          FolderIcon(emblem: Icons.arrow_upward_rounded, size: compact ? 32 : 44),
-          const SizedBox(width: 14),
-          Text('..', semanticsLabel: context.l10n.browserUpFolder, style: Theme.of(context).textTheme.titleMedium),
-          if (info case final i?) ...[const SizedBox(width: 16), Expanded(child: i)],
-        ],
-      ),
-    ),
-  );
-}
-
-class UpGridTile extends StatelessWidget {
-  const UpGridTile({super.key, required this.onTap, this.info});
-  final VoidCallback onTap;
-  final Widget? info;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    borderRadius: BorderRadius.circular(20),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Flexible(child: FolderIcon(emblem: Icons.arrow_upward_rounded, size: 64)),
-          const SizedBox(height: 8),
-          Text('..', semanticsLabel: context.l10n.browserUpFolder),
-          if (info case final i?) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: i),
-        ],
-      ),
-    ),
-  );
-}
-
-/// "16%" com mini pizza ao lado do caminho (como no ES): abre a análise completa do volume.
-class UsageChip extends StatelessWidget {
-  const UsageChip({super.key, required this.volume});
-  final StorageVolume volume;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final used = volume.total <= 0 ? 0.0 : (volume.total - volume.free) / volume.total;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: ActionChip(
-        tooltip: context.l10n.browserFullStorageAnalysis,
-        avatar: SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            value: used,
-            strokeWidth: 9,
-            backgroundColor: scheme.surfaceContainerHighest,
-            color: used > .9 ? scheme.error : scheme.primary,
-          ),
-        ),
-        label: Text('${(used * 100).round()}%'),
-        visualDensity: VisualDensity.compact,
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AnalysisPage(root: volume.path))),
-      ),
-    );
-  }
-}
-
 // Contagem de itens por pasta (como no ZArchiver). A chave inclui a data da pasta: ela muda quando
 // algo entra ou sai, então a contagem se atualiza sozinha sem reler pastas que não mudaram.
 // LRU limitado: o mais antigo sai quando passa de [_maxCounts].
@@ -752,7 +716,8 @@ Future<int?> _countItems(FsEntry e) {
   return f;
 }
 
-/// "12 itens • 1,3 GB • hoje". O tamanho vem da análise já feita: abrir a pasta não varre nada.
+/// "12 itens · 1,3 GB". O tamanho vem da análise já feita: abrir a pasta não varre nada. A data entra quando não há
+/// tamanho ou quando a lista está em ordem de data.
 class FolderCountText extends StatelessWidget {
   const FolderCountText(this.entry, this.style, {super.key});
   final FsEntry entry;
@@ -774,8 +739,8 @@ class FolderCountText extends StatelessWidget {
           [
             if (snap.data case final n?) context.l10n.nItems(n),
             if (size > 0) formatBytes(size),
-            formatRelativeDate(entry.modified),
-          ].join(' • '),
+            if (size == 0 || AppState.instance.settings.sortBy == SortBy.date) formatRelativeDate(entry.modified),
+          ].join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: style,
@@ -791,28 +756,7 @@ int indexedSize(String path) {
   return StorageIndexService.instance.watch('sizes:$dir', dir, FolderCountText.sizesIn(dir))?[path] ?? 0;
 }
 
-/// "16 itens • 315 MB" da pasta aberta; o tamanho só aparece se a análise já passou por ela.
-class FolderInfoText extends StatelessWidget {
-  const FolderInfoText({super.key, required this.path, required this.count});
-  final String path;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: StorageIndexService.instance,
-    builder: (context, _) {
-      final size = indexedSize(path);
-      return Text(
-        [context.l10n.nItems(count), if (size > 0) formatBytes(size)].join(' • '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
-      );
-    },
-  );
-}
-
-/// "3 selecionados • 1,2 GB": pastas entram com o tamanho da análise, quando já existe.
+/// "3 selecionados" e, à direita, "1,2 GB": pastas entram com o tamanho da análise, quando já existe.
 class SelectionTitle extends StatelessWidget {
   const SelectionTitle({super.key, required this.entries});
   final List<FsEntry> entries;
@@ -825,8 +769,27 @@ class SelectionTitle extends StatelessWidget {
       for (final e in entries) {
         bytes += e.isDir ? indexedSize(e.path) : e.size;
       }
-      final n = context.l10n.nSelected(entries.length);
-      return Text(bytes > 0 ? '$n • ${formatBytes(bytes)}' : n, maxLines: 1, overflow: TextOverflow.ellipsis);
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              context.l10n.nSelected(entries.length),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 18),
+            ),
+          ),
+          if (bytes > 0)
+            Text(
+              formatBytes(bytes),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+        ],
+      );
     },
   );
 }

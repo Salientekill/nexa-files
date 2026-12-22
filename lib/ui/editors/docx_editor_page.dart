@@ -16,6 +16,7 @@ import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/error_text.dart';
+import '../widgets/line_icon.dart';
 
 /// DOCX -> Delta do Quill (texto com atributos; o "\n" de cada parágrafo leva título/lista/alinhamento).
 Delta docxToDelta(DocxDocument doc) {
@@ -207,7 +208,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
           actions: [
             IconButton(
               tooltip: context.l10n.save,
-              icon: const Icon(Icons.save_rounded),
+              icon: const LineIcon(Icons.save_rounded),
               onPressed: ctrl != null && _dirty ? _save : null,
             ),
           ],
@@ -223,7 +224,7 @@ class _DocxEditorPageState extends State<DocxEditorPage> {
                     if (_lossy && !_bannerClosed)
                       MaterialBanner(
                         content: Text(context.l10n.editorDocxLossy),
-                        leading: const Icon(Icons.info_outline_rounded),
+                        leading: const LineIcon(Icons.info_outline_rounded),
                         actions: [
                           TextButton(
                             onPressed: () => setState(() => _bannerClosed = true),

@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:io';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -12,11 +10,12 @@ import '../../network/nearby_share.dart';
 import '../home/hub_tools.dart';
 import '../shell.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import 'device_link_gate.dart';
 import 'lan_scan_page.dart';
 
-/// Topo da aba Rede: procura sozinho enquanto a aba está aberta e mostra cada aparelho com o Nexa em volta
-/// deste. Um toque pede acesso.
+/// Topo da aba Rede: procura sozinho enquanto a aba está aberta e mostra cada aparelho com o Nexa. Um toque pede
+/// acesso.
 class NearbyRadar extends StatefulWidget {
   const NearbyRadar({super.key});
 
@@ -24,17 +23,14 @@ class NearbyRadar extends StatefulWidget {
   State<NearbyRadar> createState() => _NearbyRadarState();
 }
 
-class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _NearbyRadarState extends State<NearbyRadar> with WidgetsBindingObserver {
   static const _every = Duration(seconds: 12);
   static const _maxShown = 4;
-  static const _maxPulses = 5; // cerca de um minuto
 
-  late final _sweep = AnimationController(vsync: this, duration: const Duration(seconds: 3));
   Timer? _timer;
   List<NearbyPeer> _peers = const [];
   bool _searching = false, _searchedOnce = false, _foreground = true;
   String _name = '';
-  int _pulses = 0;
 
   @override
   void initState() {
@@ -70,7 +66,6 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     _timer?.cancel();
     Nav.instance.removeListener(_sync);
     WidgetsBinding.instance.removeObserver(this);
-    _sweep.dispose();
     super.dispose();
   }
 
@@ -80,17 +75,15 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     _sync();
   }
 
-  /// Só procura e anima com a aba à vista: fora dela, nada roda.
+  /// Só procura com a aba à vista: fora dela, nada roda.
   void _sync() {
     final active = _foreground && Nav.instance.value == Nav.network;
     if (!active) {
       _timer?.cancel();
       _timer = null;
-      _sweep.stop();
       return;
     }
     if (_timer != null) return;
-    _pulses = 0;
     _timer = Timer.periodic(_every, (_) => _search());
     _search();
   }
@@ -99,8 +92,6 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     // Outra tela por cima (ex.: já navegando no PC): espera voltar.
     if (_searching || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     _searching = true;
-    // Uma onda por busca, só no começo: animar sem parar gastava a bateria de quem deixava a aba aberta.
-    if (_pulses++ < _maxPulses && !MediaQuery.disableAnimationsOf(context)) _sweep.forward(from: 0);
     try {
       final found = await discoverPeers(port: linkDiscoveryPort, probe: linkProbe);
       found.sort(
@@ -120,65 +111,66 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final shown = _peers.take(_maxShown).toList();
+    final muted = TextStyle(fontSize: 11.5, height: 1.4, color: scheme.onSurfaceVariant);
     return Card(
-      child: Column(
-        children: [
-          SizedBox(
-            height: 232,
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final center = Offset(box.maxWidth / 2, box.maxHeight / 2);
-                return Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RepaintBoundary(child: CustomPaint(painter: _RingsPainter(_sweep, scheme.primary))),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_peers.isEmpty)
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: scheme.secondaryContainer, shape: BoxShape.circle),
+                    child: Center(
+                      child: LineIcon(Icons.wifi_tethering_rounded, size: 22, color: scheme.onSecondaryContainer),
                     ),
-                    Positioned(
-                      left: center.dx - 30,
-                      top: center.dy - 30,
-                      child: IconBadge(
-                        Platform.isAndroid ? Icons.smartphone_rounded : Icons.computer_rounded,
-                        scheme.outline,
-                        size: 60,
-                      ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _searchedOnce ? l10n.linkRadarNone : l10n.netSearching,
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(l10n.linkRadarHint, style: muted),
+                      ],
                     ),
-                    for (final (i, p) in shown.indexed)
-                      _place(center, min(box.maxWidth * .34, 190), i, shown.length, _PeerDot(p)),
-                  ],
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Text(
-              _peers.isNotEmpty
-                  ? l10n.linkRadarTap
-                  : _searchedOnce
-                  ? l10n.linkRadarNone
-                  : l10n.netSearching,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          ),
-          if (_peers.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Text(
-                l10n.linkRadarHint,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-            ),
-          if (_peers.length > _maxShown)
-            TextButton(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LanScanPage())),
-              child: Text(l10n.netAndMore(_peers.length - _maxShown)),
-            ),
-          const SizedBox(height: 8),
-          _visibility(scheme),
-        ],
+                  ),
+                ],
+              )
+            else ...[
+              Text(l10n.linkRadarTap, style: muted),
+              for (final p in _peers.take(_maxShown))
+                LineRow(
+                  key: ValueKey(p),
+                  icon: IconBadge(
+                    p.desktop ? Icons.computer_rounded : Icons.smartphone_rounded,
+                    toolColor(p.desktop ? 'pc' : 'send'),
+                    size: 40,
+                  ),
+                  title: p.name,
+                  subtitle: p.host,
+                  trailing: LineIcon(Icons.chevron_right_rounded, size: 18, color: scheme.onSurfaceVariant),
+                  onTap: () => connectToPeer(context, p),
+                ),
+              if (_peers.length > _maxShown)
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LanScanPage())),
+                  child: Text(l10n.netAndMore(_peers.length - _maxShown)),
+                ),
+            ],
+            const SizedBox(height: 12),
+            _visibility(scheme),
+          ],
+        ),
       ),
     );
   }
@@ -188,115 +180,62 @@ class _NearbyRadarState extends State<NearbyRadar> with SingleTickerProviderStat
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
+        final l10n = context.l10n;
         final on = app.settings.linkVisible;
-        // Não é SwitchListTile: ela junta tudo em um item só e o leitor de tela não alcançaria o lápis.
-        return ListTile(
-          dense: true,
-          leading: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, color: scheme.onSurfaceVariant),
-          title: on
-              ? Row(
-                  children: [
-                    Flexible(
-                      child: Text(context.l10n.linkVisibleAs(_name), maxLines: 2, overflow: TextOverflow.ellipsis),
+        void toggle(bool v) => app.updateSettings(app.settings.copyWith(linkVisible: v));
+        return Column(
+          children: [
+            Divider(height: 1, color: scheme.outlineVariant),
+            InkWell(
+              onTap: _rename,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Align(
+                  heightFactor: 1,
+                  // Com letra grande o nome desce para a linha de baixo.
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        Text(l10n.linkRename, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+                        Text(
+                          _name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: context.l10n.linkRename,
-                      icon: const Icon(Icons.edit_rounded, size: 18),
-                      onPressed: _rename,
-                    ),
-                  ],
-                )
-              : Text(context.l10n.linkHidden),
-          trailing: Semantics(
-            label: context.l10n.linkVisible,
-            child: Switch(
-              value: on,
-              onChanged: (v) => app.updateSettings(app.settings.copyWith(linkVisible: v)),
+                  ),
+                ),
+              ),
             ),
-          ),
+            Divider(height: 1, color: scheme.outlineVariant),
+            MergeSemantics(
+              child: InkWell(
+                onTap: () => toggle(!on),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(l10n.linkVisible, style: const TextStyle(fontSize: 13))),
+                      SizedBox(
+                        width: 44,
+                        child: FittedBox(
+                          child: Switch(value: on, onChanged: toggle),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
   }
-
-  /// Um aparelho de cada lado, depois os cantos: nunca em cima do centro nem um do outro.
-  static Widget _place(Offset center, double dx, int i, int count, Widget child) {
-    final spots = count <= 2
-        ? const [Offset(1, 0), Offset(-1, 0)]
-        : const [Offset(1, -.6), Offset(-1, -.6), Offset(1, .6), Offset(-1, .6)];
-    final at = center + Offset(spots[i].dx * dx, spots[i].dy * 92);
-    return Positioned(left: at.dx - _PeerDot.width / 2, top: at.dy - _PeerDot.height / 2, child: child);
-  }
-}
-
-class _PeerDot extends StatelessWidget {
-  const _PeerDot(this.peer);
-  final NearbyPeer peer;
-
-  static const width = 116.0, height = 112.0;
-
-  @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    key: ValueKey(peer),
-    tween: Tween(begin: 0, end: 1),
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 350),
-    curve: Curves.easeOutBack,
-    builder: (context, t, child) => Transform.scale(scale: t, child: child),
-    child: SizedBox(
-      width: width,
-      height: height,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => connectToPeer(context, peer),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            IconBadge(
-              peer.desktop ? Icons.computer_rounded : Icons.smartphone_rounded,
-              toolColor(peer.desktop ? 'pc' : 'send'),
-              size: 56,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              peer.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(height: 1.2, fontSize: 12.5, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              peer.host,
-              maxLines: 1,
-              style: TextStyle(height: 1.2, fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-/// Anéis fixos e uma onda que sai do centro.
-class _RingsPainter extends CustomPainter {
-  _RingsPainter(this.wave, this.color) : super(repaint: wave);
-  final Animation<double> wave;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final reach = max(size.width, size.height) * .55;
-    canvas.clipRect(Offset.zero & size);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    for (var i = 1; i <= 4; i++) {
-      canvas.drawCircle(center, reach * i / 4, line..color = color.withValues(alpha: .20 - i * .035));
-    }
-    if (wave.value == 0) return;
-    canvas.drawCircle(center, reach * wave.value, Paint()..color = color.withValues(alpha: .22 * (1 - wave.value)));
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter old) => old.color != color;
 }
