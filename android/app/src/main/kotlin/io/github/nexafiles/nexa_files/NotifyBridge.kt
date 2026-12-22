@@ -149,10 +149,11 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             .setAutoCancel(!ongoing)
             .setContentIntent(openApp())
         if (progress != null) b.setProgress(1000, (progress.coerceIn(0.0, 1.0) * 1000).toInt(), progress < 0)
-        call.argument<String>("action")?.let { label -> b.addAction(0, label, pending(ACTION_TASK, id, "action")) }
+        // Cada botão volta ao Dart pela posição.
+        call.argument<List<String>>("actions")?.forEachIndexed { i, label -> b.addAction(0, label, pending(ACTION_TASK, id, "$i")) }
         val n = b.build()
         // O serviço vale mesmo com as notificações desligadas: o Android só não as mostra.
-        if (ongoing) TaskService.hold(activity, id, n) else TaskService.release(id, keep = true)
+        if (ongoing) TaskService.hold(activity, id, n, idle = call.argument<Boolean>("idle") == true) else TaskService.release(id, keep = true)
         if (!nm.areNotificationsEnabled()) return
         nm.notify(id, n)
         shown.add(id)

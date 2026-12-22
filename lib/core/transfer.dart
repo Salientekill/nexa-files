@@ -1,16 +1,18 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
 import 'format.dart';
 import 'fs.dart';
+import 'moved_paths.dart';
 import 'platform_bridge.dart';
 import 'saf.dart';
 import '../l10n/l10n.dart';
 
 enum ConflictPolicy { keepBoth, overwrite, skip }
 
-enum TransferState { measuring, running, done, failed, cancelled }
+enum TransferState { queued, measuring, running, done, failed, cancelled }
 
 /// Cópia/movimentação em andamento. A UI observa como ChangeNotifier.
 class TransferTask extends ChangeNotifier {
@@ -39,8 +41,8 @@ class TransferTask extends ChangeNotifier {
   bool get undoable =>
       move && _back == null && state == TransferState.done && errors.isEmpty && !_replacedAny && moved.isNotEmpty;
 
-  final List<String> sources;
-  final String targetDir;
+  List<String> sources;
+  String targetDir;
   final bool move;
   final ConflictPolicy policy;
 
@@ -75,7 +77,83 @@ class TransferTask extends ChangeNotifier {
   bool get cancelRequested => _cancel;
 
   @mustCallSuper
-  void cancel() => _cancel = true;
+  void cancel() {
+    _cancel = true;
+    _pauseClock(false);
+    _gate?.complete(); // pausada: acorda para parar
+    _gate = null;
+    if (state != TransferState.queued) return;
+    state = TransferState.cancelled; // nem começou
+    tick(force: true);
+  }
+
+  // ---- Pausa e fila ----
+
+  Completer<void>? _gate; // existe enquanto está pausada
+  int _waiting = 0;
+  TransferTask? _owner;
+
+  /// Dá para pausar? Só o que copia bloco a bloco por aqui.
+  bool get canPause => true;
+
+  /// Entra na fila: divide o armazenamento com as outras cópias, então espera a vez.
+  bool get queues => true;
+
+  bool get paused => _gate != null;
+
+  /// A pausa foi pedida, mas o bloco (ou o arquivo, em Android/data) atual ainda está terminando.
+  bool get pausing => paused && _waiting == 0;
+
+  void pause() {
+    if (finished || paused || !canPause || state == TransferState.queued) return;
+    _gate = Completer<void>();
+    _pauseClock(true);
+    tick(force: true);
+  }
+
+  void resume() {
+    final gate = _gate;
+    if (gate == null) return;
+    _gate = null;
+    _pauseClock(false);
+    gate.complete();
+    tick(force: true);
+  }
+
+  // O tempo parado não conta na velocidade.
+  void _pauseClock(bool stop) {
+    if (state == TransferState.running) stop ? _clock.stop() : _clock.start();
+  }
+
+  /// Pausas e cancelamento desta tarefa seguem os de [task], da qual ela é uma parte.
+  void partOf(TransferTask task) => _owner = task;
+
+  /// Chamado entre blocos e entre arquivos: segura a cópia enquanto estiver pausada.
+  @protected
+  Future<void> checkpoint() async {
+    if (_owner case final o?) return o.checkpoint();
+    while (_gate != null) {
+      _waiting++;
+      if (_waiting == 1) tick(force: true);
+      await _gate!.future;
+      _waiting--;
+    }
+  }
+
+  /// Põe na fila, antes de [run].
+  void enqueue() => state = TransferState.queued;
+
+  /// Saiu da fila: [run] vem em seguida.
+  void dequeue() {
+    if (state == TransferState.queued) state = TransferState.measuring;
+  }
+
+  /// Na fila, os itens (ou a pasta de destino) mudaram de lugar por causa de outra tarefa: segue atrás.
+  void relocate(Map<String, String> moves) {
+    if (state != TransferState.queued || _back != null) return;
+    sources = movedPaths(sources, moves);
+    targetDir = movedPath(targetDir, moves);
+  }
 
   /// Testes: faz o "mover" ignorar o rename, como entre volumes diferentes (interno -> cartão SD).
   @visibleForTesting
@@ -99,7 +177,7 @@ class TransferTask extends ChangeNotifier {
 
   /// "12 MB de 40 MB · 5 MB/s · 6 s".
   String get progressText {
-    final v = finished ? null : speed;
+    final v = finished || paused ? null : speed;
     return [
       currentL10n.coreBytesOf(formatBytes(doneBytes), formatBytes(totalBytes)),
       if (v != null && v > 0) ...[
@@ -112,9 +190,8 @@ class TransferTask extends ChangeNotifier {
   @protected
   void startRunning() {
     state = TransferState.running;
-    _clock
-      ..reset()
-      ..start();
+    _clock.reset();
+    if (!paused) _clock.start();
     tick(force: true);
   }
 
@@ -144,6 +221,7 @@ class TransferTask extends ChangeNotifier {
       startRunning();
       final touched = <String>[];
       for (final s in sources) {
+        await checkpoint();
         if (_cancel) break;
         final target = await _destinationFor(s);
         if (target == null) continue;
@@ -184,6 +262,7 @@ class TransferTask extends ChangeNotifier {
     if (isRealDir(source) && isRealDir(dest)) {
       var ok = true;
       for (final e in await Directory(source).list(followLinks: false).toList()) {
+        await checkpoint();
         if (_cancel) return false;
         final to = joinPath(dest, baseName(e.path));
         final exists = await FileSystemEntity.type(to, followLinks: false) != FileSystemEntityType.notFound;
@@ -371,6 +450,7 @@ class TransferTask extends ChangeNotifier {
       await Directory(dest).create(recursive: true);
       var ok = true;
       await for (final e in Directory(source).list(followLinks: false)) {
+        await checkpoint();
         if (_cancel) break;
         ok = await _copy(e.path, joinPath(dest, baseName(e.path)), copied) && ok;
       }
@@ -404,6 +484,7 @@ class TransferTask extends ChangeNotifier {
         await out.writeFrom(buffer, 0, n);
         doneBytes += n;
         tick();
+        if (paused || _owner != null) await checkpoint();
       }
       await out.flush();
       await out.close();

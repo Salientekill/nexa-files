@@ -8332,6 +8332,54 @@ abstract class AppLocalizations {
   /// **'Movido'**
   String get uiTaskMoved;
 
+  /// No description provided for @uiTaskQueued.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na fila'**
+  String get uiTaskQueued;
+
+  /// No description provided for @uiTaskPaused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausado'**
+  String get uiTaskPaused;
+
+  /// No description provided for @uiTaskPausing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausando…'**
+  String get uiTaskPausing;
+
+  /// No description provided for @uiTaskPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get uiTaskPause;
+
+  /// No description provided for @uiTaskResume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get uiTaskResume;
+
+  /// No description provided for @uiTaskStartNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar agora'**
+  String get uiTaskStartNow;
+
+  /// No description provided for @uiTaskQueueTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{what} para {folder}'**
+  String uiTaskQueueTo(String what, String folder);
+
+  /// No description provided for @uiTaskQueueMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais {count} na fila'**
+  String uiTaskQueueMore(int count);
+
   /// No description provided for @uiTaskUndone.
   ///
   /// In pt, this message translates to:

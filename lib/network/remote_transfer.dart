@@ -70,6 +70,12 @@ class RemoteTransferTask extends TransferTask {
   @override
   List<String> get touched => isUpload ? const [] : super.touched;
 
+  // A rede tem a própria fila (_maxRunning), e parar no meio derrubaria a conexão.
+  @override
+  bool get canPause => false;
+  @override
+  bool get queues => false;
+
   @override
   void cancel() {
     super.cancel();

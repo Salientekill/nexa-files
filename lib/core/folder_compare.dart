@@ -285,6 +285,10 @@ class CopyMissingTask extends TransferTask {
       for (final s in sources) joinPath(dir, baseName(s)),
   ];
 
+  // O plano é por pasta de destino: se algo mudou de lugar enquanto esperava, a própria cópia avisa.
+  @override
+  void relocate(Map<String, String> moves) {}
+
   @override
   void cancel() {
     super.cancel();
@@ -306,7 +310,10 @@ class CopyMissingTask extends TransferTask {
           errors.add(currentL10n.compareTargetGone(dir));
           continue;
         }
-        final inner = _inner = TransferTask(sources: group, targetDir: dir, move: false, policy: ConflictPolicy.skip);
+        await checkpoint();
+        if (cancelRequested) break;
+        final inner = _inner = TransferTask(sources: group, targetDir: dir, move: false, policy: ConflictPolicy.skip)
+          ..partOf(this);
         void follow() {
           doneBytes = baseBytes + inner.doneBytes;
           doneFiles = baseFiles + inner.doneFiles;

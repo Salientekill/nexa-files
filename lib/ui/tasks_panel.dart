@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/fs.dart';
 import '../core/transfer.dart';
 import '../l10n/l10n.dart';
 import '../network/remote_transfer.dart';
@@ -17,13 +18,26 @@ class TasksPanel extends StatelessWidget {
       listenable: app,
       builder: (context, _) {
         if (app.tasks.isEmpty) return const SizedBox.shrink();
+        // Da fila só a próxima aparece inteira: dez cópias esperando cobririam a tela.
+        final queue = app.tasks.where((t) => t.state == TransferState.queued).toList();
         return SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [for (final t in app.tasks) _TaskCard(key: ObjectKey(t), task: t)],
+              children: [
+                for (final t in app.tasks)
+                  if (t.state != TransferState.queued || t == queue.first) _TaskCard(key: ObjectKey(t), task: t),
+                if (queue.length > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      context.l10n.uiTaskQueueMore(queue.length - 1),
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+              ],
             ),
           ),
         );
@@ -42,7 +56,11 @@ class _TaskCard extends StatelessWidget {
 
   Widget _card(BuildContext context, Widget? _) {
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final queued = task.state == TransferState.queued;
     final (icon, title) = switch (task.state) {
+      TransferState.queued => (Icons.schedule_rounded, l.uiTaskQueued),
+      _ when task.paused && !task.finished => (Icons.pause_rounded, task.pausing ? l.uiTaskPausing : l.uiTaskPaused),
       TransferState.measuring => (Icons.hourglass_top_rounded, context.l10n.uiTaskPreparing),
       TransferState.running => (
         switch (task) {
@@ -66,6 +84,11 @@ class _TaskCard extends StatelessWidget {
     };
     final subtitle = task.errors.isNotEmpty
         ? task.errors.first
+        : queued
+        ? l.uiTaskQueueTo(
+            task.sources.length == 1 ? baseName(task.sources.single) : l.nItems(task.sources.length),
+            baseName(task.targetDir),
+          )
         : '${task.progressText}'
               '${task.current.isNotEmpty && !task.finished ? ' · ${task.current}' : ''}';
     return Padding(
@@ -119,20 +142,42 @@ class _TaskCard extends StatelessWidget {
                       },
                       child: Text(context.l10n.viewerUndo, style: TextStyle(color: scheme.primary)),
                     ),
-                  TextButton(
-                    onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
-                    child: Text(
-                      task.finished ? context.l10n.ok : context.l10n.cancel,
-                      style: TextStyle(color: scheme.primary),
+                  if (task.finished)
+                    TextButton(
+                      onPressed: () => AppState.instance.dismissTask(task),
+                      child: Text(l.ok, style: TextStyle(color: scheme.primary)),
+                    )
+                  else ...[
+                    if (queued || task.canPause)
+                      IconButton(
+                        tooltip: queued
+                            ? l.uiTaskStartNow
+                            : task.paused
+                            ? l.uiTaskResume
+                            : l.uiTaskPause,
+                        icon: LineIcon(
+                          queued || task.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                          color: scheme.primary,
+                        ),
+                        onPressed: queued
+                            ? () => AppState.instance.startNow(task)
+                            : task.paused
+                            ? task.resume
+                            : task.pause,
+                      ),
+                    IconButton(
+                      tooltip: l.cancel,
+                      icon: LineIcon(Icons.close_rounded, color: scheme.onSurfaceVariant),
+                      onPressed: task.cancel,
                     ),
-                  ),
+                  ],
                 ],
               ),
-              if (!task.finished) ...[
+              if (!task.finished && !queued) ...[
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
-                  value: task.state == TransferState.measuring ? null : task.progress,
-                  color: scheme.primary,
+                  value: task.state == TransferState.measuring && !task.paused ? null : task.progress,
+                  color: task.paused ? scheme.onSurfaceVariant : scheme.primary,
                   backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ],

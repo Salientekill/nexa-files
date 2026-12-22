@@ -100,7 +100,24 @@ class Shell extends StatelessWidget {
                 ),
               ],
             ),
-            const Positioned(left: 0, right: 0, bottom: 0, child: TasksPanel()),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              // Com arquivos marcados sobe para cima da barra de ações: é por ela que se põe outra cópia na fila.
+              child: ListenableBuilder(
+                listenable: BrowserController.instance,
+                builder: (context, panel) => Padding(
+                  padding: EdgeInsets.only(
+                    bottom: index == Nav.files && BrowserController.instance.tab.selected.isNotEmpty
+                        ? FloatingBar.extentOf(context)
+                        : 0,
+                  ),
+                  child: panel,
+                ),
+                child: const TasksPanel(),
+              ),
+            ),
             const VolumeWatcher(),
           ],
         );
