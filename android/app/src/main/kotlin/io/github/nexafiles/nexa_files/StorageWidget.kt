@@ -32,19 +32,18 @@ class StorageWidget : AppWidgetProvider() {
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
         draw(context, manager, id)
 
+    private class Shortcut(val target: String, val name: Int, val view: Int, val label: Int)
+
     companion object {
         private const val PREFS = "nexa_widget"
         private const val AMBER = 0xFFF5A524.toInt()
         private const val RED = 0xFFE5484D.toInt()
         private const val BLUE = 0xFF6CB4FF.toInt()
         private val shortcuts = listOf(
-            "search" to R.id.widget_search,
-            "downloads" to R.id.widget_downloads,
-            "photos" to R.id.widget_photos,
-            "clean" to R.id.widget_clean,
-        )
-        private val labels = listOf(
-            R.id.widget_label_search, R.id.widget_label_downloads, R.id.widget_label_photos, R.id.widget_label_clean,
+            Shortcut("search", R.string.widget_search, R.id.widget_search, R.id.widget_label_search),
+            Shortcut("downloads", R.string.widget_downloads, R.id.widget_downloads, R.id.widget_label_downloads),
+            Shortcut("photos", R.string.widget_photos, R.id.widget_photos, R.id.widget_label_photos),
+            Shortcut("clean", R.string.widget_clean, R.id.widget_clean, R.id.widget_label_clean),
         )
 
         /** Tema e cor escolhidos no app. [mode]: "system", "light" ou "dark". */
@@ -108,12 +107,17 @@ class StorageWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.widget_free, context.getString(R.string.widget_free, bytes(stat.availableBytes)))
             }
 
+            // Pelo app, e não pelo layout: quem monta o layout é o launcher, no idioma do sistema.
+            v.setTextViewText(R.id.widget_title, context.getString(R.string.widget_storage))
             v.setOnClickPendingIntent(R.id.widget_root, open(context, "analysis"))
             if (layout == R.layout.widget_tall || layout == R.layout.widget_wide) {
-                shortcuts.forEachIndexed { i, (target, view) ->
+                shortcuts.forEachIndexed { i, s ->
                     val shown = layout == R.layout.widget_tall || i < fit
-                    v.setViewVisibility(view, if (shown) View.VISIBLE else View.GONE)
-                    if (shown) v.setOnClickPendingIntent(view, open(context, target))
+                    v.setViewVisibility(s.view, if (shown) View.VISIBLE else View.GONE)
+                    if (!shown) return@forEachIndexed
+                    val name = context.getString(s.name)
+                    if (layout == R.layout.widget_tall) v.setTextViewText(s.label, name) else v.setContentDescription(s.view, name)
+                    v.setOnClickPendingIntent(s.view, open(context, s.target))
                 }
             }
             manager.updateAppWidget(id, v)
@@ -127,7 +131,7 @@ class StorageWidget : AppWidgetProvider() {
             v.setTextColor(R.id.widget_percent, text)
             v.setTextColor(R.id.widget_title, text)
             v.setTextColor(R.id.widget_free, muted)
-            if (tall) labels.forEach { v.setTextColor(it, text) }
+            if (tall) shortcuts.forEach { v.setTextColor(it.label, text) }
         }
 
         private fun ring(context: Context, fraction: Float, color: Int): Bitmap {
