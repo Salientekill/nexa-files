@@ -6,65 +6,7 @@ import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/core/saf.dart';
 import 'package:nexa_files/core/transfer.dart';
 
-/// SAF de mentira: os ids "primary:Android/data/..." viram arquivos em [root]. Imita o Android onde importa:
-/// criar com um nome que já existe vira "nome (1)" sem avisar (DocumentsContract.createDocument).
-class FakeSaf {
-  FakeSaf(this.root);
-  final String root;
-  final calls = <String>[];
-
-  String _file(Object? doc) => '$root/${(doc as String).split(':').last}';
-
-  String _free(String parent, String name) {
-    var path = '$parent/$name';
-    for (var i = 1; FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound; i++) {
-      path = '$parent/$name ($i)';
-    }
-    return path;
-  }
-
-  String _id(String file) => 'primary:${file.substring(root.length + 1)}';
-
-  Future<Object?> handle(MethodCall call) async {
-    final a = (call.arguments as Map?) ?? const {};
-    calls.add(call.method);
-    switch (call.method) {
-      case 'type':
-        return switch (FileSystemEntity.typeSync(_file(a['doc']))) {
-          FileSystemEntityType.directory => 'dir',
-          FileSystemEntityType.file => 'file',
-          _ => null,
-        };
-      case 'create':
-        final path = _free(_file(a['doc']), a['name'] as String);
-        a['dir'] == true ? Directory(path).createSync() : File(path).createSync();
-        return _id(path);
-      case 'copyIn':
-        final dest = _free(_file(a['doc']), a['name'] as String);
-        final src = a['src'] as String;
-        if (FileSystemEntity.isDirectorySync(src)) {
-          Directory(dest).createSync();
-          for (final f in Directory(src).listSync(recursive: true).whereType<File>()) {
-            File('$dest/${f.path.substring(src.length + 1)}')
-              ..createSync(recursive: true)
-              ..writeAsBytesSync(f.readAsBytesSync());
-          }
-        } else {
-          File(src).copySync(dest);
-        }
-        return 1;
-      case 'delete':
-        File(_file(a['doc'])).deleteSync();
-        return null;
-      case 'rename':
-        final from = _file(a['doc']);
-        final to = _free(parentOf(from), a['name'] as String);
-        File(from).renameSync(to);
-        return _id(to);
-    }
-    throw MissingPluginException(call.method);
-  }
-}
+import 'fake_saf.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

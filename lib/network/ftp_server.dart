@@ -217,7 +217,7 @@ class _Session {
       case 'CDUP':
         final target = cmd == 'CDUP' ? '..' : arg;
         final path = _real(target);
-        if (path != null && await Directory(path).exists()) {
+        if (path != null && ((await statEntry(path))?.isDir ?? false)) {
           cwd = _virtual(target);
           reply(250, 'OK');
         } else {
@@ -238,7 +238,7 @@ class _Session {
       case 'NLST':
       case 'MLSD':
         final dir = _real(arg.startsWith('-') ? '' : arg); // ignora "-la" de alguns clientes
-        if (dir == null || !await Directory(dir).exists()) return reply(550, 'Pasta não encontrada');
+        if (dir == null || !((await statEntry(dir))?.isDir ?? false)) return reply(550, 'Pasta não encontrada');
         // Cofre e lixeira ficam fora da listagem: o acesso já é negado em _real.
         final entries = (await listDirectory(dir, showHidden: true)).where((e) => !isNetworkBlockedName(e.name));
         final text = entries.map(
@@ -251,10 +251,10 @@ class _Session {
         await _transfer((s) async => s.add(utf8.encode(text.map((l) => '$l\r\n').join())));
       case 'RETR':
         final path = _real(arg);
-        if (path == null || !await File(path).exists()) return reply(550, 'Arquivo não encontrado');
+        if (path == null || await statFile(path) == null) return reply(550, 'Arquivo não encontrado');
         final start = restart;
         restart = 0;
-        await _transfer((s) => s.addStream(File(path).openRead(start)));
+        await _transfer((s) => openFile(path, start).then(s.addStream));
       case 'REST':
         final at = int.tryParse(arg);
         if (at == null || at < 0) return reply(501, 'Posição inválida');
@@ -272,12 +272,14 @@ class _Session {
         await _store(path);
       case 'SIZE':
         final path = _real(arg);
-        if (path == null || !await File(path).exists()) return reply(550, 'Arquivo não encontrado');
-        reply(213, '${await File(path).length()}');
+        final file = path == null ? null : await statFile(path);
+        if (file == null) return reply(550, 'Arquivo não encontrado');
+        reply(213, '${file.size}');
       case 'MDTM':
         final path = _real(arg);
-        if (path == null || !await File(path).exists()) return reply(550, 'Arquivo não encontrado');
-        reply(213, _stamp((await File(path).stat()).modified));
+        final file = path == null ? null : await statFile(path);
+        if (file == null) return reply(550, 'Arquivo não encontrado');
+        reply(213, _stamp(file.modified));
       case 'MKD':
       case 'XMKD':
         final path = _real(arg);

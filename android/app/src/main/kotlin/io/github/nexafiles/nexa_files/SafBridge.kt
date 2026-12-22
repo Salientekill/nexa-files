@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
@@ -19,6 +20,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
@@ -29,6 +31,9 @@ import java.util.concurrent.Executors
  */
 class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodCallHandler {
     private val io = Executors.newSingleThreadExecutor()
+
+    // Downloads pelo Wi-Fi/FTP: fila própria, para uma cópia grande em [io] não parar quem já está baixando.
+    private val reads = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val resolver get() = activity.contentResolver
     private var pending: MethodChannel.Result? = null
@@ -63,7 +68,12 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
                 activity.packageManager.getInstalledApplications(0).map { it.packageName }.filter { folderExists(File(root, it)) }
             }
             "list" -> background(result) { list(need(tree), need(doc)) }
-            "type" -> background(result) { typeOf(need(tree), need(doc)) }
+            "stat" -> background(result) { stat(need(tree), need(doc)) }
+            "read" -> background(result, reads) {
+                // Inteiros do Dart chegam como Int ou Long, conforme o valor.
+                val offset = need(call.argument<Number>("offset")).toLong()
+                read(need(tree), need(doc), offset, need(call.argument<Int>("length")))
+            }
             "delete" -> background(result) {
                 check(DocumentsContract.deleteDocument(resolver, uriOf(need(tree), need(doc)))) { "falha ao apagar" }
             }
@@ -127,14 +137,32 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
         mapOf("name" to it.name, "dir" to it.dir, "size" to it.size, "modified" to it.modified)
     }
 
-    /** "dir", "file" ou null se não existe. O stat comum diz "não existe" para tudo em Android/data|obb. */
-    private fun typeOf(tree: String, doc: String): String? = runCatching {
-        resolver.query(uriOf(tree, doc), arrayOf(Document.COLUMN_MIME_TYPE), null, null, null)?.use {
-            if (!it.moveToFirst()) null else if (it.getString(0) == Document.MIME_TYPE_DIR) "dir" else "file"
+    /** Tipo, tamanho e data, ou null se não existe. O stat comum diz "não existe" para tudo em Android/data|obb. */
+    private fun stat(tree: String, doc: String): Map<String, Any>? = runCatching {
+        val cols = arrayOf(Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+        resolver.query(uriOf(tree, doc), cols, null, null, null)?.use {
+            if (!it.moveToFirst()) return@use null
+            mapOf("dir" to (it.getString(0) == Document.MIME_TYPE_DIR), "size" to it.getLong(1), "modified" to it.getLong(2))
         }
     }.getOrNull()
 
-    private fun isDir(tree: String, doc: String): Boolean = typeOf(tree, doc) == "dir"
+    private fun isDir(tree: String, doc: String): Boolean = stat(tree, doc)?.get("dir") == true
+
+    /** Até [length] bytes a partir de [offset]; só devolve menos que [length] no fim do arquivo. */
+    private fun read(tree: String, doc: String, offset: Long, length: Int): ByteArray {
+        val fd = checkNotNull(resolver.openFileDescriptor(uriOf(tree, doc), "r")) { "sem acesso" }
+        return ParcelFileDescriptor.AutoCloseInputStream(fd).use { input ->
+            input.channel.position(offset)
+            val buf = ByteArray(length)
+            var n = 0
+            while (n < length) {
+                val r = input.read(buf, n, length - n)
+                if (r < 0) break
+                n += r
+            }
+            if (n == length) buf else buf.copyOf(n)
+        }
+    }
 
     private fun create(tree: String, parent: String, name: String, mime: String): String {
         val made = checkNotNull(DocumentsContract.createDocument(resolver, uriOf(tree, parent), mime, name)) { "falha ao criar $name" }
@@ -169,8 +197,8 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
 
     private fun pipe(input: InputStream, output: OutputStream): Long = input.use { i -> output.use { o -> i.copyTo(o) } }
 
-    private fun background(result: MethodChannel.Result, work: () -> Any?) {
-        io.execute {
+    private fun background(result: MethodChannel.Result, on: ExecutorService = io, work: () -> Any?) {
+        on.execute {
             val outcome = runCatching(work)
             main.post {
                 outcome.fold(
@@ -181,7 +209,10 @@ class SafBridge(private val activity: ComponentActivity) : MethodChannel.MethodC
         }
     }
 
-    fun dispose() = io.shutdown()
+    fun dispose() {
+        io.shutdown()
+        reads.shutdown()
+    }
 
     companion object {
         const val AUTHORITY = "com.android.externalstorage.documents"

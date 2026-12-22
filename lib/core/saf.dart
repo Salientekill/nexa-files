@@ -112,18 +112,19 @@ Future<List<FsEntry>?> safList(String dir, {required bool showHidden}) async {
     final raw = await _channel.invokeListMethod<Map>('list', {'tree': doc.$1, 'doc': doc.$2}) ?? const [];
     return [
       for (final m in raw)
-        if (showHidden || !(m['name'] as String).startsWith('.'))
-          FsEntry(
-            path: joinPath(dir, m['name'] as String),
-            isDir: m['dir'] as bool,
-            size: (m['size'] as num).toInt(),
-            modified: DateTime.fromMillisecondsSinceEpoch((m['modified'] as num).toInt()),
-          ),
+        if (showHidden || !(m['name'] as String).startsWith('.')) _entry(joinPath(dir, m['name'] as String), m),
     ];
   } on PlatformException catch (e) {
     _fail(e, dir);
   }
 }
+
+FsEntry _entry(String path, Map m) => FsEntry(
+  path: path,
+  isDir: m['dir'] as bool,
+  size: m['dir'] as bool ? 0 : (m['size'] as num).toInt(),
+  modified: DateTime.fromMillisecondsSinceEpoch((m['modified'] as num).toInt()),
+);
 
 // Pastas dos apps instalados que existem em [root] (como o ZArchiver: pacote e ícone do app). O Android não deixa ver
 // a data delas sem permissão.
@@ -159,13 +160,36 @@ Future<int> safCopyOut((String, String) doc, String path, String dest) async =>
 Future<int> safCopyIn((String, String) parent, String src, String name) async =>
     (await _call<num?>('copyIn', src, {'tree': parent.$1, 'doc': parent.$2, 'src': src, 'name': name}) ?? 0).toInt();
 
-/// Tipo de um item SAF (o stat comum diz "não existe" para tudo em Android/data|obb).
-Future<FileSystemEntityType> safType((String, String) doc, String path) async =>
-    switch (await _call<String?>('type', path, {'tree': doc.$1, 'doc': doc.$2})) {
-      'dir' => FileSystemEntityType.directory,
-      'file' => FileSystemEntityType.file,
-      _ => FileSystemEntityType.notFound,
-    };
+/// Dados de um item SAF, ou null se não existe (o stat comum diz "não existe" para tudo em Android/data|obb).
+Future<FsEntry?> safStat((String, String) doc, String path) async {
+  final m = await _call<Map?>('stat', path, {'tree': doc.$1, 'doc': doc.$2});
+  return m == null ? null : _entry(path, m);
+}
+
+Future<FileSystemEntityType> safType((String, String) doc, String path) async => switch (await safStat(doc, path)) {
+  null => FileSystemEntityType.notFound,
+  FsEntry(isDir: true) => FileSystemEntityType.directory,
+  _ => FileSystemEntityType.file,
+};
+
+/// Tamanho de cada pedaço lido por [safOpenRead].
+const safChunk = 512 * 1024;
+
+/// Lê o arquivo SAF aos pedaços, a partir de [start], sem cópia temporária. Cada pedaço abre e fecha o arquivo do lado
+/// do Android: se quem lê desistir no meio, não sobra nada aberto. Pausar o stream pausa a leitura.
+Stream<List<int>> safOpenRead((String, String) doc, String path, [int start = 0]) async* {
+  for (var at = start; ;) {
+    final bytes = await _call<Uint8List>('read', path, {
+      'tree': doc.$1,
+      'doc': doc.$2,
+      'offset': at,
+      'length': safChunk,
+    });
+    if (bytes.isNotEmpty) yield bytes;
+    if (bytes.length < safChunk) return; // o lado Android só devolve menos no fim do arquivo
+    at += bytes.length;
+  }
+}
 
 /// Troca o conteúdo do arquivo SAF [dest] pelo de [src] (caminho comum). Grava ao lado e só depois apaga o antigo
 /// e renomeia: se falhar no meio, sempre sobra uma versão inteira (a antiga ou a nova com nome ".x.nexa-tmp").

@@ -91,16 +91,16 @@ class WifiServer {
   }
 
   Future<void> _download(HttpResponse res, String path, {String? name}) async {
-    final f = File(path);
-    if (!await f.exists()) {
+    final f = await statFile(path);
+    if (f == null) {
       res.statusCode = HttpStatus.notFound;
       return;
     }
     res.headers
       ..contentType = name == apkName ? ContentType('application', 'vnd.android.package-archive') : ContentType.binary
-      ..contentLength = await f.length()
+      ..contentLength = f.size
       ..set('Content-Disposition', "attachment; filename*=UTF-8''${Uri.encodeComponent(name ?? baseName(path))}");
-    await res.addStream(f.openRead());
+    await res.addStream(await openFile(path));
   }
 
   Future<void> _upload(HttpRequest req, String dir) async {
