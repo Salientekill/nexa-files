@@ -392,7 +392,7 @@ class _VaultPageState extends State<VaultPage> {
         return ListTile(
           leading: IconBadge(kind.icon, kind.color(b)),
           title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text('${formatBytes(it.size)} • ${formatDate(it.modified)}'),
+          subtitle: Text('${formatBytes(it.size)} · ${formatDate(it.modified)}'),
           onTap: () => _open(it),
           trailing: IconButton(
             tooltip: context.l10n.browserOptions,

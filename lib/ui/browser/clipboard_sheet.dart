@@ -41,8 +41,8 @@ Future<void> showClipboardSheet(BuildContext context, String targetDir) async {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${c.cut ? ctx.l10n.browserClipCut : ctx.l10n.browserClipCopied}${c.time == null ? '' : ' • ${formatRelativeDate(c.time!)}'}'
-                  ' • ${app.friendlyPath(parentOf(c.paths.first))}',
+                  '${c.cut ? ctx.l10n.browserClipCut : ctx.l10n.browserClipCopied}${c.time == null ? '' : ' · ${formatRelativeDate(c.time!)}'}'
+                  ' · ${app.friendlyPath(parentOf(c.paths.first))}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

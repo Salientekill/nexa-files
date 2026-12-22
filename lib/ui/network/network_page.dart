@@ -168,7 +168,7 @@ class NetworkPage extends StatelessWidget {
                   // Sem apelido, o título já é o endereço: o subtítulo não o repete.
                   title: Text(s.label.isNotEmpty ? s.label : s.host, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    [s.kind.label, if (s.label.isNotEmpty) s.host, if (s.user.isNotEmpty) s.user].join(' • '),
+                    [s.kind.label, if (s.label.isNotEmpty) s.host, if (s.user.isNotEmpty) s.user].join(' · '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -323,7 +323,10 @@ class _AddFirstServer extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              LineIcon(Icons.dns_rounded, size: 28, color: muted),
+              SizedBox(
+                width: double.infinity, // o cartão ocupa a largura toda também no tablet
+                child: Center(child: LineIcon(Icons.dns_rounded, size: 28, color: muted)),
+              ),
               const SizedBox(height: 6),
               Text(context.l10n.netNoServers, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
               const SizedBox(height: 6),

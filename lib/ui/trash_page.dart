@@ -95,7 +95,7 @@ class _TrashPageState extends State<TrashPage> {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                     child: Text(
-                      '${l.nItems(items.length)} • ${formatBytes(total)}',
+                      '${l.nItems(items.length)} · ${formatBytes(total)}',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   );

@@ -72,7 +72,7 @@ class _StageViewState extends State<StageView> {
             Text(what, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
             const SizedBox(height: 4),
             Text(
-              [if (p.stages > 1) l.analysisStageOf(p.stage, p.stages), amount, ?_left()].join(' • '),
+              [if (p.stages > 1) l.analysisStageOf(p.stage, p.stages), amount, ?_left()].join(' · '),
               style: muted,
               textAlign: TextAlign.center,
             ),

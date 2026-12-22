@@ -265,7 +265,9 @@ class _CardTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     const style = TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.2);
     final words = text.split(' ');
-    if (words.length == 2 && words.any((w) => w.length > 10 && w.length < 20)) {
+    if (MediaQuery.sizeOf(context).width < 400 &&
+        words.length == 2 &&
+        words.any((w) => w.length > 10 && w.length < 20)) {
       return FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,

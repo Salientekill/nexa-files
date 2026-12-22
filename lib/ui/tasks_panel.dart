@@ -66,7 +66,7 @@ class _TaskCard extends StatelessWidget {
     final subtitle = task.errors.isNotEmpty
         ? task.errors.first
         : '${task.progressText}'
-              '${task.current.isNotEmpty && !task.finished ? ' • ${task.current}' : ''}';
+              '${task.current.isNotEmpty && !task.finished ? ' · ${task.current}' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Material(

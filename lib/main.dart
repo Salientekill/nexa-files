@@ -140,8 +140,8 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             navigatorObservers: [PerfLog.instance.observer],
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,
-            theme: buildTheme(light),
-            darkTheme: buildTheme(darkSurfaces(dark, oled: s.oled)),
+            theme: buildTheme(light, style: NexaStyle.of(s)),
+            darkTheme: buildTheme(darkSurfaces(dark, oled: s.oled), style: NexaStyle.of(s)),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
             builder: (context, child) => SystemBarInset(
               child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),

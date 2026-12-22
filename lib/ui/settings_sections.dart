@@ -36,14 +36,6 @@ class DisplaySection extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: Column(
       children: [
-        if (Platform.isAndroid)
-          SwitchListTile(
-            secondary: const IconBadge(Icons.palette_rounded, Color(0xFFE87BA4), size: 36),
-            title: Text(context.l10n.settingsDynamicColor),
-            subtitle: Text(context.l10n.settingsDynamicColorHint),
-            value: s.dynamicColor,
-            onChanged: (v) => _set(s.copyWith(dynamicColor: v)),
-          ),
         SwitchListTile(
           secondary: const IconBadge(Icons.visibility_rounded, Color(0xFF5B6BE8), size: 36),
           title: Text(context.l10n.settingsShowHidden),

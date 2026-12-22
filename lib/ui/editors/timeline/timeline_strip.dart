@@ -445,7 +445,7 @@ class _ClipFrames extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
                     '${(clip.length.inMilliseconds / 1000).toStringAsFixed(1)}s'
-                    '${clip.speed == 1 ? '' : ' • ${clip.speed}×'}',
+                    '${clip.speed == 1 ? '' : ' · ${clip.speed}×'}',
                     style: const TextStyle(color: Colors.white, fontSize: 10),
                   ),
                 ),

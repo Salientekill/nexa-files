@@ -237,7 +237,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
             leading: const LineIcon(Icons.insert_drive_file_outlined),
             title: Text(d.rel, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              '$_nameA: ${_sizeOrFolder(d.a)} • $_nameB: ${_sizeOrFolder(d.b)}',
+              '$_nameA: ${_sizeOrFolder(d.a)} · $_nameB: ${_sizeOrFolder(d.b)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -273,7 +273,7 @@ class _FolderComparePageState extends State<FolderComparePage> {
           contentPadding: EdgeInsets.zero,
           leading: LineIcon(o.dir ? Icons.folder_rounded : Icons.insert_drive_file_outlined),
           title: Text(o.rel, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(o.dir ? '${l10n.nFiles(o.files)} • ${formatBytes(o.bytes)}' : formatBytes(o.bytes)),
+          subtitle: Text(o.dir ? '${l10n.nFiles(o.files)} · ${formatBytes(o.bytes)}' : formatBytes(o.bytes)),
           onTap: () => _reveal(from, o.rel, dir: o.dir),
         ),
     ];

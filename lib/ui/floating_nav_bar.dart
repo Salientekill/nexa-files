@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme.dart';
 import 'widgets/line_icon.dart';
 
 /// Espaço no fim das listas das abas: passa da barra flutuante e, com [extra], do que mais flutuar sobre a tela.
@@ -79,12 +80,26 @@ class FloatingBar extends StatelessWidget {
   final List<Widget> children;
 
   /// Quanto ela ocupa além do rodapé do sistema.
-  static const extent = 70.0;
+  static double extentOf(BuildContext context) => NexaStyle.from(context).fixedBar ? 58 : 70;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+    if (NexaStyle.from(context).fixedBar) {
+      return Material(
+        color: dark ? scheme.surfaceContainer : scheme.surfaceContainerLowest,
+        shape: Border(top: BorderSide(color: scheme.outlineVariant)),
+        child: SafeArea(
+          top: false,
+          child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: SizedBox(height: 58, child: row)),
+        ),
+      );
+    }
     final bar = SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
@@ -108,13 +123,7 @@ class FloatingBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               side: BorderSide(color: scheme.outlineVariant),
             ),
-            child: SizedBox(
-              height: 58,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-              ),
-            ),
+            child: SizedBox(height: 58, child: row),
           ),
         ),
       ),

@@ -120,7 +120,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         if (_pages > 0)
           Text(
             context.l10n.viewerPageOf(_page ?? 1, _pages),
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
       ],
     ),

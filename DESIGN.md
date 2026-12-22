@@ -127,7 +127,7 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 ### Feature palette (the per-feature colors)
 - **Tool colors** live in `lib/ui/home/hub_tools.dart` (`HubTool.color`, one per tool id). Read them anywhere with `toolColor('<id>')` (e.g. `toolColor('clean')`, `toolColor('backup')`, `toolColor('pc')`).
 - **File-kind accents** live in `lib/core/file_kinds.dart` as `FileKind.accent` (`accent-*` tokens). Used for category buttons, file icons in lists, and the Análise "Por tipo de arquivo" list.
-- **Chart colors** are `FileKind.color(brightness)`: the colorblind-validated categorical palette with light/dark variants. Charts, treemaps and file-type icons in the browser use this, never `.accent`.
+- **Chart colors** are `FileKind.color(brightness)`: the colorblind-validated categorical palette with light/dark variants. Only charts and treemaps use this; file icons in lists use `.accent`.
 - **Folders** are two flat layers, `folder-back` and `folder-front`, drawn in `lib/ui/widgets/folder_icon.dart`. Known folders carry a dark emblem; app folders carry the app icon in the bottom-right corner with a dark outline.
 
 ### Status
@@ -211,7 +211,7 @@ IconBadge 48 over a one-line 12.5px label, 16px ink radius, optional corner badg
 - Hero card: a single tappable Card, 20px padding, IconBadge 56, 17px/800 title, `onSurfaceVariant` subtitle, chevron (Rede Wi-Fi card).
 
 ### UsageRing / UsageBar
-UsageRing: circular progress with round cap, status color, `surfaceContainerHighest` track, percentage centered (800 weight); animates 0 to value in 700ms easeOutCubic. UsageBar: linear equivalent, fully rounded.
+UsageRing: circular progress with round cap, primary color (status red from 90%), `surfaceContainerHighest` track, percentage centered (800 weight); animates 0 to value in 700ms easeOutCubic. UsageBar: linear equivalent, fully rounded.
 
 ### SectionHeader
 Title (titleMedium, 700) with optional trailing widget, padding 20 top / 10 bottom / 4 sides. Sentence case, a real label for the card below.
@@ -223,7 +223,7 @@ Title (titleMedium, 700) with optional trailing widget, padding 20 top / 10 bott
 Card with four miniature swatches (Sistema, Claro, Escuro, Preto OLED); selected swatch gets a 2.5px primary border and bold primary label; a hint line animates in for OLED/Sistema.
 
 ### Inputs, Chips, Buttons, Dialogs
-Stock M3 via `buildTheme`: filled inputs on `surfaceContainerHighest`, borderless, 16px. Chips 10px with `outlineVariant` side; selected `secondaryContainer`. FilledButton for primary actions, TextButton for cancel; destructive confirm uses `error` fill via `confirm(destructive: true)`. Snackbars float.
+Stock M3 via `buildTheme`: filled inputs on `surfaceContainerHighest`, borderless, 16px. Chips 10px with `outlineVariant` side; selected `secondaryContainer`. Buttons 12px. FilledButton for primary actions, TextButton for cancel; destructive confirm uses `error` fill via `confirm(destructive: true)`. Snackbars float.
 
 ### Navigation
 `FloatingNavBar` on phones, NavigationRail on wide screens, both with a `secondaryContainer` indicator and line icons. The drawer is 300px wide on `surfaceContainerLow`: storage with usage bars, favorites, trash, vault and tools as plain line icons, updates and settings at the bottom.
@@ -236,7 +236,18 @@ Stock M3 via `buildTheme`: filled inputs on `surfaceContainerHighest`, borderles
 
 ## Allowed variations
 
-Three things may become user choices (planned Aparência screen), so each lives in one place: icon shape in `IconBadge`, folder colors at the top of `folder_icon.dart`, accent in `appScheme`. Don't copy these values into screens.
+Six user choices, all in Configurações > Aparência (`lib/ui/appearance_section.dart`). The first value is the default and is the approved look; "Voltar ao visual do Nexa" restores it. Few on purpose: every new option multiplies the combinations to test.
+
+| Choice | Values | Where it is applied |
+|---|---|---|
+| Theme | **dark**, light, OLED black, automatic | `darkSurfaces`, `main.dart` |
+| Accent | **Nexa blue**, 6 colors, wallpaper (Android 12+) | `appScheme`, `seedChoices` |
+| Icon style | **square**, circle, outline | `NexaStyle.badge` |
+| Folder color | **blue**, classic yellow, accent | `NexaStyle.folder` |
+| Bottom bar | **floating**, fixed (phones only) | `FloatingBar` |
+| File list | **normal**, compact | `Settings.viewMode` |
+
+Icon style, folders and bar travel in the theme as `NexaStyle` (a `ThemeExtension`), so even `const` widgets repaint at once. Read them with `NexaStyle.from(context)`; never read the setting or copy the values in a screen.
 
 ## Do's and Don'ts
 

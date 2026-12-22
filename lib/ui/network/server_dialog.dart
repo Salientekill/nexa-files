@@ -328,7 +328,7 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
       kind: RemoteKind.gdrive,
       host: 'drive.google.com',
       user: email,
-      label: label.isEmpty ? 'Google Drive • $email' : label,
+      label: label.isEmpty ? 'Google Drive · $email' : label,
     );
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);

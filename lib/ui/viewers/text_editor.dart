@@ -530,7 +530,7 @@ class _TextEditorState extends State<TextEditor> {
                   style: const TextStyle(fontSize: 17),
                   overflow: TextOverflow.ellipsis,
                 ),
-                // Com muitos botões na barra, encolhe em vez de cortar ("JavaScript • …").
+                // Com muitos botões na barra, encolhe em vez de cortar ("JavaScript · …").
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
@@ -540,8 +540,12 @@ class _TextEditorState extends State<TextEditor> {
                       if (!_loading && _error == null) ...[_enc.label, if (_crlf) 'CRLF' else 'LF'],
                       if (_readOnly) context.l10n.viewerReadOnly,
                       if (_tsBusy) context.l10n.editorAnalyzing,
-                    ].join(' • '),
-                    style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],

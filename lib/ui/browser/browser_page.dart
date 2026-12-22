@@ -755,7 +755,7 @@ class _BrowserPageState extends State<BrowserPage> {
     // Linhas de altura fixa: com letra grande, crescem junto para o texto não ser cortado.
     final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0) - 1;
     // Com a seleção, a barra de ações toma o lugar da barra do app: o fim da lista continua onde estava.
-    final end = pageEnd(context, extra: 96 + (t.selected.isEmpty ? 0 : FloatingBar.extent));
+    final end = pageEnd(context, extra: 96 + (t.selected.isEmpty ? 0 : FloatingBar.extentOf(context)));
     // Uma posição guardada por pasta (e por visita): entrar abre no topo, voltar e subir devolvem onde estava.
     final place = PageStorageKey('${identityHashCode(t)}|${t.path}|${t.visits[t.path] ?? 0}|$mode');
     return RefreshIndicator(

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_state.dart';
 import 'widgets/line_icon.dart';
 
 const _nexaBlue = Color(0xFF6CB4FF);
@@ -7,8 +8,6 @@ const _nexaBlue = Color(0xFF6CB4FF);
 /// "Cor do app" (sem cores do papel de parede): a primeira é o azul do Nexa, padrão.
 const seedChoices = [
   ('Nexa', _nexaBlue),
-  ('Indigo', Color(0xFF3D5AFE)),
-  ('Azul', Color(0xFF1E88E5)),
   ('Verde-água', Color(0xFF00897B)),
   ('Verde', Color(0xFF43A047)),
   ('Âmbar', Color(0xFFF9A825)),
@@ -21,7 +20,18 @@ const seedChoices = [
 /// no claro ele escurece, porque o azul suave some no fundo branco.
 ColorScheme appScheme(Color seed, Brightness brightness) {
   final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
-  if (seed != _nexaBlue) return scheme;
+  if (seed != _nexaBlue) {
+    // As outras cores seguem a mesma receita: destaque claro sobre um fundo escuro da própria cor.
+    if (brightness == Brightness.light) return scheme.copyWith(outlineVariant: const Color(0xFFDDE1E8));
+    final deep = Color.alphaBlend(scheme.primary.withValues(alpha: .2), const Color(0xFF0A0A0A));
+    return scheme.copyWith(
+      onPrimary: const Color(0xFF0A0A0A),
+      primaryContainer: deep,
+      onPrimaryContainer: scheme.primary,
+      secondaryContainer: deep,
+      onSecondaryContainer: scheme.primary,
+    );
+  }
   return brightness == Brightness.dark
       ? scheme.copyWith(
           primary: _nexaBlue,
@@ -60,11 +70,74 @@ ColorScheme darkSurfaces(ColorScheme dark, {required bool oled}) {
   );
 }
 
-ThemeData buildTheme(ColorScheme scheme) {
+/// O que a pessoa escolhe em Aparência além das cores. Vai dentro do tema: mudar aqui redesenha as telas na hora.
+@immutable
+class NexaStyle extends ThemeExtension<NexaStyle> {
+  const NexaStyle({this.icons = IconShape.square, this.folders = FolderTint.blue, this.fixedBar = false});
+  NexaStyle.of(Settings s) : this(icons: s.iconShape, folders: s.folderTint, fixedBar: s.fixedBar);
+
+  final IconShape icons;
+  final FolderTint folders;
+  final bool fixedBar;
+
+  static NexaStyle from(BuildContext context) => Theme.of(context).extension<NexaStyle>() ?? const NexaStyle();
+
+  /// Fundo de um ícone de [size] na cor dele, e a cor do traço por cima.
+  (BoxDecoration, Color) badge(Color color, double size, Brightness brightness) {
+    final corner = BorderRadius.circular(size * .29);
+    switch (icons) {
+      case IconShape.square:
+        return (BoxDecoration(color: color, borderRadius: corner), Colors.white);
+      case IconShape.circle:
+        return (BoxDecoration(color: color, shape: BoxShape.circle), Colors.white);
+      case IconShape.outline:
+        // Clareia no escuro e fecha no claro: o traço fino precisa de contraste com o fundo.
+        final ink = brightness == Brightness.dark
+            ? Color.lerp(color, Colors.white, .2)!
+            : Color.lerp(color, Colors.black, .2)!;
+        return (
+          BoxDecoration(
+            border: Border.all(color: ink, width: 1.5),
+            borderRadius: corner,
+          ),
+          ink,
+        );
+    }
+  }
+
+  /// Fundo, frente e emblema das pastas.
+  (Color, Color, Color) folder(ColorScheme scheme) => switch (folders) {
+    FolderTint.blue => (const Color(0xFF1E4F8A), const Color(0xFF6CB4FF), const Color(0xFF12263D)),
+    FolderTint.yellow => (const Color(0xFFD9952A), const Color(0xFFF5BF4F), const Color(0xFF5A3A08)),
+    FolderTint.accent => (
+      Color.lerp(scheme.primary, Colors.black, .5)!,
+      scheme.primary,
+      scheme.primary.computeLuminance() > .25 ? Color.lerp(scheme.primary, Colors.black, .8)! : Colors.white,
+    ),
+  };
+
+  @override
+  NexaStyle copyWith({IconShape? icons, FolderTint? folders, bool? fixedBar}) =>
+      NexaStyle(icons: icons ?? this.icons, folders: folders ?? this.folders, fixedBar: fixedBar ?? this.fixedBar);
+
+  @override
+  NexaStyle lerp(NexaStyle? other, double t) => t < .5 ? this : other ?? this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NexaStyle && other.icons == icons && other.folders == folders && other.fixedBar == fixedBar;
+
+  @override
+  int get hashCode => Object.hash(icons, folders, fixedBar);
+}
+
+ThemeData buildTheme(ColorScheme scheme, {NexaStyle style = const NexaStyle()}) {
   final radius = BorderRadius.circular(16);
+  final button = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   final raised = scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
   return ThemeData(
     useMaterial3: true,
+    extensions: [style],
     colorScheme: scheme,
     fontFamily: 'Inter',
     // O Material espaça as letras; o desenho, não.
@@ -177,6 +250,11 @@ ThemeData buildTheme(ColorScheme scheme) {
         side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: button)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(shape: button)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(shape: button)),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(shape: button)),
+    checkboxTheme: CheckboxThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5))),
     popupMenuTheme: PopupMenuThemeData(
       color: raised,
       surfaceTintColor: Colors.transparent,

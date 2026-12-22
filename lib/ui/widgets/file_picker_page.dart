@@ -115,7 +115,7 @@ class _PickerPageState extends State<_PickerPage> {
                   leading: FileIcon(path: it.path, isDir: false, size: 44),
                   title: Text(baseName(it.path), maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    '${formatBytes(it.size)} • ${AppState.instance.friendlyPath(parentOf(it.path))}',
+                    '${formatBytes(it.size)} · ${AppState.instance.friendlyPath(parentOf(it.path))}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

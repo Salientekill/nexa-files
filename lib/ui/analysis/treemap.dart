@@ -164,7 +164,7 @@ class _Block extends StatelessWidget {
                     ),
                     if (c.maxHeight > 32)
                       Text(
-                        c.maxWidth > 96 ? '${formatBytes(size)} • ${formatPercent(share)}' : formatBytes(size),
+                        c.maxWidth > 96 ? '${formatBytes(size)} · ${formatPercent(share)}' : formatBytes(size),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: ink.withValues(alpha: .85), fontSize: 11.5),

@@ -9,6 +9,7 @@ import '../../core/file_kinds.dart';
 import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import 'folder_icon.dart';
+import '../theme.dart';
 import 'line_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
@@ -23,13 +24,16 @@ class IconBadge extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * .29), color: color),
-    alignment: Alignment.center,
-    child: LineIcon(icon, color: Colors.white, size: size * (size > 48 ? .46 : .5)),
-  );
+  Widget build(BuildContext context) {
+    final (box, ink) = NexaStyle.from(context).badge(color, size, Theme.of(context).brightness);
+    return Container(
+      width: size,
+      height: size,
+      decoration: box,
+      alignment: Alignment.center,
+      child: LineIcon(icon, color: ink, size: size * (size > 48 ? .46 : .5)),
+    );
+  }
 }
 
 /// Anel de uso com a porcentagem no meio (mesma linguagem do card de armazenamento da tela inicial).
@@ -395,11 +399,11 @@ class FileIcon extends StatelessWidget {
           fit: BoxFit.cover,
           cacheWidth: px, // decodifica no tamanho da miniatura: rolagem leve mesmo com fotos de 50 MP
           gaplessPlayback: true,
-          errorBuilder: (_, _, _) => _tile(color, icon, radius),
+          errorBuilder: (_, _, _) => IconBadge(icon, color, size: size),
         ),
       );
     }
-    final tile = _tile(color, icon, radius);
+    final tile = IconBadge(icon, color, size: size);
     if (!thumbs || !local || !hasMediaThumb(path)) return tile;
     final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
     return FutureBuilder<Uint8List?>(
@@ -451,15 +455,6 @@ class FileIcon extends StatelessWidget {
       },
     );
   }
-
-  Widget _tile(Color color, IconData icon, BorderRadius radius) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, borderRadius: radius),
-    child: Center(
-      child: LineIcon(icon, size: size * .5, color: Colors.white),
-    ),
-  );
 }
 
 String entrySubtitle(FsEntry e) =>

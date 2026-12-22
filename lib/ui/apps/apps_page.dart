@@ -214,8 +214,8 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   leading: _AppIcon(app.package, size: 48),
                   title: Text(app.label, style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
-                    '${app.package}\n${ctx.l10n.appsVersion(app.version)} • ${formatBytes(app.size)}'
-                    '${app.splits.isNotEmpty ? ' • ${ctx.l10n.appsParts(app.splits.length + 1)}' : ''}',
+                    '${app.package}\n${ctx.l10n.appsVersion(app.version)} · ${formatBytes(app.size)}'
+                    '${app.splits.isNotEmpty ? ' · ${ctx.l10n.appsParts(app.splits.length + 1)}' : ''}',
                   ),
                   isThreeLine: true,
                 ),
@@ -384,7 +384,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                             leading: _AppIcon(a.package),
                             title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text(
-                              '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} • ${formatBytes(a.size)}',
+                              '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} · ${formatBytes(a.size)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

@@ -139,7 +139,7 @@ Future<void> openAsFlow(BuildContext context, FsEntry e) async {
 
 Future<void> webSearch(FsEntry e) => openUrl(Uri.https('www.google.com', '/search', {'q': e.name}).toString());
 
-/// Linha extra para APKs na lista e no menu: "WhatsApp 2.24 • Instalado (2.23)".
+/// Linha extra para APKs na lista e no menu: "WhatsApp 2.24 · Instalado (2.23)".
 /// [fallback] aparece enquanto carrega e se o arquivo não for um APK válido.
 Widget apkSubtitle(String path, TextStyle? style, {String fallback = ''}) => FutureBuilder<ApkInfo?>(
   future: apkInfo(path),
@@ -151,6 +151,6 @@ Widget apkSubtitle(String path, TextStyle? style, {String fallback = ''}) => Fut
         : a.installed == a.version
         ? context.l10n.browserApkInstalled
         : context.l10n.browserApkInstalledVersion('${a.installed}');
-    return Text('${a.label} ${a.version} • $state', maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    return Text('${a.label} ${a.version} · $state', maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
   },
 );

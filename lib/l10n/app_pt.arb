@@ -248,7 +248,7 @@
       }
     }
   },
-  "analysisAppParts": "App {app} • Dados {data} • Cache {cache}",
+  "analysisAppParts": "App {app} · Dados {data} · Cache {cache}",
   "@analysisAppParts": {
     "placeholders": {
       "app": {
@@ -373,7 +373,7 @@
     }
   },
   "analysisNoRecordsPeriod": "Sem registros neste período",
-  "analysisUsedSpaceHint": "Espaço usado • toque e segure para ver um dia",
+  "analysisUsedSpaceHint": "Espaço usado · toque e segure para ver um dia",
   "analysisHistoryChartLabel": "Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}",
   "@analysisHistoryChartLabel": {
     "placeholders": {
@@ -603,7 +603,7 @@
   "analysisFailedTitle": "Falha na análise",
   "analysisAnalyzing": "Analisando…",
   "analysisNothingFound": "Nada encontrado",
-  "analysisLargeSummary": "{count, plural, =0{{count} arquivos com {minSize} ou mais • {total} no total} =1{{count} arquivo com {minSize} ou mais • {total} no total} other{{count} arquivos com {minSize} ou mais • {total} no total}}",
+  "analysisLargeSummary": "{count, plural, =0{{count} arquivos com {minSize} ou mais · {total} no total} =1{{count} arquivo com {minSize} ou mais · {total} no total} other{{count} arquivos com {minSize} ou mais · {total} no total}}",
   "@analysisLargeSummary": {
     "placeholders": {
       "count": {
@@ -627,7 +627,7 @@
     }
   },
   "analysisOriginal": "Original",
-  "analysisSimilarGroup": "{count, plural, =0{Grupo {group} • {count} imagens parecidas} =1{Grupo {group} • {count} imagem parecida} other{Grupo {group} • {count} imagens parecidas}}",
+  "analysisSimilarGroup": "{count, plural, =0{Grupo {group} · {count} imagens parecidas} =1{Grupo {group} · {count} imagem parecida} other{Grupo {group} · {count} imagens parecidas}}",
   "@analysisSimilarGroup": {
     "placeholders": {
       "count": {
@@ -639,7 +639,7 @@
       }
     }
   },
-  "analysisDuplicateGroup": "{count, plural, =0{Grupo {group} • {count} cópias de {size}} =1{Grupo {group} • {count} cópia de {size}} other{Grupo {group} • {count} cópias de {size}}}",
+  "analysisDuplicateGroup": "{count, plural, =0{Grupo {group} · {count} cópias de {size}} =1{Grupo {group} · {count} cópia de {size}} other{Grupo {group} · {count} cópias de {size}}}",
   "@analysisDuplicateGroup": {
     "placeholders": {
       "count": {
@@ -723,7 +723,7 @@
     }
   },
   "analysisRecentFiles": "Arquivos criados recentemente",
-  "analysisRecentSummary": "{count} nos últimos {days} dias • {size}",
+  "analysisRecentSummary": "{count} nos últimos {days} dias · {size}",
   "@analysisRecentSummary": {
     "placeholders": {
       "count": {
@@ -740,7 +740,7 @@
     }
   },
   "analysisJunkFiles": "Arquivos de lixo",
-  "analysisJunkSummary": "Miniaturas em cache e temporários • {size}",
+  "analysisJunkSummary": "Miniaturas em cache e temporários · {size}",
   "@analysisJunkSummary": {
     "placeholders": {
       "size": {
@@ -751,7 +751,7 @@
   "analysisCleanNow": "Limpar agora",
   "analysisDuplicateFiles": "Arquivos duplicados",
   "analysisDuplicateFilesHint": "Compara o conteúdo dos arquivos (pode demorar)",
-  "analysisLargeCardSummary": "{count} com {minSize} ou mais • {total}",
+  "analysisLargeCardSummary": "{count} com {minSize} ou mais · {total}",
   "@analysisLargeCardSummary": {
     "placeholders": {
       "count": {
@@ -767,7 +767,7 @@
     }
   },
   "analysisRedundantFiles": "Arquivos redundantes",
-  "analysisRedundantSummary": "{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) • {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) • {size}}}",
+  "analysisRedundantSummary": "{count, plural, =0{{count} itens (.tmp, .log, vazios e pastas vazias) · {size}} =1{{count} item (.tmp, .log, vazios e pastas vazias) · {size}} other{{count} itens (.tmp, .log, vazios e pastas vazias) · {size}}}",
   "@analysisRedundantSummary": {
     "placeholders": {
       "count": {
@@ -926,7 +926,7 @@
       }
     }
   },
-  "viewerQueueTitle": "Fila • {tracks}",
+  "viewerQueueTitle": "Fila · {tracks}",
   "@viewerQueueTitle": {
     "placeholders": {
       "tracks": {
@@ -1333,7 +1333,7 @@
   "viewerArchiveInvalid": "Arquivo inválido, corrompido ou formato não suportado",
   "viewerEnterPassword": "Digitar senha",
   "viewerParentFolder": "Pasta acima",
-  "viewerArchiveSummary": "{files} • {size} descompactado",
+  "viewerArchiveSummary": "{files} · {size} descompactado",
   "@viewerArchiveSummary": {
     "placeholders": {
       "files": {
@@ -1447,7 +1447,7 @@
       }
     }
   },
-  "netProgressOf": "{done} de {total} • {name}",
+  "netProgressOf": "{done} de {total} · {name}",
   "@netProgressOf": {
     "placeholders": {
       "done": {
@@ -1476,9 +1476,9 @@
   "netNewBackup": "Novo backup",
   "netNoBackups": "Nenhum backup ainda",
   "netNoBackupsMessage": "Envie fotos, vídeos ou documentos sozinho para um servidor seu. Só manda o que ainda não está lá e nunca apaga nada.",
-  "netWifiOnlySuffix": " • só no Wi-Fi",
+  "netWifiOnlySuffix": " · só no Wi-Fi",
   "netNeverRun": "Ainda não rodou",
-  "netLastRun": "Última: {date} • {result}",
+  "netLastRun": "Última: {date} · {result}",
   "@netLastRun": {
     "placeholders": {
       "date": {
@@ -1681,7 +1681,7 @@
       }
     }
   },
-  "netTransferProgress": "{name} • {done} de {total}",
+  "netTransferProgress": "{name} · {done} de {total}",
   "@netTransferProgress": {
     "placeholders": {
       "name": {
@@ -2101,7 +2101,7 @@
       }
     }
   },
-  "browserHiddenFromList": "{count, plural, =0{{count} itens ocultos da lista • Configurações › Itens ocultos} =1{{count} item oculto da lista • Configurações › Itens ocultos} other{{count} itens ocultos da lista • Configurações › Itens ocultos}}",
+  "browserHiddenFromList": "{count, plural, =0{{count} itens ocultos da lista · Configurações › Itens ocultos} =1{{count} item oculto da lista · Configurações › Itens ocultos} other{{count} itens ocultos da lista · Configurações › Itens ocultos}}",
   "@browserHiddenFromList": {
     "placeholders": {
       "count": {
@@ -2626,7 +2626,7 @@
   "appsTabBackups": "Backups",
   "appsSearch": "Buscar apps",
   "appsCannotList": "Não foi possível listar os apps",
-  "appsSummary": "{count, plural, =0{{count} apps • {size} em APKs} =1{{count} app • {size} em APKs} other{{count} apps • {size} em APKs}}",
+  "appsSummary": "{count, plural, =0{{count} apps · {size} em APKs} =1{{count} app · {size} em APKs} other{{count} apps · {size} em APKs}}",
   "@appsSummary": {
     "placeholders": {
       "count": {
@@ -2908,7 +2908,7 @@
       }
     }
   },
-  "toolsDownloadDone": "Concluído • {size}",
+  "toolsDownloadDone": "Concluído · {size}",
   "@toolsDownloadDone": {
     "placeholders": {
       "size": {
@@ -3132,7 +3132,7 @@
   "settingsAutoCleanDaily": "Diária",
   "settingsAutoCleanWeekly": "Semanal",
   "settingsAutoCleanMonthly": "Mensal",
-  "settingsAutoCleanLast": "Última: {date} • {freed} liberados ({items})",
+  "settingsAutoCleanLast": "Última: {date} · {freed} liberados ({items})",
   "@settingsAutoCleanLast": {
     "placeholders": {
       "date": {
@@ -3167,7 +3167,6 @@
   "settingsRestored": "Configurações restauradas",
   "settingsInvalidFile": "Arquivo inválido",
   "settingsDynamicColor": "Cores do papel de parede",
-  "settingsDynamicColorHint": "Material You (Android 12+)",
   "settingsShowHidden": "Mostrar arquivos ocultos",
   "settingsShowHiddenHint": "Itens que começam com \".\"",
   "settingsHiddenItems": "Itens ocultos",
@@ -3399,7 +3398,6 @@
   "commonCreate": "Criar",
   "commonEmptyFolder": "Pasta vazia",
   "commonNoSubfolders": "Nenhuma subpasta",
-  "commonThemeSystem": "Sistema",
   "commonThemeLight": "Claro",
   "commonThemeDark": "Escuro",
   "commonThemeOled": "Preto OLED",
@@ -3416,16 +3414,6 @@
       }
     }
   },
-  "commonThemeSemantics": "Tema {name}",
-  "@commonThemeSemantics": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "commonSeedIndigo": "Indigo",
-  "commonSeedBlue": "Azul",
   "commonSeedTeal": "Verde-água",
   "commonSeedGreen": "Verde",
   "commonSeedAmber": "Âmbar",
@@ -3568,7 +3556,7 @@
   "uiTrash": "Lixeira",
   "uiTrashIsEmpty": "Lixeira vazia",
   "uiTrashIsEmptyHint": "Itens excluídos ficam aqui até você restaurar ou esvaziar.",
-  "uiTrashDeletedAt": "{size} • excluído {date}",
+  "uiTrashDeletedAt": "{size} · excluído {date}",
   "@uiTrashDeletedAt": {
     "placeholders": {
       "date": {
@@ -4247,7 +4235,7 @@
   "@netCheckCodeBody": {"placeholders": {"peer": {"type": "String"}, "host": {"type": "String"}, "code": {"type": "String"}}},
   "settingsQuick": "Rápidas",
   "settingsAllTopics": "Todas as configurações",
-  "settingsTopicAppearanceHint": "Tema e cores",
+  "settingsTopicAppearanceHint": "Tema, cor, ícones, pastas e barra",
   "settingsTopicDisplayHint": "Arquivos ocultos, miniaturas e contagem nas pastas",
   "settingsTopicFoldersHint": "Pasta inicial, de downloads e de recebidos",
   "settingsTopicPlayerHint": "Retomar, legendas, velocidade e gestos",
@@ -4344,5 +4332,21 @@
       }
     }
   },
-  "browserSlowFolder": "Abrindo uma pasta grande…"
+  "browserSlowFolder": "Abrindo uma pasta grande…",
+  "appearanceThemeAuto": "Automático",
+  "appearanceNexaBlue": "Azul do Nexa",
+  "appearanceIcons": "Estilo dos ícones",
+  "appearanceIconsSquare": "Quadrado",
+  "appearanceIconsCircle": "Círculo",
+  "appearanceIconsOutline": "Contorno",
+  "appearanceFolders": "Cor das pastas",
+  "appearanceFoldersBlue": "Azul",
+  "appearanceFoldersYellow": "Amarela",
+  "appearanceBar": "Barra de baixo",
+  "appearanceBarFloating": "Flutuante",
+  "appearanceBarFixed": "Fixa",
+  "appearanceDensity": "Lista de arquivos",
+  "appearanceDensityNormal": "Normal",
+  "appearanceDensityCompact": "Compacta",
+  "appearanceReset": "Voltar ao visual do Nexa"
 }

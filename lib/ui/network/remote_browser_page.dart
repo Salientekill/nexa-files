@@ -526,7 +526,7 @@ class _RemoteBrowserPageState extends State<RemoteBrowserPage> {
                     [
                       if (!e.isDir) formatBytes(e.size),
                       if (e.modified != null) formatRelativeDate(e.modified!),
-                    ].join(' • '),
+                    ].join(' · '),
                   ),
                   onTap: _selected.isNotEmpty
                       ? toggle

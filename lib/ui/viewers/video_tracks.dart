@@ -29,7 +29,7 @@ final _languages = <String, String Function(AppLocalizations)>{
   'rus': (l) => l.viewerLangRussian,
 };
 
-/// "Português • AC3 5.1" a partir dos metadados da faixa (título, idioma, codec, canais).
+/// "Português · AC3 5.1" a partir dos metadados da faixa (título, idioma, codec, canais).
 String trackLabel(fvp.StreamInfo s, int i, {String? codec, int channels = 0}) {
   final l = currentL10n;
   final title = s.metadata['title']?.trim();
@@ -38,11 +38,11 @@ String trackLabel(fvp.StreamInfo s, int i, {String? codec, int channels = 0}) {
       ? title
       : (_languages[lang]?.call(l) ?? (lang?.toUpperCase() ?? l.viewerTrackN(i + 1)));
   final details = [
-    // Sem repetir o codec quando o título já o cita ("English AC3 • AC3").
+    // Sem repetir o codec quando o título já o cita ("English AC3 · AC3").
     if (codec != null && codec.isNotEmpty && !name.toUpperCase().contains(codec.toUpperCase())) codec.toUpperCase(),
     if (channels == 1) l.viewerMono else if (channels == 2) l.viewerStereo else if (channels > 2) '${channels - 1}.1',
   ];
-  return details.isEmpty ? name : '$name • ${details.join(' ')}';
+  return details.isEmpty ? name : '$name · ${details.join(' ')}';
 }
 
 /// Faixas disponíveis no arquivo aberto (só com o fvp; o player padrão não informa faixas).

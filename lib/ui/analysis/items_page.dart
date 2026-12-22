@@ -661,7 +661,7 @@ class _ItemsPageState extends State<ItemsPage> {
         done,
         if (r.skipped > 0) context.l10n.analysisCopiesSkipped(r.skipped),
         if (r.failed > 0) context.l10n.analysisInUseSkipped(r.failed),
-      ].join(' • '),
+      ].join(' · '),
     );
   }
 
@@ -688,7 +688,7 @@ class _ItemsPageState extends State<ItemsPage> {
             children: [
               Text(
                 selecting
-                    ? '${context.l10n.nSelected(_selected.length)} • ${formatBytes(_selectedBytes(items))}'
+                    ? '${context.l10n.nSelected(_selected.length)} · ${formatBytes(_selectedBytes(items))}'
                     : widget.title,
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               ),
@@ -696,7 +696,11 @@ class _ItemsPageState extends State<ItemsPage> {
                 _sort?.label ?? widget.subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -899,12 +903,12 @@ class _ItemsPageState extends State<ItemsPage> {
     final l = context.l10n;
     var text = widget.mode == ItemsMode.large
         ? l.analysisLargeSummary(_total, formatBytes(widget.minBytes), formatBytes(_bytes))
-        : '${l.nItems(_total)} • ${formatBytes(_bytes)}';
+        : '${l.nItems(_total)} · ${formatBytes(_bytes)}';
     if (widget.mode == ItemsMode.duplicates) {
       final total = items.fold<int>(0, (s, i) => s + i.size);
       final onePerGroup = {for (final i in items) i.group: i.size}; // o que sobra mantendo 1 cópia
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
-      text = '${l.nGroups(onePerGroup.length)} • ${l.analysisCanBeFreed(formatBytes(waste))}';
+      text = '${l.nGroups(onePerGroup.length)} · ${l.analysisCanBeFreed(formatBytes(waste))}';
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
@@ -922,7 +926,7 @@ class _ItemsPageState extends State<ItemsPage> {
       if (!i.isDir) formatBytes(i.size),
       if (i.modified != null) formatRelativeDate(i.modified!),
       AppState.instance.friendlyPath(parentOf(i.path)),
-    ].join(' • ');
+    ].join(' · ');
     final tile = ListTile(
       contentPadding: const EdgeInsets.only(left: 16, right: 24), // espaço para o polegar da rolagem
       selected: selected,

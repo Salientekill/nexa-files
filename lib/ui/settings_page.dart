@@ -20,7 +20,7 @@ import 'home/hub_tools.dart';
 import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
 import 'widgets/line_icon.dart';
-import 'widgets/theme_picker.dart';
+import 'appearance_section.dart';
 import 'widgets/error_text.dart';
 
 /// Tela inicial das configurações: um tópico por linha, cada um na sua página, e a lupa para achar pelo nome.
@@ -141,7 +141,7 @@ List<({IconData icon, Color color, String title, String hint, _Body body})> _top
     color: const Color(0xFFA855F7),
     title: l.settingsSectionAppearance,
     hint: l.settingsTopicAppearanceHint,
-    body: (_, s) => [ThemePicker(settings: s)],
+    body: (_, s) => [AppearanceSection(s)],
   ),
   (
     icon: Icons.visibility_rounded,
@@ -368,7 +368,7 @@ Future<String> _writeDiagnostics(String dest) async {
   return PerfLog.instance.export(
     dest,
     header:
-        'Versão ${info.version}+${info.buildNumber} • ${Platform.operatingSystem} ${Platform.operatingSystemVersion} • '
+        'Versão ${info.version}+${info.buildNumber} · ${Platform.operatingSystem} ${Platform.operatingSystemVersion} · '
         '${Platform.numberOfProcessors} núcleos',
   );
 }

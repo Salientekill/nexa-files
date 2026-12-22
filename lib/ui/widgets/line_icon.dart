@@ -322,7 +322,13 @@ class LineIcon extends StatelessWidget {
     final data = _paths[icon];
     final side = size ?? IconTheme.of(context).size ?? 24;
     if (data == null) return Icon(icon, size: side, color: ink, semanticLabel: semanticLabel);
-    final paint = CustomPaint(size: Size.square(side), painter: _LinePainter(data, ink, stroke));
+    // Como o Icon do Flutter: num espaço maior (campo, botão, círculo) o desenho fica no centro, sem esticar.
+    final paint = SizedBox.square(
+      dimension: side,
+      child: Center(
+        child: CustomPaint(size: Size.square(side), painter: _LinePainter(data, ink, stroke)),
+      ),
+    );
     return semanticLabel == null ? paint : Semantics(label: semanticLabel, child: paint);
   }
 }

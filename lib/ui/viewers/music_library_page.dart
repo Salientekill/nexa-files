@@ -43,7 +43,7 @@ class _MusicLibraryPageState extends State<MusicLibraryPage> {
                 leading: FileIcon(path: tracks.first.path, isDir: false),
                 title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text(
-                  [if (artist.length == 1) artist.first, l.musicSongs(tracks.length)].join(' • '),
+                  [if (artist.length == 1) artist.first, l.musicSongs(tracks.length)].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -91,7 +91,7 @@ class _TracksPage extends StatelessWidget {
             leading: FileIcon(path: t.path, isDir: false),
             title: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-              [?t.artist, if (t.ms > 0) formatClock(Duration(milliseconds: t.ms))].join(' • '),
+              [?t.artist, if (t.ms > 0) formatClock(Duration(milliseconds: t.ms))].join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

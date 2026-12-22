@@ -78,7 +78,7 @@ class _AppBackupsTabState extends State<AppBackupsTab> {
           return ListTile(
             leading: FileIcon(path: f.path, isDir: false),
             title: Text(baseName(f.path), maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${formatBytes(st.size)} • ${formatRelativeDate(st.modified)}'),
+            subtitle: Text('${formatBytes(st.size)} · ${formatRelativeDate(st.modified)}'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

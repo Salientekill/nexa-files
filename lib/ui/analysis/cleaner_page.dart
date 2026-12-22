@@ -130,7 +130,7 @@ class _CleanerPageState extends State<CleanerPage> {
         if (freed > 0 || trashed == 0) l.analysisFreed(formatBytes(freed)),
         if (trashed > 0) l.analysisCleanTrashed(formatBytes(trashed)),
         if (r.failed > 0) l.analysisInUseSkipped(r.failed),
-      ].join(' • '),
+      ].join(' · '),
     );
     setState(() {
       _groups = [
@@ -225,7 +225,7 @@ class _CleanerPageState extends State<CleanerPage> {
             ),
             title: Text(g.title, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(
-              '${formatBytes(g.size)} • ${context.l10n.nItems(g.items.length)}\n${g.description}',
+              '${formatBytes(g.size)} · ${context.l10n.nItems(g.items.length)}\n${g.description}',
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
             trailing: LineIcon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
@@ -245,6 +245,6 @@ class _CleanerPageState extends State<CleanerPage> {
     value: _checked.contains(i.path),
     onChanged: _cleaning ? null : (v) => setState(() => v! ? _checked.add(i.path) : _checked.remove(i.path)),
     title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-    subtitle: Text('${formatBytes(i.size)} • ${parentOf(i.path)}', maxLines: 1, overflow: TextOverflow.ellipsis),
+    subtitle: Text('${formatBytes(i.size)} · ${parentOf(i.path)}', maxLines: 1, overflow: TextOverflow.ellipsis),
   );
 }

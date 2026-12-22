@@ -100,10 +100,10 @@ class NowPlaying extends ChangeNotifier {
     return tags['title'] ?? (dot > 0 ? name.substring(0, dot) : name); // sem a extensão, como nos players
   }
 
-  /// "Artista • Álbum", quando o arquivo tem essas tags.
+  /// "Artista · Álbum", quando o arquivo tem essas tags.
   String? get subtitle {
     final parts = [?tags['artist'] ?? tags['album_artist'], ?tags['album']];
-    return parts.isEmpty ? null : parts.join(' • ');
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   bool get sleeping => sleepAtEnd || (_sleep?.isActive ?? false);

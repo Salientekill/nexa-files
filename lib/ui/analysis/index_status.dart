@@ -35,7 +35,7 @@ class IndexRefreshButton extends StatelessWidget {
         }
         final at = s.lastScan(path);
         return PopupMenuButton<bool>(
-          tooltip: at == null ? context.l10n.refresh : '${context.l10n.refresh} • ${analyzedAgo(at)}',
+          tooltip: at == null ? context.l10n.refresh : '${context.l10n.refresh} · ${analyzedAgo(at)}',
           icon: const LineIcon(Icons.refresh_rounded, size: 22),
           onSelected: (incremental) => s
               .refresh(path, incremental: incremental)

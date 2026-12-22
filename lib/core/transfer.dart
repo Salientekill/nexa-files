@@ -62,7 +62,7 @@ class TransferTask extends ChangeNotifier {
   int? get speed =>
       _clock.elapsedMilliseconds < 1000 ? null : (doneBytes - skippedBytes) * 1000 ~/ _clock.elapsedMilliseconds;
 
-  /// "12 MB de 40 MB • 5 MB/s • 6 s".
+  /// "12 MB de 40 MB · 5 MB/s · 6 s".
   String get progressText {
     final v = finished ? null : speed;
     return [
@@ -71,7 +71,7 @@ class TransferTask extends ChangeNotifier {
         '${formatBytes(v)}/s',
         if (totalBytes > doneBytes) formatRemaining(Duration(seconds: (totalBytes - doneBytes) ~/ v)),
       ],
-    ].join(' • ');
+    ].join(' · ');
   }
 
   @protected

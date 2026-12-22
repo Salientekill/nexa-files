@@ -246,7 +246,7 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
         appBar: AppBar(
           title: Text(
             selecting
-                ? '${context.l10n.nSelected(_selected.length)} • ${formatBytes(picked)}'
+                ? '${context.l10n.nSelected(_selected.length)} · ${formatBytes(picked)}'
                 : context.l10n.analysisAllFiles,
           ),
           actions: [

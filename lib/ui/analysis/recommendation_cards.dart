@@ -157,7 +157,7 @@ Widget _shareRow(BuildContext context, String root, FolderShare share) => Previe
   subtitle: [
     context.l10n.nFiles(share.count),
     if (share.sent > 0) context.l10n.analysisSent(formatBytes(share.sent)),
-  ].join(' • '),
+  ].join(' · '),
   onTap: () => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ItemsPage.under(
