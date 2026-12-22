@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'play_queue.dart' show playlistStore;
 import 'resume_store.dart';
 import 'moved_paths.dart';
+import 'name_query.dart';
 import '../l10n/l10n.dart' show appLocale, currentL10n, resolveAppLocale;
 import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
@@ -78,6 +79,7 @@ class Settings {
     this.thumbnails = true,
     this.folderAppIcons = true,
     this.folderCounts = true,
+    this.searchHistory = true,
     this.volumeAlerts = true,
     this.homeDir = '',
     this.downloadDir = '',
@@ -136,6 +138,7 @@ class Settings {
   final bool appLock; // pede digital/PIN para abrir o app
   final bool thumbnails; // miniaturas de fotos, vídeos e APKs nas listas
   final bool folderAppIcons; // ícone do app nas pastas criadas por apps
+  final bool searchHistory; // lembra as últimas buscas
   final bool folderCounts; // "12 itens" embaixo das pastas
   final bool volumeAlerts; // aviso ao conectar pendrive/cartão
   // Pastas escolhidas pela pessoa; '' = padrão (ver [configuredDir]).
@@ -196,6 +199,7 @@ class Settings {
     bool? thumbnails,
     bool? folderAppIcons,
     bool? folderCounts,
+    bool? searchHistory,
     bool? volumeAlerts,
     String? homeDir,
     String? downloadDir,
@@ -253,6 +257,7 @@ class Settings {
     thumbnails: thumbnails ?? this.thumbnails,
     folderAppIcons: folderAppIcons ?? this.folderAppIcons,
     folderCounts: folderCounts ?? this.folderCounts,
+    searchHistory: searchHistory ?? this.searchHistory,
     volumeAlerts: volumeAlerts ?? this.volumeAlerts,
     homeDir: homeDir ?? this.homeDir,
     downloadDir: downloadDir ?? this.downloadDir,
@@ -312,6 +317,7 @@ class Settings {
     'thumbnails': thumbnails,
     'folderAppIcons': folderAppIcons,
     'folderCounts': folderCounts,
+    'searchHistory': searchHistory,
     'volumeAlerts': volumeAlerts,
     'homeDir': homeDir,
     'downloadDir': downloadDir,
@@ -377,6 +383,7 @@ class Settings {
       thumbnails: j['thumbnails'] as bool? ?? d.thumbnails,
       folderAppIcons: j['folderAppIcons'] as bool? ?? d.folderAppIcons,
       folderCounts: j['folderCounts'] as bool? ?? d.folderCounts,
+      searchHistory: j['searchHistory'] as bool? ?? d.searchHistory,
       volumeAlerts: j['volumeAlerts'] as bool? ?? d.volumeAlerts,
       homeDir: j['homeDir'] as String? ?? d.homeDir,
       downloadDir: j['downloadDir'] as String? ?? d.downloadDir,
@@ -543,6 +550,7 @@ class AppState extends ChangeNotifier {
       const []; // últimos conjuntos copiados/recortados, mais novo primeiro (só na memória)
   List<String> hiddenPaths = const []; // "Ocultar da lista": some do navegador sem renomear (não é segurança)
   List<String> pinnedPaths = const []; // "Fixar no topo": aparecem primeiro na pasta
+  List<String> recentSearches = const []; // o que foi buscado, mais novo primeiro; não vai no backup
   List<String> recentDirs = const []; // pastas visitadas, mais nova primeiro
   List<String> recentFiles = const []; // últimos arquivos abertos no editor de texto, mais novo primeiro
   List<String> defaultTabs = const []; // "Janelas padrão": abertas ao iniciar no lugar das últimas
@@ -581,6 +589,7 @@ class AppState extends ChangeNotifier {
         pinnedPaths = strings('pinnedPaths');
         favoritePhotos = strings('favoritePhotos');
         recentDirs = strings('recentDirs');
+        recentSearches = strings('recentSearches');
         recentFiles = strings('recentFiles');
         defaultTabs = strings('defaultTabs');
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
@@ -625,6 +634,7 @@ class AppState extends ChangeNotifier {
       'pinnedPaths': pinnedPaths,
       'favoritePhotos': favoritePhotos,
       'recentDirs': recentDirs,
+      'recentSearches': recentSearches,
       'recentFiles': recentFiles,
       'defaultTabs': defaultTabs,
       'openTabs': openTabs,
@@ -840,6 +850,26 @@ class AppState extends ChangeNotifier {
   void addRecentDir(String path) {
     if (recentDirs.isNotEmpty && recentDirs.first == path) return;
     recentDirs = List.unmodifiable(pushRecent(recentDirs, path, 30));
+    _save();
+  }
+
+  /// Guarda uma busca que a pessoa usou (abriu um resultado ou confirmou), se ela deixa.
+  void addSearch(String query) {
+    final q = query.trim(), key = foldName(q);
+    if (!settings.searchHistory || q.isEmpty) return;
+    // "Ferias" e "férias" são a mesma: fica o jeito mais novo de escrever.
+    recentSearches = List.unmodifiable([q, ...recentSearches.where((s) => foldName(s) != key)].take(12));
+    notifyListeners();
+    _save();
+  }
+
+  void removeSearch(String query) => _setSearches(recentSearches.where((s) => s != query));
+
+  void clearSearches() => _setSearches(const []);
+
+  void _setSearches(Iterable<String> list) {
+    recentSearches = List.unmodifiable(list);
+    notifyListeners();
     _save();
   }
 

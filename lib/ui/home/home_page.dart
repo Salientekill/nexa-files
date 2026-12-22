@@ -55,15 +55,7 @@ class HomePage extends StatelessWidget {
               IconButton(
                 tooltip: l10n.homeSearchAll,
                 icon: const LineIcon(Icons.search_rounded, size: 22),
-                onPressed: () async {
-                  final q = await promptText(
-                    context,
-                    l10n.homeSearchFiles,
-                    label: l10n.homeNameContains,
-                    ok: l10n.homeSearch,
-                  );
-                  if (q != null && q.isNotEmpty && context.mounted) _push(context, ItemsPage.search(root, q));
-                },
+                onPressed: () => _push(context, ItemsPage.search(root)),
               ),
               PopupMenuButton<String>(
                 onSelected: (v) => switch (v) {

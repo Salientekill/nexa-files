@@ -82,6 +82,16 @@ class DisplaySection extends StatelessWidget {
           onChanged: (v) => _set(s.copyWith(folderCounts: v)),
         ),
         SwitchListTile(
+          secondary: IconBadge(Icons.history_rounded, toolColor('recent'), size: 36),
+          title: Text(context.l10n.settingsSearchHistory),
+          subtitle: Text(context.l10n.settingsSearchHistoryHint),
+          value: s.searchHistory,
+          onChanged: (v) {
+            if (!v) AppState.instance.clearSearches();
+            _set(s.copyWith(searchHistory: v));
+          },
+        ),
+        SwitchListTile(
           secondary: const IconBadge(Icons.usb_rounded, Color(0xFF00897B), size: 36),
           title: Text(context.l10n.settingsVolumeAlerts),
           subtitle: Text(context.l10n.settingsVolumeAlertsHint),

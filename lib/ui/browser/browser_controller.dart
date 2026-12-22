@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' show ChangeNotifier, IconData, Ico
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
+import '../../core/name_query.dart';
 import '../../core/moved_paths.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
@@ -50,8 +51,8 @@ class BrowserTab {
     if (filter.isEmpty) return entries;
     // Lido várias vezes por desenho: filtra de novo só quando a lista ou o texto mudam.
     if (!identical(_visOf, entries) || _visFilter != filter) {
-      final q = filter.toLowerCase();
-      _vis = entries.where((e) => e.name.toLowerCase().contains(q)).toList();
+      final q = NameQuery(filter);
+      _vis = entries.where((e) => q.matches(e.name)).toList();
       _visOf = entries;
       _visFilter = filter;
     }

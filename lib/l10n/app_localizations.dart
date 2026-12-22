@@ -1042,12 +1042,6 @@ abstract class AppLocalizations {
   /// **'Recebidos'**
   String get analysisReceived;
 
-  /// No description provided for @analysisSearchTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Busca: \"{query}\"'**
-  String analysisSearchTitle(String query);
-
   /// No description provided for @analysisNewestFirst.
   ///
   /// In pt, this message translates to:
@@ -4558,12 +4552,6 @@ abstract class AppLocalizations {
   /// **'Nada encontrado nesta pasta'**
   String get browserNothingFound;
 
-  /// No description provided for @browserNothingFoundHint.
-  ///
-  /// In pt, this message translates to:
-  /// **'Toque em 🔍 para buscar também nas subpastas.'**
-  String get browserNothingFoundHint;
-
   /// No description provided for @browserWindows.
   ///
   /// In pt, this message translates to:
@@ -6508,17 +6496,47 @@ abstract class AppLocalizations {
   /// **'Buscar em todo o armazenamento'**
   String get homeSearchAll;
 
-  /// No description provided for @homeSearchFiles.
+  /// No description provided for @searchIn.
   ///
   /// In pt, this message translates to:
-  /// **'Buscar arquivos'**
-  String get homeSearchFiles;
+  /// **'Buscar em {folder}'**
+  String searchIn(String folder);
 
-  /// No description provided for @homeNameContains.
+  /// No description provided for @searchRecent.
   ///
   /// In pt, this message translates to:
-  /// **'Nome contém…'**
-  String get homeNameContains;
+  /// **'Últimas buscas'**
+  String get searchRecent;
+
+  /// No description provided for @searchForget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esquecer \"{query}\"'**
+  String searchForget(String query);
+
+  /// No description provided for @searchStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que você procura?'**
+  String get searchStart;
+
+  /// No description provided for @searchStartHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Digite parte do nome. Acentos e a ordem das palavras não importam.'**
+  String get searchStartHint;
+
+  /// No description provided for @settingsSearchHistory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembrar as últimas buscas'**
+  String get settingsSearchHistory;
+
+  /// No description provided for @settingsSearchHistoryHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ficam só neste aparelho. Desligar apaga as que existem.'**
+  String get settingsSearchHistoryHint;
 
   /// No description provided for @homeSearch.
   ///

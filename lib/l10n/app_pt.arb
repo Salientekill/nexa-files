@@ -499,14 +499,6 @@
     }
   },
   "analysisReceived": "Recebidos",
-  "analysisSearchTitle": "Busca: \"{query}\"",
-  "@analysisSearchTitle": {
-    "placeholders": {
-      "query": {
-        "type": "String"
-      }
-    }
-  },
   "analysisNewestFirst": "Mais recentes primeiro",
   "analysisContentTitle": "Conteúdo: \"{query}\"",
   "@analysisContentTitle": {
@@ -2029,7 +2021,6 @@
   "browserGoToParent": "Voltar para a pasta acima",
   "browserEmptyFolder": "Pasta vazia",
   "browserNothingFound": "Nada encontrado nesta pasta",
-  "browserNothingFoundHint": "Toque em 🔍 para buscar também nas subpastas.",
   "browserWindows": "Janelas",
   "browserPasteToMove": "{count, plural, =0{{count} itens para mover} =1{{count} item para mover} other{{count} itens para mover}}",
   "@browserPasteToMove": {
@@ -2789,8 +2780,15 @@
   "homeServers": "Servidores (SFTP, WebDAV, SMB, FTP)",
   "homeMenu": "Menu",
   "homeSearchAll": "Buscar em todo o armazenamento",
-  "homeSearchFiles": "Buscar arquivos",
-  "homeNameContains": "Nome contém…",
+  "searchIn": "Buscar em {folder}",
+  "@searchIn": {"placeholders": {"folder": {"type": "String"}}},
+  "searchRecent": "Últimas buscas",
+  "searchForget": "Esquecer \"{query}\"",
+  "@searchForget": {"placeholders": {"query": {"type": "String"}}},
+  "searchStart": "O que você procura?",
+  "searchStartHint": "Digite parte do nome. Acentos e a ordem das palavras não importam.",
+  "settingsSearchHistory": "Lembrar as últimas buscas",
+  "settingsSearchHistoryHint": "Ficam só neste aparelho. Desligar apaga as que existem.",
   "homeSearch": "Buscar",
   "homeAllTools": "Todas as ferramentas",
   "homeCheckUpdate": "Verificar atualização",
