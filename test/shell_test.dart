@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/app_state.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
+import 'package:nexa_files/core/transfer.dart';
 import 'package:nexa_files/l10n/l10n.dart';
 import 'package:nexa_files/ui/browser/browser_controller.dart';
 import 'package:nexa_files/ui/floating_nav_bar.dart';
 import 'package:nexa_files/ui/shell.dart';
+import 'package:nexa_files/ui/tasks_panel.dart';
 import 'package:nexa_files/ui/theme.dart';
 
 void main() {
@@ -96,6 +98,17 @@ void main() {
     expect(tester.getTopLeft(last), before, reason: 'marcar um arquivo não mexe na lista, nem no fim dela');
     final actions = tester.getRect(find.byType(FloatingBar));
     expect(tester.getRect(last).bottom, lessThan(actions.top), reason: 'as ações não cobrem o último arquivo');
+    // Uma cópia em andamento: o cartão fica acima das ações, senão não daria para pôr outra na fila.
+    final task = TransferTask(sources: ['${dir.path}/arquivo_0.txt'], targetDir: '/nada', move: false);
+    AppState.instance.tasks.add(task);
+    void redraw() => tester.element(find.byType(TasksPanel)).markNeedsBuild(); // sem recarregar a pasta
+    redraw();
+    await tester.pump();
+    final card = find.descendant(of: find.byType(TasksPanel), matching: find.byType(Material)).first;
+    expect(tester.getRect(card).bottom, lessThanOrEqualTo(tester.getRect(find.text('Copiar')).top));
+    AppState.instance.tasks.remove(task);
+    redraw();
+    await tester.pump();
     for (final l in ['Copiar', 'Mover', 'Excluir', 'Renomear', 'Mais']) {
       expect(find.text(l), findsOneWidget);
     }

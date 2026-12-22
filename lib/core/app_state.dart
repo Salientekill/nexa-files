@@ -15,6 +15,7 @@ import 'fs.dart';
 import 'notifications.dart' show notifyTransfer;
 import 'storage_index_service.dart';
 import 'platform_bridge.dart';
+import 'saf.dart';
 import 'transfer.dart';
 import 'trash.dart';
 
@@ -802,6 +803,9 @@ class AppState extends ChangeNotifier {
     recentDirs = movedPaths(recentDirs, moves);
     recentFiles = movedPaths(recentFiles, moves);
     defaultTabs = movedPaths(defaultTabs, moves);
+    for (final t in tasks) {
+      t.relocate(moves);
+    }
     if (clipboard case final c?) clipboard = ClipboardData(movedPaths(c.paths, moves), cut: c.cut, time: c.time);
     String dir(String d) => d.isEmpty ? d : movedPath(d, moves);
     settings = settings.copyWith(
@@ -873,17 +877,22 @@ class AppState extends ChangeNotifier {
     return task;
   }
 
-  /// Roda [task] em segundo plano, com cartão de progresso e notificação.
   final _taskListeners = <TransferTask, VoidCallback>{};
 
+  /// Roda [task] em segundo plano, com cartão de progresso e notificação. Uma cópia por vez: as outras esperam na
+  /// fila, porque juntas disputariam o armazenamento e todas demorariam mais.
   void startTask(TransferTask task) {
+    final wait = task.queues && !_instant(task) && tasks.any((t) => t.queues && !t.finished && !t.paused);
+    if (wait) task.enqueue();
     tasks.add(task);
     // Só mudanças de fase (preparando, copiando, terminou): o progresso, várias vezes por segundo,
     // redesenharia todas as telas que ouvem o app.
     var phase = task.state;
     void onTask() {
       if (task.state == phase) return;
+      final left = phase == TransferState.queued && task.state == TransferState.cancelled;
       phase = task.state;
+      if (left) return dismissTask(task); // saiu da fila sem começar: não há o que mostrar
       notifyListeners();
     }
 
@@ -891,10 +900,39 @@ class AppState extends ChangeNotifier {
     task.addListener(onTask);
     notifyTransfer(task);
     notifyListeners();
+    if (!wait) _runTask(task);
+  }
+
+  /// Mover dentro do mesmo armazenamento só troca o nome: não há por que esperar a vez.
+  bool _instant(TransferTask task) {
+    if (!task.move) return false;
+    final to = volumeOf(task.targetDir)?.path;
+    return to != null &&
+        safDocId(task.targetDir) == null &&
+        task.sources.every((s) => volumeOf(s)?.path == to && safDocId(s) == null);
+  }
+
+  /// Fura a fila: [task] começa já, junto com o que estiver rodando.
+  void startNow(TransferTask task) {
+    if (task.state != TransferState.queued) return;
+    task.dequeue();
+    notifyListeners();
+    _runTask(task);
+  }
+
+  /// Terminou uma: começa a próxima, se nenhuma outra estiver copiando.
+  void _nextInQueue() {
+    if (tasks.any((t) => t.queues && !t.finished && !t.paused && t.state != TransferState.queued)) return;
+    final next = tasks.where((t) => t.state == TransferState.queued).firstOrNull;
+    if (next != null) startNow(next);
+  }
+
+  void _runTask(TransferTask task) {
     task.run().then((_) {
       StorageIndexService.instance.markDirty(task.touched);
       // Também quando parou no meio: o que já foi movido mudou de lugar.
       pathsMoved(task.moved);
+      _nextInQueue();
       if (task.state == TransferState.done && task.errors.isEmpty) {
         // Com "Desfazer" o cartão fica mais tempo.
         Future.delayed(Duration(seconds: task.undoable ? 10 : 4), () {

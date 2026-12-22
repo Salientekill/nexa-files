@@ -15,7 +15,7 @@ const _mediaCommands = {'play', 'pause', 'next', 'previous', 'seek', 'stop'};
 
 /// Notificações do Android (canal "nexa/notify"). No Windows tudo vira no-op.
 abstract final class Notifications {
-  static final Map<int, void Function()> _actions = {};
+  static final Map<int, List<void Function()>> _actions = {};
   static void Function(String cmd, int? positionMs)? _media;
   static int _nextId = 100;
   static bool _wired = false;
@@ -32,8 +32,9 @@ abstract final class Notifications {
       final args = (call.arguments as Map?) ?? const {};
       switch (call.method) {
         // Só aceita botões de notificações mostradas agora e comandos conhecidos.
-        case 'action' when args['action'] == 'action':
-          _actions[args['id']]?.call();
+        case 'action':
+          final n = int.tryParse('${args['action']}');
+          if (n != null) _actions[args['id']]?.elementAtOrNull(n)?.call();
         case 'media' when _mediaCommands.contains(args['cmd']):
           _media?.call(args['cmd'] as String, (args['position'] as num?)?.toInt());
       }
@@ -55,7 +56,8 @@ abstract final class Notifications {
   }
 
   /// [progress]: null sem barra, negativo indeterminada, 0..1 determinada.
-  /// [action] vira um botão; tocar chama [onAction].
+  /// [action] vira um botão; tocar chama [onAction]. [extra] é outro, antes dele.
+  /// [idle]: a tarefa está parada (pausada ou na fila) e não precisa do processador acordado.
   static Future<void> show(
     int id, {
     required String title,
@@ -63,16 +65,15 @@ abstract final class Notifications {
     double? progress,
     bool ongoing = false,
     bool server = false,
+    bool idle = false,
     String? action,
     void Function()? onAction,
+    (String, void Function())? extra,
   }) async {
     if (!supported) return;
     _wire();
-    if (onAction != null) {
-      _actions[id] = onAction;
-    } else {
-      _actions.remove(id);
-    }
+    final buttons = [?extra, if (action != null && onAction != null) (action, onAction)];
+    buttons.isEmpty ? _actions.remove(id) : _actions[id] = [for (final b in buttons) b.$2];
     await _invoke('show', {
       'id': id,
       'title': title,
@@ -80,7 +81,8 @@ abstract final class Notifications {
       'progress': progress,
       'ongoing': ongoing,
       'server': server,
-      'action': action,
+      'idle': idle,
+      'actions': [for (final b in buttons) b.$1],
     });
   }
 
@@ -158,16 +160,25 @@ class TaskNotice {
   bool _closed = false;
 
   /// Limita a ~2 atualizações por segundo (o Android descarta excesso e gasta bateria).
-  void progress(String text, {double? fraction}) {
-    final now = DateTime.now();
-    if (_closed || now.difference(_last).inMilliseconds < 500) return;
-    _last = now;
+  /// [now]: mostra já (mudou de fase, e não só o número).
+  void progress(
+    String text, {
+    double? fraction,
+    bool idle = false,
+    bool now = false,
+    (String, void Function())? extra,
+  }) {
+    final time = DateTime.now();
+    if (_closed || !now && time.difference(_last).inMilliseconds < 500) return;
+    _last = time;
     Notifications.show(
       id,
       title: title,
       text: text,
-      progress: fraction ?? -1,
+      progress: idle ? fraction : fraction ?? -1,
       ongoing: true,
+      idle: idle,
+      extra: extra,
       action: onCancel == null ? null : currentL10n.cancel,
       onAction: onCancel,
     );
@@ -188,9 +199,28 @@ class TaskNotice {
 /// Espelha uma cópia/movimentação do TasksPanel na barra de notificações.
 void notifyTransfer(TransferTask task) {
   final notice = TaskNotice(task.title, onCancel: task.cancel);
+  (TransferState, bool)? shown;
   void tick() {
     if (!task.finished) {
-      return notice.progress(task.progressText, fraction: task.state == TransferState.measuring ? null : task.progress);
+      final l = currentL10n, queued = task.state == TransferState.queued;
+      final phase = (task.state, task.paused);
+      final changed = phase != shown;
+      shown = phase;
+      return notice.progress(
+        queued
+            ? l.uiTaskQueued
+            : task.paused
+            ? '${l.uiTaskPaused} · ${task.progressText}'
+            : task.progressText,
+        fraction: task.state == TransferState.running ? task.progress : null,
+        idle: queued || task.paused,
+        now: changed,
+        extra: queued || !task.canPause
+            ? null
+            : task.paused
+            ? (l.uiTaskResume, task.resume)
+            : (l.uiTaskPause, task.pause),
+      );
     }
     task.removeListener(tick);
     final ok = task.state == TransferState.cancelled ? null : task.state == TransferState.done && task.errors.isEmpty;

@@ -22,6 +22,7 @@ const _copy = 'M9 9h10v11H9zM15 9V4H5v11h4';
 const _wand = 'M5 19L15 9M13 7l4 4M18 3v4M16 5h4M6 5v3M4.5 6.5h3M19 14v3M17.5 15.5h3';
 
 final Map<IconData, String> _paths = {
+  Icons.schedule_rounded: _clock,
   // Desenhos do quadro aprovado
   Icons.photo_rounded: _photo,
   Icons.image_rounded: _photo,

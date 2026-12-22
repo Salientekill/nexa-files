@@ -5682,6 +5682,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiTaskMoved => 'Moved';
 
   @override
+  String get uiTaskQueued => 'Queued';
+
+  @override
+  String get uiTaskPaused => 'Paused';
+
+  @override
+  String get uiTaskPausing => 'Pausing…';
+
+  @override
+  String get uiTaskPause => 'Pause';
+
+  @override
+  String get uiTaskResume => 'Resume';
+
+  @override
+  String get uiTaskStartNow => 'Start now';
+
+  @override
+  String uiTaskQueueTo(String what, String folder) {
+    return '$what to $folder';
+  }
+
+  @override
+  String uiTaskQueueMore(int count) {
+    return '$count more in the queue';
+  }
+
+  @override
   String get uiTaskUndone => 'Undone';
 
   @override
