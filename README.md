@@ -59,6 +59,7 @@ Toque em cada seção para abrir.
 - Lixeira própria: tudo que é excluído pode ser restaurado; esvaziar é instantâneo
 - A pasta aberta se atualiza sozinha quando chega um arquivo
 - Comparar pastas (ex.: celular × backup) e copiar só o que falta
+- Fixar pastas e arquivos no topo, várias de uma vez; nomes em ordem natural
 - Renomear em lote, busca na pasta e nas subpastas, favoritos, atalho na tela inicial
 - ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
 - Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
@@ -140,7 +141,8 @@ Toque em cada seção para abrir.
 <details>
 <summary><b>🎨 Visual e conforto</b></summary>
 
-- Material You com as cores do papel de parede, tema claro, escuro e preto (OLED)
+- Aparência: tema escuro, claro, preto (OLED) ou automático; cor do app ou do papel de parede;
+  estilo dos ícones, cor das pastas, barra de baixo flutuante ou fixa e lista normal ou compacta
 - Barra inferior no celular, trilho lateral em telas largas e no computador
 - Bloquear o app com digital/PIN, backup das configurações e logs para relatar problemas
 
