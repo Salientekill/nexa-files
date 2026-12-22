@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
+import '../core/file_kinds.dart';
 import '../core/fs.dart';
 import 'analysis/cleaner_page.dart';
+import 'analysis/items_page.dart';
 import 'browser/entry_actions.dart';
 import 'home/hub_tools.dart' show primaryRoot;
 import 'incoming_flows.dart';
@@ -63,7 +65,7 @@ class _IncomingHandlerState extends State<IncomingHandler> {
     }
   }
 
-  /// Atalho estático do launcher (res/xml/shortcuts.xml). Valor desconhecido é ignorado.
+  /// Atalho do ícone (res/xml/shortcuts.xml) ou do widget (StorageWidget.kt). Valor desconhecido é ignorado.
   void _openTarget(String target) {
     Widget? page;
     switch (target) {
@@ -75,6 +77,10 @@ class _IncomingHandlerState extends State<IncomingHandler> {
         Nav.instance.openFolder(downloadDir());
       case 'send':
         page = const NearbyPage();
+      case 'search':
+        page = ItemsPage.search(primaryRoot());
+      case 'photos':
+        page = ItemsPage.kind(primaryRoot(), FileKind.image);
       default:
         return;
     }

@@ -4358,6 +4358,9 @@
   "appearanceDensity": "Lista de arquivos",
   "appearanceDensityNormal": "Normal",
   "appearanceDensityCompact": "Compacta",
+  "appearanceWidget": "Tela inicial do celular",
+  "appearanceWidgetAdd": "Adicionar o widget",
+  "appearanceWidgetHint": "Espaço livre e atalhos do Nexa",
   "appearanceReset": "Voltar ao visual do Nexa",
   "browserRenamedTo": "Renomeado para {name}",
   "@browserRenamedTo": {

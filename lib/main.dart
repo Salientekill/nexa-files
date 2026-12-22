@@ -10,6 +10,7 @@ import 'package:fvp/fvp.dart' as fvp;
 import 'package:path_provider/path_provider.dart';
 
 import 'core/app_state.dart';
+import 'core/home_widget.dart';
 import 'core/launch_args.dart';
 import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
@@ -107,6 +108,12 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  // Saiu do app: o widget da tela inicial mostra o espaço de agora.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) HomeWidget.refresh();
+  }
+
   // Idioma "Automático": acompanha a troca de idioma do sistema com o app aberto.
   @override
   void didChangeLocales(List<Locale>? locales) {
@@ -128,6 +135,7 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
           final light = useDynamic ? lightDynamic.harmonized() : appScheme(seed, Brightness.light);
           final dark = useDynamic ? darkDynamic.harmonized() : appScheme(seed, Brightness.dark);
           appLocale = resolveAppLocale(s.language);
+          HomeWidget.style(s.themeMode.name, light: light.primary.toARGB32(), dark: dark.primary.toARGB32());
           return MaterialApp(
             locale: appLocale,
             supportedLocales: AppLocalizations.supportedLocales,

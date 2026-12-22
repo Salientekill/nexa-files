@@ -7515,6 +7515,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get appearanceDensityCompact => 'Compacta';
 
   @override
+  String get appearanceWidget => 'Tela inicial do celular';
+
+  @override
+  String get appearanceWidgetAdd => 'Adicionar o widget';
+
+  @override
+  String get appearanceWidgetHint => 'Espaço livre e atalhos do Nexa';
+
+  @override
   String get appearanceReset => 'Voltar ao visual do Nexa';
 
   @override

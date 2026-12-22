@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'play_queue.dart' show playlistStore;
 import 'resume_store.dart';
+import 'home_widget.dart';
 import 'moved_paths.dart';
 import 'name_query.dart';
 import '../l10n/l10n.dart' show appLocale, currentL10n, resolveAppLocale;
@@ -962,6 +963,7 @@ class AppState extends ChangeNotifier {
       StorageIndexService.instance.markDirty(task.touched);
       // Também quando parou no meio: o que já foi movido mudou de lugar.
       pathsMoved(task.moved);
+      HomeWidget.refresh(); // pode ter terminado com o app fora da tela
       _nextInQueue();
       if (task.state == TransferState.done && task.errors.isEmpty) {
         // Com "Desfazer" o cartão fica mais tempo.

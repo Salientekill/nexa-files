@@ -1979,6 +1979,9 @@
   "appearanceDensity": "File list",
   "appearanceDensityNormal": "Normal",
   "appearanceDensityCompact": "Compact",
+  "appearanceWidget": "Phone home screen",
+  "appearanceWidgetAdd": "Add the widget",
+  "appearanceWidgetHint": "Free space and Nexa shortcuts",
   "appearanceReset": "Back to the Nexa look",
   "browserRenamedTo": "Renamed to {name}"
 }

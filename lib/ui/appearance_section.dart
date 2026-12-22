@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_state.dart';
 import '../core/file_kinds.dart';
+import '../core/home_widget.dart';
 import '../l10n/l10n.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
@@ -21,6 +22,8 @@ class AppearanceSection extends StatelessWidget {
   static final Future<bool> _wallpaper = Platform.isAndroid
       ? DynamicColorPlugin.getCorePalette().then((p) => p != null, onError: (Object _) => false)
       : Future.value(false);
+
+  static final Future<bool> _canPin = HomeWidget.canPin();
 
   static void _set(Settings s) => AppState.instance.updateSettings(s);
 
@@ -176,6 +179,23 @@ class AppearanceSection extends StatelessWidget {
               child: _ListSample(compact: mode == ViewMode.compact),
             ),
         ]),
+        FutureBuilder<bool>(
+          future: _canPin,
+          builder: (context, snap) => snap.data != true
+              ? const SizedBox.shrink()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(l.appearanceWidget),
+                    LineRow(
+                      icon: LineIcon(Icons.widgets_rounded, size: 22, color: scheme.primary),
+                      title: l.appearanceWidgetAdd,
+                      subtitle: l.appearanceWidgetHint,
+                      onTap: HomeWidget.pin,
+                    ),
+                  ],
+                ),
+        ),
         const SizedBox(height: 20),
         TextButton(onPressed: () => _set(reset(s)), child: Text(l.appearanceReset)),
       ],

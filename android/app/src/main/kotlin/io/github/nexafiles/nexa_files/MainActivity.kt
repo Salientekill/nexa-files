@@ -125,6 +125,22 @@ class MainActivity : FlutterFragmentActivity() {
                         MediaScannerConnection.scanFile(this, paths, null, null)
                         result.success(null)
                     }
+                    // As cores passam de 31 bits: o canal as entrega como Long.
+                    "widgetStyle" -> background(result) {
+                        StorageWidget.style(
+                            applicationContext,
+                            call.argument<String>("mode") ?: "system",
+                            requireNotNull(call.argument<Number>("light")).toInt(),
+                            requireNotNull(call.argument<Number>("dark")).toInt(),
+                        )
+                        null
+                    }
+                    "widgetRefresh" -> background(result) {
+                        StorageWidget.refresh(applicationContext)
+                        null
+                    }
+                    "widgetCanPin" -> result.success(StorageWidget.canPin(this))
+                    "widgetPin" -> result.success(StorageWidget.pin(this))
                     "brightness" -> result.success(brightness())
                     "setBrightness" -> {
                         val v = call.argument<Double>("value") ?: -1.0
