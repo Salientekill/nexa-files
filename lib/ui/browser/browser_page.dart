@@ -29,6 +29,7 @@ import 'clipboard_sheet.dart';
 import 'entry_actions.dart';
 import 'saf_access_card.dart';
 import '../widgets/drag_select.dart';
+import '../analysis/recent_searches.dart';
 
 class BrowserPage extends StatefulWidget {
   const BrowserPage({super.key});
@@ -276,12 +277,19 @@ class _BrowserPageState extends State<BrowserPage> {
                         ? const _Late(Duration(milliseconds: 250), child: LinearProgressIndicator(minHeight: 2))
                         : null,
                   ),
+                  if (_searching && t.filter.isEmpty && _app.recentSearches.isNotEmpty)
+                    RecentSearchChips(
+                      onPick: (q) {
+                        _search.text = q;
+                        _ctrl.setFilter(q);
+                      },
+                    ),
                   // Durante o arrasto ela fica: sumir no meio faria a lista subir debaixo do dedo.
                   if (_app.clipboard != null && (!selecting || _dragging)) PasteBar(targetDir: t.path),
                   Expanded(child: _desktop ? _dropTarget(t) : _content(t)),
                 ],
               ),
-              floatingActionButton: selecting || _app.tasks.isNotEmpty
+              floatingActionButton: selecting || _searching || _app.tasks.isNotEmpty
                   ? null
                   : FloatingActionButton(
                       tooltip: context.l10n.browserCreate,
@@ -565,7 +573,8 @@ class _BrowserPageState extends State<BrowserPage> {
 
   void _deepSearch(String dir, String query, {bool content = false}) {
     final q = query.trim();
-    if (q.isEmpty) return;
+    if (q.isEmpty && content) return;
+    _app.addSearch(q);
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => content ? ItemsPage.content(dir, q) : ItemsPage.search(dir, q)));
   }
@@ -749,7 +758,12 @@ class _BrowserPageState extends State<BrowserPage> {
       return EmptyState(
         icon: t.filter.isEmpty ? Icons.folder_open_rounded : Icons.search_off_rounded,
         title: t.filter.isEmpty ? context.l10n.browserEmptyFolder : context.l10n.browserNothingFound,
-        message: t.filter.isEmpty ? null : context.l10n.browserNothingFoundHint,
+        action: t.filter.isEmpty
+            ? null
+            : FilledButton.tonal(
+                onPressed: () => _deepSearch(t.path, t.filter),
+                child: Text(context.l10n.browserSearchSubfolders),
+              ),
       );
     }
     final mode = _app.settings.viewMode;

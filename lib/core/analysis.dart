@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'file_kinds.dart';
+import 'name_query.dart';
 import 'fs.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
@@ -134,7 +135,7 @@ List<AnalysisItem> searchByName(
   SearchFilter filter = const SearchFilter(),
 }) {
   final now = DateTime.now();
-  final q = query.toLowerCase();
+  final q = NameQuery(query);
   final out = <AnalysisItem>[];
   final stack = [folder];
   var seen = 0;
@@ -150,7 +151,7 @@ List<AnalysisItem> searchByName(
       final name = baseName(e.path);
       final isDir = e is Directory;
       if (isDir && !skipDirNames.contains(name)) stack.add(e.path);
-      if (!name.toLowerCase().contains(q)) continue;
+      if (!q.matches(name)) continue;
       try {
         final st = e.statSync();
         final size = isDir ? 0 : st.size;
@@ -161,7 +162,7 @@ List<AnalysisItem> searchByName(
       }
     }
   }
-  return out;
+  return q.rank(out, (i) => i.name);
 }
 
 /// Itens de "Recentes" que passam em [f] (tipo, tamanho, data); sem filtro, a própria lista.

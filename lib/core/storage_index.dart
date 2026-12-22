@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 
 import 'analysis.dart';
 import 'file_kinds.dart';
+import 'name_query.dart';
 import 'fs.dart';
 import 'jobs.dart';
 import 'search_filter.dart';
@@ -225,11 +226,11 @@ class StorageIndex {
     final start = nodeAt(path);
     if (start == null) return const [];
     final at = now ?? DateTime.now();
-    final q = query.toLowerCase();
+    final q = NameQuery(query);
     final out = <AnalysisItem>[];
     _visit(start, path, (d, dirPath) {
       if (out.length >= limit) return;
-      if (!identical(d, start) && d.name.toLowerCase().contains(q)) {
+      if (!identical(d, start) && q.matches(d.name)) {
         final m = _date(d.mtime);
         if (filter.matches(path: dirPath, isDir: true, size: 0, modified: m, now: at)) {
           out.add(AnalysisItem(path: dirPath, size: 0, isDir: true, modified: m));
@@ -237,14 +238,14 @@ class StorageIndex {
       }
       for (var i = 0; i < d.files.length && out.length < limit; i++) {
         final name = d.files.name(i);
-        if (!name.toLowerCase().contains(q)) continue;
+        if (!q.matches(name)) continue;
         final item = _item(d, dirPath, i);
         if (filter.matches(path: item.path, isDir: false, size: item.size, modified: item.modified!, now: at)) {
           out.add(item);
         }
       }
     });
-    return out;
+    return q.rank(out, (i) => i.name);
   }
 
   /// Todos os arquivos sob [path] (para a limpeza, que aplica as próprias regras).

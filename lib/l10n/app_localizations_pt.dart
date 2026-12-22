@@ -796,11 +796,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisReceived => 'Recebidos';
 
   @override
-  String analysisSearchTitle(String query) {
-    return 'Busca: \"$query\"';
-  }
-
-  @override
   String get analysisNewestFirst => 'Mais recentes primeiro';
 
   @override
@@ -3160,10 +3155,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get browserNothingFound => 'Nada encontrado nesta pasta';
 
   @override
-  String get browserNothingFoundHint =>
-      'Toque em 🔍 para buscar também nas subpastas.';
-
-  @override
   String get browserWindows => 'Janelas';
 
   @override
@@ -4493,10 +4484,31 @@ class AppLocalizationsPt extends AppLocalizations {
   String get homeSearchAll => 'Buscar em todo o armazenamento';
 
   @override
-  String get homeSearchFiles => 'Buscar arquivos';
+  String searchIn(String folder) {
+    return 'Buscar em $folder';
+  }
 
   @override
-  String get homeNameContains => 'Nome contém…';
+  String get searchRecent => 'Últimas buscas';
+
+  @override
+  String searchForget(String query) {
+    return 'Esquecer \"$query\"';
+  }
+
+  @override
+  String get searchStart => 'O que você procura?';
+
+  @override
+  String get searchStartHint =>
+      'Digite parte do nome. Acentos e a ordem das palavras não importam.';
+
+  @override
+  String get settingsSearchHistory => 'Lembrar as últimas buscas';
+
+  @override
+  String get settingsSearchHistoryHint =>
+      'Ficam só neste aparelho. Desligar apaga as que existem.';
 
   @override
   String get homeSearch => 'Buscar';

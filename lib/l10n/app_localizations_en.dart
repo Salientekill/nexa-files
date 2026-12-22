@@ -791,11 +791,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get analysisReceived => 'Received';
 
   @override
-  String analysisSearchTitle(String query) {
-    return 'Search: \"$query\"';
-  }
-
-  @override
   String get analysisNewestFirst => 'Newest first';
 
   @override
@@ -3153,9 +3148,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get browserNothingFound => 'Nothing found in this folder';
 
   @override
-  String get browserNothingFoundHint => 'Tap 🔍 to search subfolders too.';
-
-  @override
   String get browserWindows => 'Windows';
 
   @override
@@ -4474,10 +4466,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSearchAll => 'Search all storage';
 
   @override
-  String get homeSearchFiles => 'Search files';
+  String searchIn(String folder) {
+    return 'Search in $folder';
+  }
 
   @override
-  String get homeNameContains => 'Name contains…';
+  String get searchRecent => 'Recent searches';
+
+  @override
+  String searchForget(String query) {
+    return 'Forget \"$query\"';
+  }
+
+  @override
+  String get searchStart => 'What are you looking for?';
+
+  @override
+  String get searchStartHint =>
+      'Type part of the name. Accents and word order don\'t matter.';
+
+  @override
+  String get settingsSearchHistory => 'Remember recent searches';
+
+  @override
+  String get settingsSearchHistoryHint =>
+      'Kept only on this device. Turning it off erases them.';
 
   @override
   String get homeSearch => 'Search';

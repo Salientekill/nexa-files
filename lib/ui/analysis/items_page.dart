@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
@@ -37,6 +38,7 @@ import 'stage_view.dart';
 import '../widgets/error_text.dart';
 import '../widgets/line_icon.dart';
 import '../widgets/drag_select.dart';
+import 'recent_searches.dart';
 
 enum ItemsMode { search, kind, large, duplicates, similar, recent, redundant }
 
@@ -47,7 +49,8 @@ const _pageSize = 500;
 const _siblingWindow = 250;
 
 /// Página pedida: [limit] itens a partir de [offset], com o filtro e a ordem atuais ([sort] null = a da lista).
-typedef PageRequest = ({int offset, int limit, ItemSort? sort, SearchFilter filter, OnProgress progress});
+/// [query]: o texto da busca, nas páginas em que se digita.
+typedef PageRequest = ({int offset, int limit, ItemSort? sort, SearchFilter filter, String query, OnProgress progress});
 typedef ChunkFetch = Job<ItemsChunk> Function(PageRequest r);
 
 Job<ItemsChunk> _page(String path, String key, Iterable<AnalysisItem> Function(StorageIndex) build, PageRequest r) =>
@@ -104,22 +107,25 @@ class ItemsPage extends StatefulWidget {
     this.fetch, {
     this.kind,
     this.filterable = false,
+    this.query,
     this.live = false,
     this.minBytes = 0,
     this.stage,
   });
 
-  /// Busca por nome com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
+  /// Busca por nome enquanto se digita, com filtros (tipo, tamanho, data) numa fileira de chips acima dos resultados.
+  /// Sem [query] abre com o teclado e as últimas buscas.
   /// Dentro de uma pasta já indexada consulta o índice; fora dele percorre o disco.
-  factory ItemsPage.search(String dir, String query) => ItemsPage._(
+  factory ItemsPage.search(String dir, [String query = '']) => ItemsPage._(
     ItemsMode.search,
     dir,
-    currentL10n.analysisSearchTitle(query),
-    baseName(dir),
+    currentL10n.searchIn(AppState.instance.displayName(dir)),
+    '',
     (r) => StorageIndexService.instance.indexFor(dir) != null
-        ? _page(dir, 'search:$dir:$query:${_filterKey(r.filter)}', _searchList(dir, query, r.filter), r)
-        : _whole(searchJob(dir, query, r.progress, filter: r.filter)),
+        ? _page(dir, 'search:$dir:${r.query}:${_filterKey(r.filter)}', _searchList(dir, r.query, r.filter), r)
+        : _whole(searchJob(dir, r.query, r.progress, filter: r.filter)),
     filterable: true,
+    query: query,
   );
 
   factory ItemsPage.kind(String root, FileKind kind) {
@@ -267,6 +273,7 @@ class ItemsPage extends StatefulWidget {
 
   /// Mostra os filtros (tipo, tamanho, data) acima dos resultados.
   final bool filterable;
+  final String? query; // não nulo: tela de busca, com o campo no lugar do título
 
   /// Resultado vem do índice: refaz a consulta quando ele é atualizado.
   final bool live;
@@ -365,6 +372,68 @@ class _ItemsPageState extends State<ItemsPage> {
 
   SearchFilter _filter = const SearchFilter();
 
+  // ---- Busca enquanto se digita ----
+
+  bool get _typed => widget.query != null;
+  late final _text = TextEditingController(text: widget.query);
+  late String _query = widget.query?.trim() ?? '';
+  Timer? _typing;
+  bool _busy = false;
+
+  /// Nada pedido ainda: no lugar dos resultados ficam as últimas buscas.
+  bool get _idle => _typed && _query.isEmpty && _filter.isEmpty;
+
+  void _onText(String text) {
+    _typing?.cancel();
+    final q = text.trim();
+    if (q.isEmpty) return _searchFor('');
+    // Sem índice cada busca percorre o disco: espera a pessoa terminar a palavra.
+    final wait = _index.indexFor(widget.root) != null ? 150 : 450;
+    _typing = Timer(Duration(milliseconds: wait), () => _searchFor(q));
+  }
+
+  void _searchFor(String q) {
+    _typing?.cancel();
+    if (q == _query) return;
+    setState(() {
+      _query = q;
+      _error = null;
+      _scanned = 0;
+      if (_idle) _items = null;
+    });
+    if (_idle) {
+      _job?.cancel();
+      _job = null;
+      _busy = false;
+    } else {
+      _run(keepPosition: false); // os resultados de antes ficam na tela até os novos chegarem
+    }
+  }
+
+  void _useSearch(String q) {
+    _text.text = q;
+    FocusManager.instance.primaryFocus?.unfocus();
+    AppState.instance.addSearch(q);
+    _searchFor(q);
+  }
+
+  /// A busca serviu para algo: entra nas últimas.
+  void _remember() {
+    if (_typed) AppState.instance.addSearch(_query);
+  }
+
+  Widget _searchField() => TextField(
+    controller: _text,
+    autofocus: _query.isEmpty,
+    decoration: InputDecoration(hintText: widget.title, filled: false, border: InputBorder.none),
+    textInputAction: TextInputAction.search,
+    onChanged: _onText,
+    onSubmitted: (q) {
+      _searchFor(q.trim());
+      _remember();
+    },
+  );
+
   final _index = StorageIndexService.instance;
   final _scroll = ScrollController();
   IndexInfo? _seen;
@@ -377,11 +446,13 @@ class _ItemsPageState extends State<ItemsPage> {
       _seen = _index.indexFor(widget.root);
       _index.addListener(_onIndex);
     }
-    _run();
+    if (!_idle) _run();
   }
 
   @override
   void dispose() {
+    _typing?.cancel();
+    _text.dispose();
     _index.removeListener(_onIndex);
     _job?.cancel();
     _moreJob?.cancel();
@@ -400,7 +471,7 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   PageRequest _request(int offset, int limit, OnProgress progress) =>
-      (offset: offset, limit: limit, sort: _sort, filter: _filter, progress: progress);
+      (offset: offset, limit: limit, sort: _sort, filter: _filter, query: _query, progress: progress);
 
   /// Com a lista toda aqui, ordena aqui mesmo: vale também para as que não vêm do índice.
   List<AnalysisItem> _arrange(List<AnalysisItem> items, int total) {
@@ -429,7 +500,7 @@ class _ItemsPageState extends State<ItemsPage> {
       _scanned = 0;
       _selected.clear();
     });
-    _run();
+    if (!_idle) _run();
   }
 
   Future<void> _run({bool keepPosition = true}) async {
@@ -446,8 +517,10 @@ class _ItemsPageState extends State<ItemsPage> {
     // Refazendo: traz tudo o que já estava na tela, para a lista não pular para o começo.
     final limit = keepPosition ? max(_pageSize, _items?.length ?? 0) : _pageSize;
     final job = _job = reuse ? Job.wrap(Future.value(kept.$3)) : widget.fetch(_request(0, limit, progress));
+    if (_typed) setState(() => _busy = true);
     try {
       final chunk = await job.result;
+      if (!identical(job, _job)) return; // já se pediu outra coisa
       if (_grouped) _kept[widget.mode] = (widget.root, _index.indexFor(widget.root), chunk);
       if (mounted) {
         setState(() {
@@ -459,12 +532,15 @@ class _ItemsPageState extends State<ItemsPage> {
           _bytes = chunk.bytes - hidden.values.fold(0, (s, b) => s + b);
           if (_grouped) _regroup();
         });
+        if (!keepPosition && _scroll.hasClients) _scroll.jumpTo(0);
         if (widget.mode == ItemsMode.duplicates) InsightsService.instance.confirmDuplicates(widget.root, chunk.items);
       }
     } on JobCancelled {
-      // Saiu da tela: nada a fazer.
+      // Saiu da tela ou pediu outra coisa: nada a fazer.
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && identical(job, _job)) setState(() => _error = '$e');
+    } finally {
+      if (mounted && _busy && identical(job, _job)) setState(() => _busy = false);
     }
   }
 
@@ -520,6 +596,7 @@ class _ItemsPageState extends State<ItemsPage> {
 
   void _open(AnalysisItem i) {
     if (_selected.isNotEmpty) return _toggle(i.path);
+    _remember();
     // Redundantes: sair para a pasta jogaria fora a análise só para mostrar uma pasta vazia.
     if (i.isDir && widget.mode == ItemsMode.redundant) return showEntryMenu(context, _entry(i)).ignore();
     if (i.isDir) {
@@ -691,28 +768,44 @@ class _ItemsPageState extends State<ItemsPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                selecting
-                    ? '${context.l10n.nSelected(_selected.length)} · ${formatBytes(_selectedBytes(items))}'
-                    : widget.title,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-              Text(
-                _sort?.label ?? widget.subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+          title: _typed && !selecting
+              ? _searchField()
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      selecting
+                          ? '${context.l10n.nSelected(_selected.length)} · ${formatBytes(_selectedBytes(items))}'
+                          : widget.title,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      _sort?.label ?? widget.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
           actions: [
+            if (_typed && !selecting)
+              ValueListenableBuilder(
+                valueListenable: _text,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        tooltip: context.l10n.clear,
+                        icon: const LineIcon(Icons.close_rounded),
+                        onPressed: () {
+                          _text.clear();
+                          _searchFor('');
+                        },
+                      ),
+              ),
             if (!selecting && _gallery) ...[
               _stickersButton(),
               IconButton(
@@ -766,8 +859,8 @@ class _ItemsPageState extends State<ItemsPage> {
               ),
             if (!_grouped && !selecting && items != null && items.length > 1)
               SortButton(value: _sort, onChanged: _setSort),
-            // Nas fotos a barra já tem quatro botões: este entra com a seleção, senão o título não cabe.
-            if (items != null && items.isNotEmpty && (selecting || !_gallery))
+            // Nas fotos e na busca a barra já está cheia: este entra com a seleção.
+            if (items != null && items.isNotEmpty && (selecting || !_gallery && !_typed))
               IconButton(
                 tooltip: _allSelected ? context.l10n.analysisClearSelection : context.l10n.analysisSelectAll,
                 icon: LineIcon(_allSelected ? Icons.deselect_rounded : Icons.select_all_rounded),
@@ -798,6 +891,7 @@ class _ItemsPageState extends State<ItemsPage> {
             : Column(
                 children: [
                   SearchFilterBar(filter: _filter, onChanged: _setFilter),
+                  if (_typed) SizedBox(height: 2, child: _busy ? const LinearProgressIndicator(minHeight: 2) : null),
                   Expanded(child: _body(items)),
                 ],
               ),
@@ -825,6 +919,7 @@ class _ItemsPageState extends State<ItemsPage> {
   }
 
   Widget _body(List<AnalysisItem>? items) {
+    if (_idle) return RecentSearches(onPick: _useSearch);
     if (_error != null) {
       return EmptyState(
         icon: Icons.error_outline_rounded,
@@ -833,6 +928,7 @@ class _ItemsPageState extends State<ItemsPage> {
         action: FilledButton.tonal(onPressed: () => _setFilter(_filter), child: Text(context.l10n.retry)),
       );
     }
+    if (items == null && _typed && _scanned == 0) return const SizedBox.shrink(); // o índice responde num instante
     if (items == null) {
       final stage = widget.stage;
       if (stage == null) return _counting();
@@ -843,7 +939,18 @@ class _ItemsPageState extends State<ItemsPage> {
       );
     }
     if (items.isEmpty) {
-      return EmptyState(icon: Icons.check_circle_outline_rounded, title: context.l10n.analysisNothingFound);
+      return EmptyState(
+        icon: _typed ? Icons.search_off_rounded : Icons.check_circle_outline_rounded,
+        title: context.l10n.analysisNothingFound,
+        action: _typed && _query.isNotEmpty
+            ? FilledButton.tonal(
+                onPressed: () =>
+                    Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => ItemsPage.content(widget.root, _query))),
+                child: Text(context.l10n.browserSearchContent),
+              )
+            : null,
+      );
     }
     return _results(items);
   }
@@ -895,6 +1002,7 @@ class _ItemsPageState extends State<ItemsPage> {
       ListView.builder(
         controller: _scroll,
         padding: const EdgeInsets.only(bottom: 96),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         itemCount: items.length + 1,
         itemExtentBuilder: (i, _) => i <= items.length ? height(i) : null,
         itemBuilder: (_, i) {
@@ -948,9 +1056,11 @@ class _ItemsPageState extends State<ItemsPage> {
     final dupHeader = _startsGroup(items, index);
     final keep = widget.mode == ItemsMode.duplicates && _keepers[i.group] == i.path;
     final meta = [
+      // Na busca, a pasta é o que distingue um resultado do outro: na frente, onde não é cortada.
+      if (_typed) AppState.instance.displayName(parentOf(i.path)),
       if (!i.isDir) formatBytes(i.size),
       if (i.modified != null) formatRelativeDate(i.modified!),
-      AppState.instance.friendlyPath(parentOf(i.path)),
+      if (!_typed) AppState.instance.friendlyPath(parentOf(i.path)),
     ].join(' · ');
     final tile = ListTile(
       contentPadding: const EdgeInsets.only(left: 16, right: 24), // espaço para o polegar da rolagem
