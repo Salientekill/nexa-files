@@ -17,6 +17,7 @@ import 'app_backups_tab.dart';
 import 'app_leftovers.dart';
 import '../widgets/error_text.dart';
 import '../widgets/line_icon.dart';
+import '../widgets/drag_select.dart';
 
 enum _AppSort { name, size, updated }
 
@@ -366,46 +367,58 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   ? const Center(child: CircularProgressIndicator())
                   : RefreshIndicator(
                       onRefresh: _load,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 32),
-                        itemCount: visible.length + 1,
-                        itemBuilder: (context, i) {
-                          if (i == 0) {
-                            return Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                              child: Text(
-                                context.l10n.appsSummary(visible.length, formatBytes(total)),
-                                style: Theme.of(context).textTheme.titleSmall,
+                      child: DragSelect<String>(
+                        selected: _selected,
+                        keyAt: (i) => i < visible.length ? visible[i].package : null,
+                        onChanged: (next) => setState(
+                          () => _selected
+                            ..clear()
+                            ..addAll(next),
+                        ),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 32),
+                          itemCount: visible.length + 1,
+                          itemBuilder: (context, i) {
+                            if (i == 0) {
+                              return Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                                child: Text(
+                                  context.l10n.appsSummary(visible.length, formatBytes(total)),
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              );
+                            }
+                            final a = visible[i - 1];
+                            return DragSelectItem(
+                              index: i - 1,
+                              builder: (context, hold) => ListTile(
+                                leading: _AppIcon(a.package),
+                                title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                subtitle: Text(
+                                  '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} · ${formatBytes(a.size)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                selected: _selected.contains(a.package),
+                                trailing: selecting
+                                    ? Checkbox(
+                                        shape: const CircleBorder(),
+                                        value: _selected.contains(a.package),
+                                        onChanged: (_) => _toggle(a),
+                                      )
+                                    : a.system
+                                    ? Chip(
+                                        label: Text(context.l10n.appsSystem),
+                                        visualDensity: VisualDensity.compact,
+                                        side: BorderSide.none,
+                                      )
+                                    : null,
+                                onTap: () => selecting ? _toggle(a) : _actions(a),
+                                onLongPress: hold,
                               ),
                             );
-                          }
-                          final a = visible[i - 1];
-                          return ListTile(
-                            leading: _AppIcon(a.package),
-                            title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(
-                              '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} · ${formatBytes(a.size)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            selected: _selected.contains(a.package),
-                            trailing: selecting
-                                ? Checkbox(
-                                    shape: const CircleBorder(),
-                                    value: _selected.contains(a.package),
-                                    onChanged: (_) => _toggle(a),
-                                  )
-                                : a.system
-                                ? Chip(
-                                    label: Text(context.l10n.appsSystem),
-                                    visualDensity: VisualDensity.compact,
-                                    side: BorderSide.none,
-                                  )
-                                : null,
-                            onTap: () => selecting ? _toggle(a) : _actions(a),
-                            onLongPress: () => _toggle(a),
-                          );
-                        },
+                          },
+                        ),
                       ),
                     ),
               AppBackupsTab(query: _query),

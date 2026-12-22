@@ -46,7 +46,7 @@ class PhotoGrid extends StatefulWidget {
   final List<AnalysisItem> items;
   final ScrollController controller;
   final Widget header;
-  final Widget Function(AnalysisItem) tile;
+  final Widget Function(AnalysisItem item, int index) tile;
   final VoidCallback onNearEnd;
   final bool byDate;
 
@@ -186,7 +186,7 @@ class _PhotoGridState extends State<PhotoGrid> {
                           itemBuilder: (_, i) {
                             final at = s.start + i;
                             if (at >= items.length - 60) widget.onNearEnd();
-                            return widget.tile(items[at]);
+                            return widget.tile(items[at], at);
                           },
                         ),
                       ),

@@ -347,6 +347,14 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Seleção arrastando: troca tudo o que está marcado.
+  void setSelected(Set<String> paths) {
+    tab.selected
+      ..clear()
+      ..addAll(paths);
+    notifyListeners();
+  }
+
   /// Shift+clique: marca do último item tocado até [path] (inclusive) e desmarca o resto, como no Explorador.
   /// Sem ponta válida, só marca [path].
   void selectTo(String path) {

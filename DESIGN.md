@@ -253,6 +253,7 @@ Icon style, folders and bar travel in the theme as `NexaStyle` (a `ThemeExtensio
 ### Do:
 - **Do** give every new feature a color in `hubTools()` and read it with `toolColor('<id>')` wherever that feature appears.
 - **Do** put lists inside a 16px Card with IconBadge leading icons and a chevron for navigation.
+- **Do** wrap every selectable list or grid in `DragSelect` with `DragSelectItem` children (`widgets/drag_select.dart`): hold and slide to mark, hold a marked one to unmark. In duplicate groups the drag skips the copy that stays.
 - **Do** start every group with `SectionHeader` and reuse `EmptyState`, `UsageRing`, `LineRow`, `confirm`, `promptText`, `showSnack`.
 - **Do** keep pure black as the default ground and keep containers neutral.
 - **Do** honor `MediaQuery.disableAnimations` in any new animation.

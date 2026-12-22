@@ -36,6 +36,7 @@ import 'search_filter_bar.dart';
 import 'stage_view.dart';
 import '../widgets/error_text.dart';
 import '../widgets/line_icon.dart';
+import '../widgets/drag_select.dart';
 
 enum ItemsMode { search, kind, large, duplicates, similar, recent, redundant }
 
@@ -193,8 +194,14 @@ class ItemsPage extends StatefulWidget {
   }
 
   /// Lista já calculada (ex.: lixeira, APKs instalados), com seleção e exclusão. [kind] imagem = grade.
-  factory ItemsPage.list(String root, String title, String subtitle, List<AnalysisItem> items, {FileKind? kind}) =>
-      ItemsPage._(ItemsMode.recent, root, title, subtitle, (_) => _whole(Job.wrap(Future.value(items))), kind: kind);
+  factory ItemsPage.list(
+    String root,
+    String title,
+    String subtitle,
+    List<AnalysisItem> items, {
+    FileKind? kind,
+    @visibleForTesting ItemsMode mode = ItemsMode.recent,
+  }) => ItemsPage._(mode, root, title, subtitle, (_) => _whole(Job.wrap(Future.value(items))), kind: kind);
 
   /// Temporários, logs, arquivos e pastas vazios.
   factory ItemsPage.redundant(String root) => ItemsPage._(
@@ -310,9 +317,10 @@ class _ItemsPageState extends State<ItemsPage> {
   final Set<String> _selected = {};
 
   bool get _gridMode => widget.kind == FileKind.image;
+  bool get _gallery => _gridMode && widget.mode == ItemsMode.kind;
   Map<int, String> _keepers = const {};
-  Set<String> _extras = const {};
-  Map<int, int> _groupSize = const {}; // cópias que ainda restam em cada grupo // cópias fora a que fica em cada grupo: o que "selecionar tudo" marca
+  Set<String> _extras = const {}; // cópias fora a que fica em cada grupo: o que "selecionar tudo" marca
+  Map<int, int> _groupSize = const {}; // cópias que ainda restam em cada grupo
   KeepRule _rule = KeepRule.oldest;
   String? _keepFolder;
   bool _cleaning = false; // removendo cópias: confere os bytes de cada uma
@@ -705,7 +713,7 @@ class _ItemsPageState extends State<ItemsPage> {
             ],
           ),
           actions: [
-            if (!selecting && widget.mode == ItemsMode.kind && widget.kind == FileKind.image) ...[
+            if (!selecting && _gallery) ...[
               _stickersButton(),
               IconButton(
                 tooltip: context.l10n.galleryFavorites,
@@ -758,7 +766,8 @@ class _ItemsPageState extends State<ItemsPage> {
               ),
             if (!_grouped && !selecting && items != null && items.length > 1)
               SortButton(value: _sort, onChanged: _setSort),
-            if (items != null && items.isNotEmpty)
+            // Nas fotos a barra já tem quatro botões: este entra com a seleção, senão o título não cabe.
+            if (items != null && items.isNotEmpty && (selecting || !_gallery))
               IconButton(
                 tooltip: _allSelected ? context.l10n.analysisClearSelection : context.l10n.analysisSelectAll,
                 icon: LineIcon(_allSelected ? Icons.deselect_rounded : Icons.select_all_rounded),
@@ -846,7 +855,20 @@ class _ItemsPageState extends State<ItemsPage> {
     action: const SizedBox(width: 200, child: LinearProgressIndicator()),
   );
 
-  Widget _results(List<AnalysisItem> items) {
+  Widget _results(List<AnalysisItem> items) => DragSelect<String>(
+    selected: _selected,
+    keyAt: (i) => i < items.length ? items[i].path : null,
+    onChanged: (next) => setState(
+      () => _selected
+        ..clear()
+        ..addAll(next),
+    ),
+    // Nos grupos, passar por cima não marca a cópia que fica: sobraria nenhuma.
+    skip: _grouped ? (i) => !_extras.contains(items[i].path) : null,
+    child: _resultList(items),
+  );
+
+  Widget _resultList(List<AnalysisItem> items) {
     final header = _summary(items);
     if (_gridMode) {
       return _draggable(
@@ -916,7 +938,10 @@ class _ItemsPageState extends State<ItemsPage> {
     );
   }
 
-  Widget _tile(List<AnalysisItem> items, int index) {
+  Widget _tile(List<AnalysisItem> items, int index) =>
+      DragSelectItem(index: index, builder: (context, hold) => _heldTile(items, index, hold));
+
+  Widget _heldTile(List<AnalysisItem> items, int index, VoidCallback hold) {
     final i = items[index];
     final scheme = Theme.of(context).colorScheme;
     final selected = _selected.contains(i.path);
@@ -951,7 +976,7 @@ class _ItemsPageState extends State<ItemsPage> {
               onChanged: (_) => _toggle(i.path),
             ),
       onTap: () => _open(i),
-      onLongPress: () => _toggle(i.path),
+      onLongPress: hold,
     );
     if (!dupHeader) return tile;
     return Column(
@@ -977,7 +1002,10 @@ class _ItemsPageState extends State<ItemsPage> {
     );
   }
 
-  Widget _gridTile(AnalysisItem i) {
+  Widget _gridTile(AnalysisItem i, int index) =>
+      DragSelectItem(index: index, builder: (context, hold) => _heldGridTile(i, hold));
+
+  Widget _heldGridTile(AnalysisItem i, VoidCallback hold) {
     final selected = _selected.contains(i.path);
     return Semantics(
       label: i.name,
@@ -985,7 +1013,7 @@ class _ItemsPageState extends State<ItemsPage> {
       image: true,
       child: GestureDetector(
         onTap: () => _open(i),
-        onLongPress: () => _toggle(i.path),
+        onLongPress: hold,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -1011,7 +1039,7 @@ class _ItemsPageState extends State<ItemsPage> {
               Container(
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.primary.withValues(alpha: .45),
-                  borderRadius: BorderRadius.circular(36),
+                  borderRadius: BorderRadius.circular(14), // o canto da miniatura
                 ),
                 child: const LineIcon(Icons.check_circle_rounded, color: Colors.white, size: 36),
               ),

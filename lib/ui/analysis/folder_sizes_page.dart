@@ -18,6 +18,7 @@ import 'index_status.dart';
 import 'list_tools.dart';
 import 'treemap.dart';
 import '../widgets/line_icon.dart';
+import '../widgets/drag_select.dart';
 
 // Colunas da linha (tamanho, % do armazenamento, arquivos/pastas), iguais no cabeçalho fixo.
 const _flex = (4, 4, 3);
@@ -355,15 +356,16 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       _entries!.where((e) => _removed.contains(e.item.path)).fold<int>(0, (s, e) => s + e.item.size);
 
   Widget _list(List<SizedEntry> entries, int parent) {
-    Widget row(SizedEntry e) => _Row(
+    Widget row(SizedEntry e, [VoidCallback? hold]) => _Row(
       entry: e,
       ofParent: parent > 0 ? e.item.size / parent : 0,
       selected: _selected.contains(e.item.path),
       onTap: () => _tap(e.item),
       onOpen: e.item.isDir ? null : () => openEntry(context, _entry(e.item)),
       onToggle: () => _toggle(e.item.path),
+      onLongPress: hold,
     );
-    return ListView.builder(
+    final list = ListView.builder(
       controller: _scroll,
       key: PageStorageKey(_shown?.$1),
       padding: _listPadding,
@@ -371,8 +373,18 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
       prototypeItem: row(entries.first), // linhas da mesma altura: rolar longe não mede tudo no caminho
       itemBuilder: (context, i) {
         if (i >= entries.length - 50) _loadMore();
-        return row(entries[i]);
+        return DragSelectItem(index: i, builder: (_, hold) => row(entries[i], hold));
       },
+    );
+    return DragSelect<String>(
+      selected: _selected,
+      keyAt: (i) => i < entries.length ? entries[i].item.path : null,
+      onChanged: (next) => setState(
+        () => _selected
+          ..clear()
+          ..addAll(next),
+      ),
+      child: list,
     );
   }
 
@@ -506,11 +518,13 @@ class _Row extends StatelessWidget {
     required this.onTap,
     required this.onOpen,
     required this.onToggle,
+    this.onLongPress,
   });
   final SizedEntry entry;
   final double ofParent; // fração do total da pasta aberta: quanto a linha se enche
   final bool selected;
   final VoidCallback onTap, onToggle;
+  final VoidCallback? onLongPress;
   final VoidCallback? onOpen; // toque no ícone de um arquivo: abre mesmo com itens selecionados
 
   @override
@@ -528,7 +542,7 @@ class _Row extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          onLongPress: onToggle,
+          onLongPress: onLongPress,
           // Como no ES: a própria linha se enche conforme o peso do item na pasta aberta.
           child: CustomPaint(
             painter: _FillPainter(ofParent.clamp(0, 1).toDouble(), bar.withValues(alpha: .32)),
