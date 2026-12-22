@@ -104,6 +104,25 @@ void main() {
     await tester.pump();
     expect(bar, findsOneWidget);
     expect(find.text('30 itens · Nome ↑'), findsOneWidget);
+
+    // Fixar vários pela seleção: vão juntos para o começo; repetir com todos fixados solta.
+    final ctrl = BrowserController.instance;
+    final picked = [tab.visible[20].path, tab.visible[25].path];
+    Future<void> more(String label) async {
+      picked.forEach(ctrl.toggleSelect);
+      await tester.pump();
+      await tester.tap(find.text('Mais'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+      await tester.pumpAndSettle();
+    }
+
+    await more('Fixar no topo');
+    expect([for (final e in tab.visible.take(2)) e.path], picked);
+    expect(tab.selected, isEmpty);
+    await more('Desafixar do topo');
+    expect([tab.visible[20].path, tab.visible[25].path], picked);
     Future<void> back() async {
       await tester.binding.handlePopRoute();
       await tester.pump();

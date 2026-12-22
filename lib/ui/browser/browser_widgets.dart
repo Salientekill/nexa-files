@@ -273,6 +273,8 @@ class SelectionActions extends StatelessWidget {
     // Limpar a seleção tira esta barra da tela; as ações usam o contexto do navegador, que continua montado.
     final outer = Navigator.of(context).context;
     final paths = [for (final e in entries) e.path];
+    final app = AppState.instance;
+    final pinned = paths.every(app.isPinned);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -299,6 +301,16 @@ class SelectionActions extends StatelessWidget {
                     );
                   },
                 ),
+              ListTile(
+                leading: const LineIcon(Icons.push_pin_rounded),
+                title: Text(pinned ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  app.setPinned(paths, pinned: !pinned);
+                  controller.clearSelection();
+                  controller.refresh(quiet: true);
+                },
+              ),
               ListTile(
                 leading: const LineIcon(Icons.share_rounded),
                 title: Text(context.l10n.browserSend),

@@ -786,8 +786,10 @@ class AppState extends ChangeNotifier {
 
   bool isPinned(String path) => pinnedPaths.contains(path);
 
-  void togglePinned(String path) {
-    pinnedPaths = List.unmodifiable(isPinned(path) ? pinnedPaths.where((p) => p != path) : [...pinnedPaths, path]);
+  /// Fixa ou solta vários de uma vez.
+  void setPinned(Iterable<String> paths, {required bool pinned}) {
+    final set = paths.toSet();
+    pinnedPaths = List.unmodifiable([...pinnedPaths.where((p) => !set.contains(p)), if (pinned) ...set]);
     notifyListeners();
     _save();
   }

@@ -629,6 +629,15 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
+              leading: LineIcon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
+              title: Text(app.isPinned(e.path) ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
+              onTap: () {
+                close();
+                app.setPinned([e.path], pinned: !app.isPinned(e.path));
+                ctrl.refresh(quiet: true);
+              },
+            ),
+            ListTile(
               leading: const LineIcon(Icons.copy_rounded),
               title: Text(context.l10n.copy),
               onTap: () {
@@ -836,15 +845,6 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               onTap: () {
                 close();
                 app.toggleBookmark(e.path);
-              },
-            ),
-            ListTile(
-              leading: LineIcon(app.isPinned(e.path) ? Icons.push_pin_rounded : Icons.push_pin_outlined),
-              title: Text(app.isPinned(e.path) ? context.l10n.browserUnpinFromTop : context.l10n.browserPinToTop),
-              onTap: () {
-                close();
-                app.togglePinned(e.path);
-                BrowserController.instance.refresh();
               },
             ),
             ListTile(
