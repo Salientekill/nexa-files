@@ -42,8 +42,8 @@ class _SettingsPageState extends State<SettingsPage> {
       final muted = Theme.of(context).colorScheme.onSurfaceVariant;
       final q = _plain((_query ?? '').trim());
       final topics = [
-        for (final t in _topics(l))
-          if (q.isEmpty || _plain('${t.title} ${t.hint}').contains(q)) t,
+        for (final (i, t) in _topics(l).indexed)
+          if (q.isEmpty || _plain('${t.title} ${t.hint}').contains(q)) (i, t),
       ];
       return PopScope(
         canPop: _query == null,
@@ -71,18 +71,14 @@ class _SettingsPageState extends State<SettingsPage> {
           body: ListView(
             padding: EdgeInsets.fromLTRB(12, 4, 12, 24 + MediaQuery.paddingOf(context).bottom),
             children: [
-              for (final t in topics)
+              for (final (i, t) in topics)
                 LineRow(
                   height: 56,
                   icon: IconBadge(t.icon, t.color, size: 40),
                   title: t.title,
                   subtitle: t.hint,
                   trailing: LineIcon(Icons.chevron_right_rounded, size: 18, stroke: 2, color: muted),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => _TopicPage(title: t.title, body: t.body),
-                    ),
-                  ),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _TopicPage(i))),
                 ),
               if (topics.isEmpty)
                 Padding(
@@ -109,22 +105,26 @@ String _plain(String s) {
 
 typedef _Body = List<Widget> Function(BuildContext context, Settings s);
 
-/// Uma página de tópico: redesenha sozinha quando as configurações mudam.
+/// Uma página de tópico: redesenha sozinha quando as configurações mudam, inclusive o título ao trocar de idioma.
 class _TopicPage extends StatelessWidget {
-  const _TopicPage({required this.title, required this.body});
-  final String title;
-  final _Body body;
+  const _TopicPage(this.index);
+
+  /// Posição em [_topics].
+  final int index;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: AppState.instance,
-    builder: (context, _) => Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: body(context, AppState.instance.settings),
-      ),
-    ),
+    builder: (context, _) {
+      final topic = _topics(context.l10n)[index];
+      return Scaffold(
+        appBar: AppBar(title: Text(topic.title)),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: topic.body(context, AppState.instance.settings),
+        ),
+      );
+    },
   );
 }
 

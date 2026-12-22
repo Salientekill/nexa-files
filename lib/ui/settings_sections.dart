@@ -324,12 +324,23 @@ class _Choice<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  Widget build(BuildContext context) => DropdownButton<T>(
-    value: options.contains(value) ? value : null,
-    hint: Text(label(value)),
-    underline: const SizedBox.shrink(),
-    items: [for (final o in options) DropdownMenuItem(value: o, child: Text(label(o)))],
-    onChanged: (v) => v == null ? null : onChanged(v),
+  Widget build(BuildContext context) => PopupMenuButton<T>(
+    // Ocupa só a opção atual; o DropdownButton reservava a largura da mais comprida e espremia o título.
+    initialValue: value,
+    tooltip: '',
+    position: PopupMenuPosition.under,
+    onSelected: onChanged,
+    itemBuilder: (_) => [for (final o in options) PopupMenuItem(value: o, child: Text(label(o)))],
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 48, maxWidth: MediaQuery.sizeOf(context).width * 0.45),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(label(value), style: Theme.of(context).textTheme.titleMedium)),
+          const Icon(Icons.arrow_drop_down),
+        ],
+      ),
+    ),
   );
 }
 
