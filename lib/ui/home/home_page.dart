@@ -229,8 +229,7 @@ class _StorageCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              // Azul no dia a dia; vermelho só quando falta espaço de verdade.
-              UsageRing(f, size: 48, stroke: 5, color: f >= .9 ? UsageBar.statusColor(f) : scheme.primary),
+              UsageRing(f, size: 48, stroke: 5),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -300,7 +299,7 @@ class _AnalyzeCard extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, int freeable) {
-    final low = (volume?.usedFraction ?? 0) >= .9;
+    final low = almostFull(volume?.usedFraction ?? 0);
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: InkWell(
@@ -310,7 +309,7 @@ class _AnalyzeCard extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              LineIcon(Icons.donut_large_rounded, size: 40, color: low ? UsageBar.statusColor(.95) : scheme.primary),
+              LineIcon(Icons.donut_large_rounded, size: 40, color: low ? usageColor(1, scheme) : scheme.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 import 'media_player.dart';
 import 'now_playing.dart';
 
@@ -67,7 +68,7 @@ class _MiniPlayer extends StatelessWidget {
                           ? Image.memory(np.art!, width: 40, height: 40, fit: BoxFit.cover, gaplessPlayback: true)
                           : SizedBox.square(
                               dimension: 40,
-                              child: Icon(Icons.music_note_rounded, color: scheme.primary),
+                              child: LineIcon(Icons.music_note_rounded, color: scheme.primary),
                             ),
                     ),
                     const SizedBox(width: 12),
@@ -92,18 +93,23 @@ class _MiniPlayer extends StatelessWidget {
                         ],
                       ),
                     ),
+                    // Sem `tooltip`: esta barra fica fora do navegador, onde não há Overlay para a dica aparecer.
                     IconButton(
-                      tooltip: v.isPlaying ? l.viewerPause : l.viewerPlay,
-                      icon: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                      icon: LineIcon(
+                        v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        semanticLabel: v.isPlaying ? l.viewerPause : l.viewerPlay,
+                      ),
                       onPressed: np.toggle,
                     ),
                     if (np.queue!.nextIndex() != null)
                       IconButton(
-                        tooltip: l.viewerNextTrack,
-                        icon: const Icon(Icons.skip_next_rounded),
+                        icon: LineIcon(Icons.skip_next_rounded, semanticLabel: l.viewerNextTrack),
                         onPressed: np.next,
                       ),
-                    IconButton(tooltip: l.viewerStopMusic, icon: const Icon(Icons.close_rounded), onPressed: np.stop),
+                    IconButton(
+                      icon: LineIcon(Icons.close_rounded, semanticLabel: l.viewerStopMusic),
+                      onPressed: np.stop,
+                    ),
                     const SizedBox(width: 4),
                   ],
                 ),

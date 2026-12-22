@@ -38,11 +38,10 @@ class IconBadge extends StatelessWidget {
 
 /// Anel de uso com a porcentagem no meio (mesma linguagem do card de armazenamento da tela inicial).
 class UsageRing extends StatelessWidget {
-  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5, this.color});
+  const UsageRing(this.fraction, {super.key, this.size = 42, this.stroke = 4.5});
   final double fraction;
   final double size;
   final double stroke;
-  final Color? color; // null = cor de status
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -62,7 +61,7 @@ class UsageRing extends StatelessWidget {
               value: f,
               strokeWidth: stroke,
               strokeCap: StrokeCap.round,
-              color: color ?? UsageBar.statusColor(fraction),
+              color: usageColor(fraction, Theme.of(context).colorScheme),
               backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
           ),
@@ -160,29 +159,16 @@ class LineRow extends StatelessWidget {
   );
 }
 
-/// Barra de uso com cor de status (verde / âmbar a partir de 75% / vermelho a partir de 90%).
-class UsageBar extends StatelessWidget {
-  const UsageBar(this.fraction, {super.key, this.height = 10});
-  final double fraction;
-  final double height;
+/// Cor do quanto o armazenamento está cheio: a do app até 69%, amarelo de 70 a 89% e vermelho de 90% em diante.
+/// Conta a porcentagem arredondada, a mesma que aparece escrita ao lado.
+Color usageColor(double fraction, ColorScheme scheme) => switch ((fraction * 100).round()) {
+  >= 90 => const Color(0xFFE5484D),
+  >= 70 => const Color(0xFFF5A524),
+  _ => scheme.primary,
+};
 
-  static Color statusColor(double f) => f >= .9
-      ? const Color(0xFFE5484D)
-      : f >= .75
-      ? const Color(0xFFF5A524)
-      : const Color(0xFF17A34A);
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(height),
-    child: LinearProgressIndicator(
-      value: fraction.clamp(0, 1),
-      minHeight: height,
-      color: statusColor(fraction),
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-    ),
-  );
-}
+/// Quase cheio: a hora de sugerir uma limpeza.
+bool almostFull(double fraction) => (fraction * 100).round() >= 90;
 
 /// Aviso que a pessoa precisa ler antes de seguir: ícone e negrito, numa linha só dele.
 class WarningText extends StatelessWidget {

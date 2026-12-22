@@ -197,6 +197,8 @@ void notifyTransfer(TransferTask task) {
     notice.finish(ok: ok, text: task.errors.isNotEmpty ? task.errors.first : formatBytes(task.doneBytes));
   }
 
+  // Já agora: o Android só deixa proteger a tarefa (TaskService) enquanto o app está na tela.
+  tick();
   task.addListener(tick);
 }
 

@@ -273,7 +273,7 @@ class _VolumeRow extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: f,
                           minHeight: 4,
-                          color: f >= .9 ? UsageBar.statusColor(f) : scheme.primary,
+                          color: usageColor(f, scheme),
                           backgroundColor: scheme.surfaceContainerHighest,
                         ),
                       ),

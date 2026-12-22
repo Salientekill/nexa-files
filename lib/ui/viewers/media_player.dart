@@ -14,6 +14,7 @@ import 'music_actions.dart';
 import 'now_playing.dart';
 import 'player_menu.dart';
 import 'video_controls.dart' show playbackSpeeds;
+import '../widgets/line_icon.dart';
 
 const _replayIcons = {5: Icons.replay_5_rounded, 10: Icons.replay_10_rounded, 30: Icons.replay_30_rounded};
 const _forwardIcons = {5: Icons.forward_5_rounded, 10: Icons.forward_10_rounded, 30: Icons.forward_30_rounded};
@@ -104,11 +105,11 @@ class _MediaPlayerState extends State<MediaPlayer> {
             IconButton(
               tooltip: l.viewerLyrics,
               isSelected: _showLyrics,
-              icon: const Icon(Icons.lyrics_outlined),
-              selectedIcon: const Icon(Icons.lyrics_rounded),
+              icon: const LineIcon(Icons.lyrics_outlined),
+              selectedIcon: const LineIcon(Icons.lyrics_rounded),
               onPressed: () => setState(() => _showLyrics = !_showLyrics),
             ),
-          IconButton(tooltip: l.viewerQueue, icon: const Icon(Icons.queue_music_rounded), onPressed: _showQueue),
+          IconButton(tooltip: l.viewerQueue, icon: const LineIcon(Icons.queue_music_rounded), onPressed: _showQueue),
           PopupMenuButton<String>(
             tooltip: l.viewerMoreOptions,
             onSelected: (a) => switch (a) {
@@ -212,7 +213,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   width: 200,
                   height: 200,
                   decoration: BoxDecoration(gradient: LinearGradient(colors: [scheme.primary, scheme.tertiary])),
-                  child: Icon(Icons.music_note_rounded, size: 96, color: scheme.onPrimary),
+                  child: LineIcon(Icons.music_note_rounded, size: 96, color: scheme.onPrimary),
                 ),
         ),
         const SizedBox(height: 24),
@@ -291,25 +292,25 @@ class _MediaPlayerState extends State<MediaPlayer> {
                 IconButton(
                   tooltip: _q.shuffle ? context.l10n.viewerShuffleOn : context.l10n.viewerShuffleOff,
                   color: _q.shuffle ? scheme.primary : fg,
-                  icon: const Icon(Icons.shuffle_rounded),
+                  icon: const LineIcon(Icons.shuffle_rounded),
                   onPressed: () => _np.setQueue(_q.withShuffle(!_q.shuffle)),
                 ),
                 IconButton(
                   color: fg,
                   tooltip: playlist ? context.l10n.viewerPrevious : context.l10n.viewerSeekBack(step),
-                  icon: Icon(playlist ? Icons.skip_previous_rounded : _replayIcons[step] ?? Icons.replay_rounded),
+                  icon: LineIcon(playlist ? Icons.skip_previous_rounded : _replayIcons[step] ?? Icons.replay_rounded),
                   onPressed: playlist ? _np.previous : () => c.seekTo(v.position - Duration(seconds: step)),
                 ),
                 IconButton.filled(
                   iconSize: 36,
                   tooltip: v.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
-                  icon: Icon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                  icon: LineIcon(v.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
                   onPressed: _np.toggle,
                 ),
                 IconButton(
                   color: fg,
                   tooltip: playlist ? context.l10n.viewerNextTrack : context.l10n.viewerSeekForward(step),
-                  icon: Icon(playlist ? Icons.skip_next_rounded : _forwardIcons[step] ?? Icons.forward_rounded),
+                  icon: LineIcon(playlist ? Icons.skip_next_rounded : _forwardIcons[step] ?? Icons.forward_rounded),
                   onPressed: !playlist
                       ? () => c.seekTo(v.position + Duration(seconds: step))
                       : _hasNext
@@ -323,7 +324,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
                     LoopMode.one => context.l10n.viewerRepeatOne,
                   },
                   color: _q.repeat == LoopMode.off ? fg : scheme.primary,
-                  icon: Icon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+                  icon: LineIcon(_q.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
                   onPressed: () => _np.setQueue(_q.cycleRepeat()),
                 ),
               ],
@@ -368,7 +369,7 @@ class _MediaPlayerState extends State<MediaPlayer> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 trailing: TextButton.icon(
-                  icon: const Icon(Icons.playlist_add_rounded),
+                  icon: const LineIcon(Icons.playlist_add_rounded),
                   label: Text(ctx.l10n.save),
                   onPressed: () => addToPlaylist(ctx, [..._queue]),
                 ),
@@ -387,10 +388,10 @@ class _MediaPlayerState extends State<MediaPlayer> {
                       color: Theme.of(ctx).colorScheme.errorContainer,
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.only(right: 24),
-                      child: const Icon(Icons.delete_rounded),
+                      child: const LineIcon(Icons.delete_rounded),
                     ),
                     child: ListTile(
-                      leading: Icon(i == _index ? Icons.equalizer_rounded : Icons.music_note_rounded),
+                      leading: LineIcon(i == _index ? Icons.equalizer_rounded : Icons.music_note_rounded),
                       title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
                       selected: i == _index,
                       onTap: () {

@@ -24,6 +24,7 @@ import 'timeline_player.dart';
 import 'timeline_render.dart';
 import 'timeline_sheets.dart';
 import 'timeline_strip.dart';
+import '../../widgets/line_icon.dart';
 
 const _thumbCount = 12;
 const _undoLimit = 50;
@@ -201,12 +202,12 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.movie_rounded),
+              leading: const LineIcon(Icons.movie_rounded),
               title: Text(l.timelineAddVideos),
               onTap: () => Navigator.pop(ctx, FileKind.video),
             ),
             ListTile(
-              leading: const Icon(Icons.image_rounded),
+              leading: const LineIcon(Icons.image_rounded),
               title: Text(l.timelineAddPhotos),
               onTap: () => Navigator.pop(ctx, FileKind.image),
             ),
@@ -384,16 +385,16 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: IconButton(tooltip: l.close, icon: const Icon(Icons.close_rounded), onPressed: _leave),
+          leading: IconButton(tooltip: l.close, icon: const LineIcon(Icons.close_rounded), onPressed: _leave),
           actions: [
             IconButton(
               tooltip: l.timelineUndo,
-              icon: const Icon(Icons.undo_rounded),
+              icon: const LineIcon(Icons.undo_rounded),
               onPressed: _undo.isEmpty ? null : () => _restore(undo: true),
             ),
             IconButton(
               tooltip: l.timelineRedo,
-              icon: const Icon(Icons.redo_rounded),
+              icon: const LineIcon(Icons.redo_rounded),
               onPressed: _redo.isEmpty ? null : () => _restore(undo: false),
             ),
             Padding(
@@ -408,7 +409,7 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
                     ? const CircularProgressIndicator()
                     : FilledButton.icon(
                         onPressed: _pickClips,
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const LineIcon(Icons.add_rounded),
                         label: Text(l.timelineAdd),
                       ),
               )
@@ -498,7 +499,7 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
       IconButton(
         tooltip: _player.playing ? l.timelinePause : l.timelinePlay,
         iconSize: 34,
-        icon: Icon(_player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+        icon: LineIcon(_player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
         onPressed: _toggle,
       ),
       Expanded(
@@ -507,12 +508,12 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
           children: [
             IconButton(
               tooltip: l.timelineZoomOut,
-              icon: const Icon(Icons.zoom_out_rounded),
+              icon: const LineIcon(Icons.zoom_out_rounded),
               onPressed: () => setState(() => _scale = max(2, _scale / 1.6)),
             ),
             IconButton(
               tooltip: l.timelineZoomIn,
-              icon: const Icon(Icons.zoom_in_rounded),
+              icon: const LineIcon(Icons.zoom_in_rounded),
               onPressed: () => setState(() => _scale = min(240, _scale * 1.6)),
             ),
             const SizedBox(width: 8),
@@ -567,9 +568,13 @@ class _TimelinePageState extends State<TimelinePage> with SingleTickerProviderSt
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon),
+                    LineIcon(icon),
                     const SizedBox(height: 4),
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
+                    // Nome comprido ("Velocidade") encolhe para caber em vez de ser cortado.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(label, maxLines: 1, style: const TextStyle(fontSize: 11.5)),
+                    ),
                   ],
                 ),
               ),

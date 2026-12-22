@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/fs.dart';
 import '../../../core/timeline.dart';
 import '../../../l10n/l10n.dart';
+import '../../widgets/line_icon.dart';
 
 const _clipHeight = 60.0, _spanHeight = 34.0, _handle = 18.0, _square = 64.0;
 
@@ -110,7 +111,7 @@ class _TimelineStripState extends State<TimelineStrip> {
         right: left ? Radius.zero : const Radius.circular(8),
       ),
     ),
-    child: Icon(
+    child: LineIcon(
       left ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
       size: 18,
       color: ThemeData.estimateBrightnessForColor(color) == Brightness.dark ? Colors.white : Colors.black,
@@ -270,7 +271,7 @@ class _TimelineStripState extends State<TimelineStrip> {
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: Colors.black54),
               ),
-              child: Icon(
+              child: LineIcon(
                 set ? Icons.compare_rounded : Icons.add_rounded,
                 size: 16,
                 color: set ? scheme.onPrimary : Colors.black,

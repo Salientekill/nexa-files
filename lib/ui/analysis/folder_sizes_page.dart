@@ -484,7 +484,11 @@ class _FolderSizesPageState extends State<FolderSizesPage> {
           child: Row(
             children: [
               cell(context.l10n.analysisPartTotal, formatBytes(v.total)),
-              cell(context.l10n.analysisUsed, formatBytes(v.used), UsageBar.statusColor(v.used / v.total)),
+              cell(
+                context.l10n.analysisUsed,
+                formatBytes(v.used),
+                usageColor(v.used / v.total, Theme.of(context).colorScheme),
+              ),
               cell(context.l10n.analysisFree, formatBytes(v.free)),
             ],
           ),

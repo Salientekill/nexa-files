@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 
 import 'fs.dart';
+import 'moved_paths.dart';
 
 const _maxEntries = 300;
 
@@ -62,6 +63,15 @@ class ResumeStore {
     await _write();
   }
 
+  /// Vídeos renomeados ou movidos: a posição vai junto.
+  static Future<void> moved(Map<String, String> moves) async {
+    final next = movedKeys(await _load(), moves);
+    if (next == null) return;
+    _cache = next;
+    _totals = movedKeys(_totals, moves) ?? _totals;
+    await _write();
+  }
+
   /// Esquece todas as posições salvas. Devolve quantos vídeos tinham posição.
   static Future<int> clear() async {
     final count = (await _load()).length;
@@ -103,6 +113,14 @@ class VideoSeen {
   /// Chegou depois do primeiro uso e nunca foi aberto. false enquanto não carregou.
   static bool isNew(String path, DateTime modified) =>
       _since != null && modified.isAfter(_since!) && !_seen.contains(path);
+
+  static Future<void> moved(Map<String, String> moves) async {
+    if (_since == null) return; // ainda não usado nesta sessão: no pior caso a marca NOVO volta
+    final now = [..._seen], next = movedPaths(now, moves);
+    if (identical(now, next)) return;
+    _seen = {...next};
+    await _write();
+  }
 
   static Future<void> markSeen(String path) async {
     await preload();
@@ -152,6 +170,14 @@ class TrackStore {
     while (next.length > _maxEntries) {
       next.remove(next.keys.first);
     }
+    await _write(next);
+  }
+
+  static Future<void> moved(Map<String, String> moves) async {
+    if (movedKeys(await _load(), moves) case final next?) await _write(next);
+  }
+
+  static Future<void> _write(Map<String, List<int>> next) async {
     _cache = next;
     try {
       await (await _file()).writeAsString(jsonEncode(next));

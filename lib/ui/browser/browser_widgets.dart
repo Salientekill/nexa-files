@@ -111,33 +111,48 @@ class PasteBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = AppState.instance;
     final clip = app.clipboard!;
-    final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final ink = Theme.of(context).colorScheme.onSurface;
+    final history = app.clipHistory.length > 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Card(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 6, 6),
-          child: Row(
-            children: [
-              LineIcon(clip.cut ? Icons.content_cut_rounded : Icons.copy_rounded, color: scheme.onSurface),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  clip.cut
-                      ? context.l10n.browserPasteToMove(clip.paths.length)
-                      : context.l10n.browserPasteToCopy(clip.paths.length),
-                  style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
-                ),
-              ),
-              if (app.clipHistory.length > 1)
-                IconButton(
-                  tooltip: context.l10n.browserClipboard,
-                  icon: LineIcon(Icons.history_rounded, color: scheme.onSurface),
-                  onPressed: () => showClipboardSheet(context, targetDir),
-                ),
-              TextButton(onPressed: app.clearClipboard, child: Text(context.l10n.cancel)),
-              FilledButton(onPressed: () => pasteFlow(context, targetDir), child: Text(context.l10n.browserPasteHere)),
-            ],
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // No celular, com o histórico junto, não cabe tudo: sai o ícone e "Cancelar" vira um X.
+              final tight = history && box.maxWidth < 420;
+              return Row(
+                children: [
+                  if (!tight) ...[
+                    LineIcon(clip.cut ? Icons.content_cut_rounded : Icons.copy_rounded, color: ink),
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      clip.cut ? l.browserPasteToMove(clip.paths.length) : l.browserPasteToCopy(clip.paths.length),
+                      style: TextStyle(color: ink, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (history)
+                    IconButton(
+                      tooltip: l.browserClipboard,
+                      icon: LineIcon(Icons.history_rounded, color: ink),
+                      onPressed: () => showClipboardSheet(context, targetDir),
+                    ),
+                  if (tight)
+                    IconButton(
+                      tooltip: l.cancel,
+                      icon: LineIcon(Icons.close_rounded, color: ink),
+                      onPressed: app.clearClipboard,
+                    )
+                  else
+                    TextButton(onPressed: app.clearClipboard, child: Text(l.cancel)),
+                  FilledButton(onPressed: () => pasteFlow(context, targetDir), child: Text(l.browserPasteHere)),
+                ],
+              );
+            },
           ),
         ),
       ),

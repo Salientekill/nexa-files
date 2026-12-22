@@ -2,6 +2,7 @@ import 'package:fvp/mdk.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 /// Legenda escolhida: desligada, arquivo .srt/.vtt ao lado do vídeo ou uma faixa embutida (índice >= 0).
 const subtitleOff = -2;
@@ -96,9 +97,9 @@ Future<(int, int)?> showTracksSheet(
     isScrollControlled: true,
     builder: (ctx) {
       Widget option(String label, bool selected, (int, int) value, {IconData? icon}) => ListTile(
-        leading: Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
+        leading: LineIcon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded),
         title: Text(label),
-        trailing: icon == null ? null : Icon(icon, size: 18),
+        trailing: icon == null ? null : LineIcon(icon, size: 18),
         selected: selected,
         onTap: () => Navigator.pop(ctx, value),
       );
@@ -128,7 +129,7 @@ Future<(int, int)?> showTracksSheet(
                 ), icon: Icons.description_rounded),
               for (var i = 0; i < tracks.subtitles.length; i++) option(tracks.subtitles[i], i == subtitle, (audio, i)),
               ListTile(
-                leading: const Icon(Icons.file_open_rounded),
+                leading: const LineIcon(Icons.file_open_rounded),
                 title: Text(ctx.l10n.viewerImportSubtitleItem),
                 subtitle: Text(ctx.l10n.viewerImportSubtitleHint),
                 onTap: () => Navigator.pop(ctx, (audio, subtitleImport)),

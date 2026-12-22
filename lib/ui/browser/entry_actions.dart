@@ -166,6 +166,14 @@ Future<List<String>> _filesForShare(List<FsEntry> entries) async {
   return out;
 }
 
+Future<String> _rename(String path, String name) async {
+  final newPath = await renameEntry(path, name);
+  AppState.instance.pathsMoved({path: newPath});
+  await scanMedia([path, newPath]);
+  BrowserController.instance.refresh();
+  return newPath;
+}
+
 Future<void> renameFlow(BuildContext context, FsEntry e) async {
   final name = await promptText(
     context,
@@ -176,9 +184,22 @@ Future<void> renameFlow(BuildContext context, FsEntry e) async {
   );
   if (name == null || name == e.name) return;
   try {
-    final newPath = await renameEntry(e.path, name);
-    await scanMedia([e.path, newPath]);
-    BrowserController.instance.refresh();
+    final newPath = await _rename(e.path, name);
+    if (!context.mounted) return;
+    showSnack(
+      context,
+      context.l10n.browserRenamedTo(baseName(newPath)),
+      action: (
+        context.l10n.viewerUndo,
+        () async {
+          try {
+            await _rename(newPath, e.name);
+          } on FileSystemException catch (err) {
+            if (context.mounted) showSnack(context, err.message);
+          }
+        },
+      ),
+    );
   } on FileSystemException catch (err) {
     if (context.mounted) showSnack(context, err.message);
   }
@@ -289,7 +310,10 @@ Future<void> _undoTrash(BuildContext context, List<TrashItem> items) async {
       final target = await AppState.instance.trash.restore(it);
       back.add(target);
       // O lugar original foi ocupado nesse meio-tempo: o item volta com outro nome, ao lado.
-      if (target != it.originalPath) renamed++;
+      if (target != it.originalPath) {
+        renamed++;
+        AppState.instance.pathsMoved({it.originalPath: target});
+      }
     } on FileSystemException {
       // O item segue na lixeira, de onde ainda dá para restaurar à mão.
       failed++;

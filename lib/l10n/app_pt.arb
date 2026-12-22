@@ -3519,6 +3519,8 @@
   "uiTabNetwork": "Rede",
   "uiTaskPreparing": "Preparando…",
   "uiTaskMoved": "Movido",
+  "uiTaskUndone": "Desfeito",
+  "coreUndoing": "Desfazendo",
   "uiTaskCopied": "Copiado",
   "uiTaskFailed": "Falhou",
   "uiTaskCancelled": "Cancelado",
@@ -4348,5 +4350,13 @@
   "appearanceDensity": "Lista de arquivos",
   "appearanceDensityNormal": "Normal",
   "appearanceDensityCompact": "Compacta",
-  "appearanceReset": "Voltar ao visual do Nexa"
+  "appearanceReset": "Voltar ao visual do Nexa",
+  "browserRenamedTo": "Renomeado para {name}",
+  "@browserRenamedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

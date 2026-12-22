@@ -29,6 +29,7 @@ import 'player_menu.dart';
 import 'subtitle_files.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
+import '../widgets/line_icon.dart';
 
 enum _Drag { none, seek, brightness, volume, pan }
 
@@ -698,7 +699,7 @@ class _VideoPageState extends State<VideoPage> {
         child: IconButton.filled(
           style: IconButton.styleFrom(backgroundColor: Colors.white24),
           tooltip: context.l10n.viewerUnlock,
-          icon: const Icon(Icons.lock_rounded, color: Colors.white),
+          icon: const LineIcon(Icons.lock_rounded, color: Colors.white),
           onPressed: () {
             setState(() => _locked = false);
             _scheduleHide();
@@ -810,7 +811,7 @@ class _VideoPageState extends State<VideoPage> {
       isScrollControlled: true,
       builder: (ctx) {
         Widget item(String id, IconData icon, String title, [String? sub]) => ListTile(
-          leading: Icon(icon),
+          leading: LineIcon(icon),
           title: Text(title),
           subtitle: sub == null ? null : Text(sub),
           onTap: () => Navigator.pop(ctx, id),
@@ -888,7 +889,7 @@ class _VideoPageState extends State<VideoPage> {
                 controller: ScrollController(initialScrollOffset: (_index * 56.0 - 112).clamp(0, double.infinity)),
                 itemCount: _queue.length,
                 itemBuilder: (_, i) => ListTile(
-                  leading: Icon(i == _index ? Icons.play_arrow_rounded : Icons.movie_outlined),
+                  leading: LineIcon(i == _index ? Icons.play_arrow_rounded : Icons.movie_outlined),
                   title: Text(baseName(_queue[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
                   selected: i == _index,
                   onTap: () => Navigator.pop(ctx, i),

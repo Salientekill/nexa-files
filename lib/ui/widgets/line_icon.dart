@@ -302,6 +302,38 @@ final Map<IconData, String> _paths = {
   Icons.settings_rounded: 'M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4',
   Icons.star_rounded: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z',
   Icons.lan_rounded: 'M9 4h6v5H9zM4 15h6v5H4zM14 15h6v5h-6zM12 9v3M7 15v-3h10v3',
+  // Players e editor de vídeo (tocar e pausar ficam cheios, como em todo player)
+  Icons.volume_up_rounded: 'M4 10v4h3l5 4V6l-5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11',
+  Icons.volume_off_rounded: 'M4 10v4h3l5 4V6l-5 4zM16 10l4 4M20 10l-4 4',
+  Icons.replay_rounded: 'M8 5.66a7.5 7.5 0 1 1-3.4 4.9M9 2.6L8 5.66l3.1.5',
+  Icons.replay_5_rounded:
+      'M8 5.66a7.5 7.5 0 1 1-3.4 4.9M9 2.6L8 5.66l3.1.5M13.6 10h-3v2.1h1.5a1.45 1.45 0 0 1 0 2.9h-1.6',
+  Icons.replay_10_rounded: 'M8 5.66a7.5 7.5 0 1 1-3.4 4.9M9 2.6L8 5.66l3.1.5M9.2 10.8l1-.8v5M14 10a1.3 1.3 0 0 0-1.3 1.3v2.4a1.3 1.3 0 0 0 2.6 0v-2.4a1.3 1.3 0 0 0-1.3-1.3',
+  Icons.replay_30_rounded: 'M8 5.66a7.5 7.5 0 1 1-3.4 4.9M9 2.6L8 5.66l3.1.5M8.5 10h2.4l-1.3 1.9a1.55 1.55 0 1 1-1.3 2.3M14.6 10a1.3 1.3 0 0 0-1.3 1.3v2.4a1.3 1.3 0 0 0 2.6 0v-2.4a1.3 1.3 0 0 0-1.3-1.3',
+  Icons.forward_5_rounded:
+      'M16 5.66a7.5 7.5 0 1 0 3.4 4.9M15 2.6l1 3.06-3.1.5M13.6 10h-3v2.1h1.5a1.45 1.45 0 0 1 0 2.9h-1.6',
+  Icons.forward_10_rounded: 'M16 5.66a7.5 7.5 0 1 0 3.4 4.9M15 2.6l1 3.06-3.1.5M9.2 10.8l1-.8v5M14 10a1.3 1.3 0 0 0-1.3 1.3v2.4a1.3 1.3 0 0 0 2.6 0v-2.4a1.3 1.3 0 0 0-1.3-1.3',
+  Icons.forward_30_rounded: 'M16 5.66a7.5 7.5 0 1 0 3.4 4.9M15 2.6l1 3.06-3.1.5M8.5 10h2.4l-1.3 1.9a1.55 1.55 0 1 1-1.3 2.3M14.6 10a1.3 1.3 0 0 0-1.3 1.3v2.4a1.3 1.3 0 0 0 2.6 0v-2.4a1.3 1.3 0 0 0-1.3-1.3',
+  Icons.lyrics_outlined: 'M4 6h12M4 11h7M4 16h5M17 17V9l3 1M17 17a2 2 0 1 1-2-2h2',
+  Icons.lyrics_rounded: 'M4 6h12M4 11h7M4 16h5M17 17V9l3 1M17 17a2 2 0 1 1-2-2h2',
+  Icons.shuffle_rounded: 'M4 7h3l9 10h4M4 17h3l3-3.3M13 10.3L16 7h4M18 5l2 2-2 2M18 15l2 2-2 2',
+  Icons.skip_previous_rounded: 'M18 6v12l-9-6zM6 6v12',
+  Icons.skip_next_rounded: 'M6 6v12l9-6zM18 6v12',
+  Icons.repeat_rounded: 'M5 11V9a2 2 0 0 1 2-2h11M16 5l2 2-2 2M19 13v2a2 2 0 0 1-2 2H6M8 15l-2 2 2 2',
+  Icons.repeat_one_rounded:
+      'M5 11V9a2 2 0 0 1 2-2h11M16 5l2 2-2 2M19 13v2a2 2 0 0 1-2 2H6M8 15l-2 2 2 2M11.3 10.8l1-.8v4',
+  Icons.equalizer_rounded: 'M6 19v-6M12 19V5M18 19v-9',
+  Icons.timer_off_rounded: 'M12 5a8 8 0 1 0 0 16a8 8 0 1 0 0-16M10 2h4M4 4l16 17',
+  Icons.fit_screen_rounded: 'M4 8V5h4M16 5h4v3M20 16v3h-4M8 19H4v-3M8 9h8v6H8z',
+  Icons.crop_16_9_rounded: 'M3 7h18v10H3z',
+  Icons.crop_landscape_rounded: 'M4 6h16v12H4z',
+  Icons.panorama_wide_angle_rounded: 'M4 6c5 1.5 11 1.5 16 0v12c-5-1.5-11-1.5-16 0z',
+  Icons.crop_square_rounded: 'M5 5h14v14H5z',
+  Icons.closed_caption_rounded: 'M3 5h18v14H3zM10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3',
+  Icons.closed_caption_off_rounded: 'M3 5h18v14H3zM10.5 10.5a2 2 0 1 0 0 3M17 10.5a2 2 0 1 0 0 3M4 3l16 18',
+  Icons.picture_in_picture_alt_rounded: 'M3 5h18v14H3zM12 12h6v4h-6z',
+  Icons.graphic_eq_rounded: 'M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4',
+  Icons.bedtime_rounded: 'M19 14.5a7.5 7.5 0 1 1-9-9.5a7 7 0 0 0 9 9.5z',
 };
 
 @visibleForTesting
