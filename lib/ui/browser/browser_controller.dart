@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart' show ChangeNotifier, IconData, Ico
 
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
+import '../../core/moved_paths.dart';
 import '../../core/transfer.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/common.dart' show volumeIcon;
@@ -61,9 +62,30 @@ class BrowserTab {
 /// Estado do navegador (várias abas). Único no app para que outras telas possam abrir pastas nele.
 class BrowserController extends ChangeNotifier {
   BrowserController._() {
-    AppState.instance.addListener(_onAppState);
+    AppState.instance
+      ..addListener(_onAppState)
+      ..onPathsMoved = _onPathsMoved;
   }
   static final instance = BrowserController._();
+
+  /// Pasta renomeada ou movida: a janela que está nela (ou dentro dela) segue junto, com o histórico.
+  void _onPathsMoved(Map<String, String> moves) {
+    for (final t in [...tabs, ?_idle]) {
+      final path = movedPath(t.path, moves);
+      t.root = movedPath(t.root, moves);
+      for (final list in [t.history, t.forward]) {
+        for (var i = 0; i < list.length; i++) {
+          list[i] = movedPath(list[i], moves);
+        }
+      }
+      if (path == t.path) continue;
+      t
+        ..path = path
+        ..entries = const []
+        ..selected.clear();
+      if (identical(t, tabs.isEmpty ? _idle : tabs[index])) refresh();
+    }
+  }
 
   /// Abas abertas; pode estar vazia (só o Início).
   final List<BrowserTab> tabs = [];

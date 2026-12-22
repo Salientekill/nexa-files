@@ -70,6 +70,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
     /** O motor Dart morre com a Activity: nenhuma notificação pode ficar com botões mortos. */
     fun dispose() {
         activity.unregisterReceiver(receiver)
+        TaskService.releaseAll()
         shown.forEach { nm.cancel(it) }
         PlaybackService.stop(activity)
         nm.cancel(MEDIA_ID)
@@ -87,6 +88,7 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
                 }
                 "cancel" -> {
                     val id = call.argument<Int>("id") ?: 0
+                    TaskService.release(id, keep = false)
                     nm.cancel(id)
                     shown.remove(id)
                     result.success(null)
@@ -135,7 +137,6 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
 
     @Suppress("MissingPermission") // areNotificationsEnabled() cobre o POST_NOTIFICATIONS negado
     private fun show(call: MethodCall) {
-        if (!nm.areNotificationsEnabled()) return
         val id = requireNotNull(call.argument<Int>("id")) { "id ausente" }
         val progress = call.argument<Double>("progress") // null = sem barra; < 0 = indeterminada
         val ongoing = call.argument<Boolean>("ongoing") == true
@@ -149,7 +150,11 @@ class NotifyBridge(private val activity: Activity, private val channel: MethodCh
             .setContentIntent(openApp())
         if (progress != null) b.setProgress(1000, (progress.coerceIn(0.0, 1.0) * 1000).toInt(), progress < 0)
         call.argument<String>("action")?.let { label -> b.addAction(0, label, pending(ACTION_TASK, id, "action")) }
-        nm.notify(id, b.build())
+        val n = b.build()
+        // O serviço vale mesmo com as notificações desligadas: o Android só não as mostra.
+        if (ongoing) TaskService.hold(activity, id, n) else TaskService.release(id, keep = true)
+        if (!nm.areNotificationsEnabled()) return
+        nm.notify(id, n)
         shown.add(id)
     }
 

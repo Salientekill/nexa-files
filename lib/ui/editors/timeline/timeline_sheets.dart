@@ -3,6 +3,7 @@ import 'package:pro_video_editor/pro_video_editor.dart' show ClipTransitionType;
 
 import '../../../core/timeline.dart';
 import '../../../l10n/l10n.dart';
+import '../../widgets/line_icon.dart';
 
 Future<T?> _sheet<T>(BuildContext context, String title, List<Widget> Function(BuildContext, StateSetter) body) =>
     showModalBottomSheet<T>(
@@ -48,7 +49,7 @@ Future<(double, bool)?> pickVolume(BuildContext context, double volume, {bool? d
     return [
       Row(
         children: [
-          Icon(v == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded),
+          LineIcon(v == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded),
           Expanded(
             child: Slider(
               value: v.clamp(0, 1),

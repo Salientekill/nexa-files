@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/l10n.dart';
+import '../widgets/line_icon.dart';
 
 String formatClock(Duration d) {
   final s = d.inSeconds.abs();
@@ -173,7 +174,7 @@ class _VideoControlsState extends State<VideoControls> {
                     icon: AnimatedRotation(
                       turns: _panel ? .5 : 0,
                       duration: const Duration(milliseconds: 200),
-                      child: const Icon(Icons.expand_more_rounded, size: 30),
+                      child: const LineIcon(Icons.expand_more_rounded, size: 30),
                     ),
                     onPressed: () => _setPanel(!_panel),
                   ),
@@ -191,7 +192,7 @@ class _VideoControlsState extends State<VideoControls> {
                         IconButton(
                           iconSize: 40,
                           tooltip: context.l10n.viewerPrevVideo,
-                          icon: const Icon(Icons.skip_previous_rounded),
+                          icon: const LineIcon(Icons.skip_previous_rounded),
                           onPressed: hasPrevious ? onPrevious : null,
                         ),
                         const SizedBox(width: 28),
@@ -199,14 +200,14 @@ class _VideoControlsState extends State<VideoControls> {
                           iconSize: 48,
                           style: IconButton.styleFrom(backgroundColor: Colors.white24),
                           tooltip: value.isPlaying ? context.l10n.viewerPause : context.l10n.viewerPlay,
-                          icon: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: fg),
+                          icon: LineIcon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, color: fg),
                           onPressed: onPlayPause,
                         ),
                         const SizedBox(width: 28),
                         IconButton(
                           iconSize: 40,
                           tooltip: context.l10n.viewerNextVideo,
-                          icon: const Icon(Icons.skip_next_rounded),
+                          icon: const LineIcon(Icons.skip_next_rounded),
                           onPressed: hasNext ? onNext : null,
                         ),
                       ],
@@ -274,7 +275,7 @@ class _VideoControlsState extends State<VideoControls> {
                 children: [
                   IconButton(
                     tooltip: context.l10n.viewerLockControls,
-                    icon: const Icon(Icons.lock_open_rounded),
+                    icon: const LineIcon(Icons.lock_open_rounded),
                     onPressed: onLock,
                   ),
                   Text(formatClock(value.position)),
@@ -396,7 +397,7 @@ class _PanelButton extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: Colors.white),
+            LineIcon(icon, color: Colors.white),
             const SizedBox(height: 6),
             Text(
               label,

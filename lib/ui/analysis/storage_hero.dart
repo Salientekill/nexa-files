@@ -66,10 +66,7 @@ class _StorageHeroState extends State<StorageHero> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    if (v != null) ...[
-                      UsageRing(used, size: 64, stroke: 6.7, color: used >= .9 ? null : scheme.primary),
-                      const SizedBox(width: 12),
-                    ],
+                    if (v != null) ...[UsageRing(used, size: 64, stroke: 6.7), const SizedBox(width: 12)],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

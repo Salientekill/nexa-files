@@ -145,4 +145,19 @@ void main() {
     final paint = find.descendant(of: find.byType(LineIcon), matching: find.byType(CustomPaint));
     expect(tester.getSize(paint), const Size.square(48));
   });
+
+  test('cor do armazenamento: do app até 69%, amarelo de 70 a 89%, vermelho de 90 em diante', () {
+    final scheme = appScheme(blue, Brightness.dark);
+    const amber = Color(0xFFF5A524), red = Color(0xFFE5484D);
+    expect([
+      for (final f in [0.0, .5, .69, .694]) usageColor(f, scheme),
+    ], everyElement(blue));
+    expect([
+      for (final f in [.696, .70, .84, .89, .894]) usageColor(f, scheme),
+    ], everyElement(amber));
+    expect([
+      for (final f in [.896, .90, 1.0]) usageColor(f, scheme),
+    ], everyElement(red));
+    expect([almostFull(.89), almostFull(.90)], [false, true]);
+  });
 }

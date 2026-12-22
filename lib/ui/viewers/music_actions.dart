@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/fs.dart';
 import '../../core/notifications.dart';
@@ -12,9 +11,6 @@ import '../widgets/error_text.dart';
 import '../widgets/line_icon.dart';
 
 /// Playlists salvas, "Adicionar à playlist" e "Definir como toque" (player e menu do arquivo).
-Future<PlaylistStore> playlistStore() async =>
-    PlaylistStore(joinPath((await getApplicationSupportDirectory()).path, 'playlists.json'));
-
 String? _validName(String v) => v.trim().isEmpty ? currentL10n.viewerEnterName : null;
 
 /// Escolhe uma playlist existente ou cria uma nova e acrescenta [paths].

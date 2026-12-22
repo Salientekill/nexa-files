@@ -12,7 +12,6 @@ colors:
   nexa-blue: "#6CB4FF"
   nexa-blue-bg: "#12263D"
   nexa-blue-light-theme: "#1A66B8"
-  status-ok: "#17A34A"
   status-warn: "#F5A524"
   status-danger: "#E5484D"
   accent-image: "#F59E0B"
@@ -131,7 +130,7 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 - **Folders** are two flat layers, `folder-back` and `folder-front`, drawn in `lib/ui/widgets/folder_icon.dart`. Known folders carry a dark emblem; app folders carry the app icon in the bottom-right corner with a dark outline.
 
 ### Status
-- **Status Green / Amber / Red** (`status-ok`, `status-warn`, `status-danger`): only for usage fullness via `UsageBar.statusColor` (amber from 75%, red from 90%). Not decorative.
+- **Storage level** (`usageColor` in `common.dart`): the app accent up to 69%, amber (`status-warn`) from 70 to 89%, red (`status-danger`) from 90%. Only for how full a storage is, on every ring and bar that shows it. Not decorative.
 
 ### Neutral
 - **OLED Black** (`oled-black`): scaffold, app bar, `surface` and `surfaceContainerLowest`.
@@ -210,8 +209,8 @@ IconBadge 48 over a one-line 12.5px label, 16px ink radius, optional corner badg
 - Grouped navigation is one Card containing ListTiles (each with an IconBadge leading and a chevron trailing), as on Análise tools, Rede "Transferir e fazer backup", Configurações sections.
 - Hero card: a single tappable Card, 20px padding, IconBadge 56, 17px/800 title, `onSurfaceVariant` subtitle, chevron (Rede Wi-Fi card).
 
-### UsageRing / UsageBar
-UsageRing: circular progress with round cap, primary color (status red from 90%), `surfaceContainerHighest` track, percentage centered (800 weight); animates 0 to value in 700ms easeOutCubic. UsageBar: linear equivalent, fully rounded.
+### UsageRing
+UsageRing: circular progress with round cap, `usageColor`, `surfaceContainerHighest` track, percentage centered (800 weight); animates 0 to value in 700ms easeOutCubic.
 
 ### SectionHeader
 Title (titleMedium, 700) with optional trailing widget, padding 20 top / 10 bottom / 4 sides. Sentence case, a real label for the card below.
@@ -254,7 +253,7 @@ Icon style, folders and bar travel in the theme as `NexaStyle` (a `ThemeExtensio
 ### Do:
 - **Do** give every new feature a color in `hubTools()` and read it with `toolColor('<id>')` wherever that feature appears.
 - **Do** put lists inside a 16px Card with IconBadge leading icons and a chevron for navigation.
-- **Do** start every group with `SectionHeader` and reuse `EmptyState`, `UsageRing`/`UsageBar`, `ThemePicker`, `confirm`, `promptText`, `showSnack`.
+- **Do** start every group with `SectionHeader` and reuse `EmptyState`, `UsageRing`, `LineRow`, `confirm`, `promptText`, `showSnack`.
 - **Do** keep pure black as the default ground and keep containers neutral.
 - **Do** honor `MediaQuery.disableAnimations` in any new animation.
 - **Do** use `FileKind.color` for charts and file-type icons.

@@ -5,6 +5,7 @@ import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../l10n/l10n.dart';
 import 'video_controls.dart' show formatClock;
+import '../widgets/line_icon.dart';
 
 // Diálogos do menu "Mais" do player de vídeo (recursos do MX Player).
 
@@ -129,7 +130,7 @@ Future<void> showSubtitleStyleSheet(BuildContext context) => showModalBottomShee
                         child: CircleAvatar(
                           radius: 18,
                           backgroundColor: Color(c),
-                          child: c == s.subtitleColor ? const Icon(Icons.check_rounded, color: Colors.black) : null,
+                          child: c == s.subtitleColor ? const LineIcon(Icons.check_rounded, color: Colors.black) : null,
                         ),
                       ),
                     ),
@@ -279,7 +280,7 @@ Future<int?> pickSleepTimer(BuildContext context, {required bool active, String?
             ListTile(title: Text(endLabel ?? ctx.l10n.viewerSleepEndOfThisVideo), onTap: () => Navigator.pop(ctx, -1)),
             if (active)
               ListTile(
-                leading: const Icon(Icons.timer_off_rounded),
+                leading: const LineIcon(Icons.timer_off_rounded),
                 title: Text(ctx.l10n.viewerSleepTurnOff),
                 onTap: () => Navigator.pop(ctx, 0),
               ),

@@ -10,6 +10,7 @@ import '../../../core/timeline.dart';
 import '../../../l10n/l10n.dart';
 import '../../widgets/common.dart';
 import '../../widgets/file_picker_page.dart';
+import '../../widgets/line_icon.dart';
 
 const _green = ChromaKey.greenScreen(), _blue = ChromaKey.blueScreen();
 
@@ -158,7 +159,7 @@ class _GreenSheetState extends State<_GreenSheet> {
   Widget _chip(String label, bool selected, VoidCallback onTap, {Color? dot, IconData? icon}) => ChoiceChip(
     showCheckmark: false,
     avatar: icon != null
-        ? Icon(icon, size: 18)
+        ? LineIcon(icon, size: 18)
         : dot != null
         ? CircleAvatar(backgroundColor: dot)
         : null,

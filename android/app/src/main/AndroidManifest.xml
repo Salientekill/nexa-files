@@ -21,6 +21,10 @@
     <!-- Música com a tela desligada: serviço em primeiro plano do tipo "reprodução de mídia". -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Cópia, download, envio ou servidor ligado com o app fora da tela: serviço do tipo "sincronização de dados"
+         e o processador acordado enquanto durar. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- "Definir como toque": o usuário libera em Modificar configurações do sistema. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Espaço por app (app, dados, cache): o usuário libera em Acesso ao uso; opcional. -->
@@ -43,6 +47,10 @@
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name=".TaskService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

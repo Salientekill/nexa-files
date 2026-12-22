@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_state.dart';
 import '../../core/batch_rename.dart';
 import '../../core/fs.dart';
 import '../browser/browser_controller.dart';
@@ -64,15 +65,34 @@ class _BatchRenamePageState extends State<BatchRenamePage> {
     ),
   };
 
+  static Future<int> _rename(String dir, List<String> from, List<String> to) async {
+    final n = await applyRename(dir, from, to);
+    AppState.instance.pathsMoved({
+      for (var i = 0; i < from.length; i++)
+        if (from[i] != to[i]) joinPath(dir, from[i]): joinPath(dir, to[i]),
+    });
+    BrowserController.instance.refresh();
+    return n;
+  }
+
   Future<void> _apply(List<(String, String?)> plan) async {
     setState(() => _busy = true);
     try {
-      final n = await applyRename(widget.dir, widget.names, [for (final (name, _) in plan) name]);
-      BrowserController.instance
-        ..clearSelection()
-        ..refresh();
+      final names = [for (final (name, _) in plan) name];
+      final n = await _rename(widget.dir, widget.names, names);
+      BrowserController.instance.clearSelection();
       if (!mounted) return;
-      showSnack(context, context.l10n.toolsItemsRenamed(n));
+      showSnack(
+        context,
+        context.l10n.toolsItemsRenamed(n),
+        action: n == 0
+            ? null
+            : (
+                context.l10n.viewerUndo,
+                // Falhou (algum já mudou de novo): applyRename desfaz a si mesmo e tudo fica como está.
+                () => _rename(widget.dir, names, widget.names).then((_) {}, onError: (Object e) => debugPrint('$e')),
+              ),
+      );
       Navigator.pop(context);
     } on Exception catch (e) {
       if (mounted) showSnack(context, context.l10n.toolsRenameFailed(describeError(e)));

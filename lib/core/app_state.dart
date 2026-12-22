@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -5,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:path_provider/path_provider.dart';
 
+import 'play_queue.dart' show playlistStore;
+import 'resume_store.dart';
+import 'moved_paths.dart';
 import '../l10n/l10n.dart' show appLocale, currentL10n, resolveAppLocale;
 import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
@@ -784,6 +788,40 @@ class AppState extends ChangeNotifier {
     _save();
   }
 
+  /// Avisa o navegador, para as janelas abertas seguirem a pasta.
+  void Function(Map<String, String> moves)? onPathsMoved;
+
+  /// Itens renomeados ou movidos pelo Nexa ([moves]: antigo -> novo): favoritos, fixados, ocultos, janelas e pastas
+  /// escolhidas continuam valendo no endereço novo. Sem isto, um item oculto reaparecia só por ser renomeado.
+  void pathsMoved(Map<String, String> moves) {
+    if (moves.isEmpty) return;
+    bookmarks = movedPaths(bookmarks, moves);
+    favoritePhotos = movedPaths(favoritePhotos, moves);
+    hiddenPaths = movedPaths(hiddenPaths, moves);
+    pinnedPaths = movedPaths(pinnedPaths, moves);
+    recentDirs = movedPaths(recentDirs, moves);
+    recentFiles = movedPaths(recentFiles, moves);
+    defaultTabs = movedPaths(defaultTabs, moves);
+    if (clipboard case final c?) clipboard = ClipboardData(movedPaths(c.paths, moves), cut: c.cut, time: c.time);
+    String dir(String d) => d.isEmpty ? d : movedPath(d, moves);
+    settings = settings.copyWith(
+      homeDir: dir(settings.homeDir),
+      downloadDir: dir(settings.downloadDir),
+      receiveDir: dir(settings.receiveDir),
+      lastSaveDir: dir(settings.lastSaveDir),
+      appBackupDir: dir(settings.appBackupDir),
+    );
+    onPathsMoved?.call(moves);
+    notifyListeners();
+    _save();
+    unawaited(ResumeStore.moved(moves));
+    unawaited(VideoSeen.moved(moves));
+    unawaited(TrackStore.moved(moves));
+    unawaited(
+      playlistStore().then((s) => s.moved(moves)).catchError((Object e) => debugPrint('Playlists não atualizadas: $e')),
+    );
+  }
+
   bool isPinned(String path) => pinnedPaths.contains(path);
 
   /// Fixa ou solta vários de uma vez.
@@ -855,8 +893,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     task.run().then((_) {
       StorageIndexService.instance.markDirty(task.touched);
+      // Também quando parou no meio: o que já foi movido mudou de lugar.
+      pathsMoved(task.moved);
       if (task.state == TransferState.done && task.errors.isEmpty) {
-        Future.delayed(const Duration(seconds: 4), () {
+        // Com "Desfazer" o cartão fica mais tempo.
+        Future.delayed(Duration(seconds: task.undoable ? 10 : 4), () {
           if (tasks.contains(task)) dismissTask(task);
         });
       }

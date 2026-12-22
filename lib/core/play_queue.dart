@@ -2,6 +2,10 @@ import 'dart:math';
 
 import 'fs.dart';
 
+import 'package:path_provider/path_provider.dart';
+
+import 'moved_paths.dart';
+
 enum LoopMode { off, all, one }
 
 /// Fila do player de música, imutável: cada edição devolve uma fila nova.
@@ -108,6 +112,10 @@ class Playlist {
 /// Decodifica o JSON salvo, ignorando entradas corrompidas.
 List<Playlist> decodePlaylists(Object? json) => json is List ? [for (final j in json) ?Playlist.fromJson(j)] : const [];
 
+/// As playlists do app.
+Future<PlaylistStore> playlistStore() async =>
+    PlaylistStore(joinPath((await getApplicationSupportDirectory()).path, 'playlists.json'));
+
 /// Playlists em JSON na pasta de suporte do app. Cada operação lê, altera e grava (arquivo pequeno).
 class PlaylistStore {
   PlaylistStore(this.path);
@@ -133,6 +141,12 @@ class PlaylistStore {
 
   Future<List<Playlist>> rename(String from, String to) =>
       _edit((all) => [for (final p in all) p.name == from ? Playlist(to, p.paths) : p]);
+
+  /// Músicas renomeadas ou movidas continuam nas playlists.
+  Future<void> moved(Map<String, String> moves) async {
+    if (!(await load()).any((p) => p.paths.any((s) => movedPath(s, moves) != s))) return;
+    await _edit((all) => [for (final p in all) Playlist(p.name, movedPaths(p.paths, moves))]);
+  }
 
   Future<List<Playlist>> delete(String name) => _edit((all) => [...all.where((p) => p.name != name)]);
 }

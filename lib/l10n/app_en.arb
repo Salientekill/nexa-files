@@ -1444,6 +1444,8 @@
   "uiTabNetwork": "Network",
   "uiTaskPreparing": "Preparing…",
   "uiTaskMoved": "Moved",
+  "uiTaskUndone": "Undone",
+  "coreUndoing": "Undoing",
   "uiTaskCopied": "Copied",
   "uiTaskFailed": "Failed",
   "uiTaskCancelled": "Canceled",
@@ -1966,5 +1968,6 @@
   "appearanceDensity": "File list",
   "appearanceDensityNormal": "Normal",
   "appearanceDensityCompact": "Compact",
-  "appearanceReset": "Back to the Nexa look"
+  "appearanceReset": "Back to the Nexa look",
+  "browserRenamedTo": "Renamed to {name}"
 }

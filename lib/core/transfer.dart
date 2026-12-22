@@ -19,7 +19,25 @@ class TransferTask extends ChangeNotifier {
     required this.targetDir,
     required this.move,
     this.policy = ConflictPolicy.keepBoth,
-  });
+  }) : _back = null;
+
+  /// Desfaz [done]: cada item volta para a pasta e o nome que tinha.
+  TransferTask.undo(TransferTask done)
+    : sources = [...done.moved.values],
+      targetDir = parentOf(done.moved.keys.first),
+      move = true,
+      policy = ConflictPolicy.keepBoth,
+      _back = {for (final e in done.moved.entries) e.value: e.key};
+
+  final Map<String, String>? _back; // ao desfazer: onde está -> onde estava
+
+  /// Itens de [sources] que saíram do lugar: onde estavam -> onde ficaram.
+  final Map<String, String> moved = {};
+  bool _replacedAny = false;
+
+  /// Dá para voltar atrás? Só um "mover" que terminou bem e não substituiu nada: o que foi substituído não volta.
+  bool get undoable =>
+      move && _back == null && state == TransferState.done && errors.isEmpty && !_replacedAny && moved.isNotEmpty;
 
   final List<String> sources;
   final String targetDir;
@@ -37,10 +55,19 @@ class TransferTask extends ChangeNotifier {
   bool _cancel = false;
   final _clock = Stopwatch(); // desde que os bytes começaram a andar
   final _sizes = <String, int>{}; // origem -> bytes, medidos uma vez só
+  final _landed =
+      <String, String>{}; // origem -> destino, quando não foi o pedido ("substituir" que virou "manter os dois")
   final _placed = <String>{}; // destinos gravados nesta tarefa, em minúsculas (o Android e o Windows não diferenciam)
   DateTime _lastNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
-  String get title => move ? currentL10n.coreMoving : currentL10n.coreCopying;
+  /// É o "Desfazer" de outra tarefa.
+  bool get undoing => _back != null;
+
+  String get title => undoing
+      ? currentL10n.coreUndoing
+      : move
+      ? currentL10n.coreMoving
+      : currentL10n.coreCopying;
   double get progress => totalBytes > 0 ? (doneBytes / totalBytes).clamp(0, 1) : 0;
   bool get finished => state.index >= TransferState.done.index;
 
@@ -56,7 +83,15 @@ class TransferTask extends ChangeNotifier {
 
   /// Caminhos locais que mudaram, para atualizar o índice: destinos (inclusive os sobrescritos, que não
   /// mudam o mtime da pasta) e, ao mover, as origens.
-  List<String> get touched => [for (final s in sources) joinPath(targetDir, baseName(s)), if (move) ...sources];
+  List<String> get touched => [
+    for (final s in sources) _back?[s] ?? joinPath(targetDir, baseName(s)),
+    if (move) ...sources,
+  ];
+
+  String _dirFor(String source) => switch (_back?[source]) {
+    final was? => parentOf(was),
+    null => targetDir,
+  };
 
   /// Média em bytes/s; null no primeiro segundo (ainda não diz nada).
   int? get speed =>
@@ -98,7 +133,8 @@ class TransferTask extends ChangeNotifier {
         // Também pelo caminho real: "/sdcard/DCIM" e "/storage/emulated/0/DCIM" são a mesma pasta, e copiar
         // uma para dentro da outra só pararia com o disco cheio. A origem em si não é resolvida: mover um
         // link para dentro da pasta que ele aponta é legítimo.
-        if (isWithin(s, targetDir) || isWithin(joinPath(_real(parentOf(s)), baseName(s)), _real(targetDir))) {
+        final into = _dirFor(s);
+        if (isWithin(s, into) || isWithin(joinPath(_real(parentOf(s)), baseName(s)), _real(into))) {
           throw FileSystemException(currentL10n.coreCopyIntoItself, s);
         }
       }
@@ -116,7 +152,9 @@ class TransferTask extends ChangeNotifier {
         touched
           ..add(s)
           ..add(dest);
-        replace ? await _replace(s, dest) : await _transfer(s, dest);
+        _replacedAny = _replacedAny || replace;
+        final ok = replace ? await _replace(s, dest) : await _transfer(s, dest);
+        if (move && ok) moved[s] = _landed.remove(s) ?? dest;
       }
       state = _cancel ? TransferState.cancelled : TransferState.done;
       await scanMedia(touched);
@@ -157,7 +195,7 @@ class TransferTask extends ChangeNotifier {
     }
     // Arquivo com o nome de uma pasta (ou o contrário): substituir apagaria tudo o que há nela. Ficam os dois.
     if (isRealDir(source) != isRealDir(dest)) {
-      return _transfer(source, await uniquePath(parentOf(dest), baseName(dest)));
+      return _transfer(source, _landed[source] = await uniquePath(parentOf(dest), baseName(dest)));
     }
     // Mesmo volume: um rename troca o destino de uma vez (rename do POSIX e MoveFileEx com REPLACE_EXISTING
     // no Windows substituem atomicamente). Nunca há um momento sem nenhuma das duas versões.
@@ -181,7 +219,7 @@ class TransferTask extends ChangeNotifier {
 
   /// (destino, substituir?) ou null para pular.
   Future<(String, bool)?> _destinationFor(String source) async {
-    final name = baseName(source);
+    final name = baseName(_back?[source] ?? source), targetDir = _dirFor(source);
     final dest = joinPath(targetDir, name);
     if (await entryType(dest) == FileSystemEntityType.notFound) return (dest, false);
     if ((isWithin(dest, source) && isWithin(source, dest)) || await _sameItem(source, dest)) {
@@ -260,7 +298,7 @@ class TransferTask extends ChangeNotifier {
   /// o antigo). Com pasta de um dos lados ficam os dois: juntar pastas pelo SAF não foi feito.
   Future<bool> _safReplace(String source, String dest) async {
     if (await entryType(source) != FileSystemEntityType.file || await entryType(dest) != FileSystemEntityType.file) {
-      return _transfer(source, await uniquePath(parentOf(dest), baseName(dest)));
+      return _transfer(source, _landed[source] = await uniquePath(parentOf(dest), baseName(dest)));
     }
     current = baseName(source);
     final from = await safDoc(source);

@@ -57,6 +57,7 @@ class _TaskCard extends StatelessWidget {
         switch (task) {
           RemoteTransferTask(isUpload: true) => context.l10n.uiTaskUploaded,
           RemoteTransferTask() => context.l10n.uiTaskDownloaded,
+          _ when task.undoing => context.l10n.uiTaskUndone,
           _ => task.move ? context.l10n.uiTaskMoved : context.l10n.uiTaskCopied,
         },
       ),
@@ -109,6 +110,14 @@ class _TaskCard extends StatelessWidget {
                         AppState.instance.startTask(t.retry());
                       },
                       child: Text(context.l10n.retry, style: TextStyle(color: scheme.primary)),
+                    ),
+                  if (task.undoable)
+                    TextButton(
+                      onPressed: () {
+                        AppState.instance.dismissTask(task);
+                        AppState.instance.startTask(TransferTask.undo(task));
+                      },
+                      child: Text(context.l10n.viewerUndo, style: TextStyle(color: scheme.primary)),
                     ),
                   TextButton(
                     onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
