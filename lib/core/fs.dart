@@ -205,11 +205,26 @@ Future<int> countItems(String dir, {required bool hidden}) => Isolate.run(
   () => Directory(dir).listSync(followLinks: false).where((x) => hidden || !baseName(x.path).startsWith('.')).length,
 );
 
+/// Dados de [path] (segue links), ou null se não existe. Funciona também em Android/data|obb liberada pelo SAF.
 Future<FsEntry?> statEntry(String path) async {
+  if (await safDoc(path) case final doc?) return safStat(doc, path);
   final st = await FileStat.stat(path);
   if (st.type == FileSystemEntityType.notFound) return null;
   final isDir = st.type == FileSystemEntityType.directory;
   return FsEntry(path: path, isDir: isDir, size: isDir ? 0 : st.size, modified: st.modified);
+}
+
+/// Como [statEntry], mas só para arquivo que dá para ler: pasta, pipe e socket dão null.
+Future<FsEntry?> statFile(String path) async {
+  if (await safDoc(path) == null && !await File(path).exists()) return null;
+  final e = await statEntry(path);
+  return e == null || e.isDir ? null : e;
+}
+
+/// Conteúdo de [path] a partir de [start], também em Android/data|obb liberada pelo SAF (onde File não abre nada).
+Future<Stream<List<int>>> openFile(String path, [int start = 0]) async {
+  if (await safDoc(path) case final doc?) return safOpenRead(doc, path, start);
+  return File(path).openRead(start);
 }
 
 /// Retorna a mensagem de erro, ou null se o nome é válido em Android e Windows.
@@ -451,6 +466,11 @@ String? resolveInside(String root, String rel) {
   var probe = full;
   while (FileSystemEntity.typeSync(probe, followLinks: false) == FileSystemEntityType.notFound && probe != root) {
     probe = parentOf(probe);
+  }
+  // Raiz dentro de Android/data|obb: o File não a enxerga, então não há link comum para conferir, e só o SAF (que
+  // não segue links nem sai da pasta liberada) consegue abrir algo dali.
+  if (probe == root && safDocId(root) != null && FileSystemEntity.typeSync(root) == FileSystemEntityType.notFound) {
+    return full;
   }
   try {
     final real = File(probe).resolveSymbolicLinksSync();
