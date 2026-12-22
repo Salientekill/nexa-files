@@ -81,7 +81,7 @@ components:
   icon-badge:
     textColor: "{colors.badge-ink}"
     rounded: "{rounded.badge}"
-    size: "40px (lists), 36px (settings/analysis), 32px (drawer), 48px (tool grid), 56px (hero)"
+    size: "40px (lists), 36px (settings topics), 44px (tool grid), 52px (home categories)"
   tool-tile:
     typography: "{typography.tile-label}"
     rounded: "{rounded.tile}"
@@ -126,7 +126,7 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 
 ### Feature palette (the per-feature colors)
 - **Tool colors** live in `lib/ui/home/hub_tools.dart` (`HubTool.color`, one per tool id). Read them anywhere with `toolColor('<id>')` (e.g. `toolColor('clean')`, `toolColor('backup')`, `toolColor('pc')`).
-- **File-kind accents** live in `lib/core/file_kinds.dart` as `FileKind.accent` (`accent-*` tokens). Used for category buttons, drawer library entries, and the Análise "Por tipo de arquivo" list.
+- **File-kind accents** live in `lib/core/file_kinds.dart` as `FileKind.accent` (`accent-*` tokens). Used for category buttons, file icons in lists, and the Análise "Por tipo de arquivo" list.
 - **Chart colors** are `FileKind.color(brightness)`: the colorblind-validated categorical palette with light/dark variants. Charts, treemaps and file-type icons in the browser use this, never `.accent`.
 - **Folders** are two flat layers, `folder-back` and `folder-front`, drawn in `lib/ui/widgets/folder_icon.dart`. Known folders carry a dark emblem; app folders carry the app icon in the bottom-right corner with a dark outline.
 
@@ -167,6 +167,9 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 - Tool grids: 5 columns on home (8 above 600px wide); 4 columns in Caixa de ferramentas (6 above 600px), fixed 92px row height.
 - Shell: `FloatingNavBar` (58px capsule, radius 22, 12px from the edges, content scrolls under it) below 840px. Only the active tab shows its label; every tab responds across its full share of the width. With files selected in Arquivos the action bar replaces it.
 - Window strip (`tab_strip.dart`): 32px chips, radius 10, 48px touch height; the active one is `secondaryContainer` with a 2px primary line at the bottom. The boxed number is how many windows are open.
+- All four tabs share the same top: window strip, then a 48px bar with ☰ (or the up arrow in Arquivos), title 20/700 and ⋮. Back closes the drawer, then returns to Início, then leaves the app.
+- Lists (`LineRow`, `EntryListTile`): 40px icon, 12px gap, name 13.5-14.5/500, detail 11.5-12 in `onSurfaceVariant`, no card around. File rows are 56px with a 1px hairline on top.
+- Selection: 22px checkbox at the end of the row, row tinted with half-strength `secondaryContainer`, `FloatingBar` with the actions. Marking a file never moves the list.
 - Home sections (tools, Recentes, Favoritos) sit straight on the background, no card. Recentes is a flat list of the last 4 files.
 - At 840px and wider: NavigationRail with app icon. Four tabs: Início, Arquivos, Análise, Rede. The drawer belongs to the shell Scaffold so it covers the bottom bar.
 - Touch targets at least 48dp; text scales with the system font size.
@@ -176,6 +179,8 @@ Nexa blue for chrome, a fixed categorical palette for features, black for the gr
 Flat and tonal. Cards, app bar (`scrolledUnderElevation: 0`, transparent tint) and navigation are elevation 0; depth is the neutral surface ladder on black.
 
 ### Named Rules
+**The Blue Marks Rule.** Blue marks what is active or tappable: a chip, a pill, an outline, a value. It never fills a card, a bar or a panel. Snackbars, menus, dialogs, the paste bar and the copy progress use the same grey raised surface with a 1px line as the cards.
+
 **The Tonal Depth Rule.** Lift a surface by moving it one container step, never with a shadow. The one exception is the floating bottom bar. Cards carry a 1px `outlineVariant` line.
 
 ## Shapes
@@ -187,7 +192,7 @@ Soft, generous rounding everywhere: cards 16px, list tiles and inputs 16px, FAB 
 All shared widgets live in `lib/ui/widgets/common.dart` unless noted. Reuse them; do not restyle per screen.
 
 ### IconBadge (signature)
-Solid color rounded square with a white line icon at half its size. `IconBadge(icon, color, size:)`. Sizes: 40 default list leading, 36 in settings/Análise lists, 32 in the drawer, 48 in ToolTile, 52 for home categories, 56 for a hero card. Color always from `toolColor()` or `FileKind.accent`.
+Solid color rounded square with a white line icon at half its size. `IconBadge(icon, color, size:)`. Sizes: 40 default list leading, 36 inside settings topics, 44 in ToolTile, 52 for home categories, 56 for a hero card. Color always from `toolColor()` or `FileKind.accent`.
 
 ### LineIcon (`lib/ui/widgets/line_icon.dart`)
 Screens keep passing an `IconData`; if it has a drawing in the list, it renders as a 1.8 stroke on a 24 grid, otherwise it falls back to the Material icon. New drawings go only in that list.
@@ -219,7 +224,7 @@ Card with four miniature swatches (Sistema, Claro, Escuro, Preto OLED); selected
 Stock M3 via `buildTheme`: filled inputs on `surfaceContainerHighest`, borderless, 16px. Chips 10px with `outlineVariant` side; selected `secondaryContainer`. FilledButton for primary actions, TextButton for cancel; destructive confirm uses `error` fill via `confirm(destructive: true)`. Snackbars float.
 
 ### Navigation
-NavigationBar/Rail on `surfaceContainer` with `secondaryContainer` indicator; outlined icons, filled when selected. NavigationDrawer groups use 13px/700 primary group labels and 32px IconBadges.
+`FloatingNavBar` on phones, NavigationRail on wide screens, both with a `secondaryContainer` indicator and line icons. The drawer is 300px wide on `surfaceContainerLow`: storage with usage bars, favorites, trash, vault and tools as plain line icons, updates and settings at the bottom.
 
 ### Motion
 - Tab switch: fade-through keeping state (`_FadeThroughStack` in `lib/ui/shell.dart`), 260ms in easeOutCubic with 0.97 to 1 scale, 120ms out.

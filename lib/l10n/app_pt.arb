@@ -3089,7 +3089,7 @@
   "settingsAboutLegal": "© 2026 Salientekill. Sem anúncios nem rastreamento; uso comercial proibido. Nada sai do aparelho sem você pedir.",
   "settingsCheckUpdates": "Verificar atualizações ao abrir",
   "settingsCheckUpdatesHint": "Consulta o GitHub do Nexa no máximo a cada 12 horas",
-  "settingsCheckUpdatesNow": "Procurar atualização agora",
+  "settingsCheckUpdatesNow": "Verificar atualizações",
   "settingsExportDiagnostics": "Exportar diagnóstico",
   "settingsExportDiagnosticsHint": "Registros de lentidão e travamentos para Download (sem conteúdo de arquivos)",
   "settingsDevMode": "Modo desenvolvedor",
@@ -4073,7 +4073,7 @@
   "linkDeny": "Recusar",
   "linkSharingWith": "{name} está com acesso aos seus arquivos",
   "@linkSharingWith": {"placeholders": {"name": {"type": "String"}}},
-  "linkVisible": "Aparecer para outros aparelhos",
+  "linkVisible": "Visível para outros aparelhos",
   "linkVisibleHint": "Com o Nexa aberto. Ninguém abre nada sem você permitir.",
   "linkFirewall": "O celular não acha este PC?",
   "linkFirewallHint": "Libera o Nexa no Firewall do Windows, em redes privadas.",
@@ -4247,7 +4247,7 @@
   "@netCheckCodeBody": {"placeholders": {"peer": {"type": "String"}, "host": {"type": "String"}, "code": {"type": "String"}}},
   "settingsQuick": "Rápidas",
   "settingsAllTopics": "Todas as configurações",
-  "settingsTopicAppearanceHint": "Tema, cores e idioma",
+  "settingsTopicAppearanceHint": "Tema e cores",
   "settingsTopicDisplayHint": "Arquivos ocultos, miniaturas e contagem nas pastas",
   "settingsTopicFoldersHint": "Pasta inicial, de downloads e de recebidos",
   "settingsTopicPlayerHint": "Retomar, legendas, velocidade e gestos",
@@ -4335,5 +4335,13 @@
   "safBody": "Para ver e mexer nesta pasta, toque em Permitir acesso e depois em \"Usar esta pasta\".",
   "safAllow": "Permitir acesso",
   "safDeniedRoot": "O acesso não foi liberado. Abra a pasta de um app aqui e libere só ela.",
-  "safDenied": "O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta."
+  "safDenied": "O acesso não foi liberado. Este aparelho pode não permitir liberar esta pasta.",
+  "homeVersion": "versão {v}",
+  "@homeVersion": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  }
 }

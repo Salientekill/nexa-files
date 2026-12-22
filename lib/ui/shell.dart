@@ -61,6 +61,9 @@ class Shell extends StatelessWidget {
   const Shell({super.key});
 
   static final scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Menu lateral aberto. O Android precisa saber antes do gesto de voltar, senão fecha o app em vez do menu.
+  static final drawerOpen = ValueNotifier(false);
   static const _pagesKey = ValueKey('pages');
 
   static List<(IconData, String)> _destinations(AppLocalizations l) => [
@@ -80,19 +83,18 @@ class Shell extends StatelessWidget {
           index: index,
           children: const [HomePage(), BrowserPage(), AnalysisPage(), NetworkPage()],
         );
-        final tabbed = index == Nav.home || index == Nav.files;
         // O contexto é o de dentro do Scaffold: só ali o MediaQuery já conta a barra flutuante.
         Widget body(BuildContext context) => Stack(
           children: [
             Column(
               children: [
-                if (tabbed) const SafeArea(bottom: false, child: TabStrip()),
+                const SafeArea(bottom: false, child: TabStrip()),
                 Expanded(
                   // A faixa já desviou da barra de status. A chave guarda o estado das telas quando ela some.
                   key: _pagesKey,
                   child: MediaQuery.removePadding(
                     context: context,
-                    removeTop: tabbed,
+                    removeTop: true,
                     child: SwipeSwitcher(onSwipe: Nav.instance.step, child: pages),
                   ),
                 ),
@@ -107,6 +109,7 @@ class Shell extends StatelessWidget {
           return Scaffold(
             key: scaffoldKey,
             drawer: const HomeDrawer(),
+            onDrawerChanged: (open) => drawerOpen.value = open,
             drawerEnableOpenDragGesture: index == Nav.home,
             body: Row(
               children: [
@@ -135,6 +138,7 @@ class Shell extends StatelessWidget {
         return Scaffold(
           key: scaffoldKey,
           drawer: const HomeDrawer(),
+          onDrawerChanged: (open) => drawerOpen.value = open,
           drawerEnableOpenDragGesture: index == Nav.home,
           // As telas passam por baixo da barra flutuante; o Scaffold avisa a altura dela em MediaQuery.padding.
           extendBody: true,

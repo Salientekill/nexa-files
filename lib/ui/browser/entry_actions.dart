@@ -33,6 +33,7 @@ import '../viewers/video_page.dart';
 import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import '../widgets/run_each.dart';
 import '../network/cast_page.dart';
 import '../network/nearby_page.dart';
@@ -318,18 +319,18 @@ Future<ConflictPolicy?> askConflictPolicy(BuildContext context, int conflicts) =
           title: Text(context.l10n.browserConflicts(conflicts), style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
         ListTile(
-          leading: const Icon(Icons.library_add_rounded),
+          leading: const LineIcon(Icons.library_add_rounded),
           title: Text(context.l10n.browserKeepBoth),
           subtitle: Text(context.l10n.browserKeepBothHint),
           onTap: () => Navigator.pop(ctx, ConflictPolicy.keepBoth),
         ),
         ListTile(
-          leading: const Icon(Icons.swap_horiz_rounded),
+          leading: const LineIcon(Icons.swap_horiz_rounded),
           title: Text(context.l10n.replace),
           onTap: () => Navigator.pop(ctx, ConflictPolicy.overwrite),
         ),
         ListTile(
-          leading: const Icon(Icons.skip_next_rounded),
+          leading: const LineIcon(Icons.skip_next_rounded),
           title: Text(context.l10n.browserSkipDuplicates),
           onTap: () => Navigator.pop(ctx, ConflictPolicy.skip),
         ),
@@ -611,7 +612,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             const Divider(),
             if (e.isDir)
               ListTile(
-                leading: const Icon(Icons.tab_rounded),
+                leading: const LineIcon(Icons.tab_rounded),
                 title: Text(context.l10n.browserOpenInNewTab),
                 onTap: () {
                   close();
@@ -620,7 +621,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (!e.isDir)
               ListTile(
-                leading: const Icon(Icons.open_in_new_rounded),
+                leading: const LineIcon(Icons.open_in_new_rounded),
                 title: Text(context.l10n.browserOpenWith),
                 onTap: () {
                   close();
@@ -628,7 +629,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.copy_rounded),
+              leading: const LineIcon(Icons.copy_rounded),
               title: Text(context.l10n.copy),
               onTap: () {
                 close();
@@ -636,7 +637,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.content_cut_rounded),
+              leading: const LineIcon(Icons.content_cut_rounded),
               title: Text(context.l10n.browserCut),
               onTap: () {
                 close();
@@ -644,7 +645,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.drive_file_rename_outline_rounded),
+              leading: const LineIcon(Icons.drive_file_rename_outline_rounded),
               title: Text(context.l10n.rename),
               onTap: () {
                 close();
@@ -652,7 +653,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.drive_file_move_rounded),
+              leading: const LineIcon(Icons.drive_file_move_rounded),
               title: Text(context.l10n.moveTo),
               onTap: () {
                 close();
@@ -660,7 +661,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.file_copy_rounded),
+              leading: const LineIcon(Icons.file_copy_rounded),
               title: Text(context.l10n.copyTo),
               onTap: () {
                 close();
@@ -669,7 +670,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             if (e.isDir)
               ListTile(
-                leading: const Icon(Icons.difference_rounded),
+                leading: const LineIcon(Icons.difference_rounded),
                 title: Text(context.l10n.compareWith),
                 subtitle: Text(context.l10n.compareWithHint),
                 onTap: () {
@@ -678,7 +679,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.link_rounded),
+              leading: const LineIcon(Icons.link_rounded),
               title: Text(context.l10n.browserCopyPath),
               onTap: () {
                 close();
@@ -687,7 +688,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             if (!e.isDir)
               ListTile(
-                leading: const Icon(Icons.open_in_browser_rounded),
+                leading: const LineIcon(Icons.open_in_browser_rounded),
                 title: Text(context.l10n.browserOpenAs),
                 onTap: () {
                   close();
@@ -696,7 +697,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (!e.isDir && FileKind.of(e.path) == FileKind.audio) ...[
               ListTile(
-                leading: const Icon(Icons.playlist_add_rounded),
+                leading: const LineIcon(Icons.playlist_add_rounded),
                 title: Text(context.l10n.browserAddToPlaylist),
                 onTap: () {
                   close();
@@ -705,7 +706,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
               if (Platform.isAndroid)
                 ListTile(
-                  leading: const Icon(Icons.ring_volume_rounded),
+                  leading: const LineIcon(Icons.ring_volume_rounded),
                   title: Text(context.l10n.browserSetAsRingtone),
                   onTap: () {
                     close();
@@ -715,7 +716,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ],
             if (Platform.isAndroid)
               ListTile(
-                leading: const Icon(Icons.add_to_home_screen_rounded),
+                leading: const LineIcon(Icons.add_to_home_screen_rounded),
                 title: Text(context.l10n.browserAddToHomeScreen),
                 onTap: () {
                   close();
@@ -723,7 +724,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.travel_explore_rounded),
+              leading: const LineIcon(Icons.travel_explore_rounded),
               title: Text(context.l10n.browserSearchWeb),
               onTap: () {
                 close();
@@ -732,7 +733,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             if (e.kind == FileKind.image && editableImageExts.contains(e.ext))
               ListTile(
-                leading: const Icon(Icons.auto_fix_high_rounded),
+                leading: const LineIcon(Icons.auto_fix_high_rounded),
                 title: Text(context.l10n.browserEditImage),
                 onTap: () {
                   close();
@@ -741,7 +742,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (e.kind == FileKind.image && editableImageExts.contains(e.ext))
               ListTile(
-                leading: const Icon(Icons.auto_awesome_rounded),
+                leading: const LineIcon(Icons.auto_awesome_rounded),
                 title: Text(context.l10n.photoAiTitle),
                 onTap: () {
                   close();
@@ -750,7 +751,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (e.kind == FileKind.image && !e.isDir && Platform.isAndroid)
               ListTile(
-                leading: const Icon(Icons.wallpaper_rounded),
+                leading: const LineIcon(Icons.wallpaper_rounded),
                 title: Text(context.l10n.browserSetAs),
                 subtitle: Text(context.l10n.browserSetAsHint),
                 onTap: () {
@@ -760,7 +761,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (e.kind == FileKind.video && Platform.isAndroid)
               ListTile(
-                leading: const Icon(Icons.movie_edit),
+                leading: const LineIcon(Icons.movie_edit),
                 title: Text(context.l10n.browserEditVideo),
                 onTap: () {
                   close();
@@ -769,7 +770,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (!e.isDir && const {FileKind.video, FileKind.audio, FileKind.image}.contains(e.kind))
               ListTile(
-                leading: const Icon(Icons.cast_rounded),
+                leading: const LineIcon(Icons.cast_rounded),
                 title: Text(context.l10n.browserCastToTv),
                 onTap: () {
                   close();
@@ -777,7 +778,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.share_rounded),
+              leading: const LineIcon(Icons.share_rounded),
               title: Text(context.l10n.share),
               onTap: () {
                 close();
@@ -785,7 +786,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.send_to_mobile_rounded),
+              leading: const LineIcon(Icons.send_to_mobile_rounded),
               title: Text(context.l10n.browserSendToDevice),
               onTap: () {
                 close();
@@ -794,7 +795,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
             ),
             if (e.ext == 'apk')
               ListTile(
-                leading: const Icon(Icons.folder_zip_outlined),
+                leading: const LineIcon(Icons.folder_zip_outlined),
                 title: Text(context.l10n.browserViewContents),
                 onTap: () {
                   close();
@@ -803,7 +804,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             if (isArchivePath(e.path)) ...[
               ListTile(
-                leading: const Icon(Icons.unarchive_rounded),
+                leading: const LineIcon(Icons.unarchive_rounded),
                 title: Text(context.l10n.browserExtractHere),
                 onTap: () {
                   close();
@@ -811,7 +812,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.drive_folder_upload_rounded),
+                leading: const LineIcon(Icons.drive_folder_upload_rounded),
                 title: Text(context.l10n.browserExtractToEllipsis),
                 onTap: () {
                   close();
@@ -820,7 +821,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               ),
             ] else
               ListTile(
-                leading: const Icon(Icons.folder_zip_rounded),
+                leading: const LineIcon(Icons.folder_zip_rounded),
                 title: Text(context.l10n.browserCompressZip7z),
                 onTap: () {
                   close();
@@ -847,7 +848,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.visibility_off_rounded),
+              leading: const LineIcon(Icons.visibility_off_rounded),
               title: Text(context.l10n.browserHideFromList),
               onTap: () {
                 close();
@@ -855,7 +856,7 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.info_outline_rounded),
+              leading: const LineIcon(Icons.info_outline_rounded),
               title: Text(context.l10n.details),
               onTap: () {
                 close();

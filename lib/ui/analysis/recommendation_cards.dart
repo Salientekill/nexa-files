@@ -1,10 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/analysis.dart';
-import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
-import '../../core/fs.dart';
 import '../../core/insights.dart';
 import '../../l10n/l10n.dart';
 import '../home/hub_tools.dart';
@@ -15,7 +13,7 @@ import 'cleaner_page.dart';
 import 'items_page.dart';
 import 'overview_cards.dart';
 
-typedef _Spec = ({IconData icon, Color color, String title, String why, String action});
+typedef _Spec = ({IconData icon, Color color, String title, String why});
 
 _Spec _spec(Recommendation r, AppLocalizations l) => switch (r.kind) {
   RecKind.junk => (
@@ -23,110 +21,83 @@ _Spec _spec(Recommendation r, AppLocalizations l) => switch (r.kind) {
     color: toolColor('clean'),
     title: l.analysisRecJunk,
     why: l.analysisRecJunkWhy,
-    action: l.clear,
   ),
   RecKind.duplicates => (
     icon: Icons.file_copy_rounded,
     color: toolColor('dupes'),
     title: l.analysisToolDuplicates,
     why: r.estimate != null ? l.analysisRecDuplicatesEstimateWhy : l.analysisRecDuplicatesWhy,
-    action: r.estimate != null ? l.analysisCheck : l.analysisSeeAll,
   ),
   RecKind.large => (
     icon: Icons.sd_card_alert_rounded,
     color: toolColor('large'),
     title: l.analysisToolLarge,
     why: l.analysisRecLargeWhy(formatBytes(largeFileBytes)),
-    action: l.analysisSeeAll,
   ),
   RecKind.videos => (
     icon: Icons.movie_rounded,
     color: FileKind.video.accent,
     title: l.analysisRecVideos,
     why: l.analysisRecVideosWhy(formatBytes(largeVideoBytes)),
-    action: l.analysisSeeAll,
   ),
   RecKind.oldDownloads => (
     icon: Icons.download_rounded,
     color: toolColor('downloader'),
     title: l.analysisRecOldDownloads,
     why: l.analysisRecOldDownloadsWhy(oldDownloadDays),
-    action: l.analysisSeeAll,
   ),
   RecKind.installedApks => (
     icon: Icons.android_rounded,
     color: toolColor('apps'),
     title: l.analysisRecInstalledApks,
     why: l.analysisRecInstalledApksWhy,
-    action: l.analysisSeeAll,
   ),
   RecKind.screenshots => (
     icon: Icons.screenshot_monitor_rounded,
     color: FileKind.image.accent,
     title: l.analysisRecScreenshots,
     why: l.analysisRecScreenshotsWhy,
-    action: l.analysisSeeAll,
   ),
   RecKind.messengers => (
     icon: Icons.forum_rounded,
     color: toolColor('send'),
     title: l.analysisRecMessengers,
     why: l.analysisRecMessengersWhy,
-    action: l.analysisSeeAll,
   ),
   RecKind.oldFiles => (
     icon: Icons.history_rounded,
     color: toolColor('recent'),
     title: l.analysisRecOldFiles,
     why: l.analysisRecOldFilesWhy(formatBytes(oldFileBytes)),
-    action: l.analysisSeeAll,
   ),
   RecKind.trash => (
     icon: Icons.delete_outline_rounded,
     color: toolColor('trash'),
     title: l.analysisRecTrash,
     why: l.analysisRecTrashWhy,
-    action: l.open,
   ),
 };
 
-/// "O que dá para liberar" em uma lista só, maiores primeiro, com a barra comparando uma com a outra. Tocar abre a
-/// lista para revisar (nada é apagado sem a pessoa escolher); a seta mostra os maiores ali mesmo.
+/// "O que dá para liberar" em uma lista só, maiores primeiro. Tocar abre a lista para revisar (nada é apagado sem a
+/// pessoa escolher).
 class RecommendationList extends StatelessWidget {
   const RecommendationList({super.key, required this.root, required this.recommendations});
   final String root;
   final List<Recommendation> recommendations;
 
   @override
-  Widget build(BuildContext context) {
-    final most = recommendations.fold(1, (m, r) => r.size > m ? r.size : m);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Column(
-          children: [
-            for (final r in recommendations) _RecRow(key: ValueKey(r.kind), root: root, rec: r, share: r.size / most),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (i, r) in recommendations.indexed) _RecRow(key: ValueKey(r.kind), root: root, rec: r, first: i == 0),
+    ],
+  );
 }
 
-class _RecRow extends StatefulWidget {
-  const _RecRow({super.key, required this.root, required this.rec, required this.share});
+class _RecRow extends StatelessWidget {
+  const _RecRow({super.key, required this.root, required this.rec, required this.first});
   final String root;
   final Recommendation rec;
-  final double share; // do maior da lista
-
-  @override
-  State<_RecRow> createState() => _RecRowState();
-}
-
-class _RecRowState extends State<_RecRow> {
-  bool _open = false;
-  String get root => widget.root;
-  Recommendation get rec => widget.rec;
+  final bool first; // a que mais libera sai em destaque
 
   void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -159,101 +130,23 @@ class _RecRowState extends State<_RecRow> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final s = _spec(rec, l);
-    final what = rec.kind == RecKind.trash ? l.nItems(rec.count) : l.nFiles(rec.count);
-    // Mensageiros: as subpastas ("WhatsApp Video"…) dizem mais que os arquivos soltos.
-    final rows = rec.kind == RecKind.messengers
-        ? [for (final share in rec.breakdown.take(3)) _shareRow(context, root, share)]
-        : [
-            for (final i in rec.preview)
-              rec.kind == RecKind.trash ||
-                      i
-                          .isDir // lixeira e restos de apps: revisa na tela própria
-                  ? itemPreview(context, root, i, _detail(i), onTap: () => _push(context, _review(s)))
-                  : itemPreview(context, root, i, _detail(i)),
-          ];
     final scheme = Theme.of(context).colorScheme;
-    void review() => _push(context, _review(s));
     final size = formatBytes(rec.size);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: review,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
-            child: Row(
-              children: [
-                IconBadge(s.icon, s.color),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              s.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            rec.estimate != null ? l.analysisUpTo(size) : size,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      ExcludeSemantics(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
-                          child: LinearProgressIndicator(
-                            value: widget.share,
-                            minHeight: 5,
-                            color: s.color,
-                            backgroundColor: scheme.surfaceContainerHighest,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(what, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: _open ? l.homeHide : l.homeShow,
-                  icon: Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-                  onPressed: () => setState(() => _open = !_open),
-                ),
-              ],
-            ),
-          ),
+    return LineRow(
+      icon: IconBadge(s.icon, s.color, size: 40),
+      title: s.title,
+      subtitle: s.why,
+      trailing: Text(
+        rec.estimate != null ? l.analysisUpTo(size) : size,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: first ? scheme.primary : scheme.onSurface.withValues(alpha: .87),
         ),
-        if (_open)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.why, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
-                ...rows,
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: review, child: Text(s.action)),
-                ),
-              ],
-            ),
-          ),
-      ],
+      ),
+      onTap: () => _push(context, _review(s)),
     );
   }
-
-  String _detail(AnalysisItem i) => rec.kind == RecKind.trash
-      ? currentL10n.analysisDeletedAgo(formatRelativeDate(i.modified!))
-      : AppState.instance.friendlyPath(parentOf(i.path));
 }
 
 /// Uma subpasta do mensageiro (ex.: "WhatsApp Video"): toque revisa só ela.

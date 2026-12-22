@@ -69,9 +69,12 @@ class _TaskCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Material(
-        color: scheme.inverseSurface,
+        color: scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest,
         elevation: 6,
-        borderRadius: BorderRadius.circular(20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 8, 12),
           child: Column(
@@ -79,7 +82,7 @@ class _TaskCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, color: scheme.onInverseSurface),
+                  Icon(icon, color: scheme.onSurface),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -87,13 +90,13 @@ class _TaskCard extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: TextStyle(color: scheme.onInverseSurface, fontWeight: FontWeight.w700),
+                          style: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w700),
                         ),
                         Text(
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: scheme.onInverseSurface.withValues(alpha: .75), fontSize: 12),
+                          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
                         ),
                       ],
                     ),
@@ -104,13 +107,13 @@ class _TaskCard extends StatelessWidget {
                         AppState.instance.dismissTask(t);
                         AppState.instance.startTask(t.retry());
                       },
-                      child: Text(context.l10n.retry, style: TextStyle(color: scheme.inversePrimary)),
+                      child: Text(context.l10n.retry, style: TextStyle(color: scheme.primary)),
                     ),
                   TextButton(
                     onPressed: task.finished ? () => AppState.instance.dismissTask(task) : task.cancel,
                     child: Text(
                       task.finished ? context.l10n.ok : context.l10n.cancel,
-                      style: TextStyle(color: scheme.inversePrimary),
+                      style: TextStyle(color: scheme.primary),
                     ),
                   ),
                 ],
@@ -119,8 +122,8 @@ class _TaskCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: task.state == TransferState.measuring ? null : task.progress,
-                  color: scheme.inversePrimary,
-                  backgroundColor: scheme.onInverseSurface.withValues(alpha: .2),
+                  color: scheme.primary,
+                  backgroundColor: scheme.surfaceContainerHighest,
                 ),
               ],
             ],

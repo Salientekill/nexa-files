@@ -89,7 +89,11 @@ class BrowserController extends ChangeNotifier {
   }
 
   /// Nome na faixa de abas: a pasta em que a janela está. Curto, para caberem várias.
-  String labelOf(BrowserTab t) => t.title == currentL10n.coreVolumeInternal ? currentL10n.browserTabInternal : t.title;
+  String labelOf(BrowserTab t) => shortVolume(t.title);
+
+  /// "Interno" no lugar de "Armazenamento interno", onde o espaço é pouco.
+  static String shortVolume(String label) =>
+      label == currentL10n.coreVolumeInternal ? currentL10n.browserTabInternal : label;
 
   /// Toque em um local (armazenamento, pasta do menu): abre outra janela. Se já há uma parada nele, mostra essa,
   /// para não juntar janelas iguais.

@@ -19,74 +19,92 @@ import 'settings_sections.dart';
 import 'home/hub_tools.dart';
 import 'widgets/file_picker_page.dart';
 import 'widgets/common.dart';
+import 'widgets/line_icon.dart';
 import 'widgets/theme_picker.dart';
 import 'widgets/error_text.dart';
 
-/// Tela inicial das configurações: as opções mais usadas e a lista de tópicos, cada um na sua página.
-class SettingsPage extends StatelessWidget {
+/// Tela inicial das configurações: um tópico por linha, cada um na sua página, e a lupa para achar pelo nome.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final app = AppState.instance;
-    return ListenableBuilder(
-      listenable: app,
-      builder: (context, _) {
-        final s = app.settings;
-        final l = context.l10n;
-        return Scaffold(
-          appBar: AppBar(title: Text(l.settings)),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-            children: [
-              SectionHeader(l.settingsQuick),
-              ThemePicker(settings: s),
-              const SizedBox(height: 12),
-              Card(
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      secondary: const IconBadge(Icons.visibility_rounded, Color(0xFF5E35B1), size: 36),
-                      title: Text(l.settingsShowHidden),
-                      subtitle: Text(l.settingsShowHiddenHint),
-                      value: s.showHidden,
-                      onChanged: (v) => app.updateSettings(s.copyWith(showHidden: v)),
-                    ),
-                    SwitchListTile(
-                      secondary: IconBadge(Icons.delete_outline_rounded, toolColor('trash'), size: 36),
-                      title: Text(l.settingsUseTrash),
-                      subtitle: Text(l.settingsUseTrashHint),
-                      value: s.useTrash,
-                      onChanged: (v) => app.updateSettings(s.copyWith(useTrash: v)),
-                    ),
-                  ],
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  String? _query; // null: sem busca
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppState.instance,
+    builder: (context, _) {
+      final l = context.l10n;
+      final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+      final q = _plain((_query ?? '').trim());
+      final topics = [
+        for (final t in _topics(l))
+          if (q.isEmpty || _plain('${t.title} ${t.hint}').contains(q)) t,
+      ];
+      return PopScope(
+        canPop: _query == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) setState(() => _query = null);
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: _query == null
+                ? Text(l.settings)
+                : TextField(
+                    autofocus: true,
+                    decoration: InputDecoration(hintText: l.homeSearch, filled: false, border: InputBorder.none),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+            actions: [
+              if (_query == null)
+                IconButton(
+                  tooltip: l.homeSearch,
+                  icon: const LineIcon(Icons.search_rounded, size: 22),
+                  onPressed: () => setState(() => _query = ''),
                 ),
-              ),
-              SectionHeader(l.settingsAllTopics),
-              Card(
-                child: Column(
-                  children: [
-                    for (final t in _topics(l))
-                      ListTile(
-                        leading: IconBadge(t.icon, t.color, size: 36),
-                        title: Text(t.title),
-                        subtitle: Text(t.hint, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => _TopicPage(title: t.title, body: t.body),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
             ],
           ),
-        );
-      },
-    );
-  }
+          body: ListView(
+            padding: EdgeInsets.fromLTRB(12, 4, 12, 24 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              for (final t in topics)
+                LineRow(
+                  height: 56,
+                  icon: IconBadge(t.icon, t.color, size: 40),
+                  title: t.title,
+                  subtitle: t.hint,
+                  trailing: LineIcon(Icons.chevron_right_rounded, size: 18, stroke: 2, color: muted),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => _TopicPage(title: t.title, body: t.body),
+                    ),
+                  ),
+                ),
+              if (topics.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    l.browserNothingFound,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: muted),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Sem acentos e em minúsculas: "seguranca" acha "Segurança".
+String _plain(String s) {
+  const from = 'áàâãäéêèíìóôõòöúùüç', to = 'aaaaaeeeiiooooouuuc';
+  return s.toLowerCase().split('').map((c) => from.contains(c) ? to[from.indexOf(c)] : c).join();
 }
 
 typedef _Body = List<Widget> Function(BuildContext context, Settings s);
@@ -112,50 +130,57 @@ class _TopicPage extends StatelessWidget {
 
 List<({IconData icon, Color color, String title, String hint, _Body body})> _topics(AppLocalizations l) => [
   (
-    icon: Icons.palette_rounded,
-    color: const Color(0xFF8E24AA),
-    title: l.settingsSectionAppearance,
-    hint: l.settingsTopicAppearanceHint,
-    body: (_, s) => [ThemePicker(settings: s), const SizedBox(height: 12), LanguageSection(s)],
+    icon: Icons.translate_rounded,
+    color: const Color(0xFF3B82F6),
+    title: l.settingsLanguage,
+    hint: l.settingsLanguageAutoHint,
+    body: (_, s) => [LanguageSection(s)],
   ),
   (
-    icon: Icons.view_list_rounded,
-    color: const Color(0xFF3949AB),
+    icon: Icons.palette_rounded,
+    color: const Color(0xFFA855F7),
+    title: l.settingsSectionAppearance,
+    hint: l.settingsTopicAppearanceHint,
+    body: (_, s) => [ThemePicker(settings: s)],
+  ),
+  (
+    icon: Icons.visibility_rounded,
+    color: const Color(0xFF14B8A6),
     title: l.settingsSectionDisplay,
     hint: l.settingsTopicDisplayHint,
     body: (_, s) => [DisplaySection(s)],
   ),
   (
     icon: Icons.folder_rounded,
-    color: toolColor('windows'),
+    color: const Color(0xFF1E4F8A),
     title: l.settingsSectionFolders,
     hint: l.settingsTopicFoldersHint,
     body: (_, s) => [FoldersSection(s)],
   ),
   (
     icon: Icons.play_circle_rounded,
-    color: const Color(0xFFE53935),
+    color: const Color(0xFF8B5CF6),
     title: l.settingsSectionVideoPlayer,
     hint: l.settingsTopicPlayerHint,
     body: (_, s) => [PlayerSection(s)],
   ),
   (
     icon: Icons.folder_zip_rounded,
-    color: toolColor('zip'),
+    color: const Color(0xFF6366F1),
     title: l.settingsSectionArchives,
     hint: l.settingsTopicArchivesHint,
     body: (_, s) => [ArchiveSection(s)],
   ),
   (
     icon: Icons.edit_note_rounded,
-    color: toolColor('editor'),
+    color: const Color(0xFF3B82F6),
     title: l.settingsSectionTextEditor,
     hint: l.settingsTopicEditorHint,
     body: (_, s) => [EditorSection(s)],
   ),
   (
     icon: Icons.wifi_rounded,
-    color: toolColor('cloud'),
+    color: const Color(0xFF0EA5E9),
     title: l.settingsSectionNetwork,
     hint: l.settingsTopicNetworkHint,
     body: (_, s) => [NetworkSection(s)],
@@ -163,21 +188,21 @@ List<({IconData icon, Color color, String title, String hint, _Body body})> _top
   if (Platform.isAndroid)
     (
       icon: Icons.apps_rounded,
-      color: const Color(0xFF43A047),
+      color: const Color(0xFF10B981),
       title: l.settingsSectionApps,
       hint: l.settingsTopicAppsHint,
       body: (_, s) => [AppsSection(s)],
     ),
   (
     icon: Icons.shield_rounded,
-    color: toolColor('vault'),
+    color: const Color(0xFFF43F5E),
     title: l.settingsSectionSecurity,
     hint: l.settingsTopicSecurityHint,
     body: _security,
   ),
   (
     icon: Icons.cleaning_services_rounded,
-    color: const Color(0xFF00897B),
+    color: const Color(0xFFF97316),
     title: l.settingsSectionCleanup,
     hint: l.settingsTopicCleanupHint,
     body: (_, s) => [
@@ -193,14 +218,14 @@ List<({IconData icon, Color color, String title, String hint, _Body body})> _top
   ),
   (
     icon: Icons.save_alt_rounded,
-    color: toolColor('backup'),
+    color: const Color(0xFF64748B),
     title: l.settingsSectionBackup,
     hint: l.settingsTopicBackupHint,
     body: _backup,
   ),
   (
     icon: Icons.info_rounded,
-    color: const Color(0xFF546E7A),
+    color: const Color(0xFF475569),
     title: l.settingsSectionAbout,
     hint: l.settingsTopicAboutHint,
     body: _about,

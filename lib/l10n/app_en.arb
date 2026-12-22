@@ -1884,7 +1884,7 @@
   "netCheckCodeBody": "Check that the other device ({peer}, {host}) shows this code:\n\n{code}\n\nIf it differs, cancel: another device may be pretending to be it.",
   "settingsQuick": "Quick settings",
   "settingsAllTopics": "All settings",
-  "settingsTopicAppearanceHint": "Theme, colors and language",
+  "settingsTopicAppearanceHint": "Theme and colors",
   "settingsTopicDisplayHint": "Hidden files, thumbnails and folder counts",
   "settingsTopicFoldersHint": "Start, download and received folders",
   "settingsTopicPlayerHint": "Resume, subtitles, speed and gestures",
@@ -1953,5 +1953,6 @@
   "safBody": "To see and change this folder, tap Allow access, then \"Use this folder\".",
   "safAllow": "Allow access",
   "safDeniedRoot": "Access wasn't granted. Open an app's folder here and allow just that one.",
-  "safDenied": "Access wasn't granted. This device may not allow access to this folder."
+  "safDenied": "Access wasn't granted. This device may not allow access to this folder.",
+  "homeVersion": "version {v}"
 }

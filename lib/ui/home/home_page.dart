@@ -439,7 +439,7 @@ class _RecentTimelineState extends State<RecentTimeline> {
 
   Widget _row(BuildContext context, FsEntry e, List<FsEntry> all) {
     final dir = parentOf(e.path);
-    return _HomeRow(
+    return LineRow(
       icon: FileIcon(path: e.path, isDir: false, size: 40),
       title: e.name,
       subtitle: [AppState.instance.displayName(dir), formatBytes(e.size), _ago(e.modified)].join(' · '),
@@ -451,59 +451,6 @@ class _RecentTimelineState extends State<RecentTimeline> {
       ),
     );
   }
-}
-
-/// Linha de Recentes e Favoritos: ícone 40, nome, detalhe e um botão.
-class _HomeRow extends StatelessWidget {
-  const _HomeRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    required this.trailing,
-  });
-  final Widget icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final Widget trailing;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(12),
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: Row(
-        children: [
-          icon,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          trailing,
-        ],
-      ),
-    ),
-  );
 }
 
 /// Título de uma seção do Início; tocar nele recolhe ou mostra.
@@ -584,7 +531,7 @@ class _FavoritesState extends State<_Favorites> {
           Text(context.l10n.homeBookmarksEmpty, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
         if (_visible)
           for (final b in app.bookmarks)
-            _HomeRow(
+            LineRow(
               // Favorito pode ser arquivo: sem extensão conhecida, mostra como pasta.
               icon: PathIcon(path: b, size: 40, missingIsDir: true),
               title: app.displayName(b),

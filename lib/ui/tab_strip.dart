@@ -155,13 +155,10 @@ class _Tab extends StatelessWidget {
           top: 8,
           bottom: 8,
           right: 6,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: active ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
-                border: active ? Border(bottom: BorderSide(color: scheme.primary, width: 2)) : null,
-              ),
+          child: CustomPaint(
+            painter: _ChipPainter(
+              active ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
+              active ? scheme.primary : null,
             ),
           ),
         ),
@@ -209,4 +206,26 @@ class _Tab extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Fundo do chip e, na aba aberta, a linha de 2 que acompanha a curva dos cantos de baixo.
+class _ChipPainter extends CustomPainter {
+  _ChipPainter(this.fill, this.line);
+  final Color fill;
+  final Color? line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(10)));
+    canvas.drawPath(shape, Paint()..color = fill);
+    if (line case final c?) {
+      canvas.drawPath(
+        Path.combine(PathOperation.difference, shape, shape.shift(const Offset(0, -2))),
+        Paint()..color = c,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChipPainter old) => old.fill != fill || old.line != line;
 }

@@ -81,14 +81,70 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
+    padding: const EdgeInsets.fromLTRB(0, 18, 0, 8),
     child: Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
         ),
         ?trailing,
       ],
+    ),
+  );
+}
+
+/// Linha das listas de Análise, Rede e Configurações: ícone 40, nome, explicação e um valor ou seta à direita.
+class LineRow extends StatelessWidget {
+  const LineRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.height = 52,
+    required this.onTap,
+  });
+  final Widget icon;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final double height; // mínima: cresce com a letra do sistema
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(12),
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                ),
+                if (subtitle case final s?)
+                  Text(
+                    s,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing case final t?) ...[const SizedBox(width: 12), t],
+        ],
+      ),
     ),
   );
 }
@@ -234,7 +290,7 @@ class EmptyState extends StatelessWidget {
 
 /// Cores que as pessoas já ligam a cada tipo de documento.
 const _extColors = {
-  'pdf': Color(0xFFD93A3A),
+  'pdf': Color(0xFFF43F5E),
   'doc': _word, 'docx': _word, 'odt': _word, 'rtf': _word, //
   'xls': _sheet, 'xlsx': _sheet, 'ods': _sheet, 'csv': _sheet,
   'ppt': _slides, 'pptx': _slides, 'odp': _slides,
@@ -290,7 +346,7 @@ class _PathIconState extends State<PathIcon> {
       FileIcon(path: widget.path, isDir: _isDir ?? widget.missingIsDir, size: widget.size);
 }
 
-/// Ícone do arquivo: miniatura real para imagens, ícone colorido por categoria para o resto.
+/// Ícone do arquivo: miniatura real para imagens, desenho de traço na cor da categoria para o resto.
 class FileIcon extends StatelessWidget {
   const FileIcon({
     super.key,
@@ -315,10 +371,9 @@ class FileIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isDir) return local ? FolderIcon(path: path, size: size) : FolderIcon(emblem: folderEmblem(path), size: size);
-    final b = Theme.of(context).brightness;
     final kind = FileKind.ofFile(path);
     final pdf = extensionOf(path) == 'pdf';
-    final color = _extColors[extensionOf(path)] ?? kind.color(b);
+    final color = _extColors[extensionOf(path)] ?? kind.accent;
     final icon = pdf ? Icons.picture_as_pdf_rounded : kind.icon;
     final radius = BorderRadius.circular(size * .3 > 14 ? 14 : size * .3); // miniaturas grandes: cantos de galeria
     final thumbs = AppState.instance.settings.thumbnails;
@@ -394,33 +449,14 @@ class FileIcon extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(color: color, borderRadius: radius),
-    child: _label == null
-        ? Icon(icon, color: Colors.white, size: size * .58)
-        : ExcludeSemantics(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: Colors.white, size: size * .42),
-                Text(
-                  _label!,
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(color: Colors.white, fontSize: size * .22, fontWeight: FontWeight.w800, height: 1.1),
-                ),
-              ],
-            ),
-          ),
+    child: Center(
+      child: LineIcon(icon, size: size * .5, color: Colors.white),
+    ),
   );
-
-  /// "XLSX" no ícone, quando o desenho sozinho não diz o tipo. null: ícone pequeno ou extensão longa.
-  String? get _label {
-    final ext = extensionOf(path);
-    if (size < 40 || !RegExp(r'^[a-z0-9]{1,4}$').hasMatch(ext)) return null;
-    return const {FileKind.video, FileKind.audio, FileKind.apk}.contains(FileKind.of(path)) ? null : ext.toUpperCase();
-  }
 }
 
 String entrySubtitle(FsEntry e) =>
-    e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} • ${formatRelativeDate(e.modified)}';
+    e.isDir ? formatRelativeDate(e.modified) : '${formatBytes(e.size)} · ${formatRelativeDate(e.modified)}';
 
 /// [action]: botão no aviso (rótulo, ação), como "Desfazer". Com botão o aviso fica alguns segundos a mais e, com
 /// leitor de tela, só some quando fechado: dá tempo de chegar até o botão.

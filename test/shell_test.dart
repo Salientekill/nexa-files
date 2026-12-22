@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/app_state.dart';
@@ -86,12 +87,52 @@ void main() {
     final last = find.text(tab.visible.last.path.split(Platform.pathSeparator).last);
     expect(tester.getRect(last).bottom, lessThan(tester.getRect(find.byType(FloatingActionButton)).top));
 
+    await tester.pumpAndSettle(); // o efeito elástico do fim da rolagem termina antes de medir
+    final before = tester.getTopLeft(last);
     BrowserController.instance.toggleSelect(tab.visible.last.path);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(bar, findsNothing);
+    expect(tester.getTopLeft(last), before, reason: 'marcar um arquivo não mexe na lista, nem no fim dela');
+    final actions = tester.getRect(find.byType(FloatingBar));
+    expect(tester.getRect(last).bottom, lessThan(actions.top), reason: 'as ações não cobrem o último arquivo');
+    for (final l in ['Copiar', 'Mover', 'Excluir', 'Renomear', 'Mais']) {
+      expect(find.text(l), findsOneWidget);
+    }
+    expect(find.text('1 selecionado'), findsOneWidget);
     BrowserController.instance.clearSelection();
     await tester.pump();
     expect(bar, findsOneWidget);
+    expect(find.text('30 itens · Nome ↑'), findsOneWidget);
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    // Voltar com o menu aberto só fecha o menu, em qualquer aba; de Análise e Rede volta ao Início.
+    bool? handles; // o que o app disse ao Android: true = "deixa o voltar comigo"
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.setFrameworkHandlesBack') handles = call.arguments as bool;
+      return null;
+    });
+    // O Flutter só fala com o Android com o app na frente.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    for (final at in [Nav.home, Nav.files, Nav.network]) {
+      Nav.instance.value = at;
+      await tester.pump(const Duration(seconds: 1));
+      Shell.scaffoldKey.currentState!.openDrawer();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(handles, isTrue, reason: 'com o menu aberto, na aba $at');
+      await back();
+      expect((Shell.scaffoldKey.currentState!.isDrawerOpen, Nav.instance.value), (false, at));
+    }
+    await back();
+    expect(Nav.instance.value, Nav.home);
+    await tester.pump(const Duration(seconds: 1));
+    expect(handles, isFalse, reason: 'no Início, voltar sai do app');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });

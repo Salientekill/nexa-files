@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/line_icon.dart';
+
 const _nexaBlue = Color(0xFF6CB4FF);
 
 /// "Cor do app" (sem cores do papel de parede): a primeira é o azul do Nexa, padrão.
@@ -52,6 +54,7 @@ ColorScheme darkSurfaces(ColorScheme dark, {required bool oled}) {
     surfaceContainerHigh: const Color(0xFF151515),
     surfaceContainerHighest: const Color(0xFF262626),
     outlineVariant: const Color(0xFF262626),
+    error: const Color(0xFFF87171),
     onSurface: const Color(0xFFF2F2F2),
     onSurfaceVariant: const Color(0xFFA3A3A3),
   );
@@ -59,6 +62,7 @@ ColorScheme darkSurfaces(ColorScheme dark, {required bool oled}) {
 
 ThemeData buildTheme(ColorScheme scheme) {
   final radius = BorderRadius.circular(16);
+  final raised = scheme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLowest;
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
@@ -72,7 +76,12 @@ ThemeData buildTheme(ColorScheme scheme) {
     ),
     scaffoldBackgroundColor: scheme.surface,
     visualDensity: VisualDensity.standard,
+    actionIconTheme: ActionIconThemeData(
+      backButtonIconBuilder: (_) => const LineIcon(Icons.arrow_back_rounded, size: 22),
+      closeButtonIconBuilder: (_) => const LineIcon(Icons.close_rounded, size: 22),
+    ),
     appBarTheme: AppBarTheme(
+      titleSpacing: 4,
       backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -131,7 +140,13 @@ ThemeData buildTheme(ColorScheme scheme) {
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
-    dialogTheme: DialogThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+    dialogTheme: DialogThemeData(
+      backgroundColor: raised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
     bottomSheetTheme: const BottomSheetThemeData(
       showDragHandle: true,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
@@ -149,7 +164,27 @@ ThemeData buildTheme(ColorScheme scheme) {
       side: BorderSide(color: scheme.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // Avisos, menus e diálogos: a mesma superfície cinza com linha fina dos cartões.
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: raised,
+      contentTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 13.5, color: scheme.onSurface),
+      actionTextColor: scheme.primary,
+      closeIconColor: scheme.onSurfaceVariant,
+      insetPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: raised,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+    ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       linearTrackColor: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(8),

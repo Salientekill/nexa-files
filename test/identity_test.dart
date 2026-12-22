@@ -9,8 +9,12 @@ void main() {
 
   test('todo ícone de traço é um caminho válido e cabe na grade de 24', () {
     for (final MapEntry(key: icon, value: d) in lineIconPaths.entries) {
-      final box = svgPath(d).getBounds();
-      expect(box.isEmpty, isFalse, reason: '$icon');
+      // Pontos do próprio traço: getBounds() inclui os pontos de controle das curvas, que ficam fora dele.
+      final at = [
+        for (final m in svgPath(d).computeMetrics())
+          for (var i = 0; i <= 40; i++) m.getTangentForOffset(m.length * i / 40)!.position,
+      ];
+      final box = at.fold(Rect.fromPoints(at.first, at.first), (r, p) => r.expandToInclude(Rect.fromPoints(p, p)));
       expect(
         const Rect.fromLTRB(1, 1, 23, 23).expandToInclude(box),
         const Rect.fromLTRB(1, 1, 23, 23),

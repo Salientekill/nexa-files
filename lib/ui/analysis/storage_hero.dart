@@ -12,161 +12,166 @@ import '../../l10n/l10n.dart';
 import '../widgets/common.dart';
 import 'index_status.dart';
 
-/// Primeira tela da Análise: uso real do volume, rosca por categoria, quanto dá para liberar e a
-/// troca de volume / "Pasta atual".
-class StorageHero extends StatelessWidget {
+/// Primeira tela da Análise: uso real do volume e quanto dá para liberar. Tocar no uso abre o gasto por categoria.
+class StorageHero extends StatefulWidget {
   const StorageHero({
     super.key,
-    required this.volumes,
     required this.root,
     required this.volume,
     required this.index,
     required this.summary,
     required this.freeable,
     required this.ready,
-    required this.onSelect,
-    required this.onPickFolder,
     required this.onReview,
     required this.onOpenKind,
   });
 
-  final List<StorageVolume> volumes;
   final String root;
   final StorageVolume? volume;
   final IndexInfo? index;
   final NodeSummary? summary; // totais de [root] (null até chegarem do índice)
   final int freeable;
   final bool ready; // recomendações calculadas
-  final void Function(String) onSelect;
-  final VoidCallback onPickFolder;
   final VoidCallback onReview;
   final void Function(FileKind) onOpenKind;
 
   @override
+  State<StorageHero> createState() => _StorageHeroState();
+}
+
+class _StorageHeroState extends State<StorageHero> {
+  bool _kinds = false;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l = context.l10n;
     final service = StorageIndexService.instance;
-    final v = volume != null && volume!.total > 0 ? volume : null;
-    final idx = index;
-    final busy = service.isBusy(root);
-    final muted = TextStyle(fontSize: 13, color: scheme.onSurfaceVariant);
+    final v = widget.volume != null && widget.volume!.total > 0 ? widget.volume : null;
+    final idx = widget.index, summary = widget.summary;
+    final busy = service.isBusy(widget.root);
+    final muted = TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant);
+    final name = v?.label ?? AppState.instance.friendlyPath(widget.root);
+    final used = v?.usedFraction ?? 0;
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 8, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        v?.label ?? AppState.instance.friendlyPath(root),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-                      ),
-                      Text(
-                        [
-                          if (v != null) context.l10n.analysisUsedOfTotal(formatBytes(v.used), formatBytes(v.total)),
-                          if (v == null && summary != null) formatBytes(summary!.size),
-                          if (idx != null) analyzedAgo(idx.scannedAt),
-                        ].join(' • '),
-                        style: muted,
-                      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            expanded: idx == null ? null : _kinds,
+            child: InkWell(
+              onTap: idx == null ? null : () => setState(() => _kinds = !_kinds),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    if (v != null) ...[
+                      UsageRing(used, size: 64, stroke: 6.7, color: used >= .9 ? null : scheme.primary),
+                      const SizedBox(width: 12),
                     ],
-                  ),
-                ),
-                IndexRefreshButton(path: root),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 14),
-                  if (idx != null) ...[
-                    _UsageDonut(kinds: summary?.kinds ?? const {}, volume: v, onOpenKind: onOpenKind),
-                  ] else
-                    Text(
-                      busy ? context.l10n.analysisAnalyzingStorage : context.l10n.analysisNotAnalyzedYet,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            v != null
+                                ? l.analysisUsedOfTotal(formatBytes(v.used), formatBytes(v.total))
+                                : summary != null
+                                ? formatBytes(summary.size)
+                                : name,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text([name, if (idx != null) analyzedAgo(idx.scannedAt)].join(' · '), style: muted),
+                        ],
+                      ),
                     ),
-                  if (busy) ...[
-                    const SizedBox(height: 12),
-                    const LinearProgressIndicator(minHeight: 2),
-                    const SizedBox(height: 6),
-                    Text(
-                      idx == null
-                          ? context.l10n.analysisFirstScanProgress(service.scanned)
-                          : context.l10n.analysisUpdatingProgress(service.scanned),
-                      style: muted,
-                    ),
+                    if (idx != null)
+                      Icon(
+                        _kinds ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                        size: 20,
+                        color: scheme.onSurfaceVariant,
+                      ),
                   ],
-                  if (idx != null) ...[const SizedBox(height: 18), _headline(context)],
-                  const SizedBox(height: 14),
-                  _chips(context),
-                ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+          if (_kinds && idx != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: _UsageDonut(kinds: summary?.kinds ?? const {}, volume: v, onOpenKind: widget.onOpenKind),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Divider(height: 1, color: scheme.outlineVariant),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (idx != null)
+                  _headline(context, muted)
+                else
+                  Text(
+                    busy ? l.analysisAnalyzingStorage : l.analysisNotAnalyzedYet,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                if (busy) ...[
+                  const SizedBox(height: 10),
+                  const LinearProgressIndicator(minHeight: 2),
+                  const SizedBox(height: 6),
+                  Text(
+                    idx == null
+                        ? l.analysisFirstScanProgress(service.scanned)
+                        : l.analysisUpdatingProgress(service.scanned),
+                    style: muted,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _headline(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    if (!ready) {
-      return Text(context.l10n.analysisCalculatingFreeable, style: TextStyle(color: scheme.onSurfaceVariant));
-    }
-    if (freeable == 0) {
-      return Text(context.l10n.analysisNothingToFree, style: TextStyle(color: scheme.onSurfaceVariant));
-    }
+  Widget _headline(BuildContext context, TextStyle muted) {
+    final l = context.l10n;
+    if (!widget.ready) return Text(l.analysisCalculatingFreeable, style: muted);
+    if (widget.freeable == 0) return Text(l.analysisNothingToFree, style: muted);
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.l10n.analysisYouCanFree, style: TextStyle(color: scheme.onSurfaceVariant)),
-              Text(formatBytes(freeable), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              Text(l.analysisYouCanFree, style: muted),
+              Text(
+                formatBytes(widget.freeable),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
             ],
           ),
         ),
-        FilledButton(onPressed: onReview, child: Text(context.l10n.analysisReview)),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+          onPressed: widget.onReview,
+          child: Text(l.analysisReview),
+        ),
       ],
     );
   }
-
-  Widget _chips(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (final vol in volumes) ...[
-          ChoiceChip(
-            avatar: Icon(volumeIcon(vol), size: 18),
-            label: Text(vol.label),
-            selected: vol.path == root,
-            showCheckmark: false,
-            onSelected: (_) => onSelect(vol.path),
-          ),
-          const SizedBox(width: 8),
-        ],
-        ChoiceChip(
-          avatar: const Icon(Icons.folder_open_rounded, size: 18),
-          label: Text(context.l10n.analysisCurrentFolder),
-          tooltip: context.l10n.analysisCurrentFolderHint,
-          selected: volume == null,
-          showCheckmark: false,
-          onSelected: (_) => onPickFolder(),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Rosca fina por categoria sobre a capacidade do volume (o trilho é o espaço livre), com o % usado no

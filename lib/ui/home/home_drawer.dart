@@ -1,21 +1,50 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/app_state.dart';
-import '../../core/file_kinds.dart';
+import '../../core/format.dart';
 import '../../core/fs.dart';
-import '../analysis/items_page.dart';
+import '../../core/platform_bridge.dart';
+import '../../l10n/l10n.dart';
+import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart' show openBookmark;
 import '../settings_page.dart';
 import '../shell.dart';
+import '../update_prompt.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import 'hub_tools.dart';
-import '../../l10n/l10n.dart';
 
-/// Menu lateral (☰): locais, favoritos, biblioteca, rede e ferramentas, com as configurações fixas embaixo.
-class HomeDrawer extends StatelessWidget {
+/// Menu lateral (☰): armazenamento, favoritos, lixeira, cofre e ferramentas, com atualizações e configurações embaixo.
+class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
+
+  @override
+  State<HomeDrawer> createState() => _HomeDrawerState();
+}
+
+class _HomeDrawerState extends State<HomeDrawer> {
+  String? _version;
+  int? _trash;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) setState(() => _version = info.version);
+      final items = await AppState.instance.trash.list();
+      if (mounted) setState(() => _trash = items.fold<int>(0, (s, i) => s + i.size));
+    } on Object catch (e) {
+      debugPrint('Menu lateral: $e'); // sem versão ou tamanho, o menu funciona igual
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -29,150 +58,232 @@ class HomeDrawer extends StatelessWidget {
       action();
     }
 
+    void push(Widget page) => go(() => Navigator.of(outer).push(MaterialPageRoute<void>(builder: (_) => page)));
+
+    final here = BrowserController.instance.tabs.isEmpty
+        ? app.volumes.firstOrNull
+        : app.volumeOf(BrowserController.instance.tab.path);
     final folders = [
-      for (final (dir, icon, color) in [
-        ('Download', Icons.download_rounded, const Color(0xFF5B6BE8)),
-        (Platform.isAndroid ? 'DCIM' : 'Pictures', Icons.photo_camera_rounded, const Color(0xFFEB6834)),
-        ('Documents', Icons.article_rounded, const Color(0xFF2A78D6)),
-      ])
-        if (Directory(joinPath(primaryRoot(), dir)).existsSync()) (joinPath(primaryRoot(), dir), icon, color),
+      for (final dir in ['Download', Platform.isAndroid ? 'DCIM/Camera' : 'Pictures'])
+        if (Directory(joinPath(primaryRoot(), dir)).existsSync() && !app.isBookmarked(joinPath(primaryRoot(), dir)))
+          (dir, joinPath(primaryRoot(), dir)),
     ];
-    return NavigationDrawer(
-      footer: SafeArea(
-        top: false,
-        child: ListTile(
-          leading: const IconBadge(Icons.settings_rounded, Color(0xFF7A8699), size: 32),
-          title: Text(l10n.settings),
-          onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const SettingsPage()))),
+    final tools = {for (final t in hubTools()) t.id: t};
+    Widget header(String text, {double top = 4}) => Padding(
+      padding: EdgeInsets.fromLTRB(12, top, 12, 4),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
+      ),
+    );
+    Widget icon(IconData i) => LineIcon(i, size: 22, color: scheme.onSurface.withValues(alpha: .87));
+    return Drawer(
+      width: 300,
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(22))
+            .resolve(Directionality.of(context)),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: SafeArea(
+        minimum: const EdgeInsets.symmetric(vertical: 18),
+        // Com muitos favoritos ou letra grande o menu rola; senão, o fim fica colado embaixo.
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              sliver: SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.asset('assets/icon/logo.png', width: 40, height: 40),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l10n.appTitle, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                                if (_version case final v?)
+                                  Text(
+                                    l10n.homeVersion(v),
+                                    style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    header(l10n.homeStorage),
+                    for (final v in app.volumes)
+                      _VolumeRow(v, active: v == here, onTap: () => go(() => Nav.instance.openPlace(v.path))),
+                    header(l10n.homeSectionBookmarks, top: 10),
+                    for (final (name, path) in folders)
+                      _Row(
+                        FileIcon(path: path, isDir: true, size: 28),
+                        name,
+                        onTap: () => go(() => Nav.instance.openPlace(path)),
+                      ),
+                    for (final b in app.bookmarks)
+                      _Row(
+                        PathIcon(path: b, size: 28, missingIsDir: true),
+                        app.displayName(b),
+                        onTap: () => go(() => openBookmark(outer, b)),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                      child: Divider(height: 1, color: scheme.outlineVariant),
+                    ),
+                    for (final id in ['trash', 'vault'])
+                      if (tools[id] case final t?)
+                        _Row(
+                          icon(t.icon),
+                          t.label,
+                          subtitle: id == 'trash' && (_trash ?? 0) > 0 ? formatBytes(_trash!) : null,
+                          onTap: () => go(() => t.open(outer)),
+                        ),
+                    _Row(icon(Icons.widgets_rounded), l10n.homeAllTools, onTap: () => push(const AllToolsPage())),
+                    const Spacer(),
+                    const SizedBox(height: 8),
+                    _Row(
+                      icon(Icons.refresh_rounded),
+                      l10n.settingsCheckUpdatesNow,
+                      onTap: () => go(() => checkForUpdates(outer, manual: true)),
+                    ),
+                    _Row(icon(Icons.tune_rounded), l10n.settings, onTap: () => push(const SettingsPage())),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 24, 16, 8),
-          child: Row(
-            children: [
-              Image.asset('assets/icon/logo.png', width: 40, height: 40),
-              const SizedBox(width: 12),
-              Text(l10n.appTitle, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-            ],
-          ),
-        ),
-        _Section(
-          'places',
-          l10n.homeSectionPlaces,
-          children: [
-            for (final v in app.volumes)
-              ListTile(
-                leading: IconBadge(
-                  volumeIcon(v),
-                  v.removable ? const Color(0xFFEF6C00) : const Color(0xFF3D8BFD),
-                  size: 32,
-                ),
-                title: Text(v.label),
-                onTap: () => go(() => Nav.instance.openPlace(v.path)),
-              ),
-            for (final (path, icon, color) in folders)
-              ListTile(
-                leading: IconBadge(icon, color, size: 32),
-                title: Text(app.displayName(path)),
-                onTap: () => go(() => Nav.instance.openPlace(path)),
-              ),
-          ],
-        ),
-        if (app.bookmarks.isNotEmpty)
-          _Section(
-            'bookmarks',
-            l10n.homeSectionBookmarks,
-            children: [
-              for (final b in app.bookmarks)
-                ListTile(
-                  leading: const IconBadge(Icons.star_rounded, Color(0xFFF2A900), size: 32),
-                  title: Text(app.displayName(b), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  onTap: () => go(() => openBookmark(outer, b)),
-                ),
-            ],
-          ),
-        _Section(
-          'library',
-          l10n.homeSectionLibrary,
-          children: [
-            for (final k in [FileKind.image, FileKind.video, FileKind.audio, FileKind.document, FileKind.archive])
-              ListTile(
-                leading: IconBadge(k.icon, k.accent, size: 32),
-                title: Text(k.label),
-                onTap: () => go(
-                  () => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => ItemsPage.kind(primaryRoot(), k))),
-                ),
-              ),
-          ],
-        ),
-        _Section(
-          'network',
-          l10n.homeSectionNetwork,
-          children: [
-            ListTile(
-              leading: const IconBadge(Icons.lan_rounded, Color(0xFF0277BD), size: 32),
-              title: Text(l10n.homeServers),
-              onTap: () => go(() => Nav.instance.value = Nav.network),
-            ),
-          ],
-        ),
-        _Section(
-          'tools',
-          l10n.homeSectionTools,
-          children: [
-            for (final t in homeTools())
-              ListTile(
-                leading: IconBadge(t.icon, t.color, size: 32),
-                title: Text(t.label),
-                onTap: () => go(() => t.open(outer)),
-              ),
-            ListTile(
-              leading: IconBadge(Icons.widgets_rounded, scheme.outline, size: 32),
-              title: Text(l10n.homeToolbox),
-              onTap: () => go(() => Navigator.of(outer).push(MaterialPageRoute(builder: (_) => const AllToolsPage()))),
-            ),
-          ],
-        ),
-      ],
     );
   }
 }
 
-/// Seção recolhível do menu (como as abas do ES). Só "Locais" começa aberta; o que a pessoa
-/// abrir ou fechar continua assim enquanto o app estiver aberto.
-class _Section extends StatefulWidget {
-  const _Section(this.id, this.title, {required this.children});
-  final String id; // chave do estado aberto/fechado (o título muda com o idioma)
-  final String title;
-  final List<Widget> children;
-
-  static final _open = <String>{'places'};
+class _Row extends StatelessWidget {
+  const _Row(this.icon, this.label, {this.subtitle, required this.onTap});
+  final Widget icon;
+  final String label;
+  final String? subtitle;
+  final VoidCallback onTap;
 
   @override
-  State<_Section> createState() => _SectionState();
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(14),
+    onTap: onTap,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 46),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            SizedBox(width: 28, child: Center(child: icon)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
+                  ),
+                  if (subtitle case final s?)
+                    Text(s, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
-class _SectionState extends State<_Section> {
+/// Volume com a barra de uso; o que está aberto na aba Arquivos fica destacado.
+class _VolumeRow extends StatelessWidget {
+  const _VolumeRow(this.volume, {required this.active, required this.onTap});
+  final StorageVolume volume;
+  final bool active;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Theme(
-      // Sem as linhas divisórias que o ExpansionTile desenha ao abrir.
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        initiallyExpanded: _Section._open.contains(widget.id),
-        onExpansionChanged: (open) => open ? _Section._open.add(widget.id) : _Section._open.remove(widget.id),
-        tilePadding: const EdgeInsets.fromLTRB(28, 0, 20, 0),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        iconColor: scheme.primary,
-        collapsedIconColor: scheme.onSurfaceVariant,
-        title: Text(
-          widget.title,
-          style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 14),
+    final fg = active ? scheme.onSecondaryContainer : scheme.onSurface;
+    final f = volume.usedFraction;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: active ? scheme.secondaryContainer : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  child: Center(child: LineIcon(volumeIcon(volume), size: 22, color: fg)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text.rich(
+                        TextSpan(
+                          text: BrowserController.shortVolume(volume.label),
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                            color: fg,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: ' · ${context.l10n.homeFree(formatBytes(volume.free))}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w400,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: f,
+                          minHeight: 4,
+                          color: f >= .9 ? UsageBar.statusColor(f) : scheme.primary,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        children: widget.children,
       ),
     );
   }

@@ -15,12 +15,15 @@ import '../../l10n/l10n.dart';
 import '../analysis/items_page.dart';
 import '../settings_page.dart';
 import '../shell.dart';
+import '../analysis/analysis_page.dart';
 import '../floating_nav_bar.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
 import 'browser_controller.dart';
 import 'browser_keys.dart';
 import 'windows_page.dart';
 import 'browser_widgets.dart';
+import 'details_sheet.dart';
 import 'clipboard_sheet.dart';
 import 'entry_actions.dart';
 import 'saf_access_card.dart';
@@ -80,6 +83,12 @@ class _BrowserPageState extends State<BrowserPage> {
   }
 
   Future<void> _onBack() async {
+    final shell = Shell.scaffoldKey.currentState;
+    if (shell?.isDrawerOpen ?? false) return shell!.closeDrawer();
+    if (Nav.instance.value != Nav.files) {
+      Nav.instance.value = Nav.home;
+      return;
+    }
     if (_searching) return _closeSearch();
     if (await _ctrl.back()) return;
     if (_ctrl.canGoUp && !_ctrl.atTop) {
@@ -223,37 +232,38 @@ class _BrowserPageState extends State<BrowserPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_ctrl, _app]),
+      listenable: Listenable.merge([_ctrl, _app, Nav.instance, Shell.drawerOpen]),
       builder: (context, _) {
         final t = _ctrl.tab;
         final selecting = t.selected.isNotEmpty;
         return PopScope(
-          canPop: false,
+          // As abas ficam montadas juntas, e este aviso vale para todas: no Início, sem o menu aberto, o sistema fecha o app.
+          canPop: Nav.instance.value == Nav.home && !Shell.drawerOpen.value,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) _onBack();
           },
           child: Listener(
             onPointerDown: _onPointerDown,
             child: Scaffold(
+              extendBody: true,
               appBar: selecting ? _selectionBar(t) : _mainBar(t),
               body: Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        // No topo o caminho só repetiria o título.
-                        child: _ctrl.atTop
-                            ? Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-                                child: Text(
-                                  t.loading && t.entries.isEmpty ? '' : context.l10n.nItems(t.visible.length),
-                                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                                ),
-                              )
-                            : Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
-                      ),
-                      if (_app.volumeOf(t.path) case final v?) UsageChip(volume: v),
-                    ],
+                  // Altura fixa e igual com arquivos marcados: a lista não pula.
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.4,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                        ),
+                        if (!selecting)
+                          SortButton(
+                            settings: _app.settings,
+                            count: t.loading && t.entries.isEmpty ? null : t.visible.length,
+                          ),
+                      ],
+                    ),
                   ),
                   // Barra fina em vez de um círculo no meio: aparece também ao recarregar uma pasta já mostrada.
                   SizedBox(height: 2, child: t.loading ? const LinearProgressIndicator(minHeight: 2) : null),
@@ -312,33 +322,26 @@ class _BrowserPageState extends State<BrowserPage> {
     }
     final s = _app.settings;
     return AppBar(
+      toolbarHeight: 48,
+      leadingWidth: 48,
+      titleSpacing: 0,
+      // Sobe uma pasta; no topo do volume, volta ao Início.
+      leading: IconButton(
+        tooltip: _ctrl.atTop ? context.l10n.uiTabHome : context.l10n.browserUpFolder,
+        icon: const LineIcon(Icons.arrow_back_rounded, size: 22),
+        onPressed: () => _ctrl.canGoUp && !_ctrl.atTop ? _goUp() : Nav.instance.value = Nav.home,
+      ),
       title: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => _pickAncestor(t.path),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-            const Icon(Icons.arrow_drop_down_rounded),
-          ],
-        ),
+        child: Text(t.title, maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       actions: [
         IconButton(
           tooltip: context.l10n.browserSearch,
-          icon: const Icon(Icons.search_rounded),
+          icon: const LineIcon(Icons.search_rounded, size: 22),
           onPressed: () => setState(() => _searching = true),
         ),
-        PopupMenuButton<ViewMode>(
-          tooltip: context.l10n.browserViewMode,
-          icon: Icon(_viewIcon(s.viewMode)),
-          onSelected: (v) => _app.updateSettings(s.copyWith(viewMode: v)),
-          itemBuilder: (_) => [
-            for (final v in ViewMode.values)
-              CheckedPopupMenuItem(value: v, checked: v == s.viewMode, child: Text(v.label)),
-          ],
-        ),
-        SortButton(settings: s),
         PopupMenuButton<String>(
           tooltip: context.l10n.browserMoreOptions,
           onSelected: (v) => _menu(v, t),
@@ -346,6 +349,7 @@ class _BrowserPageState extends State<BrowserPage> {
             if (t.history.isNotEmpty) PopupMenuItem(value: 'back', child: Text(context.l10n.back)),
             if (t.forward.isNotEmpty) PopupMenuItem(value: 'forward', child: Text(context.l10n.browserForward)),
             PopupMenuItem(value: 'recent', child: Text(context.l10n.browserRecentFolders)),
+            PopupMenuItem(value: 'view', child: Text(context.l10n.browserViewMode)),
             PopupMenuItem(value: 'tab', child: Text(context.l10n.browserNewWindow)),
             PopupMenuItem(value: 'windows', child: Text(context.l10n.browserWindowsCount(_ctrl.tabs.length))),
             PopupMenuItem(
@@ -359,6 +363,8 @@ class _BrowserPageState extends State<BrowserPage> {
               PopupMenuItem(value: 'clipboard', child: Text(context.l10n.browserClipboard)),
             PopupMenuItem(value: 'all', child: Text(context.l10n.browserSelectAll)),
             PopupMenuItem(value: 'refresh', child: Text(context.l10n.refresh)),
+            if (_app.volumeOf(t.path) != null)
+              PopupMenuItem(value: 'analysis', child: Text(context.l10n.browserFullStorageAnalysis)),
             if (_desktop) PopupMenuItem(value: 'keys', child: Text(context.l10n.browserKeyboardShortcuts)),
             PopupMenuItem(value: 'settings', child: Text(context.l10n.settings)),
           ],
@@ -374,24 +380,60 @@ class _BrowserPageState extends State<BrowserPage> {
     ViewMode.gallery => Icons.view_module_rounded,
   };
 
+  Future<void> _pickView() async {
+    final now = _app.settings.viewMode;
+    final picked = await showModalBottomSheet<ViewMode>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final v in ViewMode.values)
+              ListTile(
+                leading: Icon(_viewIcon(v)),
+                title: Text(v.label),
+                selected: v == now,
+                trailing: v == now ? const LineIcon(Icons.check_rounded, size: 20) : null,
+                onTap: () => Navigator.pop(ctx, v),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) _app.updateSettings(_app.settings.copyWith(viewMode: picked));
+  }
+
   PreferredSizeWidget _selectionBar(BrowserTab t) => AppBar(
-    backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+    toolbarHeight: 48,
+    leadingWidth: 48,
+    titleSpacing: 0,
     leading: IconButton(
       tooltip: context.l10n.browserClearSelection,
-      icon: const Icon(Icons.close_rounded),
+      icon: const LineIcon(Icons.close_rounded, size: 22),
       onPressed: _ctrl.clearSelection,
     ),
     title: SelectionTitle(entries: _ctrl.selectedEntries),
     actions: [
       IconButton(
         tooltip: context.l10n.browserSelectAll,
-        icon: const Icon(Icons.select_all_rounded),
+        icon: LineIcon(Icons.select_all_rounded, size: 22, color: Theme.of(context).colorScheme.primary),
         onPressed: _ctrl.selectAll,
       ),
-      IconButton(
-        tooltip: context.l10n.browserInvertSelection,
-        icon: const Icon(Icons.flip_rounded),
-        onPressed: _ctrl.invertSelection,
+      PopupMenuButton<VoidCallback>(
+        tooltip: context.l10n.browserMoreOptions,
+        onSelected: (run) => run(),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: _ctrl.invertSelection, child: Text(context.l10n.browserInvertSelection)),
+          if (_ctrl.canSelectRange)
+            PopupMenuItem(value: _ctrl.selectRange, child: Text(context.l10n.browserSelectRange)),
+          PopupMenuItem(
+            value: () {
+              final sel = _ctrl.selectedEntries;
+              sel.length == 1 ? showDetails(context, sel.single) : showMultiDetails(context, sel);
+            },
+            child: Text(context.l10n.details),
+          ),
+        ],
       ),
     ],
   );
@@ -405,6 +447,11 @@ class _BrowserPageState extends State<BrowserPage> {
         _ctrl.goForward();
       case 'recent':
         _recentDirs();
+      case 'view':
+        _pickView();
+      case 'analysis':
+        Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => AnalysisPage(root: _app.volumeOf(t.path)!.path)));
       case 'tab':
         _ctrl.open(t.path, newTab: true);
       case 'windows':
@@ -521,7 +568,7 @@ class _BrowserPageState extends State<BrowserPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.create_new_folder_rounded),
+              leading: const LineIcon(Icons.create_new_folder_rounded),
               title: Text(context.l10n.browserNewFolder),
               onTap: () {
                 Navigator.pop(ctx);
@@ -529,7 +576,7 @@ class _BrowserPageState extends State<BrowserPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.note_add_rounded),
+              leading: const LineIcon(Icons.note_add_rounded),
               title: Text(context.l10n.browserNewTextFile),
               onTap: () {
                 Navigator.pop(ctx);
@@ -537,7 +584,7 @@ class _BrowserPageState extends State<BrowserPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.description_rounded),
+              leading: const LineIcon(Icons.description_rounded),
               title: Text(context.l10n.browserNewWordDoc),
               onTap: () async {
                 final nav = Navigator.of(context);
@@ -673,9 +720,7 @@ class _BrowserPageState extends State<BrowserPage> {
       );
     }
     final items = t.visible;
-    // ".." na primeira linha (como no ZArchiver): sobe uma pasta.
-    final up = _ctrl.canGoUp && !_ctrl.atTop && t.filter.isEmpty && t.selected.isEmpty;
-    if (items.isEmpty && !up) {
+    if (items.isEmpty) {
       return EmptyState(
         icon: t.filter.isEmpty ? Icons.folder_open_rounded : Icons.search_off_rounded,
         title: t.filter.isEmpty ? context.l10n.browserEmptyFolder : context.l10n.browserNothingFound,
@@ -688,7 +733,8 @@ class _BrowserPageState extends State<BrowserPage> {
     final compact = mode == ViewMode.compact;
     // Linhas de altura fixa: com letra grande, crescem junto para o texto não ser cortado.
     final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0) - 1;
-    final info = FolderInfoText(path: t.path, count: items.length);
+    // Com a seleção, a barra de ações toma o lugar da barra do app: o fim da lista continua onde estava.
+    final end = pageEnd(context, extra: 96 + (t.selected.isEmpty ? 0 : FloatingBar.extent));
     // Uma posição guardada por pasta (e por visita): entrar abre no topo, voltar e subir devolvem onde estava.
     final place = PageStorageKey('${identityHashCode(t)}|${t.path}|${t.visits[t.path] ?? 0}|$mode');
     return RefreshIndicator(
@@ -701,17 +747,16 @@ class _BrowserPageState extends State<BrowserPage> {
             ? GridView.builder(
                 key: place,
                 controller: _scroll,
-                padding: EdgeInsets.fromLTRB(12, 4, 12, pageEnd(context, extra: 96)),
+                padding: EdgeInsets.fromLTRB(12, 4, 12, end),
                 gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: big ? 200 : 128,
                   mainAxisExtent: (big ? 214 : 142) + grow * 50,
                   crossAxisSpacing: 8,
                   mainAxisSpacing: 8,
                 ),
-                itemCount: items.length + (up ? 1 : 0),
+                itemCount: items.length,
                 itemBuilder: (_, j) {
-                  if (up && j == 0) return UpGridTile(onTap: _goUp, info: info);
-                  final e = items[j - (up ? 1 : 0)];
+                  final e = items[j];
                   return EntryGridTile(
                     entry: e,
                     selected: t.selected.contains(e.path),
@@ -724,12 +769,11 @@ class _BrowserPageState extends State<BrowserPage> {
             : ListView.builder(
                 key: place,
                 controller: _scroll,
-                padding: EdgeInsets.only(bottom: pageEnd(context, extra: 96)),
-                itemCount: items.length + (up ? 1 : 0),
-                itemExtent: compact ? 50 + grow * 22 : 68 + grow * 38,
+                padding: EdgeInsets.only(bottom: end),
+                itemCount: items.length,
+                itemExtent: compact ? 44 + grow * 22 : 56 + grow * 38,
                 itemBuilder: (_, j) {
-                  if (up && j == 0) return UpListTile(onTap: _goUp, compact: compact, info: info);
-                  final e = items[j - (up ? 1 : 0)];
+                  final e = items[j];
                   return EntryListTile(
                     entry: e,
                     compact: compact,

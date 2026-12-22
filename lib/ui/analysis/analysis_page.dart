@@ -13,9 +13,11 @@ import '../home/hub_tools.dart';
 import '../trash_page.dart';
 import '../floating_nav_bar.dart';
 import '../widgets/common.dart';
+import '../widgets/menu_button.dart';
 import 'app_storage_card.dart';
 import 'cleaner_page.dart';
 import 'history_card.dart';
+import 'index_status.dart';
 import 'items_page.dart';
 import 'overview_cards.dart';
 import 'recommendation_cards.dart';
@@ -40,9 +42,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
   final _recsKey = GlobalKey();
 
   String _currentRoot(AppState app) => _root ?? (app.volumes.isNotEmpty ? app.volumes.first.path : app.home);
-
-  /// Analisa a pasta aberta na aba Arquivos (evita um seletor de pastas extra).
-  void _pickFolder() => setState(() => _root = BrowserController.instance.tab.path);
 
   void _push(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
@@ -101,23 +100,43 @@ class _AnalysisPageState extends State<AnalysisPage> {
         final recs = idx != null ? insights.recommendations : const <Never>[];
         final overview = idx != null ? insights.insights : null;
         return Scaffold(
-          appBar: AppBar(title: Text(context.l10n.analysisTitle)),
+          appBar: AppBar(
+            toolbarHeight: 48,
+            leadingWidth: 48,
+            titleSpacing: 0,
+            leading: widget.root == null ? const MenuButton() : null,
+            title: Text(context.l10n.analysisTitle),
+            actions: [
+              IndexRefreshButton(path: root),
+              PopupMenuButton<String>(
+                tooltip: context.l10n.browserMoreOptions,
+                onSelected: (p) => setState(() => _root = p),
+                itemBuilder: (_) => [
+                  for (final v in app.volumes)
+                    CheckedPopupMenuItem(value: v.path, checked: v.path == root, child: Text(v.label)),
+                  // Analisa a pasta aberta na aba Arquivos (evita um seletor de pastas extra).
+                  CheckedPopupMenuItem(
+                    value: BrowserController.instance.tab.path,
+                    checked: vol == null,
+                    child: Text(context.l10n.analysisCurrentFolder),
+                  ),
+                ],
+              ),
+            ],
+          ),
           body: RefreshIndicator(
             onRefresh: () =>
                 insights.recheck(root).then((_) {}, onError: (Object e) => debugPrint('Falha ao atualizar: $e')),
             child: ListView(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110)),
+              padding: EdgeInsets.fromLTRB(12, 8, 12, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110)),
               children: [
                 StorageHero(
-                  volumes: app.volumes,
                   root: root,
                   volume: vol,
                   index: idx,
                   summary: summary,
                   freeable: insights.freeable,
                   ready: insights.ready,
-                  onSelect: (p) => setState(() => _root = p),
-                  onPickFolder: _pickFolder,
                   onReview: _review,
                   onOpenKind: (k) => _push(ItemsPage.kind(root, k)),
                 ),
@@ -131,7 +150,9 @@ class _AnalysisPageState extends State<AnalysisPage> {
                   ),
                   RecommendationList(root: root, recommendations: recs),
                 ],
-                if (idx != null && top != null) ...[const SizedBox(height: 12), AllFilesCard(root: root, top: top)],
+                SectionHeader(context.l10n.analysisToolsHeader),
+                _tools(root),
+                if (idx != null && top != null) ...[const SizedBox(height: 14), AllFilesCard(root: root, top: top)],
                 if (overview != null && overview.recent.count > 0) ...[
                   const SizedBox(height: 10),
                   RecentCard(root: root, recent: overview.recent),
@@ -145,8 +166,6 @@ class _AnalysisPageState extends State<AnalysisPage> {
                   const AppStorageCard(),
                 ],
                 if (vol != null) ...[SectionHeader(context.l10n.analysisHistoryHeader), HistoryCard(root: root)],
-                SectionHeader(context.l10n.analysisToolsHeader),
-                _tools(root),
               ],
             ),
           ),
@@ -213,29 +232,25 @@ class _AnalysisPageState extends State<AnalysisPage> {
         () => const TrashPage(),
       ),
     ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: GridView(
-          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 130,
-            mainAxisExtent: 74 + MediaQuery.textScalerOf(context).scale(12.5) * 1.35 * 2,
-          ),
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final (icon, color, title, hint, page) in tools)
-              Tooltip(
-                message: hint,
-                child: ToolTile(
-                  HubTool(title, icon, title, color, ToolCategory.clean, (_) => _push(page())),
-                  labelLines: 2,
-                ),
-              ),
-          ],
-        ),
+    return GridView(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: MediaQuery.sizeOf(context).width > 600 ? 10 : 5,
+        // Ícone 44, vãos de 5 e até duas linhas de nome.
+        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.2 * 2,
       ),
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        for (final (icon, color, title, hint, page) in tools)
+          Tooltip(
+            message: hint,
+            child: ToolTile(
+              HubTool(title, icon, title, color, ToolCategory.clean, (_) => _push(page())),
+              labelLines: 2,
+            ),
+          ),
+      ],
     );
   }
 }

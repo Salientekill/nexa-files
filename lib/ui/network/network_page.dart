@@ -10,7 +10,10 @@ import '../app_lock.dart';
 import '../browser/browser_controller.dart';
 import '../home/hub_tools.dart';
 import '../floating_nav_bar.dart';
+import '../settings_page.dart';
 import '../widgets/common.dart';
+import '../widgets/line_icon.dart';
+import '../widgets/menu_button.dart';
 import 'auto_backup_page.dart';
 import 'device_link_gate.dart';
 import 'ftp_server_page.dart';
@@ -92,12 +95,33 @@ class NetworkPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Scaffold(
-        appBar: AppBar(title: Text(context.l10n.netTitle)),
+        appBar: AppBar(
+          toolbarHeight: 48,
+          leadingWidth: 48,
+          titleSpacing: 0,
+          leading: const MenuButton(),
+          title: Text(context.l10n.netTitle),
+          actions: [
+            IconButton(
+              tooltip: context.l10n.netScanTitle,
+              icon: const LineIcon(Icons.search_rounded, size: 22),
+              onPressed: () => _push(context, const LanScanPage()),
+            ),
+            PopupMenuButton<Widget>(
+              tooltip: context.l10n.browserMoreOptions,
+              onSelected: (page) => _push(context, page),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: const TransferHistoryPage(), child: Text(context.l10n.netHistory)),
+                PopupMenuItem(value: const SettingsPage(), child: Text(context.l10n.settings)),
+              ],
+            ),
+          ],
+        ),
         body: LayoutBuilder(
           builder: (context, box) {
             const around = [_GuestBanner(), NearbyRadar()];
-            final rest = [const SizedBox(height: 12), _Shortcuts(folder: folder), ..._servers(context)];
-            final padding = EdgeInsets.fromLTRB(16, 0, 16, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110));
+            final rest = [const SizedBox(height: 9), _Shortcuts(folder: folder), ..._servers(context)];
+            final padding = EdgeInsets.fromLTRB(12, 8, 12, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110));
             if (box.maxWidth < 900) return ListView(padding: padding, children: [...around, ...rest]);
             return SingleChildScrollView(
               padding: padding,
@@ -122,24 +146,16 @@ class NetworkPage extends StatelessWidget {
     final app = AppState.instance;
     final scheme = Theme.of(context).colorScheme;
     return [
-      SectionHeader(
-        context.l10n.netSectionServers,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: context.l10n.netScanTitle,
-              onPressed: () => _push(context, const LanScanPage()),
-              icon: const Icon(Icons.radar_rounded),
-            ),
-            TextButton.icon(
-              onPressed: () => editServer(context),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(context.l10n.netAddShort),
-            ),
-          ],
-        ),
+      SectionHeader(context.l10n.netSectionServers),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          _SmallButton(Icons.search_rounded, context.l10n.netScanTitle, () => _push(context, const LanScanPage())),
+          _SmallButton(Icons.add_rounded, context.l10n.netAddShort, () => editServer(context)),
+        ],
       ),
+      const SizedBox(height: 10),
       if (app.servers.isEmpty)
         const _AddFirstServer()
       else
@@ -243,75 +259,83 @@ class _Shortcuts extends StatelessWidget {
       ToolCategory.network,
       (c) => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => page)),
     );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: GridView(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisExtent: 92),
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            for (final t in [
-              tool('send', Icons.upload_rounded, l10n.netSend, toolColor('send'), const NearbyPage(send: true)),
-              tool('receive', Icons.download_rounded, l10n.netReceive, const Color(0xFF3D8BFF), const NearbyPage()),
-              tool('pc', Icons.language_rounded, l10n.netInBrowser, toolColor('pc'), WifiSharePage(root: folder)),
-              tool('ftp', Icons.dns_rounded, l10n.netFtpTitle, const Color(0xFF546E7A), FtpServerPage(root: folder)),
-              tool(
-                'backup',
-                Icons.cloud_upload_rounded,
-                l10n.netBackupShort,
-                toolColor('backup'),
-                const AutoBackupPage(),
-              ),
-              tool(
-                'history',
-                Icons.history_rounded,
-                l10n.netHistory,
-                const Color(0xFF8E7CF0),
-                const TransferHistoryPage(),
-              ),
-            ])
-              ToolTile(t),
-          ],
-        ),
+    return GridView(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        mainAxisExtent: 60 + MediaQuery.textScalerOf(context).scale(11) * 1.3,
       ),
+      shrinkWrap: true,
+      padding: EdgeInsets.zero,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        for (final t in [
+          tool('send', Icons.send_to_mobile_rounded, l10n.netSend, toolColor('send'), const NearbyPage(send: true)),
+          tool('receive', Icons.download_rounded, l10n.netReceive, const Color(0xFF0EA5E9), const NearbyPage()),
+          tool('pc', Icons.language_rounded, l10n.netInBrowser, toolColor('pc'), WifiSharePage(root: folder)),
+          tool('ftp', Icons.dns_rounded, l10n.netFtpTitle, const Color(0xFF546E7A), FtpServerPage(root: folder)),
+          tool('backup', Icons.cloud_upload_rounded, l10n.netBackupShort, toolColor('backup'), const AutoBackupPage()),
+          tool('history', Icons.history_rounded, l10n.netHistory, const Color(0xFF8E7CF0), const TransferHistoryPage()),
+        ])
+          ToolTile(t),
+      ],
     );
   }
 }
 
-/// Sem servidores: escolher o tipo já abre o cadastro certo.
+class _SmallButton extends StatelessWidget {
+  const _SmallButton(this.icon, this.label, this.onTap);
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        backgroundColor: dark ? scheme.surfaceContainerHigh : scheme.surfaceContainerLow,
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontFamily: 'Inter', fontSize: 12.5, fontWeight: FontWeight.w600),
+      ),
+      onPressed: onTap,
+      icon: LineIcon(icon, size: 18, color: scheme.onSurface),
+      label: Text(label),
+    );
+  }
+}
+
+/// Sem servidores: tocar já abre o cadastro, onde se escolhe o tipo.
 class _AddFirstServer extends StatelessWidget {
   const _AddFirstServer();
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.l10n.netNoServers, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(context.l10n.netNoServersHint, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Card(
+      child: InkWell(
+        onTap: () => editServer(context),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
             children: [
-              for (final k in RemoteKind.values)
-                ActionChip(
-                  avatar: Icon(kindLook(k).$1, size: 18, color: kindLook(k).$2),
-                  label: Text(k.label),
-                  onPressed: () => editServer(
-                    context,
-                    draft: RemoteServer(kind: k, host: ''),
-                  ),
-                ),
+              LineIcon(Icons.dns_rounded, size: 28, color: muted),
+              const SizedBox(height: 6),
+              Text(context.l10n.netNoServers, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Text(
+                context.l10n.netNoServersHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, height: 1.45, color: muted),
+              ),
             ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
