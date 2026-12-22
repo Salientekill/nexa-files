@@ -110,9 +110,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/logo.png
+    - assets/fonts/Inter-OFL.txt # licença da fonte, na tela de licenças
     - assets/ts/ # compilador do TypeScript para os erros de JS/TS no editor (Apache-2.0)
   shaders:
     - shaders/chroma_key.frag
+  fonts:
+    - family: Inter # variável (peso e tamanho óptico), embutida: nada vem da rede
+      fonts:
+        - asset: assets/fonts/Inter.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

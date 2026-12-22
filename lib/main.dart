@@ -36,6 +36,9 @@ Future<void> main(List<String> args) async {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['TypeScript'], await rootBundle.loadString('assets/ts/LICENSE.txt'));
   });
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['Inter'], await rootBundle.loadString('assets/fonts/Inter-OFL.txt'));
+  });
   // fvp (libmdk + FFmpeg) no lugar do player padrão: MKV/AVI, áudio AC3/DTS, faixas de áudio/legenda
   // e vídeo também no Windows.
   fvp.registerWith();
@@ -122,10 +125,8 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
           // Papel de parede só no Android (a chave só existe lá); no Windows vale a "Cor do app".
           final useDynamic = Platform.isAndroid && s.dynamicColor && lightDynamic != null && darkDynamic != null;
           final seed = Color(s.seedColor);
-          final light = useDynamic ? lightDynamic.harmonized() : ColorScheme.fromSeed(seedColor: seed);
-          final dark = useDynamic
-              ? darkDynamic.harmonized()
-              : ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark);
+          final light = useDynamic ? lightDynamic.harmonized() : appScheme(seed, Brightness.light);
+          final dark = useDynamic ? darkDynamic.harmonized() : appScheme(seed, Brightness.dark);
           appLocale = resolveAppLocale(s.language);
           return MaterialApp(
             locale: appLocale,
@@ -140,7 +141,7 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             debugShowCheckedModeBanner: false,
             themeMode: s.themeMode,
             theme: buildTheme(light),
-            darkTheme: buildTheme(s.oled ? oledScheme(dark) : dark),
+            darkTheme: buildTheme(darkSurfaces(dark, oled: s.oled)),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
             builder: (context, child) => SystemBarInset(
               child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),

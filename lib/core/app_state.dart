@@ -50,7 +50,7 @@ enum VideoEndAction {
 class Settings {
   const Settings({
     this.themeMode = ThemeMode.dark,
-    this.dynamicColor = true,
+    this.dynamicColor = false,
     this.showHidden = false,
     this.viewMode = ViewMode.list,
     this.sortBy = SortBy.name,
@@ -323,6 +323,7 @@ class Settings {
     'galleryColumns': galleryColumns,
     'packLevel': packLevel.name,
     'seedColor': seedColor,
+    'identity': _identity,
     'language': language,
   };
 
@@ -330,9 +331,10 @@ class Settings {
     T pick<T extends Enum>(List<T> values, Object? name, T fallback) =>
         values.where((v) => v.name == name).firstOrNull ?? fallback;
     const d = Settings();
+    final oldLook = ((j['identity'] as num?)?.toInt() ?? 0) < _identity;
     return Settings(
       themeMode: pick(ThemeMode.values, j['themeMode'], d.themeMode),
-      dynamicColor: j['dynamicColor'] as bool? ?? d.dynamicColor,
+      dynamicColor: oldLook ? d.dynamicColor : j['dynamicColor'] as bool? ?? d.dynamicColor,
       showHidden: j['showHidden'] as bool? ?? d.showHidden,
       viewMode: pick(ViewMode.values, j['viewMode'], d.viewMode),
       sortBy: pick(SortBy.values, j['sortBy'], d.sortBy),
@@ -382,14 +384,17 @@ class Settings {
       devMode: j['devMode'] as bool? ?? d.devMode,
       galleryColumns: (j['galleryColumns'] as num?)?.toInt() ?? d.galleryColumns,
       packLevel: pick(PackLevel.values, j['packLevel'], d.packLevel),
-      seedColor: (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
+      seedColor: oldLook ? d.seedColor : (j['seedColor'] as num?)?.toInt() ?? d.seedColor,
       language: const ['pt', 'en'].contains(j['language']) ? j['language'] as String : d.language,
     );
   }
 }
 
 /// Indigo da marca: primeira opção de "Cor do app" e padrão.
-const defaultSeedColor = 0xFF3D5AFE;
+const defaultSeedColor = 0xFF6CB4FF; // azul do Nexa
+
+/// Versão da identidade visual gravada com as configurações: quem vem de antes passa uma vez para o azul do Nexa.
+const _identity = 113;
 
 /// Porta do servidor FTP: 0 = automática; fora disso, uma porta sem privilégio (1025–65534).
 int clampFtpPort(int port) => port <= 0 ? 0 : port.clamp(1025, 65534);

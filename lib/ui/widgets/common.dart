@@ -9,11 +9,12 @@ import '../../core/file_kinds.dart';
 import '../../core/resume_store.dart';
 import '../../core/thumbs.dart';
 import 'folder_icon.dart';
+import 'line_icon.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 
-/// Ícone em quadrado arredondado colorido, a assinatura visual da tela inicial; usado em listas,
+/// Ícone de traço branco em quadrado arredondado de cor cheia, a assinatura visual da tela inicial; usado em listas,
 /// cards e menus do app inteiro para cada recurso ter sempre a mesma cor.
 class IconBadge extends StatelessWidget {
   const IconBadge(this.icon, this.color, {super.key, this.size = 40});
@@ -25,15 +26,9 @@ class IconBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(size * .3),
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color.lerp(color, Colors.white, .18)!, color],
-      ),
-    ),
-    child: Icon(icon, color: Colors.white, size: size * .54),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(size * .29), color: color),
+    alignment: Alignment.center,
+    child: LineIcon(icon, color: Colors.white, size: size * (size > 48 ? .46 : .5)),
   );
 }
 

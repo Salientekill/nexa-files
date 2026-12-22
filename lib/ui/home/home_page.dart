@@ -151,14 +151,13 @@ class HomePage extends StatelessWidget {
   }
 }
 
-/// Atalhos da biblioteca em círculos coloridos (null = Apps).
+/// Atalhos da biblioteca em quadrados coloridos (null = Apps).
 class _Library extends StatelessWidget {
   const _Library({required this.onOpen});
   final void Function(FileKind?) onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final b = Theme.of(context).brightness;
     final l10n = context.l10n;
     final items = <(FileKind?, String, IconData, Color)>[
       (FileKind.image, l10n.homeLibPhotos, Icons.photo_rounded, FileKind.image.accent),
@@ -166,9 +165,9 @@ class _Library extends StatelessWidget {
       (FileKind.document, l10n.homeLibDocuments, Icons.description_rounded, FileKind.document.accent),
       (FileKind.audio, l10n.homeLibMusic, Icons.music_note_rounded, FileKind.audio.accent),
       if (Platform.isAndroid)
-        (null, 'Apps', Icons.android_rounded, FileKind.audio.color(b))
+        (null, 'Apps', Icons.android_rounded, FileKind.apk.accent)
       else
-        (FileKind.apk, l10n.homeLibPrograms, Icons.apps_rounded, FileKind.audio.color(b)),
+        (FileKind.apk, l10n.homeLibPrograms, Icons.apps_rounded, FileKind.apk.accent),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -183,22 +182,7 @@ class _Library extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(
                     children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color.lerp(color, Colors.white, .25)!, color],
-                          ),
-                          boxShadow: [
-                            BoxShadow(color: color.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 4)),
-                          ],
-                        ),
-                        child: Icon(icon, color: Colors.white, size: 28),
-                      ),
+                      IconBadge(icon, color, size: 52),
                       const SizedBox(height: 8),
                       Text(
                         label,
