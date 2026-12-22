@@ -108,7 +108,7 @@ class StorageWidget : AppWidgetProvider() {
             }
 
             // Pelo app, e não pelo layout: quem monta o layout é o launcher, no idioma do sistema.
-            v.setTextViewText(R.id.widget_title, context.getString(R.string.widget_storage))
+            v.setTextViewText(R.id.widget_title, context.getString(R.string.widget_title))
             v.setOnClickPendingIntent(R.id.widget_root, open(context, "analysis"))
             if (layout == R.layout.widget_tall || layout == R.layout.widget_wide) {
                 shortcuts.forEachIndexed { i, s ->
