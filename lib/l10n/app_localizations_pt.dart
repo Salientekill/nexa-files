@@ -7530,4 +7530,190 @@ class AppLocalizationsPt extends AppLocalizations {
   String browserRenamedTo(String name) {
     return 'Renomeado para $name';
   }
+
+  @override
+  String get scanTool => 'Escanear';
+
+  @override
+  String get scanDocument => 'Escanear documento';
+
+  @override
+  String get scanDocumentHint => 'Fotografe e salve em PDF';
+
+  @override
+  String get scanPickPhotos => 'Escolher fotos';
+
+  @override
+  String scanPhotoFailed(String error) {
+    return 'Não deu para usar a foto: $error';
+  }
+
+  @override
+  String scanFileName(String date) {
+    return 'Documento $date';
+  }
+
+  @override
+  String get scanDiscardTitle => 'Descartar as páginas?';
+
+  @override
+  String get scanDiscard => 'Descartar';
+
+  @override
+  String scanDiscardMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas ainda não foram salvas.',
+      one: '$count página ainda não foi salva.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanTorch => 'Lanterna';
+
+  @override
+  String get scanAuto => 'Automático';
+
+  @override
+  String get scanManual => 'Manual';
+
+  @override
+  String get scanTake => 'Tirar foto';
+
+  @override
+  String get scanLooking => 'Aponte para a folha';
+
+  @override
+  String get scanHold => 'Segure firme…';
+
+  @override
+  String get scanPermissionTitle => 'O scanner precisa da câmera';
+
+  @override
+  String get scanPermissionMessage => 'As fotos ficam só no seu aparelho.';
+
+  @override
+  String get scanPermissionAllow => 'Permitir câmera';
+
+  @override
+  String get scanNoCamera => 'Não deu para abrir a câmera';
+
+  @override
+  String get scanNoCameraHint =>
+      'Feche outros apps que estejam usando a câmera ou use fotos prontas.';
+
+  @override
+  String get scanAdjust => 'Ajustar';
+
+  @override
+  String get scanRotate => 'Girar';
+
+  @override
+  String get scanWhole => 'Folha inteira';
+
+  @override
+  String get scanDetected => 'Folha detectada';
+
+  @override
+  String get scanDone => 'Pronto';
+
+  @override
+  String get scanCorners => 'Cantos';
+
+  @override
+  String get scanRetake => 'Refazer';
+
+  @override
+  String scanPagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count páginas',
+      one: '$count página',
+      zero: 'Nenhuma página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanPageOf(int page, int total) {
+    return 'Página $page de $total';
+  }
+
+  @override
+  String scanPageRemoved(int page) {
+    return 'Página $page excluída';
+  }
+
+  @override
+  String get scanMoveBack => 'Mover para antes';
+
+  @override
+  String get scanMoveNext => 'Mover para depois';
+
+  @override
+  String get scanAddPage => 'Outra página';
+
+  @override
+  String get scanFilterAll => 'Filtro de todas as páginas';
+
+  @override
+  String get scanFilterDocument => 'Documento';
+
+  @override
+  String get scanFilterOriginal => 'Original';
+
+  @override
+  String get scanFilterGray => 'Cinza';
+
+  @override
+  String get scanFilterBw => 'P&B';
+
+  @override
+  String get scanSaveTitle => 'Salvar documento';
+
+  @override
+  String get scanSaveWhere => 'Salvar em…';
+
+  @override
+  String get scanFormatJpg => 'Imagens JPG';
+
+  @override
+  String scanSaveFailed(String error) {
+    return 'Não deu para salvar: $error';
+  }
+
+  @override
+  String scanSavedTo(String path) {
+    return 'Salvo em $path';
+  }
+
+  @override
+  String browserCreateIn(String folder) {
+    return 'Criar em $folder';
+  }
+
+  @override
+  String get scanQuality => 'Qualidade';
+
+  @override
+  String get scanQualityHigh => 'Alta';
+
+  @override
+  String get scanQualityMedium => 'Média';
+
+  @override
+  String get scanQualitySmall => 'Arquivo pequeno';
+
+  @override
+  String scanSize(String quality, String size) {
+    return '$quality · cerca de $size';
+  }
+
+  @override
+  String scanSizeWorking(String quality) {
+    return '$quality · calculando o tamanho…';
+  }
 }

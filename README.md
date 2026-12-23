@@ -64,6 +64,7 @@ Toque em cada seção para abrir.
 - Busca enquanto se digita, sem depender de acentos nem da ordem das palavras, com as últimas buscas
 - Seleção arrastando o dedo; cópias com pausa, continuação e fila
 - Widget da tela inicial com o espaço livre e atalhos (Android)
+- Escanear documentos com a câmera: acha a folha, endireita, limpa e salva em PDF ou JPG, tudo no aparelho
 - ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
 - Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
 

@@ -21,6 +21,7 @@ import '../network/ftp_server_page.dart';
 import '../network/lan_scan_page.dart';
 import '../network/nearby_page.dart';
 import '../network/wifi_share_page.dart';
+import '../scan/scan_flow.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../tools/downloader_page.dart';
@@ -65,7 +66,7 @@ class HubTool {
 }
 
 /// Ferramentas que aparecem no início até a pessoa editar.
-const defaultHomeTools = ['clean', 'cloud', 'zip', 'send', 'editor', 'trash', 'downloader', 'pc', 'vault'];
+const defaultHomeTools = ['clean', 'cloud', 'zip', 'send', 'editor', 'trash', 'docscan', 'pc', 'vault'];
 
 String primaryRoot() {
   final app = AppState.instance;
@@ -329,6 +330,14 @@ List<HubTool> hubTools() {
       const Color(0xFF8E24AA),
       ToolCategory.media,
       _withFiles(FileKind.image, (c, p) => _push(c, PhotoAiPage(path: p.first)), exts: editableImageExts),
+    ),
+    HubTool(
+      'docscan',
+      Icons.document_scanner_rounded,
+      l.scanTool,
+      const Color(0xFF0D9488),
+      ToolCategory.media,
+      scanFlow,
     ),
     HubTool(
       'img2pdf',

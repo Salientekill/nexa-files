@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Espaço por app (app, dados, cache): o usuário libera em Acesso ao uso; opcional. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
+    <!-- Scanner de documentos: pedida só ao abrir a câmera dele. Aparelho sem câmera usa fotos prontas. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- Android TV: aparece no launcher da TV, que não tem tela de toque. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

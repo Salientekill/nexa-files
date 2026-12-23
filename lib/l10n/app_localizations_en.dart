@@ -7494,4 +7494,190 @@ class AppLocalizationsEn extends AppLocalizations {
   String browserRenamedTo(String name) {
     return 'Renamed to $name';
   }
+
+  @override
+  String get scanTool => 'Scan';
+
+  @override
+  String get scanDocument => 'Scan document';
+
+  @override
+  String get scanDocumentHint => 'Take a photo and save as PDF';
+
+  @override
+  String get scanPickPhotos => 'Choose photos';
+
+  @override
+  String scanPhotoFailed(String error) {
+    return 'Couldn’t use the photo: $error';
+  }
+
+  @override
+  String scanFileName(String date) {
+    return 'Document $date';
+  }
+
+  @override
+  String get scanDiscardTitle => 'Discard the pages?';
+
+  @override
+  String get scanDiscard => 'Discard';
+
+  @override
+  String scanDiscardMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages haven’t been saved yet.',
+      one: '$count page hasn’t been saved yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scanTorch => 'Flashlight';
+
+  @override
+  String get scanAuto => 'Auto';
+
+  @override
+  String get scanManual => 'Manual';
+
+  @override
+  String get scanTake => 'Take photo';
+
+  @override
+  String get scanLooking => 'Point at the page';
+
+  @override
+  String get scanHold => 'Hold steady…';
+
+  @override
+  String get scanPermissionTitle => 'The scanner needs the camera';
+
+  @override
+  String get scanPermissionMessage => 'Photos stay on your device only.';
+
+  @override
+  String get scanPermissionAllow => 'Allow camera';
+
+  @override
+  String get scanNoCamera => 'Couldn’t open the camera';
+
+  @override
+  String get scanNoCameraHint =>
+      'Close other apps using the camera, or use existing photos.';
+
+  @override
+  String get scanAdjust => 'Adjust';
+
+  @override
+  String get scanRotate => 'Rotate';
+
+  @override
+  String get scanWhole => 'Whole photo';
+
+  @override
+  String get scanDetected => 'Detected page';
+
+  @override
+  String get scanDone => 'Done';
+
+  @override
+  String get scanCorners => 'Corners';
+
+  @override
+  String get scanRetake => 'Retake';
+
+  @override
+  String scanPagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '$count page',
+      zero: 'No pages',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanPageOf(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String scanPageRemoved(int page) {
+    return 'Page $page deleted';
+  }
+
+  @override
+  String get scanMoveBack => 'Move earlier';
+
+  @override
+  String get scanMoveNext => 'Move later';
+
+  @override
+  String get scanAddPage => 'Add page';
+
+  @override
+  String get scanFilterAll => 'Filter for all pages';
+
+  @override
+  String get scanFilterDocument => 'Document';
+
+  @override
+  String get scanFilterOriginal => 'Original';
+
+  @override
+  String get scanFilterGray => 'Gray';
+
+  @override
+  String get scanFilterBw => 'B&W';
+
+  @override
+  String get scanSaveTitle => 'Save document';
+
+  @override
+  String get scanSaveWhere => 'Save to…';
+
+  @override
+  String get scanFormatJpg => 'JPG images';
+
+  @override
+  String scanSaveFailed(String error) {
+    return 'Couldn’t save: $error';
+  }
+
+  @override
+  String scanSavedTo(String path) {
+    return 'Saved to $path';
+  }
+
+  @override
+  String browserCreateIn(String folder) {
+    return 'Create in $folder';
+  }
+
+  @override
+  String get scanQuality => 'Quality';
+
+  @override
+  String get scanQualityHigh => 'High';
+
+  @override
+  String get scanQualityMedium => 'Medium';
+
+  @override
+  String get scanQualitySmall => 'Small file';
+
+  @override
+  String scanSize(String quality, String size) {
+    return '$quality · about $size';
+  }
+
+  @override
+  String scanSizeWorking(String quality) {
+    return '$quality · working out the size…';
+  }
 }

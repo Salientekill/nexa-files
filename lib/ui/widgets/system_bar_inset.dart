@@ -31,12 +31,15 @@ class SystemBarInset extends StatelessWidget {
       math.max(0, e.right - inset.right),
       math.max(0, e.bottom - inset.bottom),
     );
+    final icons = theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Segue o tema do app, não o do sistema: app escuro em sistema claro ganhava uma faixa cinza-clara.
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: Colors.transparent,
         systemNavigationBarContrastEnforced: false,
-        systemNavigationBarIconBrightness: theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        systemNavigationBarIconBrightness: icons,
+        // Sem isto valia o da última tela que mudou: depois da câmera (preta), o tema claro ficava com ícones brancos.
+        statusBarIconBrightness: icons,
       ),
       child: ColoredBox(
         color: theme.scaffoldBackgroundColor,
