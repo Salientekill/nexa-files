@@ -11337,6 +11337,306 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Renomeado para {name}'**
   String browserRenamedTo(String name);
+
+  /// No description provided for @scanTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear'**
+  String get scanTool;
+
+  /// No description provided for @scanDocument.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear documento'**
+  String get scanDocument;
+
+  /// No description provided for @scanDocumentHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotografe e salve em PDF'**
+  String get scanDocumentHint;
+
+  /// No description provided for @scanPickPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher fotos'**
+  String get scanPickPhotos;
+
+  /// No description provided for @scanPhotoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para usar a foto: {error}'**
+  String scanPhotoFailed(String error);
+
+  /// No description provided for @scanFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento {date}'**
+  String scanFileName(String date);
+
+  /// No description provided for @scanDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar as páginas?'**
+  String get scanDiscardTitle;
+
+  /// No description provided for @scanDiscard.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descartar'**
+  String get scanDiscard;
+
+  /// No description provided for @scanDiscardMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} página ainda não foi salva.} other{{count} páginas ainda não foram salvas.}}'**
+  String scanDiscardMessage(int count);
+
+  /// No description provided for @scanTorch.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lanterna'**
+  String get scanTorch;
+
+  /// No description provided for @scanAuto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Automático'**
+  String get scanAuto;
+
+  /// No description provided for @scanManual.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manual'**
+  String get scanManual;
+
+  /// No description provided for @scanTake.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar foto'**
+  String get scanTake;
+
+  /// No description provided for @scanLooking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aponte para a folha'**
+  String get scanLooking;
+
+  /// No description provided for @scanHold.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segure firme…'**
+  String get scanHold;
+
+  /// No description provided for @scanPermissionTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'O scanner precisa da câmera'**
+  String get scanPermissionTitle;
+
+  /// No description provided for @scanPermissionMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'As fotos ficam só no seu aparelho.'**
+  String get scanPermissionMessage;
+
+  /// No description provided for @scanPermissionAllow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permitir câmera'**
+  String get scanPermissionAllow;
+
+  /// No description provided for @scanNoCamera.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para abrir a câmera'**
+  String get scanNoCamera;
+
+  /// No description provided for @scanNoCameraHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Feche outros apps que estejam usando a câmera ou use fotos prontas.'**
+  String get scanNoCameraHint;
+
+  /// No description provided for @scanAdjust.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ajustar'**
+  String get scanAdjust;
+
+  /// No description provided for @scanRotate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Girar'**
+  String get scanRotate;
+
+  /// No description provided for @scanWhole.
+  ///
+  /// In pt, this message translates to:
+  /// **'Folha inteira'**
+  String get scanWhole;
+
+  /// No description provided for @scanDetected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Folha detectada'**
+  String get scanDetected;
+
+  /// No description provided for @scanDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get scanDone;
+
+  /// No description provided for @scanCorners.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cantos'**
+  String get scanCorners;
+
+  /// No description provided for @scanRetake.
+  ///
+  /// In pt, this message translates to:
+  /// **'Refazer'**
+  String get scanRetake;
+
+  /// No description provided for @scanPagesCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =0{Nenhuma página} =1{{count} página} other{{count} páginas}}'**
+  String scanPagesCount(int count);
+
+  /// No description provided for @scanPageOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Página {page} de {total}'**
+  String scanPageOf(int page, int total);
+
+  /// No description provided for @scanPageRemoved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Página {page} excluída'**
+  String scanPageRemoved(int page);
+
+  /// No description provided for @scanMoveBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para antes'**
+  String get scanMoveBack;
+
+  /// No description provided for @scanMoveNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para depois'**
+  String get scanMoveNext;
+
+  /// No description provided for @scanAddPage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outra página'**
+  String get scanAddPage;
+
+  /// No description provided for @scanFilterAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Filtro de todas as páginas'**
+  String get scanFilterAll;
+
+  /// No description provided for @scanFilterDocument.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documento'**
+  String get scanFilterDocument;
+
+  /// No description provided for @scanFilterOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Original'**
+  String get scanFilterOriginal;
+
+  /// No description provided for @scanFilterGray.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cinza'**
+  String get scanFilterGray;
+
+  /// No description provided for @scanFilterBw.
+  ///
+  /// In pt, this message translates to:
+  /// **'P&B'**
+  String get scanFilterBw;
+
+  /// No description provided for @scanSaveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar documento'**
+  String get scanSaveTitle;
+
+  /// No description provided for @scanSaveWhere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar em…'**
+  String get scanSaveWhere;
+
+  /// No description provided for @scanFormatJpg.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens JPG'**
+  String get scanFormatJpg;
+
+  /// No description provided for @scanSaveFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu para salvar: {error}'**
+  String scanSaveFailed(String error);
+
+  /// No description provided for @scanSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo em {path}'**
+  String scanSavedTo(String path);
+
+  /// No description provided for @browserCreateIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Criar em {folder}'**
+  String browserCreateIn(String folder);
+
+  /// No description provided for @scanQuality.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qualidade'**
+  String get scanQuality;
+
+  /// No description provided for @scanQualityHigh.
+  ///
+  /// In pt, this message translates to:
+  /// **'Alta'**
+  String get scanQualityHigh;
+
+  /// No description provided for @scanQualityMedium.
+  ///
+  /// In pt, this message translates to:
+  /// **'Média'**
+  String get scanQualityMedium;
+
+  /// No description provided for @scanQualitySmall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivo pequeno'**
+  String get scanQualitySmall;
+
+  /// No description provided for @scanSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'{quality} · cerca de {size}'**
+  String scanSize(String quality, String size);
+
+  /// No description provided for @scanSizeWorking.
+  ///
+  /// In pt, this message translates to:
+  /// **'{quality} · calculando o tamanho…'**
+  String scanSizeWorking(String quality);
 }
 
 class _AppLocalizationsDelegate

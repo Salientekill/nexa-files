@@ -10,10 +10,13 @@ import '../../core/docx.dart';
 import '../editors/docx_editor_page.dart';
 
 import '../../core/app_state.dart';
+import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
 import '../../core/saf.dart';
 import '../../l10n/l10n.dart';
 import '../analysis/items_page.dart';
+import '../home/hub_tools.dart' show toolColor;
+import '../scan/scan_flow.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../analysis/analysis_page.dart';
@@ -586,8 +589,29 @@ class _BrowserPageState extends State<BrowserPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  context.l10n.browserCreateIn(_app.displayName(dir)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
             ListTile(
-              leading: const LineIcon(Icons.create_new_folder_rounded),
+              leading: IconBadge(Icons.document_scanner_rounded, toolColor('docscan'), size: 40),
+              title: Text(context.l10n.scanDocument),
+              subtitle: Text(context.l10n.scanDocumentHint),
+              onTap: () {
+                Navigator.pop(ctx);
+                scanFlow(context, dir: safDocId(dir) == null ? dir : null);
+              },
+            ),
+            ListTile(
+              leading: const IconBadge(Icons.create_new_folder_rounded, Color(0xFF1E4F8A), size: 40),
               title: Text(context.l10n.browserNewFolder),
               onTap: () {
                 Navigator.pop(ctx);
@@ -595,7 +619,7 @@ class _BrowserPageState extends State<BrowserPage> {
               },
             ),
             ListTile(
-              leading: const LineIcon(Icons.note_add_rounded),
+              leading: IconBadge(Icons.note_add_rounded, FileKind.code.accent, size: 40),
               title: Text(context.l10n.browserNewTextFile),
               onTap: () {
                 Navigator.pop(ctx);
@@ -603,7 +627,7 @@ class _BrowserPageState extends State<BrowserPage> {
               },
             ),
             ListTile(
-              leading: const LineIcon(Icons.description_rounded),
+              leading: IconBadge(Icons.description_rounded, FileKind.document.accent, size: 40),
               title: Text(context.l10n.browserNewWordDoc),
               onTap: () async {
                 final nav = Navigator.of(context);

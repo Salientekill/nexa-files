@@ -82,4 +82,9 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     // MediaSessionCompat e MediaStyle: controles na tela de bloqueio, notificação e botões do fone.
     implementation("androidx.media:media:1.8.0")
+    // Câmera do scanner de documentos (ScanCamera.kt).
+    val camerax = "1.6.2"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
 }

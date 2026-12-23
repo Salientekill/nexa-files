@@ -105,6 +105,8 @@ class MainActivity : FlutterFragmentActivity() {
             .also { it.handle(intent) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/apps").setMethodCallHandler(AppsBridge(this))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/saf").setMethodCallHandler(saf)
+        flutterEngine.platformViewsController.registry
+            .registerViewFactory("nexa/scan_camera", ScanCameraFactory(this, flutterEngine.dartExecutor.binaryMessenger))
         pipChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/pip")
         audioChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/audio")
         val notifyChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/notify")
