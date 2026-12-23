@@ -56,6 +56,7 @@ Future<void> checkForUpdates(BuildContext context, {bool manual = false}) async 
 }
 
 Future<void> _offer(BuildContext context, ReleaseInfo release, UpdatePrefs prefs) async {
+  final notes = releaseNotes(release.notes, Localizations.localeOf(context).languageCode);
   final choice = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -63,9 +64,7 @@ Future<void> _offer(BuildContext context, ReleaseInfo release, UpdatePrefs prefs
       title: Text(context.l10n.uiUpdateAvailable(release.version)),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 280),
-        child: SingleChildScrollView(
-          child: Text(release.notes.trim().isEmpty ? context.l10n.uiUpdateNoNotes : _plainNotes(release.notes)),
-        ),
+        child: SingleChildScrollView(child: Text(notes.isEmpty ? context.l10n.uiUpdateNoNotes : _plainNotes(notes))),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, 'skip'), child: Text(context.l10n.uiUpdateSkip)),

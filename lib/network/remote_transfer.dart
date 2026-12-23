@@ -14,6 +14,10 @@ class _Cancelled implements Exception {
   const _Cancelled();
 }
 
+class _Paused implements Exception {
+  const _Paused();
+}
+
 /// Um arquivo a transferir. Ao baixar, [remote] vai para a pasta local [dir]; ao enviar, [local] vai para a
 /// pasta remota [dir].
 class _Item {
@@ -70,9 +74,7 @@ class RemoteTransferTask extends TransferTask {
   @override
   List<String> get touched => isUpload ? const [] : super.touched;
 
-  // A rede tem a própria fila (_maxRunning), e parar no meio derrubaria a conexão.
-  @override
-  bool get canPause => false;
+  // A rede tem a própria fila (_maxRunning).
   @override
   bool get queues => false;
 
@@ -82,14 +84,53 @@ class RemoteTransferTask extends TransferTask {
     if (!_cancelled.isCompleted) _cancelled.complete();
   }
 
+  // Pausar encerra a conexão (o servidor derrubaria uma parada) e devolve a vaga. Continuar reconecta e retoma: o
+  // download segue do parcial; o envio recomeça o arquivo que estava no meio.
+  var _pauseAsked = Completer<void>();
+  var _attempt = 0; // bytes atrasados de uma tentativa interrompida não contam na seguinte
+
+  @override
+  void pause() {
+    super.pause();
+    if (paused && !_pauseAsked.isCompleted) _pauseAsked.complete();
+  }
+
+  /// Só volta quando não estiver pausada, com vaga e conexão.
+  Future<void> _ready() async {
+    // Também quando já mandaram continuar: a tentativa interrompida precisa terminar antes de outra começar, senão as
+    // duas gravariam no mesmo arquivo.
+    if (paused || _pauseAsked.isCompleted) {
+      final fs = _fs;
+      _fs = null;
+      // O envio apaga o parcial dele no servidor antes de a conexão fechar.
+      await _op.timeout(const Duration(seconds: 5)).catchError((_) {});
+      unawaited(fs?.close().catchError((_) {}));
+      _leave();
+      await checkpoint();
+      if (cancelRequested) throw const _Cancelled();
+      await _acquire();
+    }
+    if (_pauseAsked.isCompleted && !paused) _pauseAsked = Completer<void>();
+    if (_fs != null) return;
+    try {
+      _fs = await _orCancel(connect());
+    } on _Cancelled {
+      rethrow;
+    } on Object catch (e) {
+      throw _Disconnected(_message(e));
+    }
+  }
+
   // No máximo duas por vez: servidores caseiros limitam conexões e a rede é uma só.
   static const _maxRunning = 2;
   static int _running = 0;
   static final _queue = <Completer<void>>[];
+  bool _inside = false;
 
   Future<void> _acquire() async {
     if (_running < _maxRunning) {
       _running++;
+      _inside = true;
       return;
     }
     final turn = Completer<void>();
@@ -99,9 +140,14 @@ class RemoteTransferTask extends TransferTask {
       _queue.remove(turn);
       throw const _Cancelled();
     }
+    _inside = true;
   }
 
-  static void _release() => _queue.isEmpty ? _running-- : _queue.removeAt(0).complete();
+  void _leave() {
+    if (!_inside) return;
+    _inside = false;
+    _queue.isEmpty ? _running-- : _queue.removeAt(0).complete();
+  }
 
   /// Espera [work], mas desiste na hora se cancelarem: conexão parada não segura o botão.
   Future<T> _orCancel<T>(Future<T> work) {
@@ -109,20 +155,52 @@ class RemoteTransferTask extends TransferTask {
     return Future.any([work, _cancelled.future.then<T>((_) => throw const _Cancelled())]);
   }
 
-  void _onBytes(int n) {
-    if (cancelRequested) throw const _Cancelled();
-    doneBytes += n;
-    tick();
+  /// Como [_orCancel], mas também para na hora se pausarem.
+  Future<T> _orStop<T>(Future<T> work) =>
+      _orCancel(Future.any([work..ignore(), _pauseAsked.future.then<T>((_) => throw const _Paused())]));
+
+  OnBytes _meter() {
+    final attempt = ++_attempt;
+    return (n) {
+      if (cancelRequested) throw const _Cancelled();
+      if (paused || attempt != _attempt) throw const _Paused();
+      doneBytes += n;
+      tick();
+    };
+  }
+
+  /// Um arquivo, do começo ao fim, com quantas pausas houver no meio.
+  Future<String?> _whole(_Item item, String staging) async {
+    final before = doneBytes;
+    while (true) {
+      await _ready();
+      final skipped = skippedBytes;
+      doneBytes = before;
+      try {
+        return await _withRetry(() => isUpload ? _upload(item) : _download(item, staging));
+      } on _Paused {
+        _attempt++;
+        if (isUpload) continue;
+        final (tmp, resumable) = _partialFor(item, staging);
+        if (resumable) {
+          // O que já veio volta como "já estava aqui" ao continuar: desconta para a velocidade não cair.
+          skippedBytes = skipped - (doneBytes - before - (skippedBytes - skipped));
+        } else {
+          // Sem a data não há como saber se o arquivo mudou durante a pausa: recomeça.
+          skippedBytes = skipped;
+          await _ready();
+          await deletePermanently(tmp).catchError((_) {});
+        }
+      }
+    }
   }
 
   @override
   Future<void> run() async {
-    var acquired = false;
     final staging = joinPath(targetDir, partialDownloadsDir);
     final saved = <String>[];
     try {
       await _acquire();
-      acquired = true;
       if (cancelRequested) throw const _Cancelled();
       _fs = await _orCancel(connect());
       final List<_Item> items = _pending ?? await _orCancel(isUpload ? _planUpload() : _planDownload());
@@ -132,7 +210,7 @@ class RemoteTransferTask extends TransferTask {
         if (cancelRequested) break;
         current = item.name;
         try {
-          final path = await _withRetry(() => isUpload ? _upload(item) : _download(item, staging));
+          final path = await _whole(item, staging);
           if (path != null) saved.add(path);
           doneFiles++;
         } on _Cancelled {
@@ -157,7 +235,7 @@ class RemoteTransferTask extends TransferTask {
       errors.add(_message(e));
       state = TransferState.failed;
     } finally {
-      if (acquired) _release();
+      _leave();
       // Cancelou: dá tempo de o envio apagar o parcial no servidor (e de o download soltar o arquivo).
       await _op.timeout(const Duration(seconds: 5)).catchError((_) {});
       unawaited(_fs?.close().catchError((_) {}));
@@ -212,10 +290,13 @@ class RemoteTransferTask extends TransferTask {
 
     final before = doneBytes;
     try {
-      return await _orCancel(op());
+      return await _orStop(op());
     } on _Cancelled {
       rethrow;
+    } on _Paused {
+      rethrow;
     } on Object catch (first) {
+      if (paused) throw const _Paused(); // a conexão caiu junto com a pausa
       doneBytes = before;
       try {
         await _orCancel(_fs!.list(isUpload ? targetDir : remoteParent(sources.first)))
@@ -231,7 +312,7 @@ class RemoteTransferTask extends TransferTask {
         } on Object {
           throw _Disconnected(_message(first));
         }
-        return _orCancel(op());
+        return _orStop(op());
       }
       rethrow;
     }
@@ -295,7 +376,8 @@ class RemoteTransferTask extends TransferTask {
         await got.delete();
       }
     }
-    await _fs!.download(remote, tmp, onBytes: _onBytes, resume: true);
+    final fs = _fs!, meter = _meter();
+    await fs.download(remote, tmp, onBytes: meter, resume: true);
     if (cancelRequested) throw const _Cancelled(); // biblioteca que terminou apesar do cancelar
     final size = await got.length();
     // Sem data (alguns FTP e SMB) não dá para saber se o arquivo cresceu; menor que o anunciado é sempre corte.
@@ -384,7 +466,7 @@ class RemoteTransferTask extends TransferTask {
       }
       if (policy == ConflictPolicy.keepBoth || known[name]!.isDir) name = _freeName(name, known.containsKey);
     }
-    await _fs!.upload(item.local, item.dir, name: name, onBytes: _onBytes);
+    await _fs!.upload(item.local, item.dir, name: name, onBytes: _meter());
     known[name] = RemoteEntry(path: remoteJoin(item.dir, name), isDir: false, size: item.size);
     return null;
   }
