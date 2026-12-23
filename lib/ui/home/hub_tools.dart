@@ -29,6 +29,7 @@ import '../tools/pdf_flows.dart';
 import '../tools/video_gif_flow.dart';
 import '../trash_page.dart';
 import '../vault/vault_page.dart';
+import '../viewers/pdf_viewer_page.dart';
 import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../widgets/common.dart';
@@ -351,6 +352,14 @@ List<HubTool> hubTools() {
         multiple: true,
         title: l.homePickImagesInOrder,
       ),
+    ),
+    HubTool(
+      'signpdf',
+      Icons.edit_rounded,
+      l.signTool,
+      const Color(0xFF1B6FD0),
+      ToolCategory.media,
+      _withFiles(FileKind.document, (c, p) => signAndOpenPdf(c, p.first), exts: const {'pdf'}, title: l.signTool),
     ),
     HubTool(
       'pdfmerge',

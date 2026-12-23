@@ -7716,4 +7716,150 @@ class AppLocalizationsPt extends AppLocalizations {
   String scanSizeWorking(String quality) {
     return '$quality · calculando o tamanho…';
   }
+
+  @override
+  String get signTool => 'Assinar PDF';
+
+  @override
+  String get signTitle => 'Assinar';
+
+  @override
+  String get signNew => 'Nova assinatura';
+
+  @override
+  String get signHere => 'Assine acima da linha';
+
+  @override
+  String get signInkColor => 'Cor da tinta';
+
+  @override
+  String get signBlack => 'Preto';
+
+  @override
+  String get signBlue => 'Azul';
+
+  @override
+  String get signKeep => 'Guardar para usar de novo';
+
+  @override
+  String get signKeepHint => 'Protegida, só neste aparelho';
+
+  @override
+  String signKeepFailed(String error) {
+    return 'Assinatura usada, mas não ficou guardada: $error';
+  }
+
+  @override
+  String get signClear => 'Limpar';
+
+  @override
+  String get signUse => 'Usar';
+
+  @override
+  String get signSignature => 'Assinatura';
+
+  @override
+  String get signInitials => 'Rubrica';
+
+  @override
+  String get signDate => 'Data';
+
+  @override
+  String get signText => 'Texto';
+
+  @override
+  String get signTextHint => 'Nome, CPF, cidade…';
+
+  @override
+  String get signTextEmpty => 'Escreva o texto';
+
+  @override
+  String get signPut => 'Colocar';
+
+  @override
+  String get signPutTitle => 'Colocar no PDF';
+
+  @override
+  String get signNewEither => 'Nova assinatura ou rubrica';
+
+  @override
+  String get signToday => 'Data de hoje';
+
+  @override
+  String get signForgetTitle => 'Excluir a assinatura guardada?';
+
+  @override
+  String get signForgetMessage => 'Os PDFs já assinados não mudam.';
+
+  @override
+  String get signRepeat => 'Repetir';
+
+  @override
+  String get signSelectFirst => 'Toque na assinatura que quer repetir';
+
+  @override
+  String get signRepeatTitle => 'Repetir nas páginas';
+
+  @override
+  String get signRepeatHint => 'No mesmo lugar, em:';
+
+  @override
+  String get signOnlyThis => 'Só esta';
+
+  @override
+  String get signAllPages => 'Todas';
+
+  @override
+  String get signPickPages => 'Escolher';
+
+  @override
+  String signApply(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aplicar em $count páginas',
+      one: 'Aplicar em $count página',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get signFinish => 'Concluir';
+
+  @override
+  String get signResize => 'Mudar o tamanho';
+
+  @override
+  String get signDiscardTitle => 'Sair sem salvar?';
+
+  @override
+  String get signDiscardMessage => 'O que você colocou no PDF vai se perder.';
+
+  @override
+  String get signSaveTitle => 'Salvar PDF assinado';
+
+  @override
+  String signFileName(String name) {
+    return '$name - assinado';
+  }
+
+  @override
+  String get signCopy => 'Salvar cópia';
+
+  @override
+  String get signReplace => 'Trocar o original';
+
+  @override
+  String get signReplaced => 'Original trocado pelo assinado';
+
+  @override
+  String get signNotCertificate =>
+      'É a imagem da sua assinatura, como no papel. Não é certificado digital (ICP-Brasil ou gov.br).';
+
+  @override
+  String get signWrongPassword => 'A senha do PDF não confere.';
+
+  @override
+  String get signCannot =>
+      'Este PDF não aceita alterações. O original não foi mexido.';
 }

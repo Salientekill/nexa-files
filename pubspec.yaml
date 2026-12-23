@@ -84,6 +84,8 @@ dependencies:
     path: packages/flutter_onnxruntime
   # WebView escondida (só Android) que roda o TypeScript para os erros de JS/TS no editor
   webview_flutter: ^4.14.0
+  # O mesmo PDFium que o pdfrx carrega: grava a assinatura como traço no PDF (lib/core/pdf_sign.dart).
+  pdfium_dart: ^0.4.4
 
 dev_dependencies:
   flutter_test:

@@ -4,9 +4,18 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
+import '../sign/sign_page.dart';
+import '../sign/sign_sheets.dart' show restoredPdf;
 import '../tools/pdf_flows.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
+
+/// Assina o PDF e mostra o resultado.
+Future<void> signAndOpenPdf(BuildContext context, String path) async {
+  final nav = Navigator.of(context);
+  final signed = await signPdfFlow(context, path);
+  if (signed != null) await nav.push(MaterialPageRoute<void>(builder: (_) => PdfViewerPage(path: signed)));
+}
 
 /// Leitor de PDF: rolagem contínua, pinça para zoom, busca de texto com destaque, modo noturno,
 /// ir para página, extrair páginas e PDFs com senha.
@@ -25,13 +34,36 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
   bool _searching = false, _night = false;
   int? _page;
   int _pages = 0;
+  String? _password;
+
+  /// Muda quando o arquivo é trocado pelo assinado: relê em vez de usar o que já estava na memória.
+  int _version = 0;
 
   void _update() {
     if (mounted) setState(() {});
   }
 
   @override
+  void initState() {
+    super.initState();
+    restoredPdf.addListener(_restored);
+  }
+
+  void _restored() {
+    if (restoredPdf.value?.$1 == widget.path) setState(() => _version++);
+  }
+
+  Future<void> _sign() async {
+    final nav = Navigator.of(context);
+    final signed = await signPdfFlow(context, widget.path, password: _password);
+    if (signed == null || !mounted) return;
+    if (signed == widget.path) return setState(() => _version++);
+    await nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => PdfViewerPage(path: signed)));
+  }
+
+  @override
   void dispose() {
+    restoredPdf.removeListener(_restored);
     _searcher
       ..removeListener(_update)
       ..dispose();
@@ -39,7 +71,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     super.dispose();
   }
 
-  Future<String?> _askPassword() => promptText(
+  Future<String?> _askPassword() async => _password = await promptText(
     context,
     context.l10n.viewerPdfProtected,
     label: context.l10n.viewerPassword,
@@ -135,18 +167,26 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
         onPressed: () => setState(() => _searching = true),
       ),
       IconButton(
-        tooltip: _night ? context.l10n.viewerNormalMode : context.l10n.viewerNightMode,
-        icon: LineIcon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
-        onPressed: () => setState(() => _night = !_night),
+        tooltip: context.l10n.signTool,
+        icon: const LineIcon(Icons.edit_rounded),
+        onPressed: _pages == 0 ? null : _sign,
       ),
       PopupMenuButton<String>(
         onSelected: (v) => switch (v) {
+          'night' => setState(() => _night = !_night),
           'goto' => _goTo(),
           'extract' => extractPagesFlow(context, widget.path, _pages),
           'share' => SharePlus.instance.share(ShareParams(files: [XFile(widget.path)])),
           _ => null,
         },
         itemBuilder: (_) => [
+          PopupMenuItem(
+            value: 'night',
+            child: ListTile(
+              leading: LineIcon(_night ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+              title: Text(_night ? context.l10n.viewerNormalMode : context.l10n.viewerNightMode),
+            ),
+          ),
           if (_pages > 1)
             PopupMenuItem(
               value: 'goto',
@@ -177,10 +217,13 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: _searching ? _searchBar() : _mainBar(),
-      body: PdfViewer.file(
-        widget.path,
+      body: PdfViewer(
+        PdfDocumentRefFile(
+          widget.path,
+          passwordProvider: _askPassword,
+          key: PdfDocumentRefKey(widget.path, [_version]),
+        ),
         controller: _ctrl,
-        passwordProvider: _askPassword,
         params: PdfViewerParams(
           backgroundColor: scheme.surfaceContainerLowest,
           darkMode: _night ? const PdfDarkModeSettings() : null,

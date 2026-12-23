@@ -11637,6 +11637,270 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{quality} · calculando o tamanho…'**
   String scanSizeWorking(String quality);
+
+  /// No description provided for @signTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinar PDF'**
+  String get signTool;
+
+  /// No description provided for @signTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinar'**
+  String get signTitle;
+
+  /// No description provided for @signNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova assinatura'**
+  String get signNew;
+
+  /// No description provided for @signHere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assine acima da linha'**
+  String get signHere;
+
+  /// No description provided for @signInkColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor da tinta'**
+  String get signInkColor;
+
+  /// No description provided for @signBlack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preto'**
+  String get signBlack;
+
+  /// No description provided for @signBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get signBlue;
+
+  /// No description provided for @signKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardar para usar de novo'**
+  String get signKeep;
+
+  /// No description provided for @signKeepHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Protegida, só neste aparelho'**
+  String get signKeepHint;
+
+  /// No description provided for @signKeepFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura usada, mas não ficou guardada: {error}'**
+  String signKeepFailed(String error);
+
+  /// No description provided for @signClear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get signClear;
+
+  /// No description provided for @signUse.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar'**
+  String get signUse;
+
+  /// No description provided for @signSignature.
+  ///
+  /// In pt, this message translates to:
+  /// **'Assinatura'**
+  String get signSignature;
+
+  /// No description provided for @signInitials.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rubrica'**
+  String get signInitials;
+
+  /// No description provided for @signDate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data'**
+  String get signDate;
+
+  /// No description provided for @signText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get signText;
+
+  /// No description provided for @signTextHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome, CPF, cidade…'**
+  String get signTextHint;
+
+  /// No description provided for @signTextEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escreva o texto'**
+  String get signTextEmpty;
+
+  /// No description provided for @signPut.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colocar'**
+  String get signPut;
+
+  /// No description provided for @signPutTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colocar no PDF'**
+  String get signPutTitle;
+
+  /// No description provided for @signNewEither.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova assinatura ou rubrica'**
+  String get signNewEither;
+
+  /// No description provided for @signToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Data de hoje'**
+  String get signToday;
+
+  /// No description provided for @signForgetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir a assinatura guardada?'**
+  String get signForgetTitle;
+
+  /// No description provided for @signForgetMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os PDFs já assinados não mudam.'**
+  String get signForgetMessage;
+
+  /// No description provided for @signRepeat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir'**
+  String get signRepeat;
+
+  /// No description provided for @signSelectFirst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque na assinatura que quer repetir'**
+  String get signSelectFirst;
+
+  /// No description provided for @signRepeatTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetir nas páginas'**
+  String get signRepeatTitle;
+
+  /// No description provided for @signRepeatHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'No mesmo lugar, em:'**
+  String get signRepeatHint;
+
+  /// No description provided for @signOnlyThis.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só esta'**
+  String get signOnlyThis;
+
+  /// No description provided for @signAllPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todas'**
+  String get signAllPages;
+
+  /// No description provided for @signPickPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher'**
+  String get signPickPages;
+
+  /// No description provided for @signApply.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Aplicar em {count} página} other{Aplicar em {count} páginas}}'**
+  String signApply(int count);
+
+  /// No description provided for @signFinish.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir'**
+  String get signFinish;
+
+  /// No description provided for @signResize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mudar o tamanho'**
+  String get signResize;
+
+  /// No description provided for @signDiscardTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair sem salvar?'**
+  String get signDiscardTitle;
+
+  /// No description provided for @signDiscardMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que você colocou no PDF vai se perder.'**
+  String get signDiscardMessage;
+
+  /// No description provided for @signSaveTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar PDF assinado'**
+  String get signSaveTitle;
+
+  /// No description provided for @signFileName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} - assinado'**
+  String signFileName(String name);
+
+  /// No description provided for @signCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar cópia'**
+  String get signCopy;
+
+  /// No description provided for @signReplace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar o original'**
+  String get signReplace;
+
+  /// No description provided for @signReplaced.
+  ///
+  /// In pt, this message translates to:
+  /// **'Original trocado pelo assinado'**
+  String get signReplaced;
+
+  /// No description provided for @signNotCertificate.
+  ///
+  /// In pt, this message translates to:
+  /// **'É a imagem da sua assinatura, como no papel. Não é certificado digital (ICP-Brasil ou gov.br).'**
+  String get signNotCertificate;
+
+  /// No description provided for @signWrongPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'A senha do PDF não confere.'**
+  String get signWrongPassword;
+
+  /// No description provided for @signCannot.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este PDF não aceita alterações. O original não foi mexido.'**
+  String get signCannot;
 }
 
 class _AppLocalizationsDelegate
