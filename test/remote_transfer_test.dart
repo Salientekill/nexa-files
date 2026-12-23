@@ -210,6 +210,15 @@ void main() {
     });
   });
 
+  /// Byte a byte, sem o comparador do expect, que leva segundos em dezenas de MB.
+  bool sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
   group('pausar', () {
     final data = Uint8List.fromList(List.generate(1 << 20, (i) => i * 31 & 0xFF));
     final date = DateTime(2026, 12, 1);
@@ -344,7 +353,7 @@ void main() {
           write('$dir/v.bin', Uint8List(size)..setRange(0, size.clamp(0, big.length), big));
           final got = <int>[];
           await fs.download(e, p(dir), onBytes: got.add, resume: true);
-          expect(File(p('$dir/v.bin')).readAsBytesSync(), big, reason: dir);
+          expect(sameBytes(File(p('$dir/v.bin')).readAsBytesSync(), big), isTrue, reason: dir);
           expect(got.reduce((a, b) => a + b), big.length);
           if (size < big.length) expect(got.first, size, reason: 'continuou');
         }
@@ -383,7 +392,7 @@ void main() {
         await run;
         expect(t.errors, isEmpty);
         expect(t.state, TransferState.done);
-        expect(File(p('srv/grande.bin')).readAsBytesSync(), big);
+        expect(sameBytes(File(p('srv/grande.bin')).readAsBytesSync(), big), isTrue);
         expect(Directory(p('srv')).listSync().where((e) => e.path.contains(partSuffix)), isEmpty);
       } finally {
         await server.stop();
