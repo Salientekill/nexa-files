@@ -70,6 +70,8 @@ final Map<IconData, String> _paths = {
   Icons.open_in_new_rounded: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
   Icons.share_rounded: 'M4 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4M16 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M16 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M6 11l8-4M6 13l8 4',
   Icons.info_outline_rounded: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 11v6M12 7.5h.01',
+  Icons.sell_rounded: 'M4 4h8l8 8-8 8-8-8zM8.5 8.5h.01',
+  Icons.label_off_rounded: 'M4 9v3l8 8 3.5-3.5M8 4h4l8 8-1.5 1.5M4 4l16 16',
   Icons.add_rounded: 'M12 5v14M5 12h14',
   Icons.refresh_rounded: 'M20 12a8 8 0 0 1-16 0a8 8 0 0 1 13.7-5.6M20 4v4h-4',
   Icons.smartphone_rounded: 'M7 3h10v18H7zM11 18h2',

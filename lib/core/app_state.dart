@@ -18,6 +18,7 @@ import 'notifications.dart' show notifyTransfer;
 import 'storage_index_service.dart';
 import 'platform_bridge.dart';
 import 'saf.dart';
+import 'tags.dart';
 import 'transfer.dart';
 import 'trash.dart';
 
@@ -609,6 +610,52 @@ class AppState extends ChangeNotifier {
     sdVolumeSource = () async => [for (final v in volumes) v.path];
     await refreshVolumes();
     home = await defaultHome(volumes: volumes); // no Android sai dos volumes recém-lidos
+    await Tags.instance.load();
+    StorageIndexService.instance.addListener(_checkTags);
+  }
+
+  List<IndexInfo?> _tagsChecked = const [];
+  Set<String> _tagsSought = const {};
+
+  /// Índice novo: vê se outro app mudou de lugar algo etiquetado.
+  void _checkTags() {
+    final now = [for (final v in volumes) StorageIndexService.instance.indexFor(v.path)];
+    if (now.every((i) => i == null) || listEquals(now, _tagsChecked)) return;
+    _tagsChecked = now;
+    findLostTags().ignore();
+  }
+
+  /// Procura no índice o que tem etiqueta e saiu do lugar. O índice salvo pode ser de antes da mudança: se algo
+  /// continua perdido, pede para atualizá-lo (só as pastas alteradas) uma vez, e o índice novo chama de novo.
+  Future<void> findLostTags() async {
+    final index = StorageIndexService.instance;
+    final indexed = [
+      for (final v in volumes)
+        if (index.indexFor(v.path) != null) v.path,
+    ];
+    if (indexed.isEmpty) return;
+    try {
+      final lost = await Tags.instance.check(
+        mounted: [for (final v in volumes) v.path],
+        trashed: () async => {for (final i in await trash.list()) i.originalPath},
+        find: (lost) async {
+          final all = {for (final p in lost.keys) p: <String>[]};
+          for (final root in indexed) {
+            (await index.query(root, findLost(root, lost))).forEach((p, hits) => all[p]!.addAll(hits));
+          }
+          return all;
+        },
+      );
+      if (lost == null) return;
+      final fresh = lost.difference(_tagsSought).isNotEmpty;
+      _tagsSought = lost;
+      if (!fresh) return;
+      for (final root in indexed) {
+        await index.refresh(root);
+      }
+    } on Object catch (e) {
+      debugPrint('Conferência das etiquetas: $e'); // tenta de novo no próximo índice
+    }
   }
 
   /// [quiet]: só avisa as telas se algo mudou (checagem periódica do [VolumeWatcher]).
@@ -706,6 +753,7 @@ class AppState extends ChangeNotifier {
     'favoritePhotos': favoritePhotos,
     'servers': [for (final s in servers) s.toJson()],
     'homeTools': ?homeTools,
+    'tags': Tags.instance.toJson(),
   });
 
   /// Restaura um JSON de [exportJson]. Lança [FormatException] se não for um backup do Nexa.
@@ -726,6 +774,7 @@ class AppState extends ChangeNotifier {
     // Identidades de servidores SSH não são importadas: um backup adulterado poderia "pré-confiar" num
     // servidor falso. A primeira conexão volta a perguntar.
     homeTools = (j['homeTools'] as List?)?.cast<String>();
+    Tags.instance.restore(j['tags']);
     notifyListeners();
     _save();
   }
@@ -832,6 +881,7 @@ class AppState extends ChangeNotifier {
     unawaited(ResumeStore.moved(moves));
     unawaited(VideoSeen.moved(moves));
     unawaited(TrackStore.moved(moves));
+    Tags.instance.moved(moves);
     unawaited(
       playlistStore().then((s) => s.moved(moves)).catchError((Object e) => debugPrint('Playlists não atualizadas: $e')),
     );

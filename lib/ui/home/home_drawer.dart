@@ -7,11 +7,15 @@ import '../../core/app_state.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/platform_bridge.dart';
+import '../../core/tags.dart';
 import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart' show openBookmark;
 import '../settings_page.dart';
 import '../shell.dart';
+import '../tags/tag_page.dart';
+import '../tags/tag_widgets.dart';
+import '../tags/tags_page.dart';
 import '../update_prompt.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
@@ -138,6 +142,37 @@ class _HomeDrawerState extends State<HomeDrawer> {
                         app.displayName(b),
                         onTap: () => go(() => openBookmark(outer, b)),
                       ),
+                    Row(
+                      children: [
+                        Expanded(child: header(l10n.tags, top: 10)),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6), // alinhado ao título
+                          child: TextButton(
+                            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                            onPressed: () => push(const TagsPage()),
+                            child: Text(
+                              l10n.tagsEdit,
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    ListenableBuilder(
+                      listenable: Tags.instance,
+                      builder: (_, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final t in Tags.instance.all)
+                            _Row(
+                              TagDot(t.color, size: 14),
+                              t.name,
+                              count: Tags.instance.count(t.id),
+                              onTap: () => push(TagPage(t.id)),
+                            ),
+                        ],
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                       child: Divider(height: 1, color: scheme.outlineVariant),
@@ -171,7 +206,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.label, {this.subtitle, required this.onTap});
+  const _Row(this.icon, this.label, {this.subtitle, this.count, required this.onTap});
+  final int? count;
   final Widget icon;
   final String label;
   final String? subtitle;
@@ -205,6 +241,12 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
+            if (count case final n?)
+              Text(
+                '$n',
+                semanticsLabel: context.l10n.nItems(n),
+                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
           ],
         ),
       ),

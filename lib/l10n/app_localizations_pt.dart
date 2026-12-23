@@ -7862,4 +7862,155 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get signCannot =>
       'Este PDF não aceita alterações. O original não foi mexido.';
+
+  @override
+  String get tag => 'Etiqueta';
+
+  @override
+  String get tags => 'Etiquetas';
+
+  @override
+  String get tagsEdit => 'Editar';
+
+  @override
+  String get tagsDone => 'Pronto';
+
+  @override
+  String tagsNames(String names) {
+    return 'Etiquetas: $names';
+  }
+
+  @override
+  String tagsOfItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Etiquetas de $count itens',
+      one: 'Etiquetas de $count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagNew => 'Nova etiqueta';
+
+  @override
+  String get tagEdit => 'Editar etiqueta';
+
+  @override
+  String get tagDelete => 'Excluir etiqueta';
+
+  @override
+  String get tagName => 'Nome';
+
+  @override
+  String get tagColor => 'Cor';
+
+  @override
+  String get tagAny => 'Qualquer etiqueta';
+
+  @override
+  String get tagImportant => 'Importante';
+
+  @override
+  String get tagWork => 'Trabalho';
+
+  @override
+  String get tagPersonal => 'Pessoal';
+
+  @override
+  String get tagNameEmpty => 'Dê um nome à etiqueta';
+
+  @override
+  String get tagNameTaken => 'Já existe uma etiqueta com esse nome';
+
+  @override
+  String tagDeleteTitle(String name) {
+    return 'Excluir \"$name\"?';
+  }
+
+  @override
+  String tagDeleteMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens perdem esta etiqueta. Os arquivos não são apagados.',
+      one: '$count item perde esta etiqueta. O arquivo não é apagado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagDeleted(String name) {
+    return 'Etiqueta \"$name\" excluída';
+  }
+
+  @override
+  String get tagUndo => 'Desfazer';
+
+  @override
+  String get tagTakeOff => 'Tirar desta etiqueta';
+
+  @override
+  String tagRemovedFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Etiqueta tirada de $count itens',
+      one: 'Etiqueta tirada de $count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagCopyAll => 'Copiar todos';
+
+  @override
+  String tagCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count itens copiados. Abra a pasta de destino e toque em Colar.',
+      one: '$count item copiado. Abra a pasta de destino e toque em Colar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEmpty => 'Nada com esta etiqueta';
+
+  @override
+  String get tagEmptyHint =>
+      'Selecione arquivos ou pastas, abra Mais e toque em Etiquetas.';
+
+  @override
+  String get tagsNone => 'Nenhuma etiqueta';
+
+  @override
+  String get tagsNoneHint =>
+      'Crie uma para juntar arquivos de pastas diferentes.';
+
+  @override
+  String get tagColorRed => 'Vermelho';
+
+  @override
+  String get tagColorOrange => 'Laranja';
+
+  @override
+  String get tagColorYellow => 'Amarelo';
+
+  @override
+  String get tagColorGreen => 'Verde';
+
+  @override
+  String get tagColorTeal => 'Turquesa';
+
+  @override
+  String get tagColorBlue => 'Azul';
+
+  @override
+  String get tagColorPurple => 'Roxo';
+
+  @override
+  String get tagColorGray => 'Cinza';
 }

@@ -11,6 +11,7 @@ import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
 import '../../core/saf.dart';
+import '../../core/tags.dart';
 import '../../core/vault.dart';
 import '../home/hub_tools.dart';
 import '../../l10n/l10n.dart';
@@ -39,6 +40,7 @@ import '../network/cast_page.dart';
 import '../network/nearby_page.dart';
 import '../tools/folder_compare_page.dart';
 import '../shell.dart';
+import '../tags/tag_widgets.dart';
 import 'browser_controller.dart';
 import 'details_sheet.dart';
 import 'entry_more_actions.dart';
@@ -283,7 +285,10 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool p
     return true;
   });
   final failed = r.failed, done = r.done.length;
-  if (!toTrash) await scanMedia(r.done);
+  if (!toTrash) {
+    Tags.instance.forget(r.done);
+    await scanMedia(r.done);
+  }
   StorageIndexService.instance.markDirty(paths);
   BrowserController.instance
     ..clearSelection()
@@ -639,7 +644,9 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 leading: const LineIcon(Icons.tab_rounded),
                 title: Text(context.l10n.browserOpenInNewTab),
                 onTap: () {
-                  close();
+                  // Aberto por cima do navegador (etiqueta, busca): volta para ele, senão a janela nova não se vê.
+                  Navigator.of(context).popUntil((r) => r.isFirst);
+                  Nav.instance.value = Nav.files;
                   ctrl.open(e.path, newTab: true);
                 },
               ),
@@ -659,6 +666,14 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 close();
                 app.setPinned([e.path], pinned: !app.isPinned(e.path));
                 ctrl.refresh(quiet: true);
+              },
+            ),
+            ListTile(
+              leading: const LineIcon(Icons.sell_rounded),
+              title: Text(context.l10n.tags),
+              onTap: () {
+                close();
+                showTagSheet(context, [e.path]);
               },
             ),
             ListTile(

@@ -11901,6 +11901,228 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este PDF não aceita alterações. O original não foi mexido.'**
   String get signCannot;
+
+  /// No description provided for @tag.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiqueta'**
+  String get tag;
+
+  /// No description provided for @tags.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiquetas'**
+  String get tags;
+
+  /// No description provided for @tagsEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar'**
+  String get tagsEdit;
+
+  /// No description provided for @tagsDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get tagsDone;
+
+  /// No description provided for @tagsNames.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiquetas: {names}'**
+  String tagsNames(String names);
+
+  /// No description provided for @tagsOfItems.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Etiquetas de {count} item} other{Etiquetas de {count} itens}}'**
+  String tagsOfItems(int count);
+
+  /// No description provided for @tagNew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nova etiqueta'**
+  String get tagNew;
+
+  /// No description provided for @tagEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar etiqueta'**
+  String get tagEdit;
+
+  /// No description provided for @tagDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir etiqueta'**
+  String get tagDelete;
+
+  /// No description provided for @tagName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome'**
+  String get tagName;
+
+  /// No description provided for @tagColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor'**
+  String get tagColor;
+
+  /// No description provided for @tagAny.
+  ///
+  /// In pt, this message translates to:
+  /// **'Qualquer etiqueta'**
+  String get tagAny;
+
+  /// No description provided for @tagImportant.
+  ///
+  /// In pt, this message translates to:
+  /// **'Importante'**
+  String get tagImportant;
+
+  /// No description provided for @tagWork.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trabalho'**
+  String get tagWork;
+
+  /// No description provided for @tagPersonal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pessoal'**
+  String get tagPersonal;
+
+  /// No description provided for @tagNameEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dê um nome à etiqueta'**
+  String get tagNameEmpty;
+
+  /// No description provided for @tagNameTaken.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já existe uma etiqueta com esse nome'**
+  String get tagNameTaken;
+
+  /// No description provided for @tagDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Excluir \"{name}\"?'**
+  String tagDeleteTitle(String name);
+
+  /// No description provided for @tagDeleteMessage.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item perde esta etiqueta. O arquivo não é apagado.} other{{count} itens perdem esta etiqueta. Os arquivos não são apagados.}}'**
+  String tagDeleteMessage(int count);
+
+  /// No description provided for @tagDeleted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etiqueta \"{name}\" excluída'**
+  String tagDeleted(String name);
+
+  /// No description provided for @tagUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer'**
+  String get tagUndo;
+
+  /// No description provided for @tagTakeOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tirar desta etiqueta'**
+  String get tagTakeOff;
+
+  /// No description provided for @tagRemovedFrom.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Etiqueta tirada de {count} item} other{Etiqueta tirada de {count} itens}}'**
+  String tagRemovedFrom(int count);
+
+  /// No description provided for @tagCopyAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar todos'**
+  String get tagCopyAll;
+
+  /// No description provided for @tagCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} item copiado. Abra a pasta de destino e toque em Colar.} other{{count} itens copiados. Abra a pasta de destino e toque em Colar.}}'**
+  String tagCopied(int count);
+
+  /// No description provided for @tagEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada com esta etiqueta'**
+  String get tagEmpty;
+
+  /// No description provided for @tagEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecione arquivos ou pastas, abra Mais e toque em Etiquetas.'**
+  String get tagEmptyHint;
+
+  /// No description provided for @tagsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma etiqueta'**
+  String get tagsNone;
+
+  /// No description provided for @tagsNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Crie uma para juntar arquivos de pastas diferentes.'**
+  String get tagsNoneHint;
+
+  /// No description provided for @tagColorRed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vermelho'**
+  String get tagColorRed;
+
+  /// No description provided for @tagColorOrange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Laranja'**
+  String get tagColorOrange;
+
+  /// No description provided for @tagColorYellow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Amarelo'**
+  String get tagColorYellow;
+
+  /// No description provided for @tagColorGreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verde'**
+  String get tagColorGreen;
+
+  /// No description provided for @tagColorTeal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Turquesa'**
+  String get tagColorTeal;
+
+  /// No description provided for @tagColorBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get tagColorBlue;
+
+  /// No description provided for @tagColorPurple.
+  ///
+  /// In pt, this message translates to:
+  /// **'Roxo'**
+  String get tagColorPurple;
+
+  /// No description provided for @tagColorGray.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cinza'**
+  String get tagColorGray;
 }
 
 class _AppLocalizationsDelegate

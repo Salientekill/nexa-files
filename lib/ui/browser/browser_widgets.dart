@@ -13,6 +13,7 @@ import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
+import '../tags/tag_widgets.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/folder_compare_page.dart';
 import '../tools/pdf_flows.dart';
@@ -327,6 +328,14 @@ class SelectionActions extends StatelessWidget {
                 },
               ),
               ListTile(
+                leading: const LineIcon(Icons.sell_rounded),
+                title: Text(context.l10n.tags),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  if (await showTagSheet(outer, paths)) controller.clearSelection();
+                },
+              ),
+              ListTile(
                 leading: const LineIcon(Icons.share_rounded),
                 title: Text(context.l10n.browserSend),
                 onTap: () {
@@ -478,9 +487,11 @@ class EntryListTile extends StatelessWidget {
     required this.onLongPress,
     required this.onMenu,
     this.compact = false,
+    this.place,
   });
 
   final FsEntry entry;
+  final String? place; // pasta em que está, nas listas que juntam vários lugares
   final bool selected;
   final bool selecting;
   final bool compact; // linha baixa, ícone menor, nome e detalhes na mesma linha
@@ -547,11 +558,21 @@ class EntryListTile extends StatelessWidget {
                                 semanticLabel: context.l10n.browserPinned,
                               ),
                             ),
+                          TagDots(entry.path),
                         ],
                       ),
                       if (!compact) ...[
                         const SizedBox(height: 2),
-                        if (entry.ext == 'apk' && Platform.isAndroid)
+                        if (place case final place?)
+                          entry.isDir
+                              ? FolderCountText(entry, meta, place: place)
+                              : Text(
+                                  '$place · ${formatBytes(entry.size)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: meta,
+                                )
+                        else if (entry.ext == 'apk' && Platform.isAndroid)
                           apkSubtitle(entry.path, meta, fallback: entrySubtitle(entry))
                         else if (entry.isDir)
                           FolderCountText(entry, meta)
@@ -700,6 +721,7 @@ class EntryGridTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
+                TagDots(entry.path, padding: const EdgeInsets.only(top: 4)),
                 if (!entry.isDir)
                   Text(formatBytes(entry.size), style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
               ],
@@ -734,7 +756,8 @@ Future<int?> _countItems(FsEntry e) {
 /// "12 itens · 1,3 GB". O tamanho vem da análise já feita: abrir a pasta não varre nada. A data entra quando não há
 /// tamanho ou quando a lista está em ordem de data.
 class FolderCountText extends StatelessWidget {
-  const FolderCountText(this.entry, this.style, {super.key});
+  const FolderCountText(this.entry, this.style, {super.key, this.place});
+  final String? place; // com ele: "Documentos · 9 itens"
   final FsEntry entry;
   final TextStyle style;
 
@@ -752,9 +775,11 @@ class FolderCountText extends StatelessWidget {
         final size = StorageIndexService.instance.watch('sizes:$dir', dir, sizesIn(dir))?[entry.path] ?? 0;
         return Text(
           [
+            ?place,
             if (snap.data case final n?) context.l10n.nItems(n),
-            if (size > 0) formatBytes(size),
-            if (size == 0 || AppState.instance.settings.sortBy == SortBy.date) formatRelativeDate(entry.modified),
+            if (size > 0 && place == null) formatBytes(size),
+            if (place == null && size == 0 || place == null && AppState.instance.settings.sortBy == SortBy.date)
+              formatRelativeDate(entry.modified),
           ].join(' · '),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
