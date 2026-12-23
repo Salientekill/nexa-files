@@ -1,4 +1,5 @@
 import 'dart:ffi' show Abi;
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/update_check.dart';
@@ -40,5 +41,18 @@ void main() {
     expect(r.version, '1.7.0');
     expect(r.asset('NexaFiles-arm64.apk')!.size, 10);
     expect(r.asset('nada'), isNull);
+  });
+
+  test('notas no idioma do app, sem a lista automática do GitHub', () {
+    const auto = "\r\n\r\n## What's Changed\r\n* PR\r\n\r\n**Full Changelog**: https://x";
+    const body = '## Novidades da 1.15\r\n- Escanear\r\n\r\n---\r\n\r\n# English\r\n\r\n## What’s new\r\n- Scan$auto';
+    expect(releaseNotes(body, 'pt'), '## Novidades da 1.15\n- Escanear');
+    expect(releaseNotes(body, 'en'), '## What’s new\n- Scan');
+    expect(releaseNotes('## Só português$auto', 'en'), '## Só português', reason: 'versões antigas');
+    expect(releaseNotes('', 'en'), '');
+    // O arquivo que vai ser publicado segue o formato.
+    final real = File('notas/v1.15.0.md').readAsStringSync();
+    expect(releaseNotes(real, 'pt'), allOf(contains('Escanear'), isNot(contains('English')), isNot(contains('---'))));
+    expect(releaseNotes(real, 'en'), allOf(contains('Scan document'), isNot(contains('Escanear'))));
   });
 }

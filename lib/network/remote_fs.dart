@@ -45,6 +45,24 @@ Stream<List<int>> counted(Stream<List<int>> data, OnBytes? onBytes) => onBytes =
         return chunk;
       });
 
+/// Junta os pedaços da rede em blocos: no Android cada gravação no armazenamento tem um custo fixo alto, e a rede
+/// entrega de poucos em poucos KB. Em rede lenta não espera encher, para o andamento não parecer parado.
+Stream<List<int>> _inBlocks(Stream<List<int>> data, {int size = 1 << 19}) async* {
+  final block = BytesBuilder(copy: false), age = Stopwatch()..start();
+  try {
+    await for (final chunk in data) {
+      block.add(chunk);
+      if (block.length < size && age.elapsedMilliseconds < 250) continue;
+      yield block.takeBytes();
+      age.reset();
+    }
+  } on Object {
+    if (block.isNotEmpty) yield block.takeBytes(); // a conexão caiu: o que já veio serve para continuar
+    rethrow;
+  }
+  if (block.isNotEmpty) yield block.takeBytes();
+}
+
 /// Corpo do [RemoteFs.download]. [open] recebe de onde continuar e devolve os dados e de onde eles começam de
 /// fato (0 = este servidor só manda do início).
 Future<void> saveRemote(
@@ -65,7 +83,7 @@ Future<void> saveRemote(
   if (start > 0) onBytes?.call(start);
   final out = file.openWrite(mode: start > 0 ? FileMode.append : FileMode.write);
   try {
-    await out.addStream(counted(data, onBytes));
+    await out.addStream(counted(_inBlocks(data), onBytes));
     await out.close();
   } on Object {
     await out.close().catchError((_) {}); // guarda o que chegou
@@ -228,15 +246,39 @@ class _Ftp implements RemoteFs, RangeReader {
 
   @override
   Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
+    if (resume && await _direct(entry, localDir, onBytes)) return;
     await _cd(remoteParent(entry.path));
-    // shortcut: a biblioteca não tem REST, então o FTP recomeça do zero; trocar quando ela tiver.
     final target = resume ? joinPath(localDir, entry.name) : await uniquePath(localDir, entry.name);
     try {
       final ok = await _transfer(onBytes, (p) => _ftp.downloadFile(entry.name, File(target), onProgress: p));
       if (!ok) throw FileSystemException(currentL10n.networkDownloadIncomplete, entry.path);
     } on Object {
-      await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
+      if (!resume) await File(target).delete().catchError((_) => File(target)); // não deixa o parcial para trás
       rethrow;
+    }
+  }
+
+  /// Baixa pela nossa leitura (ftp_range.dart), que continua do meio e grava no ritmo da rede; a biblioteca junta na
+  /// memória o que o disco ainda não gravou. Falso = o servidor não aceitou esse jeito e nada foi gravado.
+  Future<bool> _direct(RemoteEntry entry, String localDir, OnBytes? onBytes) async {
+    var opened = false;
+    try {
+      await saveRemote(
+        entry,
+        localDir,
+        resume: true,
+        onBytes: onBytes,
+        open: (offset) async {
+          // Até o servidor fechar, e não até o tamanho da lista: se o arquivo cresceu, quem chamou percebe.
+          final data = await readRange(entry, offset, 1 << 62);
+          opened = true;
+          return (data, offset);
+        },
+      );
+      return true;
+    } on Object {
+      if (opened) rethrow;
+      return false;
     }
   }
 

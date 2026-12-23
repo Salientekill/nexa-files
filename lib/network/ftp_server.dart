@@ -103,6 +103,8 @@ class _Session {
   }
 
   Future<void> run() async {
+    // Resposta para quem já desligou: o erro sai por aqui, fora do try, e ninguém mais o trataria.
+    ctrl.done.ignore();
     reply(220, 'Nexa Files FTP');
     try {
       // Linha gigante sem quebra encheria a memória: corta a conexão acima de 4 KiB pendentes.
@@ -333,6 +335,7 @@ class _Session {
           .timeout(const Duration(seconds: 20));
       if (_closed) throw const SocketException.closed();
       _data = data;
+      data.done.ignore(); // idem, na conexão dos dados
       reply(150, 'Abrindo conexão de dados');
       await body(data);
       await data.flush();

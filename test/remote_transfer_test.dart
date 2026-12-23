@@ -124,11 +124,7 @@ void main() {
     });
     tearDown(() => server.stop());
 
-    test(
-      'pasta inteira, conflitos e cancelamento',
-      () => scenario(connect, '/', resumes: false),
-      timeout: const Timeout.factor(4),
-    );
+    test('pasta inteira, conflitos e cancelamento', () => scenario(connect, '/'), timeout: const Timeout.factor(4));
 
     test('excluir numa pasta que sumiu não apaga o arquivo de mesmo nome de outra', () async {
       write('srv/a/foto.jpg', [1]);
@@ -212,6 +208,219 @@ void main() {
       expect(t.state, TransferState.cancelled);
       expect(Directory(p('d')).listSync(), isEmpty);
     });
+  });
+
+  /// Byte a byte, sem o comparador do expect, que leva segundos em dezenas de MB.
+  bool sameBytes(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  group('pausar', () {
+    final data = Uint8List.fromList(List.generate(1 << 20, (i) => i * 31 & 0xFF));
+    final date = DateTime(2026, 12, 1);
+    RemoteTransferTask down(_StepFs fs, {String to = 'd', DateTime? modified}) {
+      Directory(p(to)).createSync(recursive: true);
+      return RemoteTransferTask.download(
+        connect: fs.connect,
+        entries: [RemoteEntry(path: '/v.bin', isDir: false, size: data.length, modified: modified)],
+        targetDir: p(to),
+      );
+    }
+
+    /// Espera [ok] virar verdade, sem depender do relógio.
+    Future<void> until(bool Function() ok) async {
+      for (var i = 0; i < 2000 && !ok(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(ok(), isTrue);
+    }
+
+    test('baixar: solta a conexão, continua de onde parou e o arquivo sai inteiro', () async {
+      final fs = _StepFs(data, date), t = down(fs, modified: date);
+      expect(t.canPause, isTrue);
+      final run = t.run();
+      await until(() => t.doneBytes >= 3 * _StepFs.step);
+      t.pause();
+      await until(() => !t.pausing && fs.open == 0);
+      final stopped = t.doneBytes;
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect((t.doneBytes, t.finished), (stopped, false), reason: 'parada de verdade');
+      t.resume();
+      await run;
+      expect((t.state, t.doneBytes), (TransferState.done, data.length));
+      expect(t.errors, isEmpty);
+      // ignore: invalid_use_of_protected_member
+      expect(t.skippedBytes, 0, reason: 'tudo veio nesta tarefa');
+      expect(fs.offsets.length, 2);
+      expect(fs.offsets.last, greaterThanOrEqualTo(3 * _StepFs.step));
+      expect(File(p('d/v.bin')).readAsBytesSync(), data);
+      expect(Directory(p('d')).listSync().length, 1);
+    });
+
+    test('pausar e continuar várias vezes seguidas não corrompe', () async {
+      final fs = _StepFs(data, date), t = down(fs, modified: date);
+      final run = t.run();
+      for (var i = 1; i <= 6; i++) {
+        await until(() => t.doneBytes >= i * _StepFs.step);
+        t
+          ..pause()
+          ..resume();
+      }
+      await run;
+      expect((t.state, t.doneBytes), (TransferState.done, data.length));
+      expect(fs.most, 1, reason: 'nunca duas leituras ao mesmo tempo');
+      expect(File(p('d/v.bin')).readAsBytesSync(), data);
+    });
+
+    test('arquivo sem data recomeça; trocado durante a pausa também', () async {
+      for (final (dir, modified) in [('a', null), ('b', date)]) {
+        final fs = _StepFs(data, modified), t = down(fs, to: dir, modified: modified);
+        final run = t.run();
+        await until(() => t.doneBytes >= 2 * _StepFs.step);
+        t.pause();
+        await until(() => fs.open == 0 && !t.pausing);
+        final other = Uint8List.fromList(data.reversed.toList());
+        fs
+          ..data = other
+          ..modified = modified == null ? null : DateTime(2026, 12, 2);
+        t.resume();
+        await run;
+        expect((t.state, fs.offsets.last), (TransferState.done, 0));
+        expect(File(p('$dir/v.bin')).readAsBytesSync(), other);
+      }
+    });
+
+    test('cancelar pausada para e não deixa sobra; sem rede ao continuar, dá para tentar de novo', () async {
+      final fs = _StepFs(data, date), t = down(fs, modified: date);
+      final run = t.run();
+      await until(() => t.doneBytes >= 2 * _StepFs.step);
+      t.pause();
+      await until(() => !t.pausing);
+      t.cancel();
+      await run;
+      expect(t.state, TransferState.cancelled);
+      expect(Directory(p('d')).listSync(), isEmpty);
+
+      final u = down(fs, to: 'e', modified: date), again = u.run();
+      await until(() => u.doneBytes >= 2 * _StepFs.step);
+      u.pause();
+      await until(() => !u.pausing);
+      fs.offline = true;
+      u.resume();
+      await again;
+      expect((u.state, u.canRetry), (TransferState.failed, true));
+      fs.offline = false;
+      final r = u.retry();
+      await r.run();
+      expect(r.state, TransferState.done);
+      expect(File(p('e/v.bin')).readAsBytesSync(), data);
+    });
+
+    test('pausada devolve a vaga para a próxima da fila', () async {
+      final fs = [for (var i = 0; i < 3; i++) _StepFs(data, date)];
+      final t = [for (var i = 0; i < 3; i++) down(fs[i], to: 'f$i', modified: date)];
+      final runs = [for (final x in t) x.run()];
+      await until(() => t[0].doneBytes > 0 && t[1].doneBytes > 0);
+      expect(t[2].doneBytes, 0, reason: 'no máximo duas por vez');
+      t[0].pause();
+      t[1].pause();
+      await runs[2];
+      expect(t[2].state, TransferState.done);
+      t[0].resume();
+      t[1].resume();
+      await Future.wait(runs);
+      expect([for (final x in t) x.state], everyElement(TransferState.done));
+    });
+
+    test('baixar pelo FTP: continua do meio, e do começo se o servidor não souber', () async {
+      Directory(p('srv')).createSync();
+      final big = Uint8List.fromList(List.generate(40 << 20, (i) => i * 11 & 0xFF));
+      final server = FtpServer(p('srv'));
+      await server.start(host: '127.0.0.1');
+      try {
+        final fs = await RemoteFs.connect(
+          RemoteServer(kind: RemoteKind.ftp, host: '127.0.0.1', port: server.port, user: FtpServer.user),
+          server.password,
+          checkHostKey: (_) => true,
+        );
+        write('srv/v.bin', big);
+        final e = (await fs.list('/')).single;
+        for (final (dir, size) in [('meio', big.length ~/ 3), ('quase', big.length - 1), ('maior', big.length + 9)]) {
+          write('$dir/v.bin', Uint8List(size)..setRange(0, size.clamp(0, big.length), big));
+          final got = <int>[];
+          await fs.download(e, p(dir), onBytes: got.add, resume: true);
+          expect(sameBytes(File(p('$dir/v.bin')).readAsBytesSync(), big), isTrue, reason: dir);
+          expect(got.reduce((a, b) => a + b), big.length);
+          if (size < big.length) expect(got.first, size, reason: 'continuou');
+        }
+        await fs.close();
+      } finally {
+        await server.stop();
+      }
+    });
+
+    test('enviar pelo FTP: pausa sem deixar pedaço no servidor e termina inteiro', () async {
+      Directory(p('srv')).createSync();
+      final server = FtpServer(p('srv'));
+      await server.start(host: '127.0.0.1');
+      try {
+        final big = Uint8List.fromList(List.generate(60 << 20, (i) => i * 7 & 0xFF));
+        final t = RemoteTransferTask.upload(
+          connect: () => RemoteFs.connect(
+            RemoteServer(kind: RemoteKind.ftp, host: '127.0.0.1', port: server.port, user: FtpServer.user),
+            server.password,
+            checkHostKey: (_) => true,
+          ),
+          sources: [write('grande.bin', big).path],
+          targetDir: '/',
+        );
+        var once = false;
+        t.addListener(() {
+          if (once || t.doneBytes == 0) return;
+          once = true;
+          t.pause();
+        });
+        final run = t.run();
+        await until(() => once && !t.pausing);
+        expect(t.finished, isFalse);
+        expect(File(p('srv/grande.bin')).existsSync(), isFalse);
+        t.resume();
+        await run;
+        expect(t.errors, isEmpty);
+        expect(t.state, TransferState.done);
+        expect(sameBytes(File(p('srv/grande.bin')).readAsBytesSync(), big), isTrue);
+        expect(Directory(p('srv')).listSync().where((e) => e.path.contains(partSuffix)), isEmpty);
+      } finally {
+        await server.stop();
+      }
+    });
+  });
+
+  test('conexão que cai guarda até o último pedaço que chegou', () async {
+    Directory(p('d')).createSync();
+    Stream<List<int>> cut() async* {
+      for (var i = 0; i < 30; i++) {
+        yield List.filled(1000, i);
+      }
+      throw const SocketException('caiu');
+    }
+
+    var seen = 0;
+    await expectLater(
+      saveRemote(
+        const RemoteEntry(path: '/x.bin', isDir: false, size: 99999),
+        p('d'),
+        resume: true,
+        onBytes: (n) => seen += n,
+        open: (_) async => (cut(), 0),
+      ),
+      throwsA(isA<SocketException>()),
+    );
+    expect((File(p('d/x.bin')).lengthSync(), seen), (30000, 30000));
   });
 
   group('troca no servidor que não renomeia por cima', () {
@@ -328,6 +537,57 @@ class _MemFs implements RemoteFs {
     files['/$newName'] = files.remove(entry.path);
   }
 
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Servidor com um arquivo só, que manda aos poucos.
+class _StepFs implements RemoteFs {
+  _StepFs(this.data, this.modified);
+  static const step = 1 << 15;
+  Uint8List data;
+  DateTime? modified;
+  bool offline = false;
+  final offsets = <int>[];
+  int open = 0, reading = 0, most = 0;
+
+  Future<RemoteFs> connect() async {
+    if (offline) throw const SocketException('sem rede');
+    open++;
+    return this;
+  }
+
+  @override
+  Future<List<RemoteEntry>> list(String path) async => [
+    RemoteEntry(path: '/v.bin', isDir: false, size: data.length, modified: modified),
+  ];
+
+  @override
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) => saveRemote(
+    entry,
+    localDir,
+    resume: resume,
+    onBytes: onBytes,
+    open: (offset) async {
+      offsets.add(offset);
+      return (_bytes(offset), offset);
+    },
+  );
+
+  Stream<List<int>> _bytes(int from) async* {
+    most = most > ++reading ? most : reading;
+    try {
+      for (var i = from; i < data.length; i += step) {
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        yield Uint8List.sublistView(data, i, i + step < data.length ? i + step : data.length);
+      }
+    } finally {
+      reading--;
+    }
+  }
+
+  @override
+  Future<void> close() async => open--;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

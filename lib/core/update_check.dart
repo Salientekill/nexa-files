@@ -47,6 +47,18 @@ bool isNewerVersion(String latest, String current) {
   return false;
 }
 
+/// As notas da release no idioma [language]. O arquivo traz o português e, depois do título "English", o inglês; a
+/// lista de mudanças que o GitHub acrescenta no fim fica de fora.
+String releaseNotes(String body, String language) {
+  final text = body
+      .replaceAll('\r\n', '\n')
+      .split(RegExp(r"^(#+ *What's Changed|\*\*Full Changelog\*\*)", multiLine: true))
+      .first;
+  final parts = text.split(RegExp(r'^#+ *English *$', multiLine: true));
+  final own = language == 'pt' || parts.length < 2 ? parts.first : parts[1];
+  return own.trim().replaceFirst(RegExp(r'\n-{3,}$'), '').trim(); // o traço que separa os dois idiomas
+}
+
 /// APK certo para este aparelho (os nomes vêm do workflow de release).
 String apkAssetName([Abi? abi]) => switch (abi ?? Abi.current()) {
   Abi.androidArm64 => 'NexaFiles-arm64.apk',
