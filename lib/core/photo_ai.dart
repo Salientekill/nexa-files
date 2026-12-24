@@ -8,6 +8,7 @@ import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'fs.dart';
+import 'photo_text.dart' show TextEngine, stripHeight;
 import 'platform_bridge.dart' show loadPhotoEngine;
 import 'update_check.dart' show downloadChecked;
 
@@ -92,30 +93,46 @@ Future<void> removePhotoAi() async {
 
 enum PhotoModel {
   /// U²-Net-p (Apache-2.0), do projeto rembg.
-  cutout(
+  cutout([
     _Part(
       'cutout.onnx',
       'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx',
       '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
       4574861,
     ),
-  ),
+  ]),
 
   /// MI-GAN (MIT), da Picsart AI Research.
-  erase(
+  erase([
     _Part(
       'erase.onnx',
       'https://huggingface.co/andraniksargsyan/migan/resolve/406830d0fa60666da0071c342ad2fbc8f30c5c64/migan_pipeline_v2.onnx',
       '6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b',
       28079181,
     ),
-  );
+  ]),
 
-  const PhotoModel(this._model);
-  final _Part _model;
+  /// PP-OCRv5 (Apache-2.0), da PaddlePaddle: o primeiro acha as linhas, o segundo lê em alfabeto latino.
+  text([
+    _Part(
+      'text-find.onnx',
+      'https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det_onnx/resolve/e6f4fa85f00e168c862bc462aebca69eef9b3d3d/inference.onnx',
+      'a431985659dc921974177a95adcfbb90fd9e51989a5e04d70d0b75f597b6e61d',
+      4826518,
+    ),
+    _Part(
+      'text-read.onnx',
+      'https://huggingface.co/PaddlePaddle/latin_PP-OCRv5_mobile_rec_onnx/resolve/89d3a50e2c27e2e7cceeab0e944c25c807d5db4f/inference.onnx',
+      '7888113072263cb471b93f66dd5e2ad70548dc526fa1ace760d0d973dd121498',
+      8042023,
+    ),
+  ]);
+
+  const PhotoModel(this._models);
+  final List<_Part> _models;
 
   Future<List<_Part>> _missing() async => [
-    for (final p in [?_engines[Abi.current()], _model])
+    for (final p in [?_engines[Abi.current()], ..._models])
       if (!await p.ready) p,
   ];
 
@@ -131,12 +148,24 @@ enum PhotoModel {
     }
   }
 
-  Future<List<num>> _run(Map<String, (TypedData, List<int>)> inputs) async {
+  Future<OrtSession> _open(_Part model) async {
     if (_engines.containsKey(Abi.current()) && !_engineLoaded) {
       await loadPhotoEngine();
       _engineLoaded = true;
     }
-    final session = await OnnxRuntime().createSession((await _model.file).path);
+    return OnnxRuntime().createSession((await model.file).path);
+  }
+
+  Future<List<num>> _run(Map<String, (TypedData, List<int>)> inputs) async {
+    final session = await _open(_models.single);
+    try {
+      return await _infer(session, inputs);
+    } finally {
+      await session.close();
+    }
+  }
+
+  static Future<List<num>> _infer(OrtSession session, Map<String, (TypedData, List<int>)> inputs) async {
     final values = <OrtValue>[];
     try {
       final named = <String, OrtValue>{};
@@ -152,8 +181,39 @@ enum PhotoModel {
       for (final v in values) {
         await v.dispose();
       }
-      await session.close();
     }
+  }
+}
+
+/// Abre os modelos de texto, já baixados. Ficam abertos entre uma linha e outra; quem abre fecha.
+Future<TextEngine> openTextEngine() async {
+  final [find, read] = PhotoModel.text._models;
+  final finder = await PhotoModel.text._open(find);
+  try {
+    return _OrtText(finder, await PhotoModel.text._open(read));
+  } on Object {
+    await finder.close();
+    rethrow;
+  }
+}
+
+class _OrtText implements TextEngine {
+  _OrtText(this._find, this._read);
+  final OrtSession _find, _read;
+
+  Future<List<num>> _run(OrtSession s, Float32List input, int h, int w) => PhotoModel._infer(s, {
+    s.inputNames.first: (input, [1, 3, h, w]),
+  });
+
+  @override
+  Future<List<num>> detect(Float32List input, int h, int w) => _run(_find, input, h, w);
+  @override
+  Future<List<num>> read(Float32List input, int w) => _run(_read, input, stripHeight, w);
+
+  @override
+  Future<void> close() async {
+    await _find.close();
+    await _read.close();
   }
 }
 
