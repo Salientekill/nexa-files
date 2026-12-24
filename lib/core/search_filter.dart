@@ -22,27 +22,42 @@ enum ModifiedWithin {
 
 /// Filtros opcionais da busca por nome. Imutável e enviável ao isolate da varredura.
 class SearchFilter {
-  const SearchFilter({this.kind, this.minBytes, this.maxBytes, this.modified = ModifiedWithin.any});
+  const SearchFilter({
+    this.kind,
+    this.minBytes,
+    this.maxBytes,
+    this.modified = ModifiedWithin.any,
+    this.tag,
+    this.tagged,
+  });
 
   final FileKind? kind;
   final int? minBytes;
   final int? maxBytes;
   final ModifiedWithin modified;
+  final int? tag;
+
+  /// Os caminhos que [tag] marca, preenchidos na hora de buscar: o isolate da varredura não tem as etiquetas.
+  final Set<String>? tagged;
 
   /// Tipo ou tamanho só fazem sentido para arquivos: com eles ativos, pastas ficam de fora.
   bool get filesOnly => kind != null || minBytes != null || maxBytes != null;
-  bool get isEmpty => !filesOnly && modified == ModifiedWithin.any;
+  bool get isEmpty => !filesOnly && modified == ModifiedWithin.any && tag == null;
 
   SearchFilter copyWith({
     FileKind? Function()? kind,
     int? Function()? minBytes,
     int? Function()? maxBytes,
     ModifiedWithin? modified,
+    int? Function()? tag,
+    Set<String>? tagged,
   }) => SearchFilter(
     kind: kind == null ? this.kind : kind(),
     minBytes: minBytes == null ? this.minBytes : minBytes(),
     maxBytes: maxBytes == null ? this.maxBytes : maxBytes(),
     modified: modified ?? this.modified,
+    tag: tag == null ? this.tag : tag(),
+    tagged: tagged ?? (tag == null ? this.tagged : null),
   );
 
   bool matches({
@@ -52,6 +67,7 @@ class SearchFilter {
     required DateTime modified,
     DateTime? now,
   }) {
+    if (tagged != null && !tagged!.contains(path)) return false;
     if (isDir && filesOnly) return false;
     if (kind != null && FileKind.of(path) != kind) return false;
     if (minBytes != null && size < minBytes!) return false;

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'fs.dart';
+import 'tags.dart';
 import 'platform_bridge.dart';
 import '../l10n/l10n.dart';
 
@@ -90,6 +91,7 @@ class Trash {
       await File(item.infoPath).delete().catchError((_) => File(item.infoPath));
       rethrow;
     }
+    Tags.instance.trashed(path, gone: true);
     await scanMedia([path]);
     return item;
   }
@@ -132,6 +134,9 @@ class Trash {
     final target = await uniquePath(parent, item.name);
     await renameAny(item.storedPath, target);
     await File(item.infoPath).delete();
+    Tags.instance
+      ..moved({item.originalPath: target})
+      ..trashed(target, gone: false);
     await scanMedia([target]);
     return target;
   }
@@ -148,6 +153,7 @@ class Trash {
     }
     final info = File(item.infoPath);
     if (await info.exists()) await info.delete();
+    Tags.instance.purged(item.originalPath);
     purgeLater().ignore(); // em segundo plano; o que falhar fica para a próxima vez
   }
 

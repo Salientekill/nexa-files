@@ -7826,4 +7826,154 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signCannot =>
       'This PDF can’t be changed. The original wasn’t touched.';
+
+  @override
+  String get tag => 'Tag';
+
+  @override
+  String get tags => 'Tags';
+
+  @override
+  String get tagsEdit => 'Edit';
+
+  @override
+  String get tagsDone => 'Done';
+
+  @override
+  String tagsNames(String names) {
+    return 'Tags: $names';
+  }
+
+  @override
+  String tagsOfItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tags for $count items',
+      one: 'Tags for $count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagNew => 'New tag';
+
+  @override
+  String get tagEdit => 'Edit tag';
+
+  @override
+  String get tagDelete => 'Delete tag';
+
+  @override
+  String get tagName => 'Name';
+
+  @override
+  String get tagColor => 'Color';
+
+  @override
+  String get tagAny => 'Any tag';
+
+  @override
+  String get tagImportant => 'Important';
+
+  @override
+  String get tagWork => 'Work';
+
+  @override
+  String get tagPersonal => 'Personal';
+
+  @override
+  String get tagNameEmpty => 'Give the tag a name';
+
+  @override
+  String get tagNameTaken => 'There is already a tag with that name';
+
+  @override
+  String tagDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String tagDeleteMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items lose this tag. The files are not deleted.',
+      one: '$count item loses this tag. The file is not deleted.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tagDeleted(String name) {
+    return 'Tag \"$name\" deleted';
+  }
+
+  @override
+  String get tagUndo => 'Undo';
+
+  @override
+  String get tagTakeOff => 'Remove from this tag';
+
+  @override
+  String tagRemovedFrom(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tag removed from $count items',
+      one: 'Tag removed from $count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagCopyAll => 'Copy all';
+
+  @override
+  String tagCopied(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items copied. Open the destination folder and tap Paste.',
+      one: '$count item copied. Open the destination folder and tap Paste.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tagEmpty => 'Nothing with this tag';
+
+  @override
+  String get tagEmptyHint => 'Select files or folders, open More and tap Tags.';
+
+  @override
+  String get tagsNone => 'No tags';
+
+  @override
+  String get tagsNoneHint =>
+      'Create one to group files from different folders.';
+
+  @override
+  String get tagColorRed => 'Red';
+
+  @override
+  String get tagColorOrange => 'Orange';
+
+  @override
+  String get tagColorYellow => 'Yellow';
+
+  @override
+  String get tagColorGreen => 'Green';
+
+  @override
+  String get tagColorTeal => 'Teal';
+
+  @override
+  String get tagColorBlue => 'Blue';
+
+  @override
+  String get tagColorPurple => 'Purple';
+
+  @override
+  String get tagColorGray => 'Gray';
 }

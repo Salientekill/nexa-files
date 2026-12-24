@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/search_filter.dart';
+import '../../core/tags.dart';
 import '../../l10n/l10n.dart';
+import '../tags/tag_widgets.dart';
 import '../widgets/line_icon.dart';
 
 const _mb = 1024 * 1024;
@@ -17,13 +19,21 @@ class SearchFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = filter;
-    final kind = f.kind;
+    final kind = f.kind, tag = f.tag == null ? null : Tags.instance.byId(f.tag!);
     return SizedBox(
       height: 52,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         children: [
+          _chip(
+            context,
+            icon: Icons.sell_rounded,
+            avatar: tag == null ? null : TagDot(tag.color, size: 12),
+            label: tag?.name ?? context.l10n.tag,
+            active: tag != null,
+            onTap: () => _pickTag(context),
+          ),
           _chip(
             context,
             icon: kind?.icon ?? Icons.category_rounded,
@@ -61,10 +71,11 @@ class SearchFilterBar extends StatelessWidget {
     required String label,
     required bool active,
     required VoidCallback onTap,
+    Widget? avatar,
   }) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: FilterChip(
-      avatar: LineIcon(icon, size: 18),
+      avatar: avatar == null ? LineIcon(icon, size: 18) : Center(child: avatar),
       label: Text(label),
       selected: active,
       showCheckmark: false,
@@ -78,6 +89,38 @@ class SearchFilterBar extends StatelessWidget {
     (null, final max?) => '≤ ${formatBytes(max)}',
     (final min?, final max?) => '${formatBytes(min)}–${formatBytes(max)}',
   };
+
+  Future<void> _pickTag(BuildContext context) async {
+    final picked = await showModalBottomSheet<(int?,)>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const LineIcon(Icons.clear_all_rounded),
+                title: Text(context.l10n.tagAny),
+                selected: filter.tag == null,
+                onTap: () => Navigator.pop(ctx, (null,)),
+              ),
+              for (final t in Tags.instance.all)
+                ListTile(
+                  leading: SizedBox(width: 24, child: Center(child: TagDot(t.color, size: 18))),
+                  title: Text(t.name),
+                  subtitle: Text(context.l10n.nItems(Tags.instance.count(t.id))),
+                  selected: filter.tag == t.id,
+                  onTap: () => Navigator.pop(ctx, (t.id,)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked.$1 == filter.tag) return;
+    onChanged(filter.copyWith(tag: () => picked.$1));
+  }
 
   Future<void> _pickKind(BuildContext context) async {
     // Registro (tipo,): fechar arrastando devolve null, diferente de escolher "Qualquer tipo".

@@ -22,10 +22,12 @@ import '../../core/search_filter.dart';
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart';
+import '../../core/tags.dart';
 import '../../l10n/l10n.dart';
 import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
+import '../tags/tag_widgets.dart';
 import '../viewers/music_library_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
@@ -89,7 +91,12 @@ List<AnalysisItem> Function(StorageIndex, QueryContext) _redundantList(String ro
 List<AnalysisItem> Function(StorageIndex, QueryContext) _apkList(String root) =>
     (i, _) => apkFiles(i.nodeAt(root)!, root).page(0, 300);
 
-String _filterKey(SearchFilter f) => '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}';
+String _filterKey(SearchFilter f) =>
+    '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}:'
+    '${f.tag == null ? '' : '${f.tag}@${Tags.instance.revision}'}';
+
+/// O filtro com os caminhos da etiqueta de agora, para levar ao isolate.
+SearchFilter _tagged(SearchFilter f) => f.tag == null ? f : f.copyWith(tagged: Tags.instance.pathsOf(f.tag!));
 
 // Nível superior: a closure vai para outro isolate.
 Future<bool> _sameContent(String a, String b) => Isolate.run(() => sameBytes(a, b));
@@ -122,8 +129,8 @@ class ItemsPage extends StatefulWidget {
     currentL10n.searchIn(AppState.instance.displayName(dir)),
     '',
     (r) => StorageIndexService.instance.indexFor(dir) != null
-        ? _page(dir, 'search:$dir:${r.query}:${_filterKey(r.filter)}', _searchList(dir, r.query, r.filter), r)
-        : _whole(searchJob(dir, r.query, r.progress, filter: r.filter)),
+        ? _page(dir, 'search:$dir:${r.query}:${_filterKey(r.filter)}', _searchList(dir, r.query, _tagged(r.filter)), r)
+        : _whole(searchJob(dir, r.query, r.progress, filter: _tagged(r.filter))),
     filterable: true,
     query: query,
   );
@@ -160,7 +167,7 @@ class ItemsPage extends StatefulWidget {
     root,
     currentL10n.analysisRecent,
     currentL10n.analysisChangedInDays(days),
-    (r) => _page(root, 'recent:$root:$days:${_filterKey(r.filter)}', _recentList(root, days, r.filter), r),
+    (r) => _page(root, 'recent:$root:$days:${_filterKey(r.filter)}', _recentList(root, days, _tagged(r.filter)), r),
     filterable: true,
     live: true,
   );
@@ -868,6 +875,17 @@ class _ItemsPageState extends State<ItemsPage> {
               ),
             if (selecting)
               IconButton(
+                tooltip: context.l10n.tags,
+                icon: const LineIcon(Icons.sell_rounded),
+                onPressed: () async {
+                  final done = await showTagSheet(context, _selected.toList());
+                  if (!done || !mounted) return;
+                  setState(_selected.clear);
+                  if (_filter.tag != null) _run().ignore(); // quem perdeu a etiqueta sai da lista
+                },
+              ),
+            if (selecting)
+              IconButton(
                 tooltip: context.l10n.share,
                 icon: const LineIcon(Icons.share_rounded),
                 onPressed: () => shareEntries(items!.where((i) => _selected.contains(i.path)).map(_entry).toList()),
@@ -1067,7 +1085,12 @@ class _ItemsPageState extends State<ItemsPage> {
       selected: selected,
       selectedTileColor: scheme.secondaryContainer,
       leading: FileIcon(path: i.path, isDir: i.isDir, modified: i.modified),
-      title: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Row(
+        children: [
+          Flexible(child: Text(i.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          TagDots(i.path),
+        ],
+      ),
       subtitle: i.snippet == null
           ? Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis)
           : Text('${i.snippet}\n$meta', maxLines: 3, overflow: TextOverflow.ellipsis),

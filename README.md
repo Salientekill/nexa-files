@@ -58,6 +58,7 @@ Toque em cada seção para abrir.
 - Copiar, mover, renomear e excluir em segundo plano, com escolha em conflitos e cancelamento
 - Lixeira própria: tudo que é excluído pode ser restaurado; esvaziar é instantâneo
 - A pasta aberta se atualiza sozinha quando chega um arquivo
+- Etiquetas coloridas em arquivos e pastas: juntam itens de lugares diferentes e filtram a busca
 - Comparar pastas (ex.: celular × backup) e copiar só o que falta
 - Fixar pastas e arquivos no topo, várias de uma vez; nomes em ordem natural
 - Renomear em lote, favoritos, atalho na tela inicial

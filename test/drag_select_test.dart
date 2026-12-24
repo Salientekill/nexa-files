@@ -171,6 +171,8 @@ void main() {
     await g.up();
     await tester.pump();
     final on = tester.widgetList<ListTile>(find.byType(ListTile)).where((t) => t.selected);
-    expect([for (final t in on) (t.title! as Text).data], ['b.txt', 'd.txt']);
+    String? name(ListTile t) =>
+        tester.widget<Text>(find.descendant(of: find.byWidget(t.title!), matching: find.byType(Text))).data;
+    expect([for (final t in on) name(t)], ['b.txt', 'd.txt']);
   });
 }
