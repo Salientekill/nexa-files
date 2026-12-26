@@ -73,7 +73,10 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         when (intent?.action) {
             ACTION_OPEN_PATH -> openPath(intent)
             // Atalhos estáticos (res/xml/shortcuts.xml): só abrem telas do app; o Dart aceita uma lista fixa.
-            ACTION_SHORTCUT -> intent.getStringExtra(EXTRA_TARGET)?.let { deliver(TARGET_PREFIX + it) }
+            // Os de TRUSTED_TARGETS ligam o servidor ou a câmera: só com a senha que o próprio Nexa põe no pedido.
+            ACTION_SHORTCUT -> intent.getStringExtra(EXTRA_TARGET)?.let {
+                if (it !in TRUSTED_TARGETS || trusted(intent)) deliver(TARGET_PREFIX + it)
+            }
             Intent.ACTION_VIEW -> view(intent)
             Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> share(intent)
             Intent.ACTION_GET_CONTENT, Intent.ACTION_OPEN_DOCUMENT -> pick(intent)
@@ -83,10 +86,14 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
     // Atalho fixado na tela inicial ("Adicionar à tela inicial"): abre a pasta/arquivo no app.
     private fun openPath(intent: Intent) {
         // A activity é exportada: sem o token deste aparelho, qualquer app poderia nos fazer abrir arquivos.
-        val token = intent.getStringExtra(EXTRA_TOKEN) ?: return
-        if (!java.security.MessageDigest.isEqual(token.toByteArray(), shortcutToken(activity).toByteArray())) return
+        if (!trusted(intent)) return
         val path = intent.getStringExtra(EXTRA_PATH) ?: return
         deliver(SHORTCUT_PREFIX + path)
+    }
+
+    private fun trusted(intent: Intent): Boolean {
+        val token = intent.getStringExtra(EXTRA_TOKEN) ?: return false
+        return java.security.MessageDigest.isEqual(token.toByteArray(), shortcutToken(activity).toByteArray())
     }
 
     private fun view(intent: Intent) {
@@ -265,6 +272,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         const val VIEW_PREFIX = "nexa-view:"
         const val ACTION_SHORTCUT = "io.github.nexafiles.SHORTCUT"
         const val EXTRA_TARGET = "target"
+        private val TRUSTED_TARGETS = setOf("pc", "scan")
         const val TARGET_PREFIX = "nexa-target:"
         val FOLDER_MIMES = setOf("resource/folder", "inode/directory", "vnd.android.document/directory")
     }

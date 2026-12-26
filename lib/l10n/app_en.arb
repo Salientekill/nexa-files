@@ -2133,5 +2133,19 @@
   "readerNothing": "No text found",
   "readerNothingHint": "Try a closer photo, well lit and steady. Handwriting may not be read.",
   "readerLeave": "Leave",
-  "readerLeaveBody": "Your changes to the text will be lost."
+  "readerLeaveBody": "Your changes to the text will be lost.",
+  "tilesTitle": "Quick Settings",
+  "tilesRow": "Quick Settings tiles",
+  "tilesRowHint": "Scan, View on PC, Clean and Send",
+  "tilesIntro": "Nexa buttons next to Wi-Fi and the flashlight, in the panel you pull down from the top of the screen.",
+  "tilesClean": "Clean",
+  "tilesScanHint": "Opens the scanner camera",
+  "tilesPcHint": "Opens already on, showing the address",
+  "tilesCleanHint": "Opens the cleaner",
+  "tilesSendHint": "Opens sending to another device",
+  "tilesAdd": "Add",
+  "tilesAdded": "Added",
+  "tilesNotAdded": "The button was not added. You can also drag it in while editing Quick Settings.",
+  "tilesRemoveHow": "Android adds the button at the end of the panel. To move it to the front or remove it, pull the panel down twice and tap edit (pencil).",
+  "tilesByHand": "On this Android version you add the buttons yourself: pull the panel down twice, tap edit (pencil) and drag the Nexa buttons up."
 }

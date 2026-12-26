@@ -162,6 +162,47 @@
                 <data android:scheme="package" />
             </intent-filter>
         </receiver>
+        <!-- Botões do painel rápido. A permissão é do sistema: só ele consegue ligar-se a estes serviços. -->
+        <service
+            android:name=".ScanTile"
+            android:exported="true"
+            android:icon="@drawable/tile_scan"
+            android:label="@string/tile_scan"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".PcTile"
+            android:exported="true"
+            android:icon="@drawable/tile_pc"
+            android:label="@string/tile_pc"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".CleanTile"
+            android:exported="true"
+            android:icon="@drawable/tile_clean"
+            android:label="@string/tile_clean"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".SendTile"
+            android:exported="true"
+            android:icon="@drawable/tile_send"
+            android:label="@string/tile_send"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <!-- Widget da tela inicial. exported=false basta: os avisos vêm do próprio sistema. -->
         <receiver
             android:name=".StorageWidget"
