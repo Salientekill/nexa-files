@@ -162,6 +162,7 @@ final Map<IconData, String> _paths = {
   Icons.album_rounded: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 10a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
   Icons.difference_rounded: 'M7 3h7l4 4v14H7zM14 3v4h4M12 9v5M9.5 11.5h5M9.5 17h5',
   Icons.compare_arrows_rounded: 'M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3',
+  Icons.splitscreen_rounded: 'M4 5h16v14H4zM12 5v14',
   Icons.swap_horiz_rounded: 'M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3',
   Icons.compare_rounded: 'M4 6h6v12H4zM14 6h6v12h-6zM12 3v18',
   Icons.merge_rounded: 'M12 20v-7L6 6M12 13l6-7',

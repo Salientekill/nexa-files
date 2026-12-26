@@ -23,6 +23,7 @@ enum BrowserKey {
   previousTab,
   newFolder,
   toggleHidden,
+  otherPane,
 }
 
 /// Qual atalho [key] aciona, com os modificadores dados; null = não é atalho do navegador.
@@ -55,6 +56,7 @@ BrowserKey? browserKeyFor(LogicalKeyboardKey key, {bool ctrl = false, bool shift
   if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) return BrowserKey.open;
   if (key == LogicalKeyboardKey.f2) return BrowserKey.rename;
   if (key == LogicalKeyboardKey.f5) return BrowserKey.refresh;
+  if (key == LogicalKeyboardKey.f6) return BrowserKey.otherPane;
   if (key == LogicalKeyboardKey.escape) return BrowserKey.escape;
   if (key == LogicalKeyboardKey.browserBack) return BrowserKey.back;
   if (key == LogicalKeyboardKey.browserForward) return BrowserKey.forward;

@@ -2147,5 +2147,13 @@
   "tilesAdded": "Added",
   "tilesNotAdded": "The button was not added. You can also drag it in while editing Quick Settings.",
   "tilesRemoveHow": "Android adds the button at the end of the panel. To move it to the front or remove it, pull the panel down twice and tap edit (pencil).",
-  "tilesByHand": "On this Android version you add the buttons yourself: pull the panel down twice, tap edit (pencil) and drag the Nexa buttons up."
+  "tilesByHand": "On this Android version you add the buttons yourself: pull the panel down twice, tap edit (pencil) and drag the Nexa buttons up.",
+  "splitOpen": "Two panes",
+  "splitClose": "Single pane",
+  "splitSwap": "Swap sides",
+  "splitCopy": "Copy to the other side",
+  "splitMove": "Move to the other side",
+  "splitDropMove": "Drop to move to {name}",
+  "splitDropCopy": "Drop to copy to {name}",
+  "splitKeyOther": "Go to the other pane"
 }

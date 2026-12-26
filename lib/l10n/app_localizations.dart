@@ -62,8 +62,7 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('pt'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -843,12 +837,7 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(
-    String fromSize,
-    String fromDay,
-    String toSize,
-    String toDay,
-  );
+  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -12321,10 +12310,57 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.'**
   String get tilesByHand;
+
+  /// No description provided for @splitOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dois painéis'**
+  String get splitOpen;
+
+  /// No description provided for @splitClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um painel só'**
+  String get splitClose;
+
+  /// No description provided for @splitSwap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar os lados'**
+  String get splitSwap;
+
+  /// No description provided for @splitCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar para o outro lado'**
+  String get splitCopy;
+
+  /// No description provided for @splitMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o outro lado'**
+  String get splitMove;
+
+  /// No description provided for @splitDropMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para mover para {name}'**
+  String splitDropMove(String name);
+
+  /// No description provided for @splitDropCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para copiar para {name}'**
+  String splitDropCopy(String name);
+
+  /// No description provided for @splitKeyOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para o outro painel'**
+  String get splitKeyOther;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -12333,8 +12369,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

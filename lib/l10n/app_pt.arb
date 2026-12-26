@@ -4557,5 +4557,15 @@
   "tilesAdded": "No painel",
   "tilesNotAdded": "O botão não foi posto. Você também pode arrastá-lo na edição do painel rápido.",
   "tilesRemoveHow": "O Android põe o botão no fim do painel. Para trazê-lo para a frente ou tirá-lo, puxe a barra duas vezes e toque em editar (lápis).",
-  "tilesByHand": "Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima."
+  "tilesByHand": "Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.",
+  "splitOpen": "Dois painéis",
+  "splitClose": "Um painel só",
+  "splitSwap": "Trocar os lados",
+  "splitCopy": "Copiar para o outro lado",
+  "splitMove": "Mover para o outro lado",
+  "splitDropMove": "Solte para mover para {name}",
+  "@splitDropMove": {"placeholders": {"name": {"type": "String"}}},
+  "splitDropCopy": "Solte para copiar para {name}",
+  "@splitDropCopy": {"placeholders": {"name": {"type": "String"}}},
+  "splitKeyOther": "Ir para o outro painel"
 }

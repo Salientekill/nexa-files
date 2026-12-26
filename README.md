@@ -59,6 +59,7 @@ Toque em cada seção para abrir.
 - Lixeira própria: tudo que é excluído pode ser restaurado; esvaziar é instantâneo
 - A pasta aberta se atualiza sozinha quando chega um arquivo
 - Botões no painel rápido do Android: escanear, ver no PC, limpar e enviar
+- Dois painéis lado a lado no tablet e no PC: arraste ou envie de um para o outro
 - Etiquetas coloridas em arquivos e pastas: juntam itens de lugares diferentes e filtram a busca
 - Comparar pastas (ex.: celular × backup) e copiar só o que falta
 - Fixar pastas e arquivos no topo, várias de uma vez; nomes em ordem natural
