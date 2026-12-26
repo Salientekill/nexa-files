@@ -544,6 +544,8 @@ class AppState extends ChangeNotifier {
   List<String>? homeTools; // "Minhas ferramentas" no início (null = padrão)
   List<String> tabRoots = const []; // o local que abriu cada janela de [openTabs]
   int activeTab = 0;
+  int sideTab = -1; // a janela do outro painel, com dois lado a lado
+  bool sideLeft = false; // ela fica à esquerda
   List<String> homeHidden = const []; // cartões recolhidos no Início ('recent', 'bookmarks')
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
@@ -598,6 +600,8 @@ class AppState extends ChangeNotifier {
         openTabs = List<String>.from(j['openTabs'] as List? ?? const []);
         tabRoots = strings('tabRoots');
         activeTab = (j['activeTab'] as num?)?.toInt() ?? 0;
+        sideTab = (j['sideTab'] as num?)?.toInt() ?? -1;
+        sideLeft = j['sideLeft'] == true;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
         homeHidden = strings('homeHidden');
         servers = [for (final s in j['servers'] as List? ?? const []) ?_readServer(s)];
@@ -690,6 +694,8 @@ class AppState extends ChangeNotifier {
       'openTabs': openTabs,
       'tabRoots': tabRoots,
       'activeTab': activeTab,
+      'sideTab': sideTab,
+      'sideLeft': sideLeft,
       'homeTools': ?homeTools,
       'homeHidden': homeHidden,
       'servers': [for (final s in servers) s.toJson()],
@@ -738,8 +744,16 @@ class AppState extends ChangeNotifier {
     return '${v.label}${rest.startsWith('/') || rest.isEmpty ? rest : '/$rest'}';
   }
 
-  void saveTabs(List<String> paths, List<String> roots, int active) {
-    if (listEquals(paths, openTabs) && listEquals(roots, tabRoots) && active == activeTab) return;
+  void saveTabs(List<String> paths, List<String> roots, int active, {int side = -1, bool sideLeft = false}) {
+    if (listEquals(paths, openTabs) &&
+        listEquals(roots, tabRoots) &&
+        active == activeTab &&
+        side == sideTab &&
+        sideLeft == this.sideLeft) {
+      return;
+    }
+    sideTab = side;
+    this.sideLeft = sideLeft;
     tabRoots = List.unmodifiable(roots);
     openTabs = List.unmodifiable(paths);
     activeTab = active;

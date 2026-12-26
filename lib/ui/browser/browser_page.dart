@@ -25,6 +25,7 @@ import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
 import 'browser_controller.dart';
 import 'browser_keys.dart';
+import 'browser_split.dart';
 import 'windows_page.dart';
 import 'browser_widgets.dart';
 import 'details_sheet.dart';
@@ -34,15 +35,50 @@ import 'saf_access_card.dart';
 import '../widgets/drag_select.dart';
 import '../analysis/recent_searches.dart';
 
-class BrowserPage extends StatefulWidget {
+/// Aba Arquivos: uma janela ou, com largura para isso, duas lado a lado.
+class BrowserPage extends StatelessWidget {
   const BrowserPage({super.key});
 
   @override
-  State<BrowserPage> createState() => _BrowserPageState();
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final fits = box.maxWidth >= splitMinWidth, ctrl = BrowserController.instance;
+      return ListenableBuilder(
+        listenable: ctrl,
+        builder: (context, _) => fits && ctrl.side != null
+            ? SplitView(
+                pane: (t, {required left}) => BrowserPane(key: ValueKey(left), tab: t, canSplit: true),
+              )
+            : BrowserPane(canSplit: fits),
+      );
+    },
+  );
 }
 
-class _BrowserPageState extends State<BrowserPage> {
-  final _ctrl = BrowserController.instance;
+/// Uma janela: barra, trilha, lista e ações.
+class BrowserPane extends StatefulWidget {
+  const BrowserPane({super.key, this.tab, this.canSplit = false});
+
+  /// A janela mostrada neste lado; null = um painel só, com a janela atual.
+  final BrowserTab? tab;
+  final bool canSplit;
+
+  @override
+  State<BrowserPane> createState() => _BrowserPaneState();
+}
+
+class _BrowserPaneState extends State<BrowserPane> {
+  final _all = BrowserController.instance;
+
+  /// Para agir: passa a usar este lado antes. O toque já faz isso, mas o leitor de tela aciona sem tocar.
+  BrowserController get _ctrl {
+    if (widget.tab case final t?) _all.focus(t);
+    return _all;
+  }
+
+  BrowserTab get _tab => widget.tab ?? _all.tab;
+  bool get _split => widget.tab != null;
+  bool get _active => identical(_tab, _all.tab);
   final _app = AppState.instance;
   final _search = TextEditingController();
   final _scroll = ScrollController(); // compartilhado com a barra de rolagem arrastável
@@ -59,8 +95,12 @@ class _BrowserPageState extends State<BrowserPage> {
   @override
   void initState() {
     super.initState();
-    _ctrl.ensureLoaded();
-    _life = AppLifecycleListener(onResume: () => _ctrl.refresh(quiet: true));
+    _all.ensureLoaded();
+    _life = AppLifecycleListener(
+      onResume: () {
+        if (_active) _all.refresh(quiet: true); // recarrega os dois lados
+      },
+    );
     // No HardwareKeyboard, e não num Focus: funciona sem depender de onde o foco ficou depois de trocar de aba
     // ou fechar um diálogo. [_onKey] confere se o navegador é mesmo o que está na frente.
     // Só no computador: no Android um teclado Bluetooth faria o Delete abrir a exclusão e o Backspace voltar pasta.
@@ -123,7 +163,7 @@ class _BrowserPageState extends State<BrowserPage> {
   }
 
   bool _onKey(KeyEvent event) {
-    if (event is! KeyDownEvent || !mounted) return false;
+    if (event is! KeyDownEvent || !mounted || !_active) return false;
     // Só com a aba Arquivos na frente, sem diálogo, menu ou tela por cima, e sem o menu lateral aberto.
     if (Nav.instance.value != Nav.files || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     if (Shell.scaffoldKey.currentState?.isDrawerOpen ?? false) return false;
@@ -200,6 +240,9 @@ class _BrowserPageState extends State<BrowserPage> {
         final n = _ctrl.tabs.length;
         if (n < 2) return false;
         _ctrl.switchTab((_ctrl.index + (key == BrowserKey.nextTab ? 1 : n - 1)) % n);
+      case BrowserKey.otherPane:
+        if (!_split) return false;
+        _all.focus(_all.side!);
       case BrowserKey.newFolder:
         newFolderFlow(context, t.path);
       case BrowserKey.toggleHidden:
@@ -213,7 +256,7 @@ class _BrowserPageState extends State<BrowserPage> {
   /// dentro delas mesmas.
   void _onDrop(DropDoneDetails details) {
     setState(() => _dropping = false);
-    final dir = _ctrl.tab.path;
+    final dir = _tab.path;
     final paths = [
       for (final f in details.files)
         if (f.path.isNotEmpty && parentOf(f.path) != dir && !isWithin(f.path, dir)) f.path,
@@ -240,15 +283,15 @@ class _BrowserPageState extends State<BrowserPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_ctrl, _app, Nav.instance, Shell.drawerOpen]),
+      listenable: Listenable.merge([_all, _app, Nav.instance, Shell.drawerOpen]),
       builder: (context, _) {
-        final t = _ctrl.tab;
+        final t = _tab;
         final selecting = t.selected.isNotEmpty;
         return PopScope(
           // As abas ficam montadas juntas, e este aviso vale para todas: no Início, sem o menu aberto, o sistema fecha o app.
           canPop: Nav.instance.value == Nav.home && !Shell.drawerOpen.value,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) _onBack();
+            if (!didPop && _active) _onBack();
           },
           child: Listener(
             onPointerDown: _onPointerDown,
@@ -263,7 +306,7 @@ class _BrowserPageState extends State<BrowserPage> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: _ctrl.open),
+                          child: Breadcrumbs(path: t.path, volumes: _app.volumes, onTap: (p) => _ctrl.open(p)),
                         ),
                         if (!selecting)
                           SortButton(
@@ -289,17 +332,22 @@ class _BrowserPageState extends State<BrowserPage> {
                     ),
                   // Durante o arrasto ela fica: sumir no meio faria a lista subir debaixo do dedo.
                   if (_app.clipboard != null && (!selecting || _dragging)) PasteBar(targetDir: t.path),
-                  Expanded(child: _desktop ? _dropTarget(t) : _content(t)),
+                  Expanded(
+                    child: _split
+                        ? SplitDropArea(tab: t, child: _desktop ? _dropTarget(t) : _content(t))
+                        : (_desktop ? _dropTarget(t) : _content(t)),
+                  ),
                 ],
               ),
-              floatingActionButton: selecting || _searching || _app.tasks.isNotEmpty
+              floatingActionButton: selecting || _searching || _app.tasks.isNotEmpty || !_active
                   ? null
                   : FloatingActionButton(
                       tooltip: context.l10n.browserCreate,
                       onPressed: () => _createMenu(t.path),
                       child: const LineIcon(Icons.add_rounded),
                     ),
-              bottomNavigationBar: selecting ? SelectionActions(controller: _ctrl) : null,
+              // Com dois painéis, a barra de ações é uma só, por cima dos dois.
+              bottomNavigationBar: selecting && !_split ? SelectionActions(controller: _all) : null,
             ),
           ),
         );
@@ -323,7 +371,7 @@ class _BrowserPageState extends State<BrowserPage> {
             filled: false,
             border: InputBorder.none,
           ),
-          onChanged: _ctrl.setFilter,
+          onChanged: (q) => _ctrl.setFilter(q),
           textInputAction: TextInputAction.search,
           onSubmitted: (q) => _deepSearch(t.path, q),
         ),
@@ -348,7 +396,7 @@ class _BrowserPageState extends State<BrowserPage> {
       titleSpacing: 0,
       // Sobe uma pasta; no topo do volume, volta ao Início.
       leading: IconButton(
-        tooltip: _ctrl.atTop ? context.l10n.uiTabHome : context.l10n.browserUpFolder,
+        tooltip: t.atTop ? context.l10n.uiTabHome : context.l10n.browserUpFolder,
         icon: const LineIcon(Icons.arrow_back_rounded, size: 22),
         onPressed: () => _ctrl.canGoUp && !_ctrl.atTop ? _goUp() : Nav.instance.value = Nav.home,
       ),
@@ -358,6 +406,17 @@ class _BrowserPageState extends State<BrowserPage> {
         child: Text(BrowserController.shortVolume(t.title), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       actions: [
+        if (widget.canSplit && _active)
+          IconButton(
+            tooltip: _split ? context.l10n.splitClose : context.l10n.splitOpen,
+            isSelected: _split,
+            icon: LineIcon(
+              Icons.splitscreen_rounded,
+              size: 22,
+              color: _split ? Theme.of(context).colorScheme.primary : null,
+            ),
+            onPressed: () => _split ? _all.closeSide() : _all.openSide(),
+          ),
         IconButton(
           tooltip: context.l10n.browserSearch,
           icon: const LineIcon(Icons.search_rounded, size: 22),
@@ -372,7 +431,7 @@ class _BrowserPageState extends State<BrowserPage> {
             PopupMenuItem(value: 'recent', child: Text(context.l10n.browserRecentFolders)),
             PopupMenuItem(value: 'view', child: Text(context.l10n.browserViewMode)),
             PopupMenuItem(value: 'tab', child: Text(context.l10n.browserNewWindow)),
-            PopupMenuItem(value: 'windows', child: Text(context.l10n.browserWindowsCount(_ctrl.tabs.length))),
+            PopupMenuItem(value: 'windows', child: Text(context.l10n.browserWindowsCount(_all.tabs.length))),
             PopupMenuItem(
               value: 'bookmark',
               child: Text(
@@ -431,25 +490,25 @@ class _BrowserPageState extends State<BrowserPage> {
     leading: IconButton(
       tooltip: context.l10n.browserClearSelection,
       icon: const LineIcon(Icons.close_rounded, size: 22),
-      onPressed: _ctrl.clearSelection,
+      onPressed: () => _ctrl.clearSelection(),
     ),
-    title: SelectionTitle(entries: _ctrl.selectedEntries),
+    title: SelectionTitle(entries: t.selectedEntries),
     actions: [
       IconButton(
         tooltip: context.l10n.browserSelectAll,
         icon: LineIcon(Icons.select_all_rounded, size: 22, color: Theme.of(context).colorScheme.primary),
-        onPressed: _ctrl.selectAll,
+        onPressed: () => _ctrl.selectAll(),
       ),
       PopupMenuButton<VoidCallback>(
         tooltip: context.l10n.browserMoreOptions,
         onSelected: (run) => run(),
         itemBuilder: (_) => [
-          PopupMenuItem(value: _ctrl.invertSelection, child: Text(context.l10n.browserInvertSelection)),
-          if (_ctrl.canSelectRange)
-            PopupMenuItem(value: _ctrl.selectRange, child: Text(context.l10n.browserSelectRange)),
+          PopupMenuItem(value: () => _ctrl.invertSelection(), child: Text(context.l10n.browserInvertSelection)),
+          if (t.canSelectRange)
+            PopupMenuItem(value: () => _ctrl.selectRange(), child: Text(context.l10n.browserSelectRange)),
           PopupMenuItem(
             value: () {
-              final sel = _ctrl.selectedEntries;
+              final sel = t.selectedEntries;
               sel.length == 1 ? showDetails(context, sel.single) : showMultiDetails(context, sel);
             },
             child: Text(context.l10n.details),
@@ -703,6 +762,7 @@ class _BrowserPageState extends State<BrowserPage> {
       ('Ctrl+H', l.browserShowHidden),
       ('Ctrl+T · Ctrl+W', '${l.browserNewWindow} · ${l.browserCloseWindow}'),
       ('Ctrl+Tab · Ctrl+Shift+Tab', l.browserKeySwitchWindow),
+      ('F6', l.splitKeyOther),
     ];
     final mono = Theme.of(context).textTheme.labelLarge?.copyWith(fontFamily: 'monospace');
     showDialog<void>(
@@ -743,7 +803,7 @@ class _BrowserPageState extends State<BrowserPage> {
     // Android/data|obb sem permissão: o aviso fica acima da lista (ou no lugar dela). A pasta do Nexa abre direto.
     final lock = !t.loading && safLocked(t.path) && (isSafRoot(t.path) || t.error != null || t.entries.isEmpty);
     if (!lock) return _list(t);
-    final card = SafAccessCard(path: t.path, onGranted: _ctrl.refresh);
+    final card = SafAccessCard(path: t.path, onGranted: () => _ctrl.refresh());
     if (t.error != null || t.entries.isEmpty) return ListView(children: [card]);
     return Column(
       children: [
@@ -797,11 +857,11 @@ class _BrowserPageState extends State<BrowserPage> {
     // Linhas de altura fixa: com letra grande, crescem junto para o texto não ser cortado.
     final grow = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0) - 1;
     // Com a seleção, a barra de ações toma o lugar da barra do app: o fim da lista continua onde estava.
-    final end = pageEnd(context, extra: 96 + (t.selected.isEmpty ? 0 : FloatingBar.extentOf(context)));
+    final end = pageEnd(context, extra: 96 + (t.selected.isEmpty || _split ? 0 : FloatingBar.extentOf(context)));
     // Uma posição guardada por pasta (e por visita): entrar abre no topo, voltar e subir devolvem onde estava.
     final place = PageStorageKey('${identityHashCode(t)}|${t.path}|${t.visits[t.path] ?? 0}|$mode');
     final list = RefreshIndicator(
-      onRefresh: _ctrl.refresh,
+      onRefresh: () => _ctrl.refresh(),
       // Polegar arrastável para pastas longas (como o "scroll thumb" do ES).
       child: Scrollbar(
         controller: _scroll,
@@ -822,12 +882,16 @@ class _BrowserPageState extends State<BrowserPage> {
                   final e = items[j];
                   return DragSelectItem(
                     index: j,
-                    builder: (context, hold) => EntryGridTile(
-                      entry: e,
-                      selected: t.selected.contains(e.path),
-                      onTap: () => _activate(e),
-                      onLongPress: () => _hold(e, hold),
-                      onMenu: () => showEntryMenu(context, e),
+                    builder: (context, hold) => _carried(
+                      t,
+                      e,
+                      EntryGridTile(
+                        entry: e,
+                        selected: t.selected.contains(e.path),
+                        onTap: () => _activate(e),
+                        onLongPress: () => _hold(e, hold),
+                        onMenu: () => _entryMenu(e),
+                      ),
                     ),
                   );
                 },
@@ -842,14 +906,18 @@ class _BrowserPageState extends State<BrowserPage> {
                   final e = items[j];
                   return DragSelectItem(
                     index: j,
-                    builder: (context, hold) => EntryListTile(
-                      entry: e,
-                      compact: compact,
-                      selected: t.selected.contains(e.path),
-                      selecting: t.selected.isNotEmpty,
-                      onTap: () => _activate(e),
-                      onLongPress: () => _hold(e, hold),
-                      onMenu: () => showEntryMenu(context, e),
+                    builder: (context, hold) => _carried(
+                      t,
+                      e,
+                      EntryListTile(
+                        entry: e,
+                        compact: compact,
+                        selected: t.selected.contains(e.path),
+                        selecting: t.selected.isNotEmpty,
+                        onTap: () => _activate(e),
+                        onLongPress: () => _hold(e, hold),
+                        onMenu: () => _entryMenu(e),
+                      ),
                     ),
                   );
                 },
@@ -859,12 +927,21 @@ class _BrowserPageState extends State<BrowserPage> {
     return DragSelect<String>(
       selected: t.selected,
       keyAt: (i) => i < items.length ? items[i].path : null,
-      onChanged: _ctrl.setSelected,
+      onChanged: (s) => _ctrl.setSelected(s),
       onDragging: (on) => setState(() => _dragging = on),
       bottomInset: MediaQuery.paddingOf(context).bottom + FloatingBar.extentOf(context),
       child: list,
     );
   }
+
+  void _entryMenu(FsEntry e) {
+    _ctrl; // o menu age na janela em uso
+    showEntryMenu(context, e);
+  }
+
+  /// Com dois painéis, o que está marcado pode ser levado para o outro lado.
+  Widget _carried(BrowserTab t, FsEntry e, Widget tile) =>
+      _split && t.selected.contains(e.path) ? SplitDraggable(tab: t, mouse: _desktop, child: tile) : tile;
 
   /// Segurar um item: marca, e deslizar sem soltar marca os vizinhos.
   void _hold(FsEntry e, VoidCallback start) {

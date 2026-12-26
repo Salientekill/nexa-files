@@ -7783,6 +7783,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'On this Android version you add the buttons yourself: pull the panel down twice, tap edit (pencil) and drag the Nexa buttons up.';
 
   @override
+  String get splitOpen => 'Two panes';
+
+  @override
+  String get splitClose => 'Single pane';
+
+  @override
+  String get splitSwap => 'Swap sides';
+
+  @override
+  String get splitCopy => 'Copy to the other side';
+
+  @override
+  String get splitMove => 'Move to the other side';
+
+  @override
+  String splitDropMove(String name) {
+    return 'Drop to move to $name';
+  }
+
+  @override
+  String splitDropCopy(String name) {
+    return 'Drop to copy to $name';
+  }
+
+  @override
+  String get splitKeyOther => 'Go to the other pane';
+
+  @override
   String get photoIndexTitle => 'Search text in photos';
 
   @override

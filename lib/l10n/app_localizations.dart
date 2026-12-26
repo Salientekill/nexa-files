@@ -12311,6 +12311,54 @@ abstract class AppLocalizations {
   /// **'Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.'**
   String get tilesByHand;
 
+  /// No description provided for @splitOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dois painéis'**
+  String get splitOpen;
+
+  /// No description provided for @splitClose.
+  ///
+  /// In pt, this message translates to:
+  /// **'Um painel só'**
+  String get splitClose;
+
+  /// No description provided for @splitSwap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar os lados'**
+  String get splitSwap;
+
+  /// No description provided for @splitCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar para o outro lado'**
+  String get splitCopy;
+
+  /// No description provided for @splitMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para o outro lado'**
+  String get splitMove;
+
+  /// No description provided for @splitDropMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para mover para {name}'**
+  String splitDropMove(String name);
+
+  /// No description provided for @splitDropCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Solte para copiar para {name}'**
+  String splitDropCopy(String name);
+
+  /// No description provided for @splitKeyOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para o outro painel'**
+  String get splitKeyOther;
+
   /// No description provided for @photoIndexTitle.
   ///
   /// In pt, this message translates to:

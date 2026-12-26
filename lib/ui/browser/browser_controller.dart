@@ -47,6 +47,26 @@ class BrowserTab {
 
   String get title => AppState.instance.displayName(path);
 
+  /// No topo de um armazenamento: daqui se volta para o Início. Subir mais, só pelo título.
+  bool get atTop => AppState.instance.volumeOf(path)?.path == path;
+  bool get canGoUp => parentOf(path) != path;
+
+  List<FsEntry> get selectedEntries => entries.where((e) => selected.contains(e.path)).toList();
+
+  List<int> get _selectedIndexes {
+    final v = visible;
+    return [
+      for (var i = 0; i < v.length; i++)
+        if (selected.contains(v[i].path)) i,
+    ];
+  }
+
+  /// Há ao menos dois selecionados com itens não selecionados entre eles.
+  bool get canSelectRange {
+    final idx = _selectedIndexes;
+    return idx.length >= 2 && idx.last - idx.first + 1 > idx.length;
+  }
+
   List<FsEntry> get visible {
     if (filter.isEmpty) return entries;
     // Lido várias vezes por desenho: filtra de novo só quando a lista ou o texto mudam.
@@ -84,7 +104,7 @@ class BrowserController extends ChangeNotifier {
         ..path = path
         ..entries = const []
         ..selected.clear();
-      if (identical(t, tabs.isEmpty ? _idle : tabs[index])) refresh();
+      if (identical(t, tabs.isEmpty ? _idle : tabs[index]) || identical(t, _side)) unawaited(_load(t));
     }
   }
 
@@ -100,6 +120,71 @@ class BrowserController extends ChangeNotifier {
     _restoreTabs();
     return tabs.isEmpty ? _idle ??= BrowserTab(AppState.instance.startDir) : tabs[index];
   }
+
+  // ---- Dois painéis ----
+
+  /// A janela do outro painel; null = um painel só. A do painel em uso é [tab]: tudo o que age na janela atual age no
+  /// lado em que a pessoa tocou por último.
+  BrowserTab? get side {
+    _restoreTabs();
+    return _side;
+  }
+
+  BrowserTab? _side;
+  bool _sideLeft = false;
+
+  /// (esquerda, direita), ou null com um painel só.
+  (BrowserTab, BrowserTab)? get sides => switch (side) {
+    null => null,
+    final s => _sideLeft ? (s, tab) : (tab, s),
+  };
+
+  /// Mostra outra janela ao lado: a vizinha ou, sem nenhuma, uma nova no mesmo armazenamento.
+  Future<void> openSide() async {
+    ensureTab();
+    if (_side != null) return;
+    if (tabs.length < 2) {
+      final place = AppState.instance.volumeOf(tab.path)?.path ?? tab.path;
+      tabs.insert(index + 1, BrowserTab(place, root: place));
+    }
+    _side = tabs[index + 1 < tabs.length ? index + 1 : index - 1];
+    _sideLeft = false;
+    notifyListeners();
+    await _load(_side!, quiet: true);
+  }
+
+  void closeSide() {
+    _side = null;
+    notifyListeners();
+  }
+
+  /// Passa a usar [t], se for a do outro painel. Os lados não trocam de lugar.
+  void focus(BrowserTab t) {
+    if (!identical(t, _side)) return;
+    _side = tab;
+    _sideLeft = !_sideLeft;
+    index = tabs.indexOf(t);
+    notifyListeners();
+  }
+
+  void swapSides() {
+    _sideLeft = !_sideLeft;
+    notifyListeners();
+  }
+
+  /// Mostra a janela [i] no painel em uso; se ela já está no outro, passa para lá.
+  void _show(int i) => identical(tabs[i], _side) ? focus(tabs[i]) : index = i;
+
+  /// Janelas fechadas: o outro painel não pode ficar com uma que não existe nem com a mesma deste.
+  void _keepSides() {
+    final s = _side;
+    if (s == null || tabs.isNotEmpty && tabs.contains(s) && !identical(s, tabs[index])) return;
+    _side = tabs.where((t) => !identical(t, tabs[index])).firstOrNull;
+    if (_side case final t?) unawaited(_load(t, quiet: true));
+  }
+
+  /// Algo mudou numa janela por fora daqui.
+  void changed() => notifyListeners();
 
   /// Arquivos foi aberto sem nenhuma aba: a pasta inicial ganha a sua.
   void ensureTab() {
@@ -142,7 +227,7 @@ class BrowserController extends ChangeNotifier {
     if (tabs.isEmpty || !isWithin(tab.root, path)) {
       final i = tabs.indexWhere((t) => isWithin(t.root, path));
       if (i < 0) return open(path, newTab: true);
-      index = i;
+      _show(i);
     }
     await open(path);
   }
@@ -160,12 +245,23 @@ class BrowserController extends ChangeNotifier {
     if (tabs.isEmpty) return;
     index = app.activeTab.clamp(0, tabs.length - 1);
     tabs[index].loading = true;
+    // Com alguma pasta sumida ou janelas fixas, as posições guardadas já não dizem qual era a do lado.
+    if (!fixed && tabs.length == app.openTabs.length && app.sideTab >= 0 && app.sideTab < tabs.length) {
+      if (app.sideTab != index) _side = tabs[app.sideTab]..loading = true;
+      _sideLeft = app.sideLeft;
+    }
   }
 
   @override
   void notifyListeners() {
     if (_restored) {
-      AppState.instance.saveTabs([for (final t in tabs) t.path], [for (final t in tabs) t.root], index);
+      AppState.instance.saveTabs(
+        [for (final t in tabs) t.path],
+        [for (final t in tabs) t.root],
+        index,
+        side: _side == null ? -1 : tabs.indexOf(_side!),
+        sideLeft: _sideLeft,
+      );
     }
     super.notifyListeners();
   }
@@ -180,28 +276,38 @@ class BrowserController extends ChangeNotifier {
   }
 
   Future<void> ensureLoaded() async {
-    if (tab.entries.isNotEmpty || tab.error != null) return;
-    // Chamado enquanto a tela é montada: ela já lê o "carregando", e avisar agora seria no meio da montagem.
-    tab.loading = true;
-    await refresh(quiet: true);
+    final todo = [
+      for (final t in [tab, ?side])
+        if (t.entries.isEmpty && t.error == null) t,
+    ];
+    for (final t in todo) {
+      // Chamado enquanto a tela é montada: ela já lê o "carregando", e avisar agora seria no meio da montagem.
+      t.loading = true;
+    }
+    await Future.wait([for (final t in todo) _load(t, quiet: true)]);
   }
 
-  StreamSubscription<FileSystemEvent>? _watch;
-  String? _watched;
-  Timer? _watchWait;
+  final _watches = <String, StreamSubscription<FileSystemEvent>>{}; // pasta aberta -> aviso de mudança
+  final _watchWaits = <String, Timer>{};
 
   /// Arquivo chegou, saiu ou mudou na pasta aberta: recarrega sozinho (um download, outro app salvando).
   void _watchFolder(String path) {
-    if (_watched == path) return;
-    unawaited(_watch?.cancel());
-    _watch = null;
-    _watched = path;
+    final open = {tab.path, ?_side?.path};
+    _watches.removeWhere((p, watch) {
+      if (open.contains(p)) return false;
+      unawaited(watch.cancel());
+      _watchWaits.remove(p)?.cancel();
+      return true;
+    });
+    if (!open.contains(path) || _watches.containsKey(path)) return;
     try {
-      _watch = Directory(path).watch().listen((_) {
+      _watches[path] = Directory(path).watch().listen((_) {
         // Um download gera vários eventos seguidos: recarrega uma vez só, quando acalmar.
-        _watchWait?.cancel();
-        _watchWait = Timer(const Duration(milliseconds: 500), () {
-          if (tab.path == path) refresh(quiet: true);
+        _watchWaits[path]?.cancel();
+        _watchWaits[path] = Timer(const Duration(milliseconds: 500), () {
+          for (final t in [tab, ?_side]) {
+            if (t.path == path) unawaited(_load(t, quiet: true));
+          }
         });
       }, onError: (Object _) {}); // pasta apagada ou sem suporte: segue sem atualizar sozinha
     } on Object {
@@ -209,9 +315,12 @@ class BrowserController extends ChangeNotifier {
     }
   }
 
-  /// [quiet]: recarga automática, sem o indicador de carregando.
-  Future<void> refresh({bool quiet = false}) async {
-    final t = tab;
+  /// [quiet]: recarga automática, sem o indicador de carregando. O outro painel vai junto: copiar, mover ou excluir
+  /// num lado muda o que se vê no outro.
+  Future<void> refresh({bool quiet = false}) =>
+      Future.wait([_load(tab, quiet: quiet), if (side case final s?) _load(s, quiet: true)]);
+
+  Future<void> _load(BrowserTab t, {bool quiet = false}) async {
     final id = ++t._loadId;
     final s = AppState.instance.settings;
     if (!quiet) {
@@ -259,13 +368,11 @@ class BrowserController extends ChangeNotifier {
       // Subiu além do local que abriu a aba: ela passa a ser do armazenamento.
       if (!isWithin(tab.root, path)) tab.root = BrowserTab._placeOf(path);
     }
-    await refresh();
+    await _load(tab);
   }
 
-  /// No topo de um armazenamento: daqui se volta para o Início. Subir mais, só pelo título.
-  bool get atTop => AppState.instance.volumeOf(tab.path)?.path == tab.path;
-
-  bool get canGoUp => parentOf(tab.path) != tab.path;
+  bool get atTop => tab.atTop;
+  bool get canGoUp => tab.canGoUp;
 
   Future<void> up() async {
     if (canGoUp) await open(parentOf(tab.path), keepPlace: true);
@@ -306,7 +413,7 @@ class BrowserController extends ChangeNotifier {
 
   void switchTab(int i) {
     if (tabs.isEmpty) return;
-    index = i.clamp(0, tabs.length - 1);
+    _show(i.clamp(0, tabs.length - 1));
     notifyListeners();
     ensureLoaded();
   }
@@ -319,12 +426,14 @@ class BrowserController extends ChangeNotifier {
       ..clear()
       ..add(keep);
     index = 0;
+    _side = null;
     notifyListeners();
   }
 
   void closeTab(int i) {
     tabs.removeAt(i);
     if (index > 0 && (i < index || index >= tabs.length)) index--; // a janela aberta continua a mesma
+    _keepSides();
     notifyListeners();
     if (tabs.isNotEmpty) ensureLoaded();
   }
@@ -391,23 +500,11 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Há ao menos dois selecionados com itens não selecionados entre eles.
-  bool get canSelectRange {
-    final idx = _selectedIndexes;
-    return idx.length >= 2 && idx.last - idx.first + 1 > idx.length;
-  }
-
-  List<int> get _selectedIndexes {
-    final v = tab.visible;
-    return [
-      for (var i = 0; i < v.length; i++)
-        if (tab.selected.contains(v[i].path)) i,
-    ];
-  }
+  bool get canSelectRange => tab.canSelectRange;
 
   /// "Selecionar intervalo" do ES: marca tudo entre o primeiro e o último selecionado.
   void selectRange() {
-    final idx = _selectedIndexes;
+    final idx = tab._selectedIndexes;
     if (idx.length < 2) return;
     final v = tab.visible;
     tab.selected.addAll([for (var i = idx.first; i <= idx.last; i++) v[i].path]);
@@ -419,7 +516,7 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<FsEntry> get selectedEntries => tab.entries.where((e) => tab.selected.contains(e.path)).toList();
+  List<FsEntry> get selectedEntries => tab.selectedEntries;
 }
 
 /// "Fixar no topo": os itens fixados vêm primeiro, na ordem em que já estavam.

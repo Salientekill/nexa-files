@@ -285,7 +285,11 @@ class SelectionActions extends StatelessWidget {
     ),
   );
 
-  Future<void> _more(BuildContext context, List<FsEntry> entries, String dir) async {
+  /// Folha "Mais". [basics]: inclui copiar, recortar e renomear, que na barra dos dois painéis não têm botão.
+  Future<void> showMore(BuildContext context, {bool basics = false}) =>
+      _more(context, controller.selectedEntries, controller.tab.path, basics: basics);
+
+  Future<void> _more(BuildContext context, List<FsEntry> entries, String dir, {bool basics = false}) async {
     // Limpar a seleção tira esta barra da tela; as ações usam o contexto do navegador, que continua montado.
     final outer = Navigator.of(context).context;
     final paths = [for (final e in entries) e.path];
@@ -299,6 +303,28 @@ class SelectionActions extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (basics) ...[
+                for (final cut in const [false, true])
+                  ListTile(
+                    leading: LineIcon(cut ? Icons.content_cut_rounded : Icons.copy_rounded),
+                    title: Text(cut ? context.l10n.browserCut : context.l10n.copy),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      app.setClipboard(paths, cut: cut);
+                      controller.clearSelection();
+                    },
+                  ),
+                ListTile(
+                  leading: const LineIcon(Icons.drive_file_rename_outline_rounded),
+                  title: Text(context.l10n.rename),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    if (entries.length > 1) return _batchRename(outer, entries, dir);
+                    controller.clearSelection();
+                    renameFlow(outer, entries.single);
+                  },
+                ),
+              ],
               if (entries.length > 1 &&
                   (entries.every((e) => !e.isDir && e.kind == FileKind.video) ||
                       entries.every((e) => !e.isDir && e.kind == FileKind.audio)))

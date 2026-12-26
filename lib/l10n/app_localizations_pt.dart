@@ -7787,6 +7787,34 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.';
 
   @override
+  String get splitOpen => 'Dois painéis';
+
+  @override
+  String get splitClose => 'Um painel só';
+
+  @override
+  String get splitSwap => 'Trocar os lados';
+
+  @override
+  String get splitCopy => 'Copiar para o outro lado';
+
+  @override
+  String get splitMove => 'Mover para o outro lado';
+
+  @override
+  String splitDropMove(String name) {
+    return 'Solte para mover para $name';
+  }
+
+  @override
+  String splitDropCopy(String name) {
+    return 'Solte para copiar para $name';
+  }
+
+  @override
+  String get splitKeyOther => 'Ir para o outro painel';
+
+  @override
   String get photoIndexTitle => 'Busca no texto das fotos';
 
   @override
