@@ -62,8 +62,7 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('pt'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -843,12 +837,7 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(
-    String fromSize,
-    String fromDay,
-    String toSize,
-    String toDay,
-  );
+  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -12123,10 +12112,123 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Cinza'**
   String get tagColorGray;
+
+  /// No description provided for @readerCopyText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar texto'**
+  String get readerCopyText;
+
+  /// No description provided for @readerCopyPages.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Copiar texto da página} other{Copiar texto das páginas}}'**
+  String readerCopyPages(int count);
+
+  /// No description provided for @readerGetTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Baixar o leitor de texto?'**
+  String get readerGetTitle;
+
+  /// No description provided for @readerNotNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agora não'**
+  String get readerNotNow;
+
+  /// No description provided for @readerReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lendo o texto…'**
+  String get readerReading;
+
+  /// No description provided for @readerLines.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{{count} linha} other{{count} linhas}}'**
+  String readerLines(int count);
+
+  /// No description provided for @readerSeeText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver como texto'**
+  String get readerSeeText;
+
+  /// No description provided for @readerTextTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto da foto'**
+  String get readerTextTitle;
+
+  /// No description provided for @readerPagesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto das páginas'**
+  String get readerPagesTitle;
+
+  /// No description provided for @readerCopyAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar tudo'**
+  String get readerCopyAll;
+
+  /// No description provided for @readerSaveTxt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar .txt'**
+  String get readerSaveTxt;
+
+  /// No description provided for @readerCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto copiado'**
+  String get readerCopied;
+
+  /// No description provided for @readerCopyBoleto.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar código do boleto'**
+  String get readerCopyBoleto;
+
+  /// No description provided for @readerBoletoCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código do boleto copiado'**
+  String get readerBoletoCopied;
+
+  /// No description provided for @readerSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvo: {name}'**
+  String readerSaved(String name);
+
+  /// No description provided for @readerNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum texto encontrado'**
+  String get readerNothing;
+
+  /// No description provided for @readerNothingHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tente uma foto mais de perto, com luz e sem tremer. Letra de mão pode não ser lida.'**
+  String get readerNothingHint;
+
+  /// No description provided for @readerLeave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sair'**
+  String get readerLeave;
+
+  /// No description provided for @readerLeaveBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que você mudou no texto será perdido.'**
+  String get readerLeaveBody;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -12135,8 +12237,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/scan/scan_session.dart';
 import '../../core/scan/sheet_render.dart';
 import '../../l10n/l10n.dart';
+import '../text_reader/pages_text_flow.dart';
+import '../text_reader/reader_common.dart' show ReaderButton;
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
 import 'scan_edit_page.dart';
@@ -55,6 +57,13 @@ class _ScanPagesPageState extends State<ScanPagesPage> {
   Future<void> _save() async {
     if (await showScanSaveSheet(context, _session, widget.dir) && mounted) Navigator.pop(context, true);
   }
+
+  Future<void> _readText() => pagesTextFlow(
+    context,
+    () async => [for (final (jpeg, _, _) in await _session.export(ScanQuality.high)) jpeg],
+    name: context.l10n.readerPagesTitle,
+    dir: widget.dir,
+  );
 
   Future<void> _filterAll(ScanFilter filter) async {
     _session.filter = filter;
@@ -119,10 +128,21 @@ class _ScanPagesPageState extends State<ScanPagesPage> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                      onPressed: pages.isEmpty ? null : _save,
-                      child: Text(l.save),
+                    child: Column(
+                      spacing: 12,
+                      children: [
+                        ReaderButton(
+                          label: l.readerCopyPages(pages.length),
+                          icon: Icons.format_shapes_rounded,
+                          onPressed: pages.isEmpty ? null : _readText,
+                        ),
+                        ReaderButton(
+                          label: l.save,
+                          icon: Icons.check_rounded,
+                          main: true,
+                          onPressed: pages.isEmpty ? null : _save,
+                        ),
+                      ],
                     ),
                   ),
                 ],
