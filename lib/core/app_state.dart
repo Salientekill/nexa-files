@@ -16,6 +16,7 @@ import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
 import 'notifications.dart' show notifyTransfer;
 import 'storage_index_service.dart';
+import 'photo_index.dart';
 import 'platform_bridge.dart';
 import 'saf.dart';
 import 'tags.dart';
@@ -611,6 +612,7 @@ class AppState extends ChangeNotifier {
     await refreshVolumes();
     home = await defaultHome(volumes: volumes); // no Android sai dos volumes recém-lidos
     await Tags.instance.load();
+    await PhotoIndex.load();
     StorageIndexService.instance.addListener(_checkTags);
   }
 
@@ -841,12 +843,17 @@ class AppState extends ChangeNotifier {
     hiddenPaths = List.unmodifiable({...hiddenPaths, ...paths});
     notifyListeners();
     _save();
+    _followPhotos();
   }
+
+  void _followPhotos([Map<String, String> moves = const {}]) =>
+      PhotoIndex.follow(hiddenPaths, moves).catchError((Object e) => debugPrint('Texto das fotos: $e')).ignore();
 
   void unhidePath(String path) {
     hiddenPaths = List.unmodifiable(hiddenPaths.where((p) => p != path));
     notifyListeners();
     _save();
+    _followPhotos();
   }
 
   /// Avisa o navegador, para as janelas abertas seguirem a pasta.
@@ -882,6 +889,7 @@ class AppState extends ChangeNotifier {
     unawaited(VideoSeen.moved(moves));
     unawaited(TrackStore.moved(moves));
     Tags.instance.moved(moves);
+    _followPhotos(moves);
     unawaited(
       playlistStore().then((s) => s.moved(moves)).catchError((Object e) => debugPrint('Playlists não atualizadas: $e')),
     );

@@ -185,6 +185,14 @@ class FlutterOnnxruntimePlugin : FlutterPlugin, MethodCallHandler {
     ): Unit =
         synchronized(lock) {
             when (call.method) {
+                // Nexa: o motor é baixado pelo app, e não vem no APK.
+                "loadLibrary" ->
+                    try {
+                        System.load(requireNotNull(call.argument<String>("path")))
+                        result.success(null)
+                    } catch (e: UnsatisfiedLinkError) {
+                        result.error("LOAD_ERROR", e.message, null)
+                    }
                 "getPlatformVersion" -> {
                     result.success("Android ${android.os.Build.VERSION.RELEASE}")
                 }

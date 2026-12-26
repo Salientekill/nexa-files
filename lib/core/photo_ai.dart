@@ -4,12 +4,12 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'fs.dart';
 import 'photo_text.dart' show TextEngine, stripHeight;
-import 'platform_bridge.dart' show loadPhotoEngine;
 import 'update_check.dart' show downloadChecked;
 
 // Edição de foto com IA rodando no próprio aparelho: a foto não sai dele. O motor e os modelos são baixados
@@ -148,12 +148,14 @@ enum PhotoModel {
     }
   }
 
-  Future<OrtSession> _open(_Part model) async {
+  Future<OrtSession> _open(_Part model, {OrtSessionOptions? options}) async {
     if (_engines.containsKey(Abi.current()) && !_engineLoaded) {
-      await loadPhotoEngine();
+      // Pelo pacote do motor, e não pela tela: assim também funciona na leitura em segundo plano.
+      await const MethodChannel('flutter_onnxruntime')
+          .invokeMethod<void>('loadLibrary', {'path': (await _engines[Abi.current()]!.file).path});
       _engineLoaded = true;
     }
-    return OnnxRuntime().createSession((await model.file).path);
+    return OnnxRuntime().createSession((await model.file).path, options: options);
   }
 
   Future<List<num>> _run(Map<String, (TypedData, List<int>)> inputs) async {
@@ -188,9 +190,12 @@ enum PhotoModel {
 /// Abre os modelos de texto, já baixados. Ficam abertos entre uma linha e outra; quem abre fecha.
 Future<TextEngine> openTextEngine() async {
   final [find, read] = PhotoModel.text._models;
-  final finder = await PhotoModel.text._open(find);
+  // Cada linha tem uma largura: com a reserva de memória do motor, ele guardaria um bloco para cada uma (passava de
+  // 1 GB lendo a galeria). Medido em 26/12/2026: sem ela e com 2 linhas de trabalho, também fica mais rápido.
+  final options = OrtSessionOptions(useArena: false, intraOpNumThreads: 2);
+  final finder = await PhotoModel.text._open(find, options: options);
   try {
-    return _OrtText(finder, await PhotoModel.text._open(read));
+    return _OrtText(finder, await PhotoModel.text._open(read, options: options));
   } on Object {
     await finder.close();
     rethrow;
@@ -219,11 +224,11 @@ class _OrtText implements TextEngine {
 
 const maxPhotoSide = 4096; // acima disso a memória não aguenta
 
-Future<ui.Image> decodePhoto(String path) async {
+Future<ui.Image> decodePhoto(String path, [int side = maxPhotoSide]) async {
   final codec = await ui.instantiateImageCodecWithSize(
     await ui.ImmutableBuffer.fromFilePath(path),
     getTargetSize: (w, h) {
-      final k = min(1.0, maxPhotoSide / max(w, h));
+      final k = min(1.0, side / max(w, h));
       return ui.TargetImageSize(width: max(1, (w * k).round()), height: max(1, (h * k).round()));
     },
   );

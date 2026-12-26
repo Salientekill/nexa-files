@@ -62,8 +62,7 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('pt'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -843,12 +837,7 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(
-    String fromSize,
-    String fromDay,
-    String toSize,
-    String toDay,
-  );
+  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -12321,10 +12310,129 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.'**
   String get tilesByHand;
+
+  /// No description provided for @photoIndexTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Busca no texto das fotos'**
+  String get photoIndexTitle;
+
+  /// No description provided for @photoIndexRowHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Achar uma foto pelo que está escrito nela'**
+  String get photoIndexRowHint;
+
+  /// No description provided for @photoIndexOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler o texto das fotos'**
+  String get photoIndexOn;
+
+  /// No description provided for @photoIndexOnHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para achar uma foto pelo que está escrito nela. Tudo fica no aparelho.'**
+  String get photoIndexOnHint;
+
+  /// No description provided for @photoIndexFolders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pastas'**
+  String get photoIndexFolders;
+
+  /// No description provided for @photoIndexAddFolder.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolher outra pasta'**
+  String get photoIndexAddFolder;
+
+  /// No description provided for @photoIndexPick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler as fotos de qual pasta?'**
+  String get photoIndexPick;
+
+  /// No description provided for @photoIndexProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} fotos lidas'**
+  String photoIndexProgress(int done, int total);
+
+  /// No description provided for @photoIndexNoPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma foto nestas pastas'**
+  String get photoIndexNoPhotos;
+
+  /// No description provided for @photoIndexAllRead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tudo lido. Fotos novas são lidas com o celular carregando e parado.'**
+  String get photoIndexAllRead;
+
+  /// No description provided for @photoIndexReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lendo agora. Pode sair do app: a leitura continua por alguns minutos.'**
+  String get photoIndexReading;
+
+  /// No description provided for @photoIndexWhen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continua quando o celular estiver carregando e parado.'**
+  String get photoIndexWhen;
+
+  /// No description provided for @photoIndexReadNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler agora'**
+  String get photoIndexReadNow;
+
+  /// No description provided for @photoIndexStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar'**
+  String get photoIndexStop;
+
+  /// No description provided for @photoIndexForget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar o que foi lido'**
+  String get photoIndexForget;
+
+  /// No description provided for @photoIndexForgetHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libera {size}. As fotos ficam.'**
+  String photoIndexForgetHint(String size);
+
+  /// No description provided for @photoIndexForgetBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'A busca no texto das fotos é desligada, e o texto lido é apagado. Suas fotos não mudam.'**
+  String get photoIndexForgetBody;
+
+  /// No description provided for @photoIndexInNames.
+  ///
+  /// In pt, this message translates to:
+  /// **'No nome'**
+  String get photoIndexInNames;
+
+  /// No description provided for @photoIndexInPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'No texto das fotos'**
+  String get photoIndexInPhotos;
+
+  /// No description provided for @photoIndexTip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dá para buscar também no que está escrito nas fotos. Ligue em Configurações.'**
+  String get photoIndexTip;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -12333,8 +12441,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

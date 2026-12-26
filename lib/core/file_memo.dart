@@ -17,7 +17,7 @@ class FileMemo {
   /// [dir] null = só na memória. Linha danificada (ex.: o app morreu gravando) é ignorada.
   factory FileMemo.open(String? dir, String name) {
     if (dir == null) return FileMemo._(null, {});
-    final file = File(joinPath(dir, 'memo_$name.jsonl'));
+    final file = File(pathOf(dir, name));
     final entries = <String, MemoEntry>{};
     var lines = 0;
     try {
@@ -43,10 +43,19 @@ class FileMemo {
     return memo;
   }
 
+  static String pathOf(String dir, String name) => joinPath(dir, 'memo_$name.jsonl');
+
+  /// Os resultados de tipo '', sem conferir o disco.
+  Iterable<(String path, MemoEntry entry)> get all sync* {
+    for (final MapEntry(:key, :value) in _entries.entries) {
+      if (key.endsWith('|')) yield (key.substring(0, key.length - 1), value);
+    }
+  }
+
   /// Acrescenta resultados de arquivos (tipo '') sem carregar os que já existem.
   static void append(String? dir, String name, List<(String path, MemoEntry entry)> results) {
     if (dir == null) return;
-    final memo = FileMemo._(File(joinPath(dir, 'memo_$name.jsonl')), {});
+    final memo = FileMemo._(File(pathOf(dir, name)), {});
     for (final (path, e) in results) {
       memo._pending.writeln(jsonEncode(['$path|', e.$1, e.$2, e.$3]));
     }
