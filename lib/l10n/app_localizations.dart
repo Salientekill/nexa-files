@@ -62,7 +62,8 @@ import 'app_localizations_pt.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('pt'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('pt'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -837,7 +843,12 @@ abstract class AppLocalizations {
   ///
   /// In pt, this message translates to:
   /// **'Gráfico do espaço usado: de {fromSize} em {fromDay} para {toSize} em {toDay}'**
-  String analysisHistoryChartLabel(String fromSize, String fromDay, String toSize, String toDay);
+  String analysisHistoryChartLabel(
+    String fromSize,
+    String fromDay,
+    String toSize,
+    String toDay,
+  );
 
   /// No description provided for @analysisSeeAll.
   ///
@@ -12226,9 +12237,94 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'O que você mudou no texto será perdido.'**
   String get readerLeaveBody;
+
+  /// No description provided for @tilesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Painel rápido'**
+  String get tilesTitle;
+
+  /// No description provided for @tilesRow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Botões no painel rápido'**
+  String get tilesRow;
+
+  /// No description provided for @tilesRowHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escanear, Ver no PC, Limpar e Enviar'**
+  String get tilesRowHint;
+
+  /// No description provided for @tilesIntro.
+  ///
+  /// In pt, this message translates to:
+  /// **'Botões do Nexa ao lado do Wi-Fi e da lanterna, na barra que você puxa do topo da tela.'**
+  String get tilesIntro;
+
+  /// No description provided for @tilesClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get tilesClean;
+
+  /// No description provided for @tilesScanHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre a câmera do scanner'**
+  String get tilesScanHint;
+
+  /// No description provided for @tilesPcHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre já ligado, com o endereço'**
+  String get tilesPcHint;
+
+  /// No description provided for @tilesCleanHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre a limpeza'**
+  String get tilesCleanHint;
+
+  /// No description provided for @tilesSendHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre o envio para outro aparelho'**
+  String get tilesSendHint;
+
+  /// No description provided for @tilesAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pôr no painel'**
+  String get tilesAdd;
+
+  /// No description provided for @tilesAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'No painel'**
+  String get tilesAdded;
+
+  /// No description provided for @tilesNotAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'O botão não foi posto. Você também pode arrastá-lo na edição do painel rápido.'**
+  String get tilesNotAdded;
+
+  /// No description provided for @tilesRemoveHow.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Android põe o botão no fim do painel. Para trazê-lo para a frente ou tirá-lo, puxe a barra duas vezes e toque em editar (lápis).'**
+  String get tilesRemoveHow;
+
+  /// No description provided for @tilesByHand.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nesta versão do Android, quem põe o botão é você: puxe a barra duas vezes, toque em editar (lápis) e arraste os botões do Nexa para cima.'**
+  String get tilesByHand;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -12237,7 +12333,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'pt'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'pt'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

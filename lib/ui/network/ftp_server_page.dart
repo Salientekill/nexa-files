@@ -17,7 +17,12 @@ import '../widgets/line_icon.dart';
 
 /// Liga um servidor FTP: o PC abre "ftp://..." no Explorador de Arquivos ou no FileZilla.
 class FtpServerPage extends StatefulWidget {
-  const FtpServerPage({super.key, required this.root});
+  const FtpServerPage({super.key, required this.root, this.start = false});
+  final bool start; // já abre ligado (botão do painel rápido)
+
+  /// Já há um ligado: abrir outro derrubaria quem está conectado.
+  static bool get running => _FtpServerPageState._live?._server.running ?? false;
+
   final String root; // usada quando nenhuma pasta foi escolhida (ou a escolhida sumiu)
 
   @override
@@ -30,9 +35,22 @@ class _FtpServerPageState extends State<FtpServerPage> {
   String get _root => configuredDir(AppState.instance.settings.ftpRoot, widget.root);
   bool _starting = false;
   String? _error;
+  static _FtpServerPageState? _live;
+
+  @override
+  void initState() {
+    super.initState();
+    _live = this;
+    if (widget.start) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_server.running) _toggle();
+      });
+    }
+  }
 
   @override
   void dispose() {
+    if (identical(_live, this)) _live = null;
     _ftp?.stop(); // nunca deixa o servidor ligado depois de sair da tela
     Notifications.cancel(_noticeId);
     super.dispose();
@@ -126,7 +144,7 @@ class _FtpServerPageState extends State<FtpServerPage> {
     final scheme = Theme.of(context).colorScheme;
     final url = _server.url;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.netFtpTitle)),
+      appBar: AppBar(title: Text(widget.start ? context.l10n.homeToolPc : context.l10n.netFtpTitle)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [

@@ -7,6 +7,7 @@ import '../core/app_state.dart';
 import '../core/file_kinds.dart';
 import '../core/home_widget.dart';
 import '../l10n/l10n.dart';
+import 'quick_tiles_page.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/folder_icon.dart';
@@ -196,6 +197,15 @@ class AppearanceSection extends StatelessWidget {
                   ],
                 ),
         ),
+        if (Platform.isAndroid) ...[
+          SectionHeader(l.tilesTitle),
+          LineRow(
+            icon: LineIcon(Icons.dashboard_customize_rounded, size: 22, color: scheme.primary),
+            title: l.tilesRow,
+            subtitle: l.tilesRowHint,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const QuickTilesPage())),
+          ),
+        ],
         const SizedBox(height: 20),
         TextButton(onPressed: () => _set(reset(s)), child: Text(l.appearanceReset)),
       ],

@@ -28,4 +28,10 @@
     <string name="widget_photos">Fotos</string>
     <string name="widget_clean">Limpeza</string>
     <string name="widget_preview_free">78,7 GB livres</string>
+    <!-- Botões do painel rápido. -->
+    <string name="tile_app">Nexa Files</string>
+    <string name="tile_scan">Escanear</string>
+    <string name="tile_pc">Ver no PC</string>
+    <string name="tile_clean">Limpar</string>
+    <string name="tile_send">Enviar</string>
 </resources>

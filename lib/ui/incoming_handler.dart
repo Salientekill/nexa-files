@@ -7,10 +7,13 @@ import '../core/file_kinds.dart';
 import '../core/fs.dart';
 import 'analysis/cleaner_page.dart';
 import 'analysis/items_page.dart';
+import 'app_lock.dart';
 import 'browser/entry_actions.dart';
 import 'home/hub_tools.dart' show primaryRoot;
 import 'incoming_flows.dart';
+import 'network/ftp_server_page.dart';
 import 'network/nearby_page.dart';
+import 'scan/scan_flow.dart';
 import 'shell.dart';
 import 'tools/downloader_page.dart' show downloadDir;
 
@@ -29,6 +32,8 @@ class IncomingHandler extends StatefulWidget {
 }
 
 class _IncomingHandlerState extends State<IncomingHandler> {
+  int _asked = 0;
+
   @override
   void initState() {
     super.initState();
@@ -65,8 +70,17 @@ class _IncomingHandlerState extends State<IncomingHandler> {
     }
   }
 
-  /// Atalho do ícone (res/xml/shortcuts.xml) ou do widget (StorageWidget.kt). Valor desconhecido é ignorado.
-  void _openTarget(String target) {
+  /// Atalho do ícone (res/xml/shortcuts.xml), do widget (StorageWidget.kt) ou do painel rápido (QuickTiles.kt). Valor
+  /// desconhecido é ignorado.
+  Future<void> _openTarget(String target) async {
+    // Servidor e câmera não podem começar atrás da tela de bloqueio do Nexa.
+    if (target == 'pc' || target == 'scan') {
+      final ask = ++_asked;
+      await AppLock.whenOpen();
+      if (!mounted || ask != _asked) return; // tocou de novo enquanto esperava: vale o último
+    }
+    if (target == 'pc' && FtpServerPage.running) return; // já ligado e na tela
+    if (target == 'scan' && scanOpen) return; // continua o documento que está aberto
     Widget? page;
     switch (target) {
       case 'analysis':
@@ -75,6 +89,11 @@ class _IncomingHandlerState extends State<IncomingHandler> {
         page = CleanerPage(root: primaryRoot());
       case 'downloads':
         Nav.instance.openFolder(downloadDir());
+      case 'pc':
+        page = FtpServerPage(root: primaryRoot(), start: true);
+      case 'scan':
+        Navigator.of(context).popUntil((r) => r.isFirst);
+        return scanFlow(context);
       case 'send':
         page = const NearbyPage();
       case 'search':

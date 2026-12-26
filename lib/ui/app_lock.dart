@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:local_auth/local_auth.dart';
@@ -36,6 +37,22 @@ class AppLock extends StatefulWidget {
   const AppLock({super.key, required this.child});
   final Widget child;
 
+  /// O app está (ou pode estar) atrás da tela de senha: bloqueado, ou fora da tela e ainda sem conferir o tempo.
+  static final covered = ValueNotifier(false);
+
+  /// Termina quando a pessoa estiver de fato vendo o app. Para o que não pode começar escondido atrás do bloqueio.
+  static Future<void> whenOpen() async {
+    if (!covered.value) return;
+    final open = Completer<void>();
+    void check() {
+      if (!covered.value && !open.isCompleted) open.complete();
+    }
+
+    covered.addListener(check);
+    await open.future;
+    covered.removeListener(check);
+  }
+
   @override
   State<AppLock> createState() => _AppLockState();
 }
@@ -49,6 +66,7 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AppLock.covered.value = _locked;
     if (_locked) WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
   }
 
@@ -62,7 +80,10 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!AppState.instance.settings.appLock || _asking) return;
     // Windows não passa por "paused": minimizar chega como "hidden".
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) _leftAt ??= DateTime.now();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _leftAt ??= DateTime.now();
+      AppLock.covered.value = true;
+    }
     if (state == AppLifecycleState.resumed && _leftAt != null) {
       final away = DateTime.now().difference(_leftAt!);
       _leftAt = null;
@@ -70,6 +91,7 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
         setState(() => _locked = true);
         _unlock();
       }
+      AppLock.covered.value = _locked;
     }
   }
 
@@ -81,12 +103,16 @@ class _AppLockState extends State<AppLock> with WidgetsBindingObserver {
       final app = AppState.instance;
       app.updateSettings(app.settings.copyWith(appLock: false));
       if (mounted) setState(() => _locked = false);
+      AppLock.covered.value = false;
       return;
     }
     _asking = true;
     final ok = await authenticateDevice(currentL10n.uiUnlockReason);
     _asking = false;
-    if (ok && mounted) setState(() => _locked = false);
+    if (ok && mounted) {
+      setState(() => _locked = false);
+      AppLock.covered.value = false;
+    }
   }
 
   @override

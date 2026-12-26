@@ -14,12 +14,18 @@ import '../widgets/file_picker_page.dart';
 import 'scan_camera_page.dart';
 import 'scan_pages_page.dart';
 
+/// Há um documento sendo escaneado: abrir outro por cima jogaria fora as páginas dele.
+bool get scanOpen => _open > 0;
+int _open = 0;
+
 /// Escanear documento: câmera no Android; no computador, fotos que já existem. Salva em [dir] (padrão: Documentos).
 Future<void> scanFlow(BuildContext context, {String? dir}) async {
   final target = dir ?? joinPath(primaryRoot(), Platform.isAndroid ? 'Documents' : '');
   final nav = Navigator.of(context);
-  final session = await ScanSession.open();
+  _open++;
+  ScanSession? opened;
   try {
+    final session = opened = await ScanSession.open();
     if (!context.mounted) return;
     if (Platform.isAndroid) {
       await nav.push(
@@ -35,7 +41,8 @@ Future<void> scanFlow(BuildContext context, {String? dir}) async {
       );
     }
   } finally {
-    session.close();
+    opened?.close();
+    _open--;
   }
 }
 

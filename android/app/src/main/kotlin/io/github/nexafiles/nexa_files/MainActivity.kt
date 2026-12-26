@@ -143,6 +143,8 @@ class MainActivity : FlutterFragmentActivity() {
                     }
                     "widgetCanPin" -> result.success(StorageWidget.canPin(this))
                     "widgetPin" -> result.success(StorageWidget.pin(this))
+                    "tiles" -> result.success(mapOf("canAsk" to QuickTiles.canAsk(), "added" to QuickTiles.added(this)))
+                    "tileAsk" -> QuickTiles.ask(this, call.argument<String>("tile").orEmpty()) { result.success(it) }
                     "brightness" -> result.success(brightness())
                     "setBrightness" -> {
                         val v = call.argument<Double>("value") ?: -1.0

@@ -28,4 +28,10 @@
     <string name="widget_photos">Photos</string>
     <string name="widget_clean">Cleanup</string>
     <string name="widget_preview_free">78.7 GB free</string>
+    <!-- Quick Settings tiles. -->
+    <string name="tile_app">Nexa Files</string>
+    <string name="tile_scan">Scan</string>
+    <string name="tile_pc">View on PC</string>
+    <string name="tile_clean">Clean</string>
+    <string name="tile_send">Send</string>
 </resources>
