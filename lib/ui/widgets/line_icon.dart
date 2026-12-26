@@ -185,6 +185,8 @@ final Map<IconData, String> _paths = {
       'M6 4h4l1.5 4.5-2.5 1.5a10 10 0 0 0 5 5l1.5-2.5L20 14v4a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z',
   Icons.mail_rounded: 'M4 6h16v12H4zM4 7l8 6 8-6',
   Icons.dashboard_customize_rounded: 'M4 5h7v5H4zM13 5h7v5h-7zM4 14h7v5H4zM13 14h7v5h-7z', // painel rápido
+  Icons.image_search_rounded:
+      'M20 10V6H4v12h6M5 17l5-5 1.5 1.5M16 12a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M18.6 18.1L21 20.5',
   Icons.document_scanner_rounded: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
   Icons.bolt_rounded: 'M13 3L6 13h5l-1 8 7-10h-5z',
   Icons.rotate_right_rounded: 'M19 8a8 8 0 1 0 1 5M20 4v5h-5',

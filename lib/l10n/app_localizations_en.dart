@@ -7809,4 +7809,74 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get splitKeyOther => 'Go to the other pane';
+
+  @override
+  String get photoIndexTitle => 'Search text in photos';
+
+  @override
+  String get photoIndexRowHint => 'Find a photo by what is written in it';
+
+  @override
+  String get photoIndexOn => 'Read text in photos';
+
+  @override
+  String get photoIndexOnHint => 'To find a photo by what is written in it. Everything stays on the device.';
+
+  @override
+  String get photoIndexFolders => 'Folders';
+
+  @override
+  String get photoIndexAddFolder => 'Choose another folder';
+
+  @override
+  String get photoIndexPick => 'Read photos from which folder?';
+
+  @override
+  String photoIndexProgress(int done, int total) {
+    final intl.NumberFormat doneNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String doneString = doneNumberFormat.format(done);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$doneString of $totalString photos read';
+  }
+
+  @override
+  String get photoIndexNoPhotos => 'No photos in these folders';
+
+  @override
+  String get photoIndexAllRead => 'All read. New photos are read while the phone is charging and idle.';
+
+  @override
+  String get photoIndexReading => 'Reading now. You can leave the app: it keeps reading for a few minutes.';
+
+  @override
+  String get photoIndexWhen => 'Continues when the phone is charging and idle.';
+
+  @override
+  String get photoIndexReadNow => 'Read now';
+
+  @override
+  String get photoIndexStop => 'Stop';
+
+  @override
+  String get photoIndexForget => 'Delete what was read';
+
+  @override
+  String photoIndexForgetHint(String size) {
+    return 'Frees $size. Your photos stay.';
+  }
+
+  @override
+  String get photoIndexForgetBody =>
+      'Search in photo text is turned off and the text that was read is deleted. Your photos do not change.';
+
+  @override
+  String get photoIndexInNames => 'In names';
+
+  @override
+  String get photoIndexInPhotos => 'In photo text';
+
+  @override
+  String get photoIndexTip => 'You can also search what is written in your photos. Turn it on in Settings.';
 }

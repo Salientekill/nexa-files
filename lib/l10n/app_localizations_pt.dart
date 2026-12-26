@@ -7813,4 +7813,74 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get splitKeyOther => 'Ir para o outro painel';
+
+  @override
+  String get photoIndexTitle => 'Busca no texto das fotos';
+
+  @override
+  String get photoIndexRowHint => 'Achar uma foto pelo que está escrito nela';
+
+  @override
+  String get photoIndexOn => 'Ler o texto das fotos';
+
+  @override
+  String get photoIndexOnHint => 'Para achar uma foto pelo que está escrito nela. Tudo fica no aparelho.';
+
+  @override
+  String get photoIndexFolders => 'Pastas';
+
+  @override
+  String get photoIndexAddFolder => 'Escolher outra pasta';
+
+  @override
+  String get photoIndexPick => 'Ler as fotos de qual pasta?';
+
+  @override
+  String photoIndexProgress(int done, int total) {
+    final intl.NumberFormat doneNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String doneString = doneNumberFormat.format(done);
+    final intl.NumberFormat totalNumberFormat = intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$doneString de $totalString fotos lidas';
+  }
+
+  @override
+  String get photoIndexNoPhotos => 'Nenhuma foto nestas pastas';
+
+  @override
+  String get photoIndexAllRead => 'Tudo lido. Fotos novas são lidas com o celular carregando e parado.';
+
+  @override
+  String get photoIndexReading => 'Lendo agora. Pode sair do app: a leitura continua por alguns minutos.';
+
+  @override
+  String get photoIndexWhen => 'Continua quando o celular estiver carregando e parado.';
+
+  @override
+  String get photoIndexReadNow => 'Ler agora';
+
+  @override
+  String get photoIndexStop => 'Parar';
+
+  @override
+  String get photoIndexForget => 'Apagar o que foi lido';
+
+  @override
+  String photoIndexForgetHint(String size) {
+    return 'Libera $size. As fotos ficam.';
+  }
+
+  @override
+  String get photoIndexForgetBody =>
+      'A busca no texto das fotos é desligada, e o texto lido é apagado. Suas fotos não mudam.';
+
+  @override
+  String get photoIndexInNames => 'No nome';
+
+  @override
+  String get photoIndexInPhotos => 'No texto das fotos';
+
+  @override
+  String get photoIndexTip => 'Dá para buscar também no que está escrito nas fotos. Ligue em Configurações.';
 }

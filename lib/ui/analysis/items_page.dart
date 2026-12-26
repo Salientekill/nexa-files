@@ -19,6 +19,7 @@ import '../../core/jobs.dart';
 import '../../core/music_library.dart';
 import '../../core/search_filter.dart';
 
+import '../../core/photo_index.dart';
 import '../../core/storage_index.dart';
 import '../../core/storage_index_service.dart';
 import '../../core/storage_report.dart';
@@ -28,6 +29,7 @@ import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
 import '../tags/tag_widgets.dart';
+import '../viewers/image_viewer.dart';
 import '../viewers/music_library_page.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
@@ -103,6 +105,29 @@ Future<bool> _sameContent(String a, String b) => Isolate.run(() => sameBytes(a, 
 Future<List<AnalysisItem>> _stillRedundant(List<AnalysisItem> items) =>
     Isolate.run(() => items.where(stillRedundant).toList());
 
+/// A página [names] da busca por nome e, depois do último nome, as fotos achadas pelo texto que está nelas.
+Job<ItemsChunk> _withPhotoTexts(String dir, PageRequest r, Job<ItemsChunk> names) {
+  if (!PhotoIndex.config.on || r.query.isEmpty) return names;
+  Future<ItemsChunk> both() async {
+    final found = await names.result;
+    final List<AnalysisItem> photos;
+    try {
+      photos = await PhotoIndex.search(dir, r.query, _tagged(r.filter));
+    } on Object catch (e) {
+      debugPrint('Busca no texto das fotos: $e'); // os nomes achados continuam valendo
+      return found;
+    }
+    final from = r.offset + found.items.length - found.total; // quantas fotos já foram entregues
+    return (
+      total: found.total + photos.length,
+      bytes: found.bytes + photos.fold<int>(0, (s, i) => s + i.size),
+      items: from < 0 ? found.items : [...found.items, ...photos.skip(from)],
+    );
+  }
+
+  return Job.wrap(both(), onCancel: names.cancel);
+}
+
 /// Executa uma varredura em segundo plano e mostra os resultados com seleção e exclusão. Listas do
 /// índice chegam em páginas; as demais, inteiras.
 class ItemsPage extends StatefulWidget {
@@ -128,9 +153,18 @@ class ItemsPage extends StatefulWidget {
     dir,
     currentL10n.searchIn(AppState.instance.displayName(dir)),
     '',
-    (r) => StorageIndexService.instance.indexFor(dir) != null
-        ? _page(dir, 'search:$dir:${r.query}:${_filterKey(r.filter)}', _searchList(dir, r.query, _tagged(r.filter)), r)
-        : _whole(searchJob(dir, r.query, r.progress, filter: _tagged(r.filter))),
+    (r) => _withPhotoTexts(
+      dir,
+      r,
+      StorageIndexService.instance.indexFor(dir) != null
+          ? _page(
+              dir,
+              'search:$dir:${r.query}:${_filterKey(r.filter)}',
+              _searchList(dir, r.query, _tagged(r.filter)),
+              r,
+            )
+          : _whole(searchJob(dir, r.query, r.progress, filter: _tagged(r.filter))),
+    ),
     filterable: true,
     query: query,
   );
@@ -484,14 +518,28 @@ class _ItemsPageState extends State<ItemsPage> {
   List<AnalysisItem> _arrange(List<AnalysisItem> items, int total) {
     final left = _gone.isEmpty ? items : items.where((i) => !_gone.contains(i.path)).toList();
     final sort = _sort;
-    return sort == null || _grouped || items.length < total ? left : sortItems(left, sort);
+    return sort == null || _grouped || items.length < total ? left : _sorted(left, sort);
   }
+
+  /// As achadas pelo texto da foto continuam depois das achadas pelo nome, seja qual for a ordem.
+  List<AnalysisItem> _sorted(List<AnalysisItem> items, ItemSort sort) => !_typed
+      ? sortItems(items, sort)
+      : [
+          ...sortItems([
+            for (final i in items)
+              if (i.snippet == null) i,
+          ], sort),
+          ...sortItems([
+            for (final i in items)
+              if (i.snippet != null) i,
+          ], sort),
+        ];
 
   void _setSort(ItemSort sort) {
     final items = _items!, all = items.length >= _total;
     setState(() {
       _sort = sort;
-      if (all) _items = sortItems(items, sort);
+      if (all) _items = _sorted(items, sort);
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (!all) _run(keepPosition: false);
@@ -609,6 +657,22 @@ class _ItemsPageState extends State<ItemsPage> {
     if (i.isDir) {
       Navigator.pop(context);
       Nav.instance.openFolder(i.path);
+      return;
+    }
+    if (i.marks.isNotEmpty) {
+      final photos = [
+        for (final p in _items!)
+          if (p.marks.isNotEmpty) p,
+      ];
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ImageViewer(
+            paths: [for (final p in photos) p.path],
+            initial: i.path,
+            marks: {for (final p in photos) p.path: p.marks},
+          ),
+        ),
+      );
       return;
     }
     // Só uma janela em volta do item vai para o visualizador (nada de uma lista de 300 mil por toque).
@@ -960,6 +1024,9 @@ class _ItemsPageState extends State<ItemsPage> {
       return EmptyState(
         icon: _typed ? Icons.search_off_rounded : Icons.check_circle_outline_rounded,
         title: context.l10n.analysisNothingFound,
+        message: _typed && _query.isNotEmpty && Platform.isAndroid && !PhotoIndex.config.on
+            ? context.l10n.photoIndexTip
+            : null,
         action: _typed && _query.isNotEmpty
             ? FilledButton.tonal(
                 onPressed: () =>
@@ -1012,7 +1079,7 @@ class _ItemsPageState extends State<ItemsPage> {
     // Alturas conhecidas: arrastar até o fim de uma lista de milhares não monta os itens do caminho.
     final scaler = MediaQuery.textScalerOf(context);
     final line = scaler.scale(14) * 1.5, title = scaler.scale(16) * 1.5;
-    final row = max(72.0, 18 + title + line), withSnippet = max(88.0, 18 + title + 3 * line);
+    final row = max(72.0, 18 + title + line), withSnippet = max(88.0, 18 + title + (_typed ? 2 : 3) * line);
     double height(int i) => i == 0
         ? 20 + line
         : (items[i - 1].snippet == null ? row : withSnippet) + (_startsGroup(items, i - 1) ? 20 + line : 0);
@@ -1045,7 +1112,17 @@ class _ItemsPageState extends State<ItemsPage> {
   );
 
   /// O item abre um grupo (leva o título do grupo em cima)?
-  bool _startsGroup(List<AnalysisItem> items, int i) => _grouped && (i == 0 || items[i - 1].group != items[i].group);
+  bool _startsGroup(List<AnalysisItem> items, int i) =>
+      _grouped && (i == 0 || items[i - 1].group != items[i].group) || _section(items, i) != null;
+
+  /// Na busca, quando há fotos achadas pelo texto: o título em cima de cada parte.
+  String? _section(List<AnalysisItem> items, int i) {
+    if (!_typed || items.last.snippet == null) return null;
+    if (items[i].snippet != null) {
+      return i == 0 || items[i - 1].snippet == null ? context.l10n.photoIndexInPhotos : null;
+    }
+    return i == 0 ? context.l10n.photoIndexInNames : null;
+  }
 
   Widget _summary(List<AnalysisItem> items) {
     final l = context.l10n;
@@ -1093,6 +1170,8 @@ class _ItemsPageState extends State<ItemsPage> {
       ),
       subtitle: i.snippet == null
           ? Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : _typed
+          ? _PhotoSnippet(i.snippet!, _query, meta)
           : Text('${i.snippet}\n$meta', maxLines: 3, overflow: TextOverflow.ellipsis),
       isThreeLine: i.snippet != null,
       trailing: keep
@@ -1118,13 +1197,14 @@ class _ItemsPageState extends State<ItemsPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
-            widget.mode == ItemsMode.similar
-                ? context.l10n.analysisSimilarGroup(_groupSize[i.group] ?? i.count, '${i.group}')
-                : context.l10n.analysisDuplicateGroup(
-                    _groupSize[i.group] ?? i.count,
-                    '${i.group}',
-                    formatBytes(i.size),
-                  ),
+            _section(items, index) ??
+                (widget.mode == ItemsMode.similar
+                    ? context.l10n.analysisSimilarGroup(_groupSize[i.group] ?? i.count, '${i.group}')
+                    : context.l10n.analysisDuplicateGroup(
+                        _groupSize[i.group] ?? i.count,
+                        '${i.group}',
+                        formatBytes(i.size),
+                      )),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700),
@@ -1179,6 +1259,38 @@ class _ItemsPageState extends State<ItemsPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// O trecho achado na foto, com as palavras buscadas em destaque, e embaixo a pasta e a data.
+class _PhotoSnippet extends StatelessWidget {
+  const _PhotoSnippet(this.text, this.query, this.meta);
+  final String text, query, meta;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final strong = TextStyle(color: scheme.primary, fontWeight: FontWeight.w700), spans = <TextSpan>[];
+    var at = 0;
+    for (final (a, b) in wordRanges(text, query)) {
+      spans
+        ..add(TextSpan(text: text.substring(at, a)))
+        ..add(TextSpan(text: text.substring(a, b), style: strong));
+      at = b;
+    }
+    spans.add(TextSpan(text: text.substring(at)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(children: spans),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: scheme.onSurface),
+        ),
+        Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ],
     );
   }
 }

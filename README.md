@@ -69,6 +69,7 @@ Toque em cada seção para abrir.
 - Widget da tela inicial com o espaço livre e atalhos (Android)
 - Assinar PDF com o dedo: assinatura, rubrica em todas as páginas, data e texto, gravados como traço nítido
 - Copiar o texto de uma foto ou das páginas escaneadas, sem internet, com atalho para telefone, link e código de boleto
+- Busca no texto das fotos: ache um recibo ou um print pelo que está escrito nele (opcional, tudo no aparelho)
 - Escanear documentos com a câmera: acha a folha, endireita, limpa e salva em PDF ou JPG, tudo no aparelho
 - ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
 - Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
