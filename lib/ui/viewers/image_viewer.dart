@@ -17,6 +17,7 @@ import '../browser/details_sheet.dart';
 import '../browser/entry_more_actions.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
+import '../text_reader/photo_text_page.dart';
 import '../vault/vault_open.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
@@ -187,6 +188,8 @@ class _ImageViewerState extends State<ImageViewer> {
           ? AppBar(
               backgroundColor: Colors.black54,
               foregroundColor: Colors.white,
+              iconTheme: const IconThemeData(color: Colors.white),
+              actionsIconTheme: const IconThemeData(color: Colors.white), // no tema claro sumiam no preto
               title: Text(baseName(path), style: const TextStyle(color: Colors.white, fontSize: 16)),
               actions: [
                 Center(
@@ -279,11 +282,43 @@ class _ImageViewerState extends State<ImageViewer> {
               ),
             ),
           ),
-          if (_chrome && _paths.length > 1) Positioned(left: 0, right: 0, bottom: 0, child: SafeArea(child: _strip())),
+          if (_chrome)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (_readable(ext))
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 48),
+                            shape: const StadiumBorder(side: BorderSide(color: Colors.white24)),
+                            backgroundColor: const Color(0xE6151515),
+                            foregroundColor: Colors.white,
+                          ),
+                          onPressed: () => photoTextFlow(context, path),
+                          icon: const LineIcon(Icons.format_shapes_rounded, size: 20),
+                          label: Text(context.l10n.readerCopyText),
+                        ),
+                      ),
+                    if (_paths.length > 1) _strip(),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
+
+  /// GIF e SVG ficam de fora: animação e desenho não são foto de texto.
+  static bool _readable(String ext) => !const {'gif', 'svg'}.contains(ext);
 
   /// Tira de miniaturas: toque para pular para a foto.
   Widget _strip() => Container(

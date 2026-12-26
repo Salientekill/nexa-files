@@ -66,17 +66,26 @@ Future<List<TextLine>> readPhotoText(
   ];
   onProgress?.call(.2);
 
-  Future<TextLine> read(List<ui.Offset> box, int turn) async {
-    final corners = [for (var i = 0; i < 4; i++) box[(i + turn) % 4]];
-    final (text, score) = await _readStrip(photo, corners, engine);
-    return TextLine(corners, text, score);
+  List<ui.Offset> turned(int i, int turn) => [for (var k = 0; k < 4; k++) all[i][(k + turn) % 4]];
+  final ready = <(int, int), TextLine>{}; // as lidas para achar o sentido da foto não são lidas de novo
+  Future<TextLine> read(int i, int turn, [Future<_Strip>? strip]) async {
+    if (ready[(i, turn)] case final done?) return done;
+    final corners = turned(i, turn);
+    final (input, w) = await (strip ?? _strip(photo, corners));
+    final (text, score) = decodeText(await engine.read(input, w));
+    return ready[(i, turn)] = TextLine(corners, text, score);
   }
 
   final turn = await _reading(all, read);
   final out = <TextLine>[];
-  for (final (i, box) in all.indexed) {
+  Future<_Strip>? next;
+  for (var i = 0; i < all.length; i++) {
     if (cancelled?.call() ?? false) return const [];
-    final line = await read(box, turn);
+    final strip = next;
+    // A faixa seguinte é preparada enquanto o modelo lê esta.
+    next = i + 1 < all.length && !ready.containsKey((i + 1, turn)) ? _strip(photo, turned(i + 1, turn)) : null;
+    next?.ignore();
+    final line = await read(i, turn, strip);
     if (_worth(line)) out.add(line);
     onProgress?.call(.2 + .8 * (i + 1) / all.length);
   }
@@ -93,14 +102,17 @@ bool _worth(TextLine l) =>
 
 /// Quantos quartos de volta a foto precisa: a maioria das fotos vem em pé, e só as três linhas mais compridas
 /// são lidas nos outros sentidos quando algo não parece certo.
-Future<int> _reading(List<List<ui.Offset>> boxes, Future<TextLine> Function(List<ui.Offset>, int) read) async {
+Future<int> _reading(List<List<ui.Offset>> boxes, Future<TextLine> Function(int, int) read) async {
   double long(List<ui.Offset> b) => max((b[1] - b[0]).distance, (b[3] - b[0]).distance);
-  final sample = ([...boxes]..sort((a, b) => long(b).compareTo(long(a)))).take(3).toList();
-  final tall = sample.where((b) => (b[3] - b[0]).distance > (b[1] - b[0]).distance * 1.5).length * 2 > sample.length;
+  final order = [for (var i = 0; i < boxes.length; i++) i]..sort((a, b) => long(boxes[b]).compareTo(long(boxes[a])));
+  final sample = order.take(3).toList();
+  final tall =
+      sample.map((i) => boxes[i]).where((b) => (b[3] - b[0]).distance > (b[1] - b[0]).distance * 1.5).length * 2 >
+      sample.length;
   Future<double> score(int turn) async {
     var sum = 0.0;
-    for (final b in sample) {
-      sum += (await read(b, turn)).score;
+    for (final i in sample) {
+      sum += (await read(i, turn)).score;
     }
     return sum / sample.length;
   }
@@ -111,7 +123,10 @@ Future<int> _reading(List<List<ui.Offset>> boxes, Future<TextLine> Function(List
   return await score(other) > now ? other : first;
 }
 
-Future<(String, double)> _readStrip(ui.Image photo, List<ui.Offset> c, TextEngine engine) async {
+typedef _Strip = (Float32List input, int width);
+
+/// A linha entre os cantos [c], endireitada e na altura que o modelo lê.
+Future<_Strip> _strip(ui.Image photo, List<ui.Offset> c) async {
   final h = (c[3] - c[0]).distance, w = (c[1] - c[0]).distance;
   final scale = stripHeight / max(h, 1);
   final sw = (w * scale).round().clamp(stripHeight, _maxStrip);
@@ -127,7 +142,7 @@ Future<(String, double)> _readStrip(ui.Image photo, List<ui.Offset> c, TextEngin
   );
   final rgba = await _pixels(strip);
   strip.dispose();
-  return decodeText(await engine.read(readInput(rgba), sw));
+  return (readInput(rgba), sw);
 }
 
 final _smooth = ui.Paint()..filterQuality = ui.FilterQuality.medium;

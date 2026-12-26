@@ -178,6 +178,11 @@ final Map<IconData, String> _paths = {
   Icons.calendar_today_rounded: 'M5 6h14v14H5zM5 10h14M9 4v4M15 4v4',
   Icons.open_in_full_rounded: 'M20 14v6h-6M20 20l-7-7M4 10V4h6M4 4l7 7',
   Icons.copy_all_rounded: 'M8 8h12v12H8zM4 16V4h12',
+  Icons.format_shapes_rounded: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 10V9h8v1M12 9v7', // copiar texto da foto
+  Icons.receipt_long_rounded: 'M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12',
+  Icons.call_rounded:
+      'M6 4h4l1.5 4.5-2.5 1.5a10 10 0 0 0 5 5l1.5-2.5L20 14v4a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z',
+  Icons.mail_rounded: 'M4 6h16v12H4zM4 7l8 6 8-6',
   Icons.document_scanner_rounded: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
   Icons.bolt_rounded: 'M13 3L6 13h5l-1 8 7-10h-5z',
   Icons.rotate_right_rounded: 'M19 8a8 8 0 1 0 1 5M20 4v5h-5',
