@@ -23,6 +23,7 @@ class AnalysisItem {
     this.label,
     this.group = 0,
     this.snippet,
+    this.marks = const [],
   });
 
   final String path;
@@ -33,6 +34,7 @@ class AnalysisItem {
   final String? label; // nome exibido quando não é um caminho (ex.: categoria)
   final int group; // grupo de duplicados (0 = nenhum)
   final String? snippet; // trecho encontrado na busca por conteúdo
+  final List<List<double>> marks; // na busca no texto das fotos: os 4 cantos de cada linha achada, de 0 a 1
 
   String get name => label ?? baseName(path);
 }

@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../core/app_state.dart';
+import 'text_reader/photo_index_page.dart';
 import '../core/auto_clean.dart';
 import '../core/auto_clean_scheduler.dart';
 import '../core/format.dart';
@@ -80,7 +81,17 @@ class _SettingsPageState extends State<SettingsPage> {
                   trailing: LineIcon(Icons.chevron_right_rounded, size: 18, stroke: 2, color: muted),
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _TopicPage(i))),
                 ),
-              if (topics.isEmpty)
+              if (Platform.isAndroid && (_query == null || _plain(l.photoIndexTitle).contains(_plain(_query!.trim()))))
+                LineRow(
+                  height: 56,
+                  icon: const IconBadge(Icons.image_search_rounded, Color(0xFF0D9488), size: 40),
+                  title: l.photoIndexTitle,
+                  subtitle: l.photoIndexRowHint,
+                  trailing: LineIcon(Icons.chevron_right_rounded, size: 18, stroke: 2, color: muted),
+                  onTap: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PhotoIndexPage())),
+                )
+              else if (topics.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(

@@ -247,9 +247,6 @@ final ValueNotifier<int> audioNoisy = () {
 /// Liga/desliga a recepção de broadcasts do Wi-Fi (Android).
 Future<void> setMulticastLock(bool on) => _call('multicastLock', {'on': on});
 
-/// Carrega o motor da foto com IA já baixado. Lança se o Android recusar.
-Future<void> loadPhotoEngine() => _channel.invokeMethod<void>('loadEngine');
-
 /// Internet cobrada por uso (dados móveis, roteador do celular)? Fora do Android não há como saber: false.
 Future<bool> isMeteredNetwork() async => Platform.isAndroid && (await _call<bool>('metered') ?? false);
 

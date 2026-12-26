@@ -29,7 +29,10 @@ const slideIntervals = [1, 3, 5, 10, 15];
 /// Galeria em tela cheia: deslize entre as imagens da pasta, pinça ou toque duplo para zoom,
 /// toque para esconder a barra. Slideshow, girar, "Definir como", detalhes e excluir com desfazer.
 class ImageViewer extends StatefulWidget {
-  const ImageViewer({super.key, required this.paths, required this.initial});
+  const ImageViewer({super.key, required this.paths, required this.initial, this.marks = const {}});
+
+  /// Linhas de texto a destacar em cada foto (os 4 cantos, de 0 a 1): o que a busca achou.
+  final Map<String, List<List<double>>> marks;
   final List<String> paths;
   final String initial;
 
@@ -269,14 +272,20 @@ class _ImageViewerState extends State<ImageViewer> {
                   if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
                 },
                 child: Center(
-                  child: Image.file(
-                    File(_paths[i]),
-                    key: ValueKey('${_paths[i]}#$_version'),
-                    fit: BoxFit.contain,
-                    // Limita a decodificação à resolução da tela (fotos enormes não estouram a memória).
-                    cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2).round(),
-                    errorBuilder: (_, _, _) =>
-                        const LineIcon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
+                  child: CustomPaint(
+                    foregroundPainter: _version > 0 || widget.marks[_paths[i]] == null
+                        ? null // girada agora: os cantos já não valem
+                        : _MarksPainter(widget.marks[_paths[i]]!),
+                    child: Image.file(
+                      File(_paths[i]),
+                      key: ValueKey('${_paths[i]}#$_version'),
+                      fit: BoxFit.contain,
+                      // Limita a decodificação à resolução da tela (fotos enormes não estouram a memória).
+                      cacheWidth: (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context) * 2)
+                          .round(),
+                      errorBuilder: (_, _, _) =>
+                          const LineIcon(Icons.broken_image_rounded, color: Colors.white54, size: 64),
+                    ),
                   ),
                 ),
               ),
@@ -344,4 +353,30 @@ class _ImageViewerState extends State<ImageViewer> {
       ),
     ),
   );
+}
+
+class _MarksPainter extends CustomPainter {
+  const _MarksPainter(this.marks);
+  final List<List<double>> marks;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const color = Color(0xFF6CB4FF);
+    final fill = Paint()..color = color.withValues(alpha: .35);
+    final line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 1.5;
+    for (final m in marks) {
+      final path = Path()
+        ..addPolygon([for (var i = 0; i < 8; i += 2) Offset(m[i] * size.width, m[i + 1] * size.height)], true);
+      canvas
+        ..drawPath(path, fill)
+        ..drawPath(path, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MarksPainter old) => old.marks != marks;
 }

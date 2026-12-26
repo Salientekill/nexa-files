@@ -19,6 +19,8 @@
     <!-- Progresso de tarefas longas e servidor ligado (Android 13+ pede na primeira tarefa). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Música com a tela desligada: serviço em primeiro plano do tipo "reprodução de mídia". -->
+    <!-- A leitura das fotos (PhotoReader) continua agendada depois de reiniciar o celular. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Cópia, download, envio ou servidor ligado com o app fora da tela: serviço do tipo "sincronização de dados"
@@ -50,6 +52,10 @@
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <service
+            android:name=".PhotoReader"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <service
             android:name=".TaskService"
             android:exported="false"
