@@ -13,7 +13,8 @@ import 'platform_bridge.dart';
 
 const _locatedExts = {'jpg', 'jpeg', 'heic', 'heif', 'avif', 'webp', 'png', 'dng', 'tif', 'tiff'};
 
-/// O começo basta para saber se há localização: o EXIF vem antes da imagem.
+/// No JPEG o começo basta para saber se há localização: o EXIF vem antes da imagem. Nos outros formatos ele pode vir
+/// depois (no WebP é a regra; TIFF, PNG e HEIC permitem), e só o arquivo inteiro responde.
 const _headBytes = 1024 * 1024;
 
 /// As fotos de [paths] que dizem onde foram tiradas.
@@ -29,7 +30,14 @@ Future<Set<String>> photosWithLocation(List<String> paths) {
       try {
         final raf = File(p).openSync();
         try {
-          if (hasLocation(raf.readSync(_headBytes))) out.add(p);
+          final head = raf.readSync(_headBytes);
+          final jpeg = head.length > 1 && head[0] == 0xFF && head[1] == 0xD8; // pelo conteúdo: o nome pode mentir
+          if (hasLocation(head)) {
+            out.add(p);
+          } else if (!jpeg && raf.lengthSync() > head.length) {
+            raf.setPositionSync(0);
+            if (hasLocation(raf.readSync(raf.lengthSync()))) out.add(p);
+          }
         } finally {
           raf.closeSync();
         }
