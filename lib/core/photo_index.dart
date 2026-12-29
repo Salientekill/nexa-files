@@ -111,6 +111,12 @@ abstract final class PhotoIndex {
     if (await f.exists()) await f.delete();
   }
 
+  /// [paths] foram para o cofre: o texto lido delas não pode continuar guardado sem cifra.
+  static Future<void> forgetGone(List<String> paths) async {
+    final store = await dir();
+    if (await File(FileMemo.pathOf(store, _memo)).exists()) await forgetPhotoTexts(store, paths);
+  }
+
   /// O app ocultou ou mudou algo de lugar: as pastas escolhidas seguem, e a foto movida não é lida de novo.
   static Future<void> follow(List<String> hidden, [Map<String, String> moves = const {}]) async {
     if (!config.on) return;
@@ -139,6 +145,8 @@ Future<List<PhotoFile>> _pendingAway(String dir, PhotoIndexConfig c) => Isolate.
   ];
 });
 Future<void> _movedAway(String dir, Map<String, String> moves) => Isolate.run(() => movePhotoTexts(dir, moves));
+Future<void> forgetPhotoTexts(String dir, List<String> paths) =>
+    Isolate.run(() => FileMemo.forgetGone(dir, _memo, paths));
 Future<List<AnalysisItem>> _searchAway(String dir, String root, String q, SearchFilter f, List<String> hidden) =>
     Isolate.run(() => searchPhotoTexts(dir, root, q, filter: f, hidden: hidden));
 

@@ -130,6 +130,22 @@ void main() {
     expect(searchPhotoTexts(store, dir.path, 'recibo').single.path, at('g/a.jpg'));
   });
 
+  test('foto que foi para o cofre: o texto lido sai do disco, também o do lugar antigo; as outras ficam', () async {
+    know(fake('f/rg.jpg'), ['registro geral']);
+    know(fake('h/nota.jpg'), ['recibo']);
+    Directory(at('g')).createSync();
+    File(at('f/rg.jpg')).renameSync(at('g/rg.jpg'));
+    movePhotoTexts(store, {at('f'): at('g')});
+    String saved() => File(FileMemo.pathOf(store, 'fototexto')).readAsStringSync();
+
+    await forgetPhotoTexts(store, [at('g')]);
+    expect(saved(), contains('registro geral'), reason: 'a foto ainda está lá');
+    File(at('g/rg.jpg')).deleteSync(); // o cofre apaga a original
+    await forgetPhotoTexts(store, [at('g')]);
+    expect(saved(), isNot(contains('registro geral')));
+    expect(searchPhotoTexts(store, dir.path, 'recibo').single.path, at('h/nota.jpg'));
+  });
+
   test('leitura: grava cada foto, não repete, marca a estragada e para quando mandam', () async {
     final r = ui.PictureRecorder(), c = Canvas(r)..drawColor(Colors.white, BlendMode.src);
     c.drawRect(const Rect.fromLTWH(60, 60, 200, 20), Paint());

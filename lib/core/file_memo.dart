@@ -62,6 +62,12 @@ class FileMemo {
     memo.save();
   }
 
+  /// Tira do disco os resultados dos arquivos que não existem mais, se algum deles estava em [paths].
+  static void forgetGone(String dir, String name, List<String> paths) {
+    final memo = FileMemo.open(dir, name);
+    if (memo.all.any((e) => paths.any((p) => isWithin(p, e.$1)) && !File(e.$1).existsSync())) memo._compact();
+  }
+
   static const _compactFrom = 20000;
   static const _saveEvery = Duration(seconds: 5);
 
