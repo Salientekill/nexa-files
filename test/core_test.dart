@@ -446,6 +446,35 @@ void main() {
     expect(s.resolve('docs/NexaTrash.txt'), p('docs/NexaTrash.txt'));
   });
 
+  test('cofre e lixeira: nenhuma outra grafia do nome passa pelo servidor', () {
+    final s = WifiServer(tmp.path);
+    // O armazenamento do Android ignora caracteres invisíveis e lê "ſ" como "s"; FAT e Windows cortam o fim.
+    for (final name in [
+      '.Nexa\u200bVault',
+      '.NexaVault\u200d',
+      '\u00ad.nexavault',
+      '.NexaTra\u017fh',
+      '.NexaTrash\ufe0f',
+      '.NexaTrash.',
+      '.NexaVault. .',
+    ]) {
+      expect(s.resolve(name), isNull, reason: name);
+      expect(s.resolve('docs/$name/x'), isNull, reason: name);
+    }
+    expect(s.resolve('docs/Nexa Trash 2'), p('docs/Nexa Trash 2'));
+  });
+
+  test('cofre e lixeira: um link de dentro da pasta também não leva até eles', () {
+    if (Platform.isWindows) return; // criar link exige administrador
+    Directory('${tmp.path}/.NexaTrash/files').createSync(recursive: true);
+    File('${tmp.path}/.NexaTrash/files/a').writeAsStringSync('x');
+    Link('${tmp.path}/atalho').createSync('${tmp.path}/.NexaTrash');
+    final s = WifiServer(tmp.path);
+    expect(s.resolve('atalho'), isNull);
+    expect(s.resolve('atalho/files/a'), isNull);
+    expect(s.resolve('atalho/novo.txt'), isNull);
+  });
+
   test('playlist: músicas da mesma pasta, em ordem de nome', () async {
     for (final n in ['b.mp3', 'a.flac', 'capa.jpg', 'c.ogg']) {
       File('${tmp.path}/$n').writeAsStringSync('x');

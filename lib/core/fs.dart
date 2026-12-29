@@ -447,10 +447,15 @@ const trashFolderName = '.NexaTrash';
 /// usuário apagou e o índice para restaurar; não deve ser lida nem alterada de fora).
 const networkBlockedFolders = {vaultFolderName, trashFolderName};
 
-/// [name] é uma das [networkBlockedFolders] (sem diferenciar maiúsculas: Windows e FAT/exFAT).
+final _ignorable = RegExp(r'\p{Default_Ignorable_Code_Point}', unicode: true);
+final _trailing = RegExp(r'[. ]+$');
+
+/// [name] abre uma das [networkBlockedFolders]? Compara como os sistemas de arquivos, que aceitam outras grafias
+/// para a mesma pasta: maiúsculas, caracteres invisíveis e "ſ" por "s" (armazenamento do Android), ponto ou espaço no
+/// fim (Windows e FAT/exFAT).
 bool isNetworkBlockedName(String name) {
-  final lower = name.toLowerCase();
-  return networkBlockedFolders.any((n) => n.toLowerCase() == lower);
+  final plain = name.replaceAll(_ignorable, '').replaceAll(_trailing, '').toLowerCase().replaceAll('ſ', 's');
+  return networkBlockedFolders.any((n) => n.toLowerCase() == plain);
 }
 
 /// Caminho relativo vindo da rede (Wi-Fi, FTP) -> absoluto dentro de [root], ou null se tentar sair dela
@@ -474,7 +479,10 @@ String? resolveInside(String root, String rel) {
   }
   try {
     final real = File(probe).resolveSymbolicLinksSync();
-    if (!isWithin(File(root).resolveSymbolicLinksSync(), real)) return null;
+    final realRoot = File(root).resolveSymbolicLinksSync();
+    if (!isWithin(realRoot, real)) return null;
+    // O caminho de verdade também: um link, ou o nome curto do Windows ("NEXAVA~1"), chega ao cofre com outro nome.
+    if (real.substring(realRoot.length).split(RegExp(r'[\\/]')).any(isNetworkBlockedName)) return null;
   } on FileSystemException {
     return null;
   }

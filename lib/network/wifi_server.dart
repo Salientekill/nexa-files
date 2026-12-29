@@ -114,7 +114,7 @@ class WifiServer {
         continue;
       }
       final name = baseName(raw); // navegadores antigos mandam o caminho completo
-      if (validateName(name) != null) {
+      if (validateName(name) != null || isNetworkBlockedName(name)) {
         await part.drain<void>();
         continue;
       }
