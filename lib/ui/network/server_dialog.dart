@@ -10,8 +10,6 @@ import '../../network/cloud_auth.dart';
 import '../../network/drive_fs.dart';
 import '../../network/dropbox_fs.dart';
 import '../../network/google_auth.dart';
-import '../../network/onedrive_fs.dart';
-import '../../network/remote_fs.dart' show RemoteFs;
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
@@ -26,7 +24,6 @@ import '../widgets/line_icon.dart';
   RemoteKind.s3 => (Icons.inventory_2_rounded, const Color(0xFFEF6C00)),
   RemoteKind.gdrive => (Icons.add_to_drive_rounded, const Color(0xFF1E88E5)),
   RemoteKind.dropbox => (Icons.cloud_circle_rounded, const Color(0xFF0061FF)),
-  RemoteKind.onedrive => (Icons.cloud_rounded, const Color(0xFF0078D4)),
 };
 
 /// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa
@@ -122,7 +119,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.ftp => ftpSecurity == 'ftp' ? ctx.l10n.netFtpPlainHint : ctx.l10n.netFtpTlsHint,
                 RemoteKind.s3 => ctx.l10n.netS3Hint,
                 RemoteKind.gdrive => ctx.l10n.netGdriveHint,
-                RemoteKind.dropbox || RemoteKind.onedrive => ctx.l10n.netCloudHint(kind.label),
+                RemoteKind.dropbox => ctx.l10n.netCloudHint(kind.label),
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
               if (kind == RemoteKind.ftp && ftpSecurity == 'ftp') ...[
                 const SizedBox(height: 8),
@@ -261,7 +258,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     return;
   }
   if (cloudAppOf(kind) case final app? when saved == true) {
-    if (context.mounted) await _addCloud(context, kind, app, label.text.trim(), existing);
+    if (context.mounted) await _addDropbox(context, app, label.text.trim(), existing);
     return;
   }
   final h = host.text.trim();
@@ -366,32 +363,17 @@ Future<String?> _cloudLogin(BuildContext context, CloudApp app) async {
   }
 }
 
-Future<void> _addCloud(
-  BuildContext context,
-  RemoteKind kind,
-  CloudApp app,
-  String label,
-  RemoteServer? existing,
-) async {
+Future<void> _addDropbox(BuildContext context, CloudApp app, String label, RemoteServer? existing) async {
   final credential = await _cloudLogin(context, app);
   if (credential == null) return;
-  final tokens = cloudTokens(app, credential);
-  final RemoteFs fs;
-  final Future<String> Function() email;
-  if (kind == RemoteKind.dropbox) {
-    final d = DropboxFs(tokens);
-    (fs, email) = (d, d.email);
-  } else {
-    final o = OneDriveFs(tokens);
-    (fs, email) = (o, o.email);
-  }
+  final fs = DropboxFs(cloudTokens(app, credential));
   try {
-    final account = await email();
+    final email = await fs.email();
     final server = RemoteServer(
-      kind: kind,
-      host: kind == RemoteKind.dropbox ? 'dropbox.com' : 'onedrive.com',
-      user: account,
-      label: label.isEmpty ? '${app.name} · $account' : label,
+      kind: RemoteKind.dropbox,
+      host: 'dropbox.com',
+      user: email,
+      label: label.isEmpty ? '${app.name} · $email' : label,
     );
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);

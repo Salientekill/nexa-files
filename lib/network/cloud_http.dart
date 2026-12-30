@@ -23,8 +23,7 @@ class CloudHttp {
 
   static const _patience = 4, _mostWait = Duration(seconds: 60);
 
-  /// [auth] falso: endereço que já traz a própria autorização (e o token não pode ir para ele). Redirecionamento não é
-  /// seguido: volta para quem chamou.
+  /// Redirecionamento não é seguido: o token iria junto para outro endereço.
   Future<HttpClientResponse> send(
     String method,
     Uri uri, {
@@ -32,16 +31,15 @@ class CloudHttp {
     Object? json,
     Uint8List? bytes,
     ContentType? type,
-    bool auth = true,
     String? path,
   }) async {
     String? stale;
     var waits = 0;
     while (true) {
-      final token = auth ? await _token(stale: stale) : null;
+      final token = await _token(stale: stale);
       final req = await _client.openUrl(method, reroute?.call(uri) ?? uri);
       req.followRedirects = false;
-      if (token != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       headers.forEach(req.headers.set);
       final body = json == null ? bytes : utf8.encode(jsonEncode(json));
       if (json != null) req.headers.contentType = ContentType.json;
@@ -53,7 +51,7 @@ class CloudHttp {
         req.contentLength = 0;
       }
       final res = await req.close();
-      if (res.statusCode == HttpStatus.unauthorized && token != null && stale == null) {
+      if (res.statusCode == HttpStatus.unauthorized && stale == null) {
         await res.drain<void>();
         stale = token; // vencido: renova e tenta uma vez
         continue;
@@ -68,7 +66,7 @@ class CloudHttp {
           continue;
         }
       }
-      if (res.statusCode >= 400) throw await _error(res, path ?? uri.path);
+      if (res.statusCode >= 300) throw await _error(res, path ?? uri.path);
       return res;
     }
   }

@@ -15,7 +15,6 @@ import 'drive_fs.dart';
 import 'dropbox_fs.dart';
 import 'ftp_range.dart';
 import 'google_auth.dart';
-import 'onedrive_fs.dart';
 import 'remote_stream.dart';
 import 's3_fs.dart';
 import 'server_passwords.dart';
@@ -176,19 +175,6 @@ abstract class RemoteFs {
         return fs;
       case RemoteKind.dropbox:
         final fs = DropboxFs(cloudTokens(dropboxApp, password));
-        await fs.list('/');
-        return fs;
-      case RemoteKind.onedrive:
-        final fs = OneDriveFs(
-          cloudTokens(
-            oneDriveApp,
-            password,
-            // Só troca o que está guardado: a conta pode ter sido removida enquanto esta tela seguia aberta.
-            onRotate: (next) async {
-              if (await ServerPasswords.read(server) != null) await ServerPasswords.save(server, next);
-            },
-          ),
-        );
         await fs.list('/');
         return fs;
       case RemoteKind.ftp:

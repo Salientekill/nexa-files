@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexa_files/core/fs.dart';
 import 'package:nexa_files/network/cloud_auth.dart';
 import 'package:nexa_files/network/dropbox_fs.dart';
-import 'package:nexa_files/network/onedrive_fs.dart';
 import 'package:nexa_files/network/remote_fs.dart';
 
 /// Um serviço de mentira dentro do computador do teste: [answer] responde a cada pedido.
@@ -149,96 +148,6 @@ void main() {
     });
   });
 
-  group('OneDrive', () {
-    test('endereços e itens', () {
-      expect('${oneDriveUri('/', 'children')}', 'https://graph.microsoft.com/v1.0/me/drive/root/children');
-      expect(
-        '${oneDriveUri('/Fotos #1/50% ção.jpg', 'content')}',
-        'https://graph.microsoft.com/v1.0/me/drive/root:/Fotos%20%231/50%25%20%C3%A7%C3%A3o.jpg:/content',
-      );
-      expect('${oneDriveUri('/a')}', 'https://graph.microsoft.com/v1.0/me/drive/root:/a');
-      expect(oneDriveEntry({'name': 'x', 'folder': <String, Object>{}, 'size': 9}, '/P')?.size, 0);
-      expect(oneDriveEntry({'name': 'notas', 'package': <String, Object>{}}, '/'), isNull);
-    });
-
-    test('baixa pelo endereço indicado sem mandar a chave da conta para ele', () async {
-      late _Fake fake;
-      fake = await _Fake.start((req, _) async {
-        if (req.uri.path.endsWith('/content')) {
-          expect(req.headers.value('authorization'), 'Bearer t');
-          req.response
-            ..statusCode = 302
-            ..headers.set('location', 'https://arquivos.exemplo/abc');
-          return;
-        }
-        expect(req.uri.path, '/abc');
-        expect(req.headers.value('authorization'), isNull);
-        expect(req.headers.value('range'), startsWith('bytes='));
-        req.response
-          ..statusCode = 206
-          ..headers.set('content-range', 'bytes 1-2/3')
-          ..add([8, 9]);
-      });
-      addTearDown(fake.stop);
-      final fs = OneDriveFs(({stale}) async => 't', reroute: fake.reroute);
-      const e = RemoteEntry(path: '/v.mp4', isDir: false, size: 3);
-      for (var i = 0; i < 2; i++) {
-        expect(await (await fs.readRange(e, 1, 2)).expand((b) => b).toList(), [8, 9]);
-      }
-      // O endereço serve para vários trechos: avançar um vídeo não pergunta de novo.
-      expect(fake.asked.where((a) => a.endsWith('/content')).length, 1);
-      await fs.close();
-    });
-
-    test('envio grande por sessão, pequeno e vazio direto', () async {
-      final sent = BytesBuilder(), ranges = <String>[], data = noise(32 * 320 * 1024 + 10);
-      final fake = await _Fake.start((req, body) async {
-        if (req.uri.path.endsWith('createUploadSession')) {
-          return _json(req, {'uploadUrl': 'https://envio.exemplo/s1'});
-        }
-        if (req.uri.path == '/s1') {
-          expect(req.headers.value('authorization'), isNull);
-          ranges.add(req.headers.value('content-range')!);
-        } else {
-          expect(req.uri.path, contains(':/content'));
-        }
-        sent.add(body);
-        _json(req, <String, Object>{});
-      });
-      addTearDown(fake.stop);
-      final fs = OneDriveFs(({stale}) async => 't', reroute: fake.reroute);
-      final f = File(joinPath(tmp.path, 'a.bin'))..writeAsBytesSync(data);
-      await fs.upload(f.path, '/');
-      expect(sent.takeBytes(), data);
-      expect(ranges, ['bytes 0-10485759/10485770', 'bytes 10485760-10485769/10485770']);
-      for (final small in [
-        <int>[],
-        [1, 2],
-      ]) {
-        f.writeAsBytesSync(small);
-        await fs.upload(f.path, '/');
-        expect(sent.takeBytes(), small);
-      }
-      await fs.close();
-    });
-
-    test('a próxima página só é pedida ao próprio Graph', () async {
-      final fake = await _Fake.start(
-        (req, _) async => _json(req, {
-          'value': [
-            {'name': 'a.txt', 'file': <String, Object>{}, 'size': 1},
-          ],
-          '@odata.nextLink': 'https://outro.exemplo/pagina2',
-        }),
-      );
-      addTearDown(fake.stop);
-      final fs = OneDriveFs(({stale}) async => 't', reroute: fake.reroute);
-      expect((await fs.list('/')).single.name, 'a.txt');
-      expect(fake.asked.length, 1);
-      await fs.close();
-    });
-  });
-
   group('login', () {
     late _Fake fake;
     final forms = <Map<String, String>>[];
@@ -298,14 +207,11 @@ void main() {
       );
     });
 
-    test('guarda a credencial trocada, divide a renovação e reconhece acesso retirado', () async {
-      answer = {'access_token': 'a1', 'refresh_token': 'r2', 'expires_in': 3600};
-      final saved = <String>[];
-      final tokens = cloudTokens(app, 'r1', onRotate: (c) async => saved.add(c));
+    test('divide a renovação e reconhece acesso retirado', () async {
+      answer = {'access_token': 'a1', 'expires_in': 3600};
+      final tokens = cloudTokens(app, 'r1');
       expect(await Future.wait([tokens(), tokens()]), ['a1', 'a1']);
-      expect((forms.length, forms.single['refresh_token'], saved.single), (1, 'r1', 'r2'));
-      await tokens(stale: 'a1');
-      expect(forms.last['refresh_token'], 'r2');
+      expect((forms.length, forms.single['refresh_token']), (1, 'r1'));
       answer = {'error': 'invalid_grant'};
       await expectLater(
         tokens(stale: 'a1'),
