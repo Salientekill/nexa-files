@@ -9344,4 +9344,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get netCastTimeout => 'A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi.';
+
+  @override
+  String get netCastReconnecting => 'A conexão com a TV caiu. Reconectando…';
+
+  @override
+  String get netCastReconnectFailed => 'Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede.';
 }

@@ -9316,4 +9316,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get netCastTimeout => 'The TV took too long to respond. Check that it is on and on the same Wi-Fi network.';
+
+  @override
+  String get netCastReconnecting => 'Connection to the TV dropped. Reconnecting…';
+
+  @override
+  String get netCastReconnectFailed =>
+      'Could not reconnect to the TV. Check that it is still on and on the same network.';
 }

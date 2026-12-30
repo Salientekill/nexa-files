@@ -8,6 +8,7 @@ import '../../core/notifications.dart';
 import '../../l10n/l10n.dart';
 import '../../network/dlna.dart';
 import '../../network/media_server.dart';
+import '../viewers/subtitle_files.dart' show captionsFor, toSrt;
 import '../viewers/video_controls.dart' show formatClock;
 import '../widgets/common.dart';
 import '../home/hub_tools.dart';
@@ -16,10 +17,11 @@ import '../widgets/line_icon.dart';
 
 /// Transmitir para TV (DLNA): escolhe a TV e vira um controle remoto (tocar, pausar, avançar, parar).
 class CastPage extends StatefulWidget {
-  const CastPage({super.key, required this.path, this.startAt, this.subtitle});
+  const CastPage({super.key, required this.path, this.startAt, this.subtitle, this.findSubtitle = true});
   final String path;
   final Duration? startAt; // vindo do player: continua de onde estava
   final ({String name, String srt})? subtitle; // a que estava ligada no player
+  final bool findSubtitle; // procura a legenda do vídeo quando [subtitle] não vem
 
   @override
   State<CastPage> createState() => _CastPageState();
@@ -32,7 +34,11 @@ class _CastPageState extends State<CastPage> {
   Timer? _poll;
   Duration _pos = Duration.zero, _dur = Duration.zero;
   bool _playing = false, _busy = false, _polling = false;
-  int _silent = 0; // consultas seguidas sem resposta
+  int _silent = 0, _reconnects = 0; // consultas seguidas sem resposta; voltas tentadas nesta queda
+  bool _reconnecting = false;
+  String? _trouble;
+  ({String name, String srt})? _sub;
+  String? _url, _subUrl;
   final _notice = Notifications.newId();
   String? _error;
 
@@ -74,14 +80,12 @@ class _CastPageState extends State<CastPage> {
     setState(() => _busy = true);
     final ctl = DlnaControl(r);
     try {
+      _hold(r.name); // já na conexão: uma TV lenta leva quase um minuto, e o celular não pode dormir antes
       final url = await _server.publish(widget.path);
-      final sub = widget.subtitle;
-      await ctl.load(
-        url,
-        baseName(widget.path),
-        MediaServer.mimeOf(widget.path),
-        subtitle: sub == null ? null : await _server.publishSubtitle(sub.srt, url),
-      );
+      final sub = _sub = await _subtitle();
+      _url = url;
+      _subUrl = sub == null ? null : await _server.publishSubtitle(sub.srt, url);
+      await ctl.load(url, baseName(widget.path), MediaServer.mimeOf(widget.path), subtitle: _subUrl);
       if (widget.startAt != null && widget.startAt! > const Duration(seconds: 5)) {
         await Future<void>.delayed(const Duration(seconds: 2)); // a TV precisa começar antes de aceitar o avanço
         await ctl.seek(widget.startAt!).catchError((_) {});
@@ -91,13 +95,14 @@ class _CastPageState extends State<CastPage> {
       setState(() {
         _ctl = ctl;
         _playing = true;
-        _silent = 0;
+        _silent = _reconnects = 0;
+        _trouble = null;
       });
-      _hold(r.name);
       _poll?.cancel();
       _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
     } on Object catch (e) {
       ctl.close();
+      if (_ctl == null) unawaited(Notifications.cancel(_notice));
       if (mounted) showSnack(context, _reason(e));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -105,7 +110,7 @@ class _CastPageState extends State<CastPage> {
   }
 
   String _reason(Object e) => switch (e) {
-    TvRefused(:final message) => message,
+    DlnaPermanentException(:final message) => message,
     TimeoutException() || SocketException() => context.l10n.netCastTimeout,
     _ => describeError(e),
   };
@@ -136,31 +141,79 @@ class _CastPageState extends State<CastPage> {
 
   Future<void> _refresh() async {
     final ctl = _ctl;
-    if (ctl == null || _polling) return; // TV lenta: não empilha consultas
+    if (ctl == null || _polling || _reconnecting) return; // TV lenta: não empilha consultas
     _polling = true;
     try {
       final p = await ctl.position();
       final state = await ctl.state();
       if (!mounted) return;
       setState(() {
-        _silent = 0;
+        _silent = _reconnects = 0; // o limite de voltas é por queda, não pela sessão inteira
+        _trouble = null;
         if (p != null) {
           _pos = p.$1;
           _dur = p.$2;
         }
         _playing = state == 'PLAYING' || state == 'TRANSITIONING';
       });
+    } on DlnaPermanentException {
+      _silent = 0; // respondeu que não sabe a posição: está viva, e abrir de novo faria o vídeo recomeçar
     } on Object {
       // TV ocupada ou desligada: tenta de novo na próxima rodada
-      if (mounted) setState(() => _silent++);
+      // Várias seguidas é queda de verdade.
+      if (mounted) {
+        setState(() => _silent++);
+        if (_silent >= 5) await _reconnect(ctl);
+      }
     } finally {
       _polling = false;
     }
   }
 
+  /// A TV sumiu: abre o vídeo de novo na última posição conhecida, no máximo duas vezes por queda.
+  Future<void> _reconnect(DlnaControl ctl) async {
+    final url = _url;
+    if (url == null || _reconnecting) return;
+    final l = context.l10n, at = _pos, playing = _playing;
+    _silent = 0;
+    if (_reconnects >= 2) return setState(() => _trouble = l.netCastReconnectFailed);
+    _reconnects++;
+    setState(() {
+      _reconnecting = true;
+      _trouble = l.netCastReconnecting;
+    });
+    try {
+      await ctl.load(url, baseName(widget.path), MediaServer.mimeOf(widget.path), subtitle: _subUrl);
+      if (at > const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(seconds: 2)); // a TV precisa começar antes de aceitar o avanço
+        await ctl.seek(at).catchError((_) {});
+      }
+      if (!playing) await ctl.pause().catchError((_) {}); // estava pausado: não volta a tocar sozinho
+      if (mounted) setState(() => _trouble = null);
+    } on Object {
+      if (mounted) setState(() => _trouble = l.netCastReconnectFailed);
+    } finally {
+      _reconnecting = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  /// A do player ou, sem ele, a que está guardada ou ao lado do vídeo. Uma legenda ruim não impede de transmitir.
+  Future<({String name, String srt})?> _subtitle() async {
+    if (widget.subtitle != null || !widget.findSubtitle) return widget.subtitle;
+    if (!MediaServer.mimeOf(widget.path).startsWith('video/')) return null;
+    try {
+      final found = await captionsFor(widget.path);
+      return found == null ? null : (name: found.name, srt: toSrt(found.captions.captions));
+    } on Object {
+      return null;
+    }
+  }
+
   Future<void> _act(Future<void> Function(DlnaControl c) op) async {
     final c = _ctl;
-    if (c == null) return;
+    // Voltando à TV: um comando agora brigaria com a abertura do vídeo.
+    if (c == null || _reconnecting) return;
     try {
       await op(c);
       await _refresh();
@@ -232,7 +285,7 @@ class _CastPageState extends State<CastPage> {
           LineIcon(Icons.cast_connected_rounded, size: 96, color: Theme.of(context).colorScheme.primary),
           const SizedBox(height: 16),
           Text(baseName(widget.path), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-          if (widget.subtitle case final sub?) ...[
+          if (_sub case final sub?) ...[
             const SizedBox(height: 8),
             Text(
               '${context.l10n.netCastWithSubtitle(sub.name)}\n${context.l10n.netCastSubtitleHint}',
@@ -240,9 +293,13 @@ class _CastPageState extends State<CastPage> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
-          if (_silent > 0) ...[
+          if (_trouble != null || _silent > 1) ...[
             const SizedBox(height: 12),
-            Text(context.l10n.netCastSilent, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(
+              _trouble ?? context.l10n.netCastSilent,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           ],
           const SizedBox(height: 24),
           if (max > 0)

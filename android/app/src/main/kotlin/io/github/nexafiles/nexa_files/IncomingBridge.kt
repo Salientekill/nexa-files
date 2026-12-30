@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import io.flutter.plugin.common.MethodChannel
@@ -139,7 +140,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             val items = uris.map { uri ->
                 mapOf(
                     "uri" to uri.toString(),
-                    "name" to safeName(runCatching { displayName(uri) }.getOrNull() ?: uri.lastPathSegment ?: "arquivo"),
+                    "name" to incomingName(uri),
                     "size" to (runCatching { size(uri) }.getOrNull() ?: -1L),
                     "mime" to runCatching { activity.contentResolver.getType(uri) }.getOrNull(),
                 )
@@ -202,9 +203,19 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         // "95@autoridade" vem de um app clonado ou do perfil de trabalho. O ContentResolver tira o número antes de achar
         // o provedor; aqui também, senão "0@" na frente da nossa autoridade passaria pela conferência abaixo.
         val authority = uri.authority?.substringAfterLast('@')?.ifEmpty { null } ?: return false
-        val provider = activity.packageManager.resolveContentProvider(authority, 0) ?: return false
-        return provider.packageName != activity.packageName &&
-            provider.applicationInfo?.uid != android.os.Process.myUid()
+        // As nossas autoridades são "<applicationId>.files"/".stickers": barrar pelo prefixo, sem depender
+        // de resolver o provider. Exigir resolveContentProvider != null descartava em silêncio o "Abrir com"
+        // de apps cujo FileProvider não é exportado (WhatsApp, Telegram…): o provider não resolve para
+        // outro app, mas a permissão temporária do intent é justamente o que autoriza a leitura.
+        // Caixa baixa na comparação: autoridade é insensível a caixa para o ContentResolver em
+        // algumas versões, e "IO.GITHUB...files" não pode escapar do prefixo.
+        val own = activity.packageName.lowercase()
+        val auth = authority.lowercase()
+        if (auth == own || auth.startsWith("$own.")) return false
+        val provider = activity.packageManager.resolveContentProvider(authority, 0)
+        return provider == null ||
+            (provider.packageName != activity.packageName &&
+                provider.applicationInfo?.uid != android.os.Process.myUid())
     }
 
     /** Copia por stream (64 KB por vez) para uma pasta nova do cache; cancelável. Retorna os caminhos. */
@@ -217,7 +228,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
         return uris.map { uri ->
             try {
                 require(isAcceptable(uri)) { "origem não permitida" }
-                val target = uniqueFile(dir, safeName(displayName(uri)))
+                val target = uniqueFile(dir, incomingName(uri))
                 activity.contentResolver.openInputStream(uri).use { input ->
                     requireNotNull(input) { "não foi possível ler o arquivo" }
                     target.outputStream().use { out ->
@@ -253,10 +264,31 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
         }
 
+    // A consulta pode lançar em provider próprio de outro app (coluna desconhecida, permissão só de
+    // leitura do stream): sem o runCatching a exceção matava a entrega e o app abria na tela inicial,
+    // sem abrir o arquivo nem avisar nada.
     private fun displayName(uri: Uri): String =
-        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-            if (c.moveToFirst()) c.getString(0) else null
-        } ?: uri.lastPathSegment ?: "arquivo"
+        runCatching {
+            activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment ?: "arquivo"
+
+    /**
+     * Nome seguro para a cópia no cache. Sem extensão no nome (provider que devolve só o id do
+     * documento), completa pelo mime: é a extensão que decide o visualizador no Dart — um
+     * "cases" de application/javascript tem que virar "cases.js" para abrir no editor de código.
+     */
+    private fun incomingName(uri: Uri): String {
+        val name = safeName(displayName(uri)).trimEnd('.').ifBlank { "arquivo" }
+        // Mesma regra do extensionOf do Dart: ponto inicial (".js") ou final ("cases.") não é extensão.
+        if (name.lastIndexOf('.') > 0) return name
+        // getType pode vir com parâmetro ("text/plain; charset=utf-8"): o MimeTypeMap só casa o tipo puro.
+        val mime = runCatching { activity.contentResolver.getType(uri) }.getOrNull()
+            ?.substringBefore(';')?.trim()?.lowercase() ?: return name
+        val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: return name
+        return "$name.$ext"
+    }
 
     // O nome vem de outro app: tira separadores para não escrever fora da pasta de cache.
     private fun safeName(name: String): String =

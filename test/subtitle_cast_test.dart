@@ -46,6 +46,17 @@ void main() {
     expect(Directory('${dir.path}/legendas').listSync(), hasLength(2), reason: 'a cópia trocada sai: lista e b.vtt');
   });
 
+  test('acha a legenda ao lado do vídeo, também em Latin-1, e a importada vale mais', () async {
+    final video = '${dir.path}/filme.mp4';
+    expect(await captionsFor(video), isNull);
+    File('${dir.path}/filme.srt').writeAsBytesSync(latin1.encode('1\n00:00:01,000 --> 00:00:02,000\nnão\n'));
+    final beside = (await captionsFor(video))!;
+    expect((beside.name, beside.captions.captions.single.text), ('filme.srt', 'não'));
+    final other = File('${dir.path}/outra.srt')..writeAsStringSync('1\n00:00:01,000 --> 00:00:02,000\noi\n');
+    await SubtitleStore.save(video, other.path);
+    expect((await captionsFor(video))!.name, 'outra.srt');
+  });
+
   test('a legenda para a TV sai em .srt, com o atraso', () {
     final srt = toSrt(const [
       Caption(number: 1, start: Duration(seconds: 1), end: Duration(seconds: 3), text: 'Olá\n\nmundo'),
@@ -99,7 +110,8 @@ void main() {
     await ctl.load(url, 'filme', 'video/mp4', subtitle: subUrl);
     expect(seen, ['Stop', 'SetAVTransportURI', 'SetAVTransportURI', 'Play', 'Play', 'Play']);
     expect(metadata, contains('CaptionInfoEx'));
-    expect(subUrl.allMatches(metadata!).length, 4);
+    expect(subUrl.allMatches(metadata!).length, 5);
+    expect(subUrl, endsWith('/filme.srt'));
   });
 
   test('TV que recusa a legenda recebe o vídeo sem ela', () async {
