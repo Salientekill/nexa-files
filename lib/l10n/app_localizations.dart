@@ -14116,6 +14116,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi.'**
   String get netCastTimeout;
+
+  /// No description provided for @netCastReconnecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão com a TV caiu. Reconectando…'**
+  String get netCastReconnecting;
+
+  /// No description provided for @netCastReconnectFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede.'**
+  String get netCastReconnectFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

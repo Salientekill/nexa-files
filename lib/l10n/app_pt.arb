@@ -4904,5 +4904,7 @@
   "netCastNotice": "Transmitindo para {name}",
   "@netCastNotice": {"placeholders":{"name":{"type":"String"}}},
   "netCastSilent": "A TV não está respondendo. Tentando de novo…",
-  "netCastTimeout": "A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi."
+  "netCastTimeout": "A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi.",
+  "netCastReconnecting": "A conexão com a TV caiu. Reconectando…",
+  "netCastReconnectFailed": "Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede."
 }

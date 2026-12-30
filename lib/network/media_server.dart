@@ -38,7 +38,10 @@ class MediaServer {
   Future<String> publishSubtitle(String srt, String video) async {
     final token = randomToken(16), uri = Uri.parse(video);
     _texts[token] = Uint8List.fromList(utf8.encode(srt));
-    final url = 'http://${uri.authority}/$token/legenda.srt';
+    // Com o nome do vídeo: há TVs que procuram "filme.srt" ao lado de "filme.mp4".
+    final name = uri.pathSegments.last, dot = name.lastIndexOf('.');
+    final url =
+        'http://${uri.authority}/$token/${Uri.encodeComponent('${dot > 0 ? name.substring(0, dot) : name}.srt')}';
     _captions[uri.pathSegments.first] = url;
     return url;
   }

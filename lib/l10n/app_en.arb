@@ -2450,5 +2450,7 @@
   "netCastNotice": "Casting to {name}",
   "@netCastNotice": {"placeholders":{"name":{"type":"String"}}},
   "netCastSilent": "The TV is not responding. Trying again…",
-  "netCastTimeout": "The TV took too long to respond. Check that it is on and on the same Wi-Fi network."
+  "netCastTimeout": "The TV took too long to respond. Check that it is on and on the same Wi-Fi network.",
+  "netCastReconnecting": "Connection to the TV dropped. Reconnecting…",
+  "netCastReconnectFailed": "Could not reconnect to the TV. Check that it is still on and on the same network."
 }
