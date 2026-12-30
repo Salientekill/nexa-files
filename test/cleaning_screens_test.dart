@@ -91,9 +91,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ver todas'), findsNothing);
     // Gravado: na próxima vez não aparece de novo.
-    final log = File(joinPath(tmp.path, 'cofre_erros.json'));
-    await until(tester, () => log.readAsStringSync().contains('"vistos":3'));
-    expect(log.readAsStringSync(), contains('"vistos":3'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    var fresh = 3;
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && fresh > 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+        // No Windows a leitura pode cair no meio da troca do arquivo.
+        fresh = await VaultAttempts.read().then((r) => r.all.length == 3 ? r.fresh.length : 3, onError: (_) => 3);
+      }
+    });
+    expect(fresh, 0);
   });
 }
