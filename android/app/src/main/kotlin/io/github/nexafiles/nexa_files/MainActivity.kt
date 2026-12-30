@@ -113,6 +113,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/saf").setMethodCallHandler(saf)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/stickers").setMethodCallHandler(stickers)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/speech").setMethodCallHandler(speech)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/photos").setMethodCallHandler(PhotoBridge(this))
         val mediaChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nexa/media")
         media?.dispose()
         media = MediaBridge(this, mediaChannel).also { mediaChannel.setMethodCallHandler(it) }

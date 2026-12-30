@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'core/app_state.dart';
 import 'core/home_widget.dart';
+import 'core/photo_android.dart';
 import 'core/launch_args.dart';
 import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
@@ -135,6 +136,7 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
           final light = useDynamic ? lightDynamic.harmonized() : appScheme(seed, Brightness.light);
           final dark = useDynamic ? darkDynamic.harmonized() : appScheme(seed, Brightness.dark);
           appLocale = resolveAppLocale(s.language);
+          PhotoWidget.update(AppState.instance.favoritePhotos, AppState.instance.hiddenPaths);
           HomeWidget.style(s.themeMode.name, light: light.primary.toARGB32(), dark: dark.primary.toARGB32());
           return MaterialApp(
             locale: appLocale,

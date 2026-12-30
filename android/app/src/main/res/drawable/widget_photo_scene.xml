@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Praia do quadro aprovado, só para a prévia do widget de fotos. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="180dp"
+    android:viewportWidth="240"
+    android:viewportHeight="180">
+    <path android:fillColor="#7EB2E6" android:pathData="M0,0h240v96h-240z" />
+    <path android:fillColor="#EBC795" android:pathData="M0,88h240v12h-240z" />
+    <path android:fillColor="#2F6F73" android:pathData="M0,100h240v38h-240z" />
+    <path android:fillColor="#8A744F" android:pathData="M0,138h240v42h-240z" />
+</vector>

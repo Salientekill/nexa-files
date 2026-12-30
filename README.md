@@ -100,6 +100,20 @@ Toque em cada seção para abrir.
 </details>
 
 <details>
+<summary><b>🖼️ Fotos</b></summary>
+
+- Montagem com 2 a 9 fotos, no formato quadrado, de status ou livre
+- Foto 3×4, 5×7 ou 2×2 pol. com o fundo trocado e a folha 10×15 pronta para imprimir
+- Esconder rostos com quadradinhos, desfoque ou emoji, e cobrir placas e documentos com o dedo
+- Ler QR Code de uma foto ou print: Wi-Fi, contato, Pix, link e texto, mostrando o que há nele antes de abrir
+- HEIC para JPG, uma ou várias, com a data e os dados preservados (Android 9 ou mais novo)
+- Neste dia: as fotos da mesma data em outros anos, com aviso opcional e widget na tela inicial (Android)
+- Mapa das fotos pelo lugar em que foram tiradas; o desenho do mapa vem do OpenStreetMap, só se você permitir
+- Fotos tremidas, escuras ou com o dedo na lente, para revisar e mandar para a lixeira
+
+</details>
+
+<details>
 <summary><b>📊 Análise e limpeza</b></summary>
 
 - Mapa de espaço com blocos proporcionais ao tamanho, coloridos por tipo
@@ -186,7 +200,7 @@ Toque em cada seção para abrir.
 ## 🔒 Privacidade
 
 Sem anúncios e sem rastreamento: nada sai do aparelho sem você pedir. Só há rede no que você inicia
-(transferências, servidores, nuvem, TV, modelo da foto com IA e o Downloader). A única exceção é a busca por
+(transferências, servidores, nuvem, TV, mapa das fotos, modelo da foto com IA e o Downloader). A única exceção é a busca por
 versão nova no GitHub ao abrir o app, que dá para desligar nas Configurações.
 Detalhes na [Política de Privacidade](https://salientekill.github.io/nexa-files/privacidade.html).
 
@@ -269,4 +283,5 @@ O nome "Nexa Files", o ícone e a identidade visual não estão incluídos na li
 [TRADEMARKS.md](TRADEMARKS.md). Cópias e versões modificadas não podem ser publicadas em lojas de
 aplicativos com esse nome ou ícone.
 
-As bibliotecas de terceiros usadas pelo app continuam sob as licenças delas.
+As bibliotecas de terceiros usadas pelo app continuam sob as licenças delas. Mapa: © colaboradores do
+[OpenStreetMap](https://www.openstreetmap.org/copyright). Nomes das cidades: [GeoNames](https://www.geonames.org) (CC BY 4.0).

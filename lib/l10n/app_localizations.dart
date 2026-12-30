@@ -5258,7 +5258,7 @@ abstract class AppLocalizations {
   /// No description provided for @browserTrashConfirmBody.
   ///
   /// In pt, this message translates to:
-  /// **'{what} poderá ser restaurado pela Lixeira.'**
+  /// **'{what}: dá para restaurar pela Lixeira.'**
   String browserTrashConfirmBody(String what);
 
   /// No description provided for @browserDeleteConfirmBody.
@@ -13954,6 +13954,822 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som.'**
   String get videoSoundLost;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não deu certo com esta foto. {text}'**
+  String photoFailed(String text);
+
+  /// No description provided for @photoSavedTo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto salva em {text}'**
+  String photoSavedTo(String text);
+
+  /// No description provided for @photoSee.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver'**
+  String get photoSee;
+
+  /// No description provided for @nPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 foto} other{{n} fotos}}'**
+  String nPhotos(int n);
+
+  /// No description provided for @print.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imprimir'**
+  String get print;
+
+  /// No description provided for @connect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Conectar'**
+  String get connect;
+
+  /// No description provided for @colorCream.
+  ///
+  /// In pt, this message translates to:
+  /// **'Creme'**
+  String get colorCream;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Azul'**
+  String get colorBlue;
+
+  /// No description provided for @colorPink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rosa'**
+  String get colorPink;
+
+  /// No description provided for @colorIce.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gelo'**
+  String get colorIce;
+
+  /// No description provided for @colorGrey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cinza'**
+  String get colorGrey;
+
+  /// No description provided for @collageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Montagem'**
+  String get collageTitle;
+
+  /// No description provided for @collageTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Montagem de fotos'**
+  String get collageTool;
+
+  /// No description provided for @collagePick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha de 2 a 9 fotos'**
+  String get collagePick;
+
+  /// No description provided for @collageTooFew.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha pelo menos 2 fotos.'**
+  String get collageTooFew;
+
+  /// No description provided for @collageTooMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'A montagem leva até {n} fotos.'**
+  String collageTooMany(int n);
+
+  /// No description provided for @collageReset.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao começo'**
+  String get collageReset;
+
+  /// No description provided for @collageHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste uma foto para trocar de lugar. Toque nela para ajustar.'**
+  String get collageHint;
+
+  /// No description provided for @collageAdjustHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste para mover e use dois dedos para ampliar.'**
+  String get collageAdjustHint;
+
+  /// No description provided for @collageAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar'**
+  String get collageAdd;
+
+  /// No description provided for @collageChange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Trocar foto'**
+  String get collageChange;
+
+  /// No description provided for @collagePhotoOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto {a} de {n}'**
+  String collagePhotoOf(int a, int n);
+
+  /// No description provided for @collageModel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modelo'**
+  String get collageModel;
+
+  /// No description provided for @collageModelN.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modelo {n}'**
+  String collageModelN(int n);
+
+  /// No description provided for @collageFormat.
+  ///
+  /// In pt, this message translates to:
+  /// **'Formato'**
+  String get collageFormat;
+
+  /// No description provided for @collageSquare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quadrado'**
+  String get collageSquare;
+
+  /// No description provided for @collageStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Status'**
+  String get collageStatus;
+
+  /// No description provided for @collageFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Livre'**
+  String get collageFree;
+
+  /// No description provided for @collageProportion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Proporção'**
+  String get collageProportion;
+
+  /// No description provided for @collageBorders.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bordas'**
+  String get collageBorders;
+
+  /// No description provided for @collageGap.
+  ///
+  /// In pt, this message translates to:
+  /// **'Largura'**
+  String get collageGap;
+
+  /// No description provided for @collageRound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cantos'**
+  String get collageRound;
+
+  /// No description provided for @collageName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Montagem {text}'**
+  String collageName(String text);
+
+  /// No description provided for @heicTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'HEIC para JPG'**
+  String get heicTool;
+
+  /// No description provided for @heicTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Converter para JPG'**
+  String get heicTitle;
+
+  /// No description provided for @heicCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 foto HEIC selecionada} other{{n} fotos HEIC selecionadas}}'**
+  String heicCount(int n);
+
+  /// No description provided for @heicBest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Máxima'**
+  String get heicBest;
+
+  /// No description provided for @heicSmall.
+  ///
+  /// In pt, this message translates to:
+  /// **'Menor arquivo'**
+  String get heicSmall;
+
+  /// No description provided for @heicTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mandar os HEIC para a lixeira depois'**
+  String get heicTrash;
+
+  /// No description provided for @heicWorking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Convertendo…'**
+  String get heicWorking;
+
+  /// No description provided for @heicConvert.
+  ///
+  /// In pt, this message translates to:
+  /// **'Converter {n}'**
+  String heicConvert(int n);
+
+  /// No description provided for @heicDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 foto salva em {text}.} other{{n} fotos salvas em {text}.}}'**
+  String heicDone(int n, String text);
+
+  /// No description provided for @heicTrashed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 HEIC na lixeira.} other{{n} HEIC na lixeira.}}'**
+  String heicTrashed(int n);
+
+  /// No description provided for @heicFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 não abriu.} other{{n} não abriram.}}'**
+  String heicFailed(int n);
+
+  /// No description provided for @idTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foto 3×4'**
+  String get idTitle;
+
+  /// No description provided for @idBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundo'**
+  String get idBack;
+
+  /// No description provided for @idBackOriginal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Original'**
+  String get idBackOriginal;
+
+  /// No description provided for @idSize.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tamanho'**
+  String get idSize;
+
+  /// No description provided for @idInches.
+  ///
+  /// In pt, this message translates to:
+  /// **'2×2 pol.'**
+  String get idInches;
+
+  /// No description provided for @idSheet.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Folha 10×15 com 1 foto} other{Folha 10×15 com {n} fotos}}'**
+  String idSheet(int n);
+
+  /// No description provided for @idSaveSheet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar folha'**
+  String get idSaveSheet;
+
+  /// No description provided for @idSaveOne.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar só a foto'**
+  String get idSaveOne;
+
+  /// No description provided for @idHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste para enquadrar e use dois dedos para ampliar.'**
+  String get idHint;
+
+  /// No description provided for @idNoFace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não achei um rosto. Enquadre com os dedos: a cabeça dentro da linha.'**
+  String get idNoFace;
+
+  /// No description provided for @idFrame.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enquadramento da foto'**
+  String get idFrame;
+
+  /// No description provided for @idSheetName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{text} (folha {b})'**
+  String idSheetName(String text, String b);
+
+  /// No description provided for @idPhotoName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{text} ({b})'**
+  String idPhotoName(String text, String b);
+
+  /// No description provided for @facesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esconder rostos'**
+  String get facesTitle;
+
+  /// No description provided for @facesLooking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando rostos…'**
+  String get facesLooking;
+
+  /// No description provided for @facesFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 rosto achado} other{{n} rostos achados}}'**
+  String facesFound(int n);
+
+  /// No description provided for @facesHidden.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =0{nenhum escondido} =1{1 escondido} other{{n} escondidos}}'**
+  String facesHidden(int n);
+
+  /// No description provided for @facesNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum rosto achado. Cubra com o dedo o que quiser esconder.'**
+  String get facesNone;
+
+  /// No description provided for @facesSquares.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quadradinhos'**
+  String get facesSquares;
+
+  /// No description provided for @facesBlur.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfoque'**
+  String get facesBlur;
+
+  /// No description provided for @facesEmoji.
+  ///
+  /// In pt, this message translates to:
+  /// **'Emoji'**
+  String get facesEmoji;
+
+  /// No description provided for @facesMark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cobrir outra parte com o dedo'**
+  String get facesMark;
+
+  /// No description provided for @facesMarkDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronto'**
+  String get facesMarkDone;
+
+  /// No description provided for @facesMarkHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arraste sobre o que quer cobrir.'**
+  String get facesMarkHint;
+
+  /// No description provided for @facesCheck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira antes de enviar: algum rosto pode passar.'**
+  String get facesCheck;
+
+  /// No description provided for @facesFace.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rosto {n}'**
+  String facesFace(int n);
+
+  /// No description provided for @facesArea.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte coberta'**
+  String get facesArea;
+
+  /// No description provided for @facesName.
+  ///
+  /// In pt, this message translates to:
+  /// **'{text} (rostos escondidos)'**
+  String facesName(String text);
+
+  /// No description provided for @qrTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler QR Code de foto'**
+  String get qrTool;
+
+  /// No description provided for @qrMenu.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ler QR Code'**
+  String get qrMenu;
+
+  /// No description provided for @qrLooking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando o código…'**
+  String get qrLooking;
+
+  /// No description provided for @qrNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum QR Code achado nesta foto. Se ele estiver pequeno ou torto, corte a foto em volta dele e tente de novo.'**
+  String get qrNone;
+
+  /// No description provided for @qrCannotOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir esta foto.'**
+  String get qrCannotOpen;
+
+  /// No description provided for @qrMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n} códigos nesta foto. Toque em outro para vê-lo.'**
+  String qrMany(int n);
+
+  /// No description provided for @qrCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiado'**
+  String get qrCopied;
+
+  /// No description provided for @qrCopyAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar o texto do código'**
+  String get qrCopyAll;
+
+  /// No description provided for @qrText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Texto'**
+  String get qrText;
+
+  /// No description provided for @qrOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir'**
+  String get qrOpen;
+
+  /// No description provided for @qrWifi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Rede Wi-Fi'**
+  String get qrWifi;
+
+  /// No description provided for @qrWifiOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'sem senha'**
+  String get qrWifiOpen;
+
+  /// No description provided for @qrWifiSecret.
+  ///
+  /// In pt, this message translates to:
+  /// **'senha oculta'**
+  String get qrWifiSecret;
+
+  /// No description provided for @qrCopyName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar nome'**
+  String get qrCopyName;
+
+  /// No description provided for @qrCopyPassword.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar senha'**
+  String get qrCopyPassword;
+
+  /// No description provided for @qrPasswordCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha copiada'**
+  String get qrPasswordCopied;
+
+  /// No description provided for @qrWifiPaste.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha a rede na lista e cole a senha, que já foi copiada.'**
+  String get qrWifiPaste;
+
+  /// No description provided for @qrPix.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pix para {text}'**
+  String qrPix(String text);
+
+  /// No description provided for @qrPixAnyAmount.
+  ///
+  /// In pt, this message translates to:
+  /// **'valor a escolher'**
+  String get qrPixAnyAmount;
+
+  /// No description provided for @qrPixCopy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar código Pix'**
+  String get qrPixCopy;
+
+  /// No description provided for @qrPixCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código copiado. Cole em Pix Copia e Cola no app do banco.'**
+  String get qrPixCopied;
+
+  /// No description provided for @qrPixNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira o nome e o valor no app do banco antes de pagar.'**
+  String get qrPixNote;
+
+  /// No description provided for @qrPixBad.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este código parece alterado ou incompleto. Peça outro a quem enviou.'**
+  String get qrPixBad;
+
+  /// No description provided for @qrContact.
+  ///
+  /// In pt, this message translates to:
+  /// **'Contato'**
+  String get qrContact;
+
+  /// No description provided for @qrCopyPhone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiar número'**
+  String get qrCopyPhone;
+
+  /// No description provided for @qrSaveContact.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar contato'**
+  String get qrSaveContact;
+
+  /// No description provided for @qrLinkWarning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confira o endereço antes de abrir: ele não usa conexão segura ou tem letras que imitam outras.'**
+  String get qrLinkWarning;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Neste dia'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryYearsAgo.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Há 1 ano} other{Há {n} anos}}'**
+  String memoryYearsAgo(int n);
+
+  /// No description provided for @memoryShare.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compartilhar lembrança'**
+  String get memoryShare;
+
+  /// No description provided for @memoryAsCollage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fazer uma montagem'**
+  String get memoryAsCollage;
+
+  /// No description provided for @memoryCollageSome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com {n} das fotos'**
+  String memoryCollageSome(int n);
+
+  /// No description provided for @memoryAsPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Enviar a foto} other{Enviar as {n} fotos}}'**
+  String memoryAsPhotos(int n);
+
+  /// No description provided for @memoryNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma foto deste dia'**
+  String get memoryNone;
+
+  /// No description provided for @memoryNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando houver fotos desta data em outros anos, elas aparecem aqui.'**
+  String get memoryNoneHint;
+
+  /// No description provided for @memoryNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avisar de manhã'**
+  String get memoryNotice;
+
+  /// No description provided for @memoryNoticeOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você recebe um aviso por volta das 9h nos dias com lembranças.'**
+  String get memoryNoticeOn;
+
+  /// No description provided for @memoryNoticeOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aviso desligado'**
+  String get memoryNoticeOff;
+
+  /// No description provided for @memoryNeedsNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permita as notificações do Nexa nas configurações do Android.'**
+  String get memoryNeedsNotice;
+
+  /// No description provided for @memoryWidget.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colocar na tela inicial'**
+  String get memoryWidget;
+
+  /// No description provided for @photoWidgetAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Widget de fotos'**
+  String get photoWidgetAdd;
+
+  /// No description provided for @photoWidgetHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Neste dia, favoritas ou um álbum, trocando sozinho'**
+  String get photoWidgetHint;
+
+  /// No description provided for @mapTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mapa das fotos'**
+  String get mapTitle;
+
+  /// No description provided for @mapAskTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar o mapa da internet?'**
+  String get mapAskTitle;
+
+  /// No description provided for @mapAskBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O desenho do mapa vem do OpenStreetMap. Ele recebe o endereço de internet do aparelho e a região que você está olhando. As fotos não são enviadas.'**
+  String get mapAskBody;
+
+  /// No description provided for @mapAskOk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir mapa'**
+  String get mapAskOk;
+
+  /// No description provided for @mapReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lendo onde as fotos foram tiradas…'**
+  String get mapReading;
+
+  /// No description provided for @mapNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma foto com lugar'**
+  String get mapNone;
+
+  /// No description provided for @mapNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'A câmera só grava o lugar quando a localização está ligada nela.'**
+  String get mapNoneHint;
+
+  /// No description provided for @mapNoName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lugar sem nome'**
+  String get mapNoName;
+
+  /// No description provided for @mapSeeAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver todas'**
+  String get mapSeeAll;
+
+  /// No description provided for @mapCredit.
+  ///
+  /// In pt, this message translates to:
+  /// **'© OpenStreetMap · GeoNames'**
+  String get mapCredit;
+
+  /// No description provided for @mapOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem internet: o mapa pode ficar incompleto'**
+  String get mapOffline;
+
+  /// No description provided for @badTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos ruins'**
+  String get badTitle;
+
+  /// No description provided for @badTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos tremidas'**
+  String get badTool;
+
+  /// No description provided for @badLooking.
+  ///
+  /// In pt, this message translates to:
+  /// **'Procurando fotos tremidas e escuras…'**
+  String get badLooking;
+
+  /// No description provided for @badProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{a} de {b}'**
+  String badProgress(String a, String b);
+
+  /// No description provided for @badNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma foto ruim'**
+  String get badNone;
+
+  /// No description provided for @badNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'As fotos da câmera parecem boas.'**
+  String get badNoneHint;
+
+  /// No description provided for @badShaky.
+  ///
+  /// In pt, this message translates to:
+  /// **'Tremidas'**
+  String get badShaky;
+
+  /// No description provided for @badDark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escuras'**
+  String get badDark;
+
+  /// No description provided for @badFinger.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dedo na lente'**
+  String get badFinger;
+
+  /// No description provided for @badHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque para marcar. O que apagar vai para a lixeira.'**
+  String get badHint;
+
+  /// No description provided for @badDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar {n} · {text}'**
+  String badDelete(int n, String text);
 
   /// No description provided for @uiOpenRefused.
   ///

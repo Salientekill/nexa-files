@@ -11,6 +11,7 @@ import '../../core/thumbs.dart';
 import 'folder_icon.dart';
 import '../theme.dart';
 import 'line_icon.dart';
+import 'photo_thumb.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
@@ -378,12 +379,11 @@ class FileIcon extends StatelessWidget {
       final px = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(
         borderRadius: radius,
-        child: Image.file(
-          File(path),
+        child: Image(
+          image: photoThumb(path, px),
           width: size,
           height: size,
           fit: BoxFit.cover,
-          cacheWidth: px, // decodifica no tamanho da miniatura: rolagem leve mesmo com fotos de 50 MP
           gaplessPlayback: true,
           errorBuilder: (_, _, _) => IconBadge(icon, color, size: size),
         ),

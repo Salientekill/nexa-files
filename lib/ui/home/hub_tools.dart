@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/heic.dart';
 import '../../core/shrink.dart' show shrinkableExts;
 import '../../core/song_tags.dart' show taggableExts;
 import '../../core/video_turn.dart' show turnableExts;
@@ -31,6 +32,14 @@ import '../network/ftp_server_page.dart';
 import '../network/lan_scan_page.dart';
 import '../network/nearby_page.dart';
 import '../network/wifi_share_page.dart';
+import '../photos/bad_photos_page.dart';
+import '../photos/collage_page.dart';
+import '../photos/heic_page.dart';
+import '../photos/hide_faces_page.dart';
+import '../photos/id_photo_page.dart';
+import '../photos/memory_page.dart';
+import '../photos/photo_map_page.dart';
+import '../photos/qr_page.dart';
 import '../scan/scan_flow.dart';
 import '../settings_page.dart';
 import '../shell.dart';
@@ -256,6 +265,14 @@ List<HubTool> hubTools() {
       (c) => _push(c, ItemsPage.duplicates(primaryRoot())),
     ),
     HubTool(
+      'badphotos',
+      Icons.blur_on_rounded,
+      l.badTool,
+      const Color(0xFF0891B2),
+      ToolCategory.clean,
+      (c) => _push(c, BadPhotosPage(root: primaryRoot())),
+    ),
+    HubTool(
       'large',
       Icons.sd_card_alert_rounded,
       l.homeToolLarge,
@@ -450,6 +467,72 @@ List<HubTool> hubTools() {
       const Color(0xFF8E24AA),
       ToolCategory.media,
       _withFiles(FileKind.image, (c, p) => _push(c, PhotoAiPage(path: p.first)), exts: editableImageExts),
+    ),
+    HubTool(
+      'collage',
+      Icons.auto_awesome_mosaic_rounded,
+      l.collageTitle,
+      const Color(0xFFEC4899),
+      ToolCategory.media,
+      collageFlow,
+    ),
+    HubTool(
+      'idphoto',
+      Icons.badge_rounded,
+      l.idTitle,
+      const Color(0xFF0369A1),
+      ToolCategory.media,
+      _withFiles(
+        FileKind.image,
+        (c, p) => _push(c, IdPhotoPage(path: p.first)),
+        exts: collageExts,
+        title: l.idTitle,
+      ),
+    ),
+    HubTool(
+      'hidefaces',
+      Icons.face_retouching_off_rounded,
+      l.facesTitle,
+      const Color(0xFF7C3AED),
+      ToolCategory.media,
+      _withFiles(
+        FileKind.image,
+        (c, p) => _push(c, HideFacesPage(path: p.first)),
+        exts: collageExts,
+        title: l.facesTitle,
+      ),
+    ),
+    HubTool('qr', Icons.qr_code_scanner_rounded, l.qrTool, const Color(0xFF334155), ToolCategory.media, qrFlow),
+    if (heicSupported)
+      HubTool(
+        'heic',
+        Icons.swap_horiz_rounded,
+        l.heicTool,
+        const Color(0xFF0D9488),
+        ToolCategory.media,
+        _withFiles(
+          FileKind.image,
+          (c, p) => _push(c, HeicPage(paths: p)),
+          multiple: true,
+          exts: heicExts,
+          title: l.heicTool,
+        ),
+      ),
+    HubTool(
+      'memories',
+      Icons.event_rounded,
+      l.memoryTitle,
+      const Color(0xFFF59E0B),
+      ToolCategory.media,
+      (c) => _push(c, MemoryPage(root: primaryRoot())),
+    ),
+    HubTool(
+      'photomap',
+      Icons.map_rounded,
+      l.mapTitle,
+      const Color(0xFF16A34A),
+      ToolCategory.media,
+      (c) => photoMapFlow(c, primaryRoot()),
     ),
     HubTool(
       'docscan',

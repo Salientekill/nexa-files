@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/albums.dart';
 import '../../core/analysis.dart';
 import '../../core/app_state.dart';
+import '../../core/collage.dart' show collageMax, collageMin;
 import '../../core/content_hash.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
@@ -30,6 +31,8 @@ import '../browser/entry_actions.dart';
 import '../browser/entry_more_actions.dart';
 import '../shell.dart';
 import '../tags/tag_widgets.dart';
+import '../photos/collage_page.dart';
+import '../photos/memory_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/music_library_page.dart';
 import '../widgets/common.dart';
@@ -1046,6 +1049,10 @@ class _ItemsPageState extends State<ItemsPage> {
             if (moved && mounted) setState(_selected.clear);
           },
         ),
+        if (paths.length >= collageMin &&
+            paths.length <= collageMax &&
+            paths.every((p) => collageExts.contains(extensionOf(p))))
+          (Icons.auto_awesome_mosaic_rounded, context.l10n.collageTitle, () => openCollage(context, paths)),
         (Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
       ]),
     );
@@ -1186,9 +1193,17 @@ class _ItemsPageState extends State<ItemsPage> {
       final waste = total - onePerGroup.values.fold<int>(0, (s, v) => s + v);
       text = '${l.nGroups(onePerGroup.length)} · ${l.analysisCanBeFreed(formatBytes(waste))}';
     }
-    return Padding(
+    final line = Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall),
+    );
+    if (!_gallery) return line;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        line,
+        MemoryCard(root: widget.root),
+      ],
     );
   }
 

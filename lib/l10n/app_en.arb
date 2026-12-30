@@ -760,7 +760,13 @@
   "musicPlayAll": "Play all",
   "musicEmpty": "No music found",
   "musicSongs": "{count, plural, =1{1 song} other{{count} songs}}",
-  "@musicSongs": {"placeholders": {"count": {"type": "int"}}},
+  "@musicSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "browserSelectRange": "Select range",
   "browserSelectRangeHint": "Selects everything between the first and last selected",
   "browserSendToDevice": "Send to device",
@@ -1694,7 +1700,7 @@
       }
     }
   },
-"linkTitle": "Connect to a device",
+  "linkTitle": "Connect to a device",
   "linkSubtitle": "Open files on your PC or another phone running Nexa.",
   "linkDevices": "Devices with Nexa",
   "linkOtherServers": "Other servers on the network",
@@ -1703,21 +1709,54 @@
   "linkNoneHint": "Open Nexa on the other device, on the same Wi-Fi network, and search again.",
   "linkSearchAgain": "Search again",
   "linkWaiting": "Now tap Allow on {name}",
-  "@linkWaiting": {"placeholders": {"name": {"type": "String"}}},
+  "@linkWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkDenied": "{name} did not allow access",
-  "@linkDenied": {"placeholders": {"name": {"type": "String"}}},
+  "@linkDenied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkBusy": "{name} is already answering another request",
-  "@linkBusy": {"placeholders": {"name": {"type": "String"}}},
+  "@linkBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkAskTitle": "Allow access?",
   "linkAskBody": "{name} ({host}) wants to open the files on this device.",
-  "@linkAskBody": {"placeholders": {"name": {"type": "String"}, "host": {"type": "String"}}},
+  "@linkAskBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "linkCanWrite": "Can change and delete",
   "linkCanWriteHint": "When off, can only view and copy.",
   "linkFolder": "Shared folder",
   "linkAllow": "Allow",
   "linkDeny": "Deny",
   "linkSharingWith": "{name} has access to your files",
-  "@linkSharingWith": {"placeholders": {"name": {"type": "String"}}},
+  "@linkSharingWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkVisible": "Visible to other devices",
   "linkVisibleHint": "While Nexa is open. Nobody opens anything without your permission.",
   "linkFirewall": "Phone can't find this PC?",
@@ -1725,15 +1764,27 @@
   "linkFirewallDone": "Nexa allowed through the firewall",
   "linkFirewallFailed": "The firewall was not changed",
   "networkNotSftp": "The server did not answer as SFTP. Check the type (FTP or SFTP) and the port",
-"linkAskBack": "Also see the files on {name}",
-  "@linkAskBack": {"placeholders": {"name": {"type": "String"}}},
+  "linkAskBack": "Also see the files on {name}",
+  "@linkAskBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkAskBackHint": "The other device will be asked for permission.",
   "linkSeeTheirs": "See their files too",
-"linkRadarTap": "Tap to open files",
+  "linkRadarTap": "Tap to open files",
   "linkRadarNone": "No devices nearby",
   "linkRadarHint": "Open Nexa on your PC or another phone on the same Wi-Fi. It will show up here.",
   "linkVisibleAs": "Visible as {name}",
-  "@linkVisibleAs": {"placeholders": {"name": {"type": "String"}}},
+  "@linkVisibleAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkHidden": "Hidden from other devices",
   "netAddShort": "Add",
   "netInBrowser": "In browser",
@@ -1747,26 +1798,63 @@
   "docNext": "Next",
   "docSlidesHint": "Preview with text and pictures, without colors, charts or animations.",
   "docPart": "Part {number}",
-  "@docPart": {"placeholders": {"number": {"type": "int"}}},
+  "@docPart": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "docSheetCut": "Large sheet: only the first {rows} rows and 200 columns are shown.",
-  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}},
+  "@docSheetCut": {
+    "placeholders": {
+      "rows": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "vaultPasswordWeak": "Easy to guess. Use a phrase or mix words and numbers",
   "vaultCurrentPassword": "Current password",
   "vaultChangePassword": "Change password",
   "vaultPasswordChanged": "Password changed",
   "vaultPasswordChangedFingerprint": "Password changed. Turn the fingerprint on again to use it.",
   "homeFree": "{size} free",
-  "@homeFree": {"placeholders": {"size": {"type": "String"}}},
+  "@homeFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "homeCanFree": "free up {size}",
-  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}},
+  "@homeCanFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "vaultDeleteFromList": "To delete it from the vault, go back and use the file’s ⋮ menu",
   "vaultFolderDeleteTitle": "This deletes files from your vault",
   "vaultFolderDeleteMessage": "The selection includes the vault folder or files inside it. Without it, not even the password can recover what is stored.",
   "vaultFolderDeleteAction": "Delete anyway",
   "vaultEditNotSaved": "The edit was not saved to the vault: {error}",
-  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}},
+  "@vaultEditNotSaved": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "networkTvRefused": "The TV refused ({detail})",
-  "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
+  "@networkTvRefused": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "settingsLicenses": "Third-party licenses",
   "browserTabInternal": "Internal",
   "linkRename": "Name of this device",
@@ -1774,7 +1862,13 @@
   "netStreamImageError": "This image can't be opened from here. Use Download in its menu.",
   "netStreamMeteredTitle": "You're on mobile data",
   "netStreamMeteredBody": "Opening without downloading uses your data plan, up to {size} for this file. Continue?",
-  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
+  "@netStreamMeteredBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "netStreamNoSeek": "This server can't open files without downloading.",
   "networkFtpCertUntrusted": "The server's identity was not confirmed. The password was not sent.",
   "wormSendTitle": "Send with a code",
@@ -1800,11 +1894,29 @@
   "wormLeaveBody": "Leaving this screen stops the transfer.",
   "wormPrivacy": "Files are end-to-end encrypted. The public servers of the Magic Wormhole project only connect the two devices and, when there is no direct path, relay the data without being able to read it. Also works with other Magic Wormhole apps.",
   "wormMetered": "Sending with a code uses your data plan: {size}. Continue?",
-  "@wormMetered": {"placeholders": {"size": {"type": "String"}}},
+  "@wormMetered": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "wormReceived": "Received: {name}",
-  "@wormReceived": {"placeholders": {"name": {"type": "String"}}},
+  "@wormReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "wormShareText": "Open Nexa Files, tap Receive > Receive with a code and type: {code}",
-  "@wormShareText": {"placeholders": {"code": {"type": "String"}}},
+  "@wormShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "greenTitle": "Green screen",
   "greenNotFound": "Couldn't find a plain color at the edges of the video. Choose the background color below.",
   "greenColor": "Color to remove",
@@ -1837,13 +1949,31 @@
   "photoAiLeaveTitle": "Leave without saving?",
   "photoAiLeaveBody": "Your changes to this photo will be lost.",
   "photoAiModelBody": "It is {size}, only the first time. After that it works offline, and your photos never leave the device.",
-  "@photoAiModelBody": {"placeholders": {"size": {"type": "String"}}},
+  "@photoAiModelBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "photoAiBrush": "Brush {percent}%",
-  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}},
+  "@photoAiBrush": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "photoAiRemoveTitle": "Remove the downloaded feature",
   "photoAiNothingDownloaded": "Nothing has been downloaded yet.",
   "photoAiRemoveBody": "Frees {size}. Your photos stay as they are, and you can download it again anytime.",
-  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}},
+  "@photoAiRemoveBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "coreKeepLargest": "The largest",
   "coreKeepSmallest": "The smallest",
   "analysisSelectExcept": "In each group, select all except:",
@@ -1851,13 +1981,43 @@
   "analysisStageContent": "Comparing the full content",
   "analysisStagePhotos": "Comparing photos",
   "analysisStageOf": "Step {stage} of {stages}",
-  "@analysisStageOf": {"placeholders": {"stage": {"type": "int"}, "stages": {"type": "int"}}},
+  "@analysisStageOf": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      },
+      "stages": {
+        "type": "int"
+      }
+    }
+  },
   "analysisDoneOf": "{done} of {total}",
-  "@analysisDoneOf": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@analysisDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "analysisTimeLeftSeconds": "about {count} s left",
-  "@analysisTimeLeftSeconds": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisTimeLeftSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisTimeLeftMinutes": "about {count} min left",
-  "@analysisTimeLeftMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisTimeLeftMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisLeaveHint": "If you leave this screen the search stops, but what was already read is kept.",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
@@ -1868,24 +2028,81 @@
   "sortOldest": "Oldest first",
   "deleteRunning": "Deleting…",
   "progressOf": "{done} of {total}",
-  "@progressOf": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@progressOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "analysisCleanTrashNote": "{count, plural, =0{{count} items go to the trash and can be restored.} =1{{count} item goes to the trash and can be restored.} other{{count} items go to the trash and can be restored.}}",
-  "@analysisCleanTrashNote": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisCleanTrashNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisCleanTrashed": "{size} in the trash",
-  "@analysisCleanTrashed": {"placeholders": {"size": {"type": "String"}}},
+  "@analysisCleanTrashed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "analysisLeftoversWarning": "They may hold chats, photos and backups that exist only here, such as WhatsApp ones.",
   "analysisAllCopiesTitle": "Delete every copy?",
   "analysisAllCopiesMessage": "{count, plural, =0{In {count} groups you selected every copy: none will be left.} =1{In {count} group you selected every copy: none will be left.} other{In {count} groups you selected every copy: none will be left.}}",
-  "@analysisAllCopiesMessage": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisAllCopiesMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisAllCopiesAction": "Delete all",
   "analysisChangedSkipped": "{count, plural, =0{{count} items changed since the analysis and were kept} =1{{count} item changed since the analysis and was kept} other{{count} items changed since the analysis and were kept}}",
-  "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisChangedSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisSelectedFirst": "Selected the first {shown} of {total}. After deleting, select again.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "@analysisSelectedFirst": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "compareUnreadable": "Couldn't read {path}. Was the card or USB drive removed?",
-  "@compareUnreadable": {"placeholders": {"path": {"type": "String"}}},
+  "@compareUnreadable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "compareCheckingContentCount": "Checking content byte by byte: {done} of {total}",
-  "@compareCheckingContentCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@compareCheckingContentCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "compareIsFolder": "folder",
   "netCheckCodeTitle": "Check the code",
   "netCheckCodeBody": "Check that the other device ({peer}, {host}) shows this code:\n\n{code}\n\nIf it differs, cancel: another device may be pretending to be it.",
@@ -2422,6 +2639,342 @@
   "songUnsupported": "This file's details can't be edited.",
   "homeCategoryDocs": "Documents",
   "videoSoundLost": "This device can't read this video's sound. The copy would have no sound.",
+  "photoFailed": "That did not work with this photo. {text}",
+  "@photoFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSavedTo": "Photo saved to {text}",
+  "@photoSavedTo": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSee": "View",
+  "nPhotos": "{n, plural, =1{1 photo} other{{n} photos}}",
+  "@nPhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "print": "Print",
+  "connect": "Connect",
+  "colorCream": "Cream",
+  "colorBlue": "Blue",
+  "colorPink": "Pink",
+  "colorIce": "Ice",
+  "colorGrey": "Grey",
+  "collageTitle": "Collage",
+  "collageTool": "Photo collage",
+  "collagePick": "Choose 2 to 9 photos",
+  "collageTooFew": "Choose at least 2 photos.",
+  "collageTooMany": "A collage takes up to {n} photos.",
+  "@collageTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageReset": "Start over",
+  "collageHint": "Drag a photo to swap places. Tap it to adjust.",
+  "collageAdjustHint": "Drag to move and pinch to zoom.",
+  "collageAdd": "Add",
+  "collageChange": "Change photo",
+  "collagePhotoOf": "Photo {a} of {n}",
+  "@collagePhotoOf": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageModel": "Layout",
+  "collageModelN": "Layout {n}",
+  "@collageModelN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageFormat": "Shape",
+  "collageSquare": "Square",
+  "collageStatus": "Status",
+  "collageFree": "Free",
+  "collageProportion": "Ratio",
+  "collageBorders": "Borders",
+  "collageGap": "Width",
+  "collageRound": "Corners",
+  "collageName": "Collage {text}",
+  "@collageName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "heicTool": "HEIC to JPG",
+  "heicTitle": "Convert to JPG",
+  "heicCount": "{n, plural, =1{1 HEIC photo selected} other{{n} HEIC photos selected}}",
+  "@heicCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicBest": "Best",
+  "heicSmall": "Smaller file",
+  "heicTrash": "Move the HEIC files to the trash afterwards",
+  "heicWorking": "Converting…",
+  "heicConvert": "Convert {n}",
+  "@heicConvert": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicDone": "{n, plural, =1{1 photo saved to {text}.} other{{n} photos saved to {text}.}}",
+  "@heicDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "heicTrashed": "{n, plural, =1{1 HEIC in the trash.} other{{n} HEIC files in the trash.}}",
+  "@heicTrashed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicFailed": "{n, plural, =1{1 could not be opened.} other{{n} could not be opened.}}",
+  "@heicFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "idTitle": "ID photo",
+  "idBack": "Background",
+  "idBackOriginal": "Original",
+  "idSize": "Size",
+  "idInches": "2×2 in",
+  "idSheet": "{n, plural, =1{10×15 cm sheet with 1 photo} other{10×15 cm sheet with {n} photos}}",
+  "@idSheet": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "idSaveSheet": "Save sheet",
+  "idSaveOne": "Save just the photo",
+  "idHint": "Drag to frame and pinch to zoom.",
+  "idNoFace": "No face found. Frame it by hand: head inside the line.",
+  "idFrame": "Photo framing",
+  "idSheetName": "{text} ({b} sheet)",
+  "@idSheetName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "idPhotoName": "{text} ({b})",
+  "@idPhotoName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "facesTitle": "Hide faces",
+  "facesLooking": "Looking for faces…",
+  "facesFound": "{n, plural, =1{1 face found} other{{n} faces found}}",
+  "@facesFound": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesHidden": "{n, plural, =0{none hidden} other{{n} hidden}}",
+  "@facesHidden": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesNone": "No faces found. Cover what you want to hide with your finger.",
+  "facesSquares": "Pixels",
+  "facesBlur": "Blur",
+  "facesEmoji": "Emoji",
+  "facesMark": "Cover another part with your finger",
+  "facesMarkDone": "Done",
+  "facesMarkHint": "Drag over what you want to cover.",
+  "facesCheck": "Check before sending: a face may be missed.",
+  "facesFace": "Face {n}",
+  "@facesFace": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesArea": "Covered part",
+  "facesName": "{text} (faces hidden)",
+  "@facesName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "qrTool": "Read QR code in photo",
+  "qrMenu": "Read QR code",
+  "qrLooking": "Looking for the code…",
+  "qrNone": "No QR code found in this photo. If it is small or tilted, crop the photo around it and try again.",
+  "qrCannotOpen": "This photo could not be opened.",
+  "qrMany": "{n} codes in this photo. Tap another one to see it.",
+  "@qrMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "qrCopied": "Copied",
+  "qrCopyAll": "Copy the code text",
+  "qrText": "Text",
+  "qrOpen": "Open",
+  "qrWifi": "Wi-Fi network",
+  "qrWifiOpen": "no password",
+  "qrWifiSecret": "hidden password",
+  "qrCopyName": "Copy name",
+  "qrCopyPassword": "Copy password",
+  "qrPasswordCopied": "Password copied",
+  "qrWifiPaste": "Pick the network in the list and paste the password, already copied.",
+  "qrPix": "Pix to {text}",
+  "@qrPix": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "qrPixAnyAmount": "amount up to you",
+  "qrPixCopy": "Copy Pix code",
+  "qrPixCopied": "Code copied. Paste it in your bank app.",
+  "qrPixNote": "Check the name and amount in your bank app before paying.",
+  "qrPixBad": "This code looks altered or incomplete. Ask the sender for another one.",
+  "qrContact": "Contact",
+  "qrCopyPhone": "Copy number",
+  "qrSaveContact": "Save contact",
+  "qrLinkWarning": "Check the address before opening: it is not a secure connection or has look-alike letters.",
+  "memoryTitle": "On this day",
+  "memoryYearsAgo": "{n, plural, =1{1 year ago} other{{n} years ago}}",
+  "@memoryYearsAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryShare": "Share memory",
+  "memoryAsCollage": "Make a collage",
+  "memoryCollageSome": "With {n} of the photos",
+  "@memoryCollageSome": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryAsPhotos": "{n, plural, =1{Send the photo} other{Send the {n} photos}}",
+  "@memoryAsPhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryNone": "No photos from this day",
+  "memoryNoneHint": "When there are photos from this date in other years, they show up here.",
+  "memoryNotice": "Notify in the morning",
+  "memoryNoticeOn": "You get a notice around 9 am on days with memories.",
+  "memoryNoticeOff": "Notice off",
+  "memoryNeedsNotice": "Allow Nexa notifications in Android settings.",
+  "memoryWidget": "Add to home screen",
+  "photoWidgetAdd": "Photo widget",
+  "photoWidgetHint": "On this day, favorites or an album, changing by itself",
+  "mapTitle": "Photo map",
+  "mapAskTitle": "Use the internet map?",
+  "mapAskBody": "The map comes from OpenStreetMap. It receives your internet address and the area you are looking at. Your photos are not sent.",
+  "mapAskOk": "Open map",
+  "mapReading": "Reading where the photos were taken…",
+  "mapNone": "No photos with a place",
+  "mapNoneHint": "The camera only saves the place when its location option is on.",
+  "mapNoName": "Unnamed place",
+  "mapSeeAll": "See all",
+  "mapCredit": "© OpenStreetMap · GeoNames",
+  "mapOffline": "No internet: the map may be incomplete",
+  "badTitle": "Bad photos",
+  "badTool": "Blurry photos",
+  "badLooking": "Looking for blurry and dark photos…",
+  "badProgress": "{a} of {b}",
+  "@badProgress": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "badNone": "No bad photos",
+  "badNoneHint": "Your camera photos look fine.",
+  "badShaky": "Blurry",
+  "badDark": "Dark",
+  "badFinger": "Finger on lens",
+  "badHint": "Tap to mark. What you delete goes to the trash.",
+  "badDelete": "Delete {n} · {text}",
+  "@badDelete": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "uiOpenRefused": "The other app did not let Nexa read this file. Download it and open it from here.",
   "subFont": "Font",
   "subFontApp": "Default",
@@ -2445,10 +2998,22 @@
   "subBackFull": "Black",
   "subHeight": "Height on screen",
   "netCastWithSubtitle": "With subtitle {name}",
-  "@netCastWithSubtitle": {"placeholders":{"name":{"type":"String"}}},
+  "@netCastWithSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCastSubtitleHint": "If the TV does not show it, turn subtitles on with its remote. Some models do not accept subtitles sent by the phone.",
   "netCastNotice": "Casting to {name}",
-  "@netCastNotice": {"placeholders":{"name":{"type":"String"}}},
+  "@netCastNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCastSilent": "The TV is not responding. Trying again…",
   "netCastTimeout": "The TV took too long to respond. Check that it is on and on the same Wi-Fi network.",
   "netCastReconnecting": "Connection to the TV dropped. Reconnecting…",

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/fs.dart';
+import '../../core/heic.dart';
 import '../../core/image_rotate.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/shrink.dart' show shrinkableExts;
@@ -19,6 +20,11 @@ import '../browser/entry_more_actions.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
 import '../text_reader/photo_text_page.dart';
+import '../photos/collage_page.dart' show collageExts;
+import '../photos/heic_page.dart';
+import '../photos/hide_faces_page.dart';
+import '../photos/id_photo_page.dart';
+import '../photos/qr_page.dart';
 import '../vault/vault_open.dart';
 import '../photo_location_ui.dart' show withoutLocation;
 import '../shrink/shrink_photos_page.dart';
@@ -175,7 +181,13 @@ class _ImageViewerState extends State<ImageViewer> {
       );
   }
 
+  void _go(Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
   void _menu(String action) => switch (action) {
+    'qr' => _go(QrPage(path: _path)),
+    'faces' => _go(HideFacesPage(path: _path)),
+    'id' => _go(IdPhotoPage(path: _path)),
+    'heic' => _go(HeicPage(paths: [_path])),
     'shrink' => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ShrinkPhotosPage(paths: [_path]))),
     'sticker' => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StickerPage(path: _path))),
     'rotate' => _rotate(),
@@ -246,6 +258,13 @@ class _ImageViewerState extends State<ImageViewer> {
                   tooltip: context.l10n.viewerMoreOptions,
                   onSelected: _menu,
                   itemBuilder: (_) => [
+                    if (qrExts.contains(ext)) PopupMenuItem(value: 'qr', child: Text(context.l10n.qrMenu)),
+                    if (collageExts.contains(ext) && !VaultOpen.contains(path)) ...[
+                      PopupMenuItem(value: 'faces', child: Text(context.l10n.facesTitle)),
+                      PopupMenuItem(value: 'id', child: Text(context.l10n.idTitle)),
+                    ],
+                    if (heicSupported && heicExts.contains(ext) && !VaultOpen.contains(path))
+                      PopupMenuItem(value: 'heic', child: Text(context.l10n.heicTitle)),
                     if (shrinkableExts.contains(ext) && !VaultOpen.contains(path)) // a cópia sairia do cofre
                       PopupMenuItem(value: 'shrink', child: Text(context.l10n.shrinkTool)),
                     if (Platform.isAndroid && editableImageExts.contains(ext) && !VaultOpen.contains(path))

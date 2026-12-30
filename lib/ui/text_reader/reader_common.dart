@@ -19,7 +19,7 @@ class TextReader {
 
   Future<int> missing() => PhotoModel.text.missing();
   Future<void> download({required void Function(double) onProgress, required bool Function() cancelled}) =>
-      PhotoModel.text.download(onProgress: onProgress, cancelled: cancelled);
+      PhotoModel.download([PhotoModel.text], onProgress: onProgress, cancelled: cancelled);
   Future<TextEngine> open() => openTextEngine();
 }
 

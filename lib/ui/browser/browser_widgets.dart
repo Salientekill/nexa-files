@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/format.dart';
+import '../../core/collage.dart' show collageMax, collageMin;
 import '../../core/fs.dart';
+import '../../core/heic.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/shrink.dart' show shrinkableExts;
 import '../../core/storage_index.dart';
@@ -14,6 +16,8 @@ import '../../core/storage_index_service.dart';
 import '../../l10n/l10n.dart';
 import '../editors/timeline/timeline_page.dart';
 import '../editors/video_editor_page.dart';
+import '../photos/collage_page.dart';
+import '../photos/heic_page.dart';
 import '../tags/tag_widgets.dart';
 import '../tools/batch_rename_page.dart';
 import '../tools/folder_compare_page.dart';
@@ -362,6 +366,28 @@ class SelectionActions extends StatelessWidget {
                   if (await showTagSheet(outer, paths)) controller.clearSelection();
                 },
               ),
+              if (entries.length >= collageMin &&
+                  entries.length <= collageMax &&
+                  entries.every((e) => !e.isDir && collageExts.contains(e.ext)))
+                ListTile(
+                  leading: const LineIcon(Icons.auto_awesome_mosaic_rounded),
+                  title: Text(context.l10n.collageTool),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    openCollage(outer, paths);
+                  },
+                ),
+              if (heicSupported && entries.every((e) => !e.isDir && heicExts.contains(e.ext)))
+                ListTile(
+                  leading: const LineIcon(Icons.swap_horiz_rounded),
+                  title: Text(context.l10n.heicTitle),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    controller.clearSelection();
+                    Navigator.of(outer).push(MaterialPageRoute<void>(builder: (_) => HeicPage(paths: paths)));
+                  },
+                ),
               if (entries.every((e) => !e.isDir && shrinkableExts.contains(e.ext)))
                 ListTile(
                   leading: const LineIcon(Icons.compress_rounded),

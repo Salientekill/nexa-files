@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/file_kinds.dart';
 import '../core/home_widget.dart';
+import '../core/photo_android.dart';
 import '../l10n/l10n.dart';
 import 'quick_tiles_page.dart';
 import 'theme.dart';
@@ -193,6 +194,12 @@ class AppearanceSection extends StatelessWidget {
                       title: l.appearanceWidgetAdd,
                       subtitle: l.appearanceWidgetHint,
                       onTap: HomeWidget.pin,
+                    ),
+                    LineRow(
+                      icon: LineIcon(Icons.photo_rounded, size: 22, color: scheme.primary),
+                      title: l.photoWidgetAdd,
+                      subtitle: l.photoWidgetHint,
+                      onTap: PhotoWidget.pin,
                     ),
                   ],
                 ),

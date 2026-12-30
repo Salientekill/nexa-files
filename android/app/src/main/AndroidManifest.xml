@@ -238,6 +238,32 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/storage_widget_info" />
         </receiver>
+        <receiver
+            android:name=".PhotoWidget"
+            android:exported="false"
+            android:label="@string/photo_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/photo_widget_info" />
+        </receiver>
+        <!-- Exportada porque quem a abre é o launcher; sem o número de um widget ela fecha na hora. -->
+        <activity
+            android:name=".PhotoWidgetSetup"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/PhotoSetupTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".PhotoDayJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <!-- O endereço de um arquivo não é uma tela do app: quem trata os pedidos de fora é o IncomingBridge. -->
