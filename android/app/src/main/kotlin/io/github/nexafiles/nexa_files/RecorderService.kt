@@ -9,6 +9,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaMuxer
@@ -26,6 +27,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.nio.ByteBuffer
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -92,6 +94,7 @@ class RecorderService : Service() {
                 when (call.method) {
                     "state" -> result.success(state())
                     "start" -> {
+                        language = call.argument<String>("language") ?: language
                         start(app, requireNotNull(call.argument<String>("path")))
                         result.success(state())
                     }
@@ -121,6 +124,7 @@ class RecorderService : Service() {
         private var recorder: MediaRecorder? = null
         private var raw: File? = null
         private var target = ""
+        private var language = "pt" // o do app, que pode não ser o do aparelho
         private var paused = false
         private var before = 0L // tempo gravado até a última pausa
         private var since = 0L
@@ -282,9 +286,12 @@ class RecorderService : Service() {
         }
 
         private fun notice(context: Context): Notification {
+            val words = context.createConfigurationContext(
+                Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) },
+            )
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                    NotificationChannel(CHANNEL, context.getString(R.string.recorder_channel), NotificationManager.IMPORTANCE_LOW),
+                    NotificationChannel(CHANNEL, words.getString(R.string.recorder_channel), NotificationManager.IMPORTANCE_LOW),
                 )
             }
             fun send(action: String, code: Int) = PendingIntent.getService(
@@ -298,11 +305,11 @@ class RecorderService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             val b = NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_nexa)
-                .setContentTitle(context.getString(if (paused) R.string.recorder_paused else R.string.recorder_on))
+                .setContentTitle(words.getString(if (paused) R.string.recorder_paused else R.string.recorder_on))
                 .setColor(0xFFF43F5E.toInt()).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .addAction(0, context.getString(if (paused) R.string.recorder_resume else R.string.recorder_pause), send(PAUSE, 1))
-                .addAction(0, context.getString(R.string.recorder_stop), send(STOP, 2))
+                .addAction(0, words.getString(if (paused) R.string.recorder_resume else R.string.recorder_pause), send(PAUSE, 1))
+                .addAction(0, words.getString(R.string.recorder_stop), send(STOP, 2))
             if (paused) {
                 b.setShowWhen(false)
             } else {

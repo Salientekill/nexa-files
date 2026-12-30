@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/l10n.dart' show appLocale;
 import 'file_kinds.dart' show extensionOf;
 import 'fs.dart';
 
@@ -38,7 +39,7 @@ abstract final class Recorder {
 
   static Future<RecorderState> state() async => _read(await _channel.invokeMapMethod('state'));
   static Future<RecorderState> start(String path) async =>
-      _read(await _channel.invokeMapMethod('start', {'path': path}));
+      _read(await _channel.invokeMapMethod('start', {'path': path, 'language': appLocale.languageCode}));
   static Future<RecorderState> pause() async => _read(await _channel.invokeMapMethod('pause'));
 
   /// Termina e devolve onde ficou.
