@@ -1,7 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/format.dart' show isPortuguese;
 import '../../core/search_filter.dart';
 import '../../l10n/l10n.dart';
 import '../widgets/line_icon.dart';

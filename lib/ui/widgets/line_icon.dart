@@ -283,7 +283,8 @@ final Map<IconData, String> _paths = {
   Icons.content_paste_go_rounded: 'M9 5H6v15h6M15 5h3v5M9 3.5h6v3H9zM14 16h7M18 13l3 3-3 3',
   Icons.send_rounded: 'M4 12l16-8-6 16-3-6zM11 13l9-9',
   Icons.forward_rounded: 'M13 6l6 6-6 6M19 12H5',
-  Icons.chat_rounded: 'M12 4a8 8 0 0 0-6.900 12L4 20l4.200-1.100A8 8 0 1 0 12 4M9 8.500c-.3 3.500 3 6.800 6.500 6.500l.5-1.800-2-.9-1 .8c-1-.5-1.800-1.300-2.200-2.200l.8-1-.9-2z',
+  // O balão do WhatsApp.
+  Icons.perm_phone_msg_rounded: 'M12 4a8 8 0 0 0-6.900 12L4 20l4.200-1.100A8 8 0 1 0 12 4M9 8.500c-.3 3.500 3 6.800 6.500 6.500l.5-1.800-2-.9-1 .8c-1-.5-1.800-1.300-2.200-2.200l.8-1-.9-2z',
   Icons.stop_rounded: 'M7 7h10v10H7z',
   Icons.pause_rounded: 'M9 6v12M15 6v12',
   Icons.forum_rounded: 'M4 5h12v8H8l-4 3zM10 16h6l4 3V9',

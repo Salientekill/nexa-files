@@ -44,8 +44,7 @@ Future<void> printFlow(BuildContext context, List<String> paths) async {
     });
     if (context.mounted) await printText(context, text, path);
   } on PlatformException catch (e) {
-    if (context.mounted)
-      showSnack(context, e.code == 'locked' ? l.printLocked : l.printFailed('${e.message ?? ''}'.trim()));
+    if (context.mounted) showSnack(context, e.code == 'locked' ? l.printLocked : l.printFailed(e.message ?? ''));
   } on FileSystemException catch (e) {
     if (context.mounted) showSnack(context, describeError(e));
   }
@@ -66,8 +65,7 @@ Future<void> printText(BuildContext context, String text, String path) async {
     await textToPdf(source.path, pdf, mono: !const {'txt', 'md', 'markdown', 'log'}.contains(extensionOf(path)));
     await printPdf(pdf, baseName(path), document: true);
   } on PlatformException catch (e) {
-    if (context.mounted)
-      showSnack(context, e.code == 'locked' ? l.printLocked : l.printFailed('${e.message ?? ''}'.trim()));
+    if (context.mounted) showSnack(context, e.code == 'locked' ? l.printLocked : l.printFailed(e.message ?? ''));
   } on FileSystemException catch (e) {
     if (context.mounted) showSnack(context, describeError(e));
   }

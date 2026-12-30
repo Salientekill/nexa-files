@@ -51,7 +51,7 @@ class _IntroPageState extends State<IntroPage> {
     final slides = [
       (Icons.folder_rounded, l.introFilesTitle, l.introFilesText),
       if (Platform.isAndroid)
-        (Icons.chat_rounded, l.introStatusTitle, l.introStatusText)
+        (Icons.perm_phone_msg_rounded, l.introStatusTitle, l.introStatusText)
       else
         (Icons.send_rounded, l.introSendTitle, l.introSendText),
       (Icons.cleaning_services_rounded, l.introCleanTitle, l.introCleanText),

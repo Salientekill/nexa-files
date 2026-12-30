@@ -138,7 +138,7 @@ class _SimpleHomeState extends State<SimpleHome> {
       ),
       if (Platform.isAndroid && (n == null || n.whatsApp > 0))
         _BigButton(
-          icon: Icons.chat_rounded,
+          icon: Icons.perm_phone_msg_rounded,
           color: const Color(0xFF22C55E),
           title: 'WhatsApp',
           text: l.simpleWhatsApp,
