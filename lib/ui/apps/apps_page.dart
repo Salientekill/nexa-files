@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/app_state.dart';
+import '../../core/app_storage.dart';
+import '../../core/app_usage.dart';
 import '../../core/apps.dart';
 import '../../core/format.dart';
 import '../../core/job_builders.dart';
@@ -21,9 +24,12 @@ import '../widgets/drag_select.dart';
 
 enum _AppSort { name, size, updated }
 
+enum AppsView { all, unused, largest }
+
 /// Gerenciador de apps (Android): busca, ordenação, backup do APK, compartilhar e desinstalar.
 class AppsPage extends StatefulWidget {
-  const AppsPage({super.key});
+  const AppsPage({super.key, this.show = AppsView.all});
+  final AppsView show;
 
   @override
   State<AppsPage> createState() => _AppsPageState();
@@ -38,6 +44,9 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
   Completer<void>? _resumed; // a desinstalação espera a volta da tela do sistema
   final Set<String> _selected = {}; // pacotes marcados (seleção múltipla)
   bool _batchBusy = false;
+  late var _view = widget.show;
+  AppStorageAccess? _access; // o Acesso ao uso, que só "Sem uso" precisa
+  List<UnusedApp>? _unused;
 
   @override
   void initState() {
@@ -65,9 +74,60 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
     try {
       final apps = await listApps();
       if (mounted) setState(() => _apps = apps);
+      if (_view == AppsView.unused) await _loadUnused();
     } on PlatformException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
+  }
+
+  Future<void> _loadUnused() async {
+    final access = await appStorageAccess();
+    final usage = access == AppStorageAccess.granted ? await appUsage() : null;
+    final apps = _apps;
+    List<UnusedApp>? unused;
+    if (usage != null && apps != null) {
+      var sizes = const <AppStorageInfo>[];
+      try {
+        sizes = await appStorageStats();
+      } on Object {
+        // sem o tamanho com os dados, vale o do APK
+      }
+      final self = (await PackageInfo.fromPlatform()).packageName;
+      unused = unusedApps(apps, usage, sizes, self: self);
+    }
+    if (!mounted) return;
+    setState(() {
+      _access = usage == null && access == AppStorageAccess.granted ? AppStorageAccess.denied : access;
+      _unused = unused;
+    });
+  }
+
+  void _show(AppsView view) {
+    setState(() {
+      _view = view;
+      _selected.clear();
+    });
+    if (view == AppsView.unused) _loadUnused().catchError(_failed);
+  }
+
+  void _failed(Object e) {
+    if (mounted) setState(() => _error = describeError(e));
+  }
+
+  Future<void> _grantUsage() async {
+    try {
+      await openUsageAccessSettings();
+    } on PlatformException catch (e) {
+      if (mounted) showSnack(context, context.l10n.analysisOpenSettingsFailed('${e.message}'));
+    }
+  }
+
+  List<UnusedApp> get _unusedVisible {
+    final q = _query.toLowerCase();
+    return [
+      for (final u in _unused ?? const <UnusedApp>[])
+        if (q.isEmpty || '${u.app.label} ${u.app.package}'.toLowerCase().contains(q)) u,
+    ];
   }
 
   List<AppInfo> get _visible {
@@ -75,7 +135,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
     final list = _apps!
         .where((a) => (_showSystem || !a.system) && (q.isEmpty || '${a.label} ${a.package}'.toLowerCase().contains(q)))
         .toList();
-    switch (_sort) {
+    switch (_view == AppsView.largest ? _AppSort.size : _sort) {
       case _AppSort.name:
         break; // já vem por nome
       case _AppSort.size:
@@ -264,8 +324,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final apps = _apps;
-    final visible = apps == null ? const <AppInfo>[] : _visible;
+    final visible = _apps == null ? const <AppInfo>[] : _visible;
     final total = visible.fold<int>(0, (s, a) => s + a.size);
     final selecting = _selected.isNotEmpty;
     return PopScope(
@@ -292,7 +351,7 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                   padding: EdgeInsets.all(16),
                   child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                 ),
-              if (selecting && !_batchBusy) ...[
+              if (selecting && !_batchBusy && _view != AppsView.unused) ...[
                 IconButton(
                   tooltip: context.l10n.appsBackupApks,
                   icon: const LineIcon(Icons.save_alt_rounded),
@@ -361,71 +420,210 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
           ),
           body: TabBarView(
             children: [
-              _error != null
-                  ? EmptyState(icon: Icons.apps_rounded, title: context.l10n.appsCannotList, message: _error)
-                  : apps == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : RefreshIndicator(
-                      onRefresh: _load,
-                      child: DragSelect<String>(
-                        selected: _selected,
-                        keyAt: (i) => i < visible.length ? visible[i].package : null,
-                        onChanged: (next) => setState(
-                          () => _selected
-                            ..clear()
-                            ..addAll(next),
-                        ),
-                        child: ListView.builder(
-                          padding: const EdgeInsets.only(bottom: 32),
-                          itemCount: visible.length + 1,
-                          itemBuilder: (context, i) {
-                            if (i == 0) {
-                              return Padding(
-                                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                                child: Text(
-                                  context.l10n.appsSummary(visible.length, formatBytes(total)),
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                              );
-                            }
-                            final a = visible[i - 1];
-                            return DragSelectItem(
-                              index: i - 1,
-                              builder: (context, hold) => ListTile(
-                                leading: _AppIcon(a.package),
-                                title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                subtitle: Text(
-                                  '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} · ${formatBytes(a.size)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                selected: _selected.contains(a.package),
-                                trailing: selecting
-                                    ? Checkbox(
-                                        shape: const CircleBorder(),
-                                        value: _selected.contains(a.package),
-                                        onChanged: (_) => _toggle(a),
-                                      )
-                                    : a.system
-                                    ? Chip(
-                                        label: Text(context.l10n.appsSystem),
-                                        visualDensity: VisualDensity.compact,
-                                        side: BorderSide.none,
-                                      )
-                                    : null,
-                                onTap: () => selecting ? _toggle(a) : _actions(a),
-                                onLongPress: hold,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
+              _installed(context, visible, total, selecting),
               AppBackupsTab(query: _query),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _chips(AppLocalizations l) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+    child: Row(
+      spacing: 8,
+      children: [
+        for (final (view, name) in [
+          (AppsView.all, l.appsAll),
+          (AppsView.unused, l.appsUnused),
+          (AppsView.largest, l.appsLargest),
+        ])
+          ChoiceChip(
+            label: Text(name),
+            selected: view == _view,
+            showCheckmark: false,
+            onSelected: _batchBusy ? null : (_) => _show(view),
+          ),
+      ],
+    ),
+  );
+
+  String _lastUse(UnusedApp u, AppLocalizations l) {
+    final now = DateTime.now();
+    if (u.last case final last?) {
+      final months = now.difference(last).inDays ~/ 30;
+      return months >= 12 ? l.appsOpenedYear : l.appsOpenedMonths(months);
+    }
+    return neverOpened(u, now) ? l.appsNeverOpened : l.appsNoRecord;
+  }
+
+  Widget _unusedList(AppLocalizations l) {
+    if (_access == AppStorageAccess.unsupported || _access == AppStorageAccess.notAndroid) {
+      return EmptyState(icon: Icons.apps_rounded, title: l.analysisUnavailableDevice);
+    }
+    if (_access == AppStorageAccess.denied) {
+      return SingleChildScrollView(
+        child: EmptyState(
+          icon: Icons.hourglass_empty_rounded,
+          title: l.appsUsageTitle,
+          message: l.appsUsageBody,
+          action: FilledButton(onPressed: _grantUsage, child: Text(l.appsUsageGrant)),
+        ),
+      );
+    }
+    if (_unused == null) return const Center(child: CircularProgressIndicator());
+    final list = _unusedVisible, scheme = Theme.of(context).colorScheme;
+    if (_unused!.isEmpty) {
+      return EmptyState(icon: Icons.verified_rounded, title: l.appsUnusedNone, message: l.appsUnusedNoneHint);
+    }
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: DragSelect<String>(
+              selected: _selected,
+              keyAt: (i) => i < list.length ? list[i].app.package : null,
+              onChanged: (next) => setState(
+                () => _selected
+                  ..clear()
+                  ..addAll(next),
+              ),
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 12),
+                itemCount: list.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                      child: Text(
+                        '${l.appsUnusedCount(list.length)} · ${formatBytes(list.fold<int>(0, (s, u) => s + u.size))}',
+                        style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  final u = list[i - 1], a = u.app;
+                  return DragSelectItem(
+                    index: i - 1,
+                    builder: (context, hold) => ListTile(
+                      leading: _AppIcon(a.package),
+                      title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('${_lastUse(u, l)} · ${formatBytes(u.size)}'),
+                      selected: _selected.contains(a.package),
+                      trailing: Checkbox(
+                        semanticLabel: a.label,
+                        value: _selected.contains(a.package),
+                        onChanged: _batchBusy ? null : (_) => _toggle(a),
+                      ),
+                      onTap: _batchBusy ? null : () => _toggle(a),
+                      onLongPress: hold,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _selected.isEmpty || _batchBusy ? null : _batchBackup,
+                    child: Text(l.appsSaveApk),
+                  ),
+                ),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _selected.isEmpty || _batchBusy ? null : _batchUninstall,
+                    child: Text(_selected.isEmpty ? l.appsUninstall : l.appsUninstallN(_selected.length)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _installed(BuildContext context, List<AppInfo> visible, int total, bool selecting) {
+    final apps = _apps;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _chips(context.l10n),
+        Expanded(
+          child: _view == AppsView.unused && _error == null
+              ? _unusedList(context.l10n)
+              : _error != null
+              ? EmptyState(icon: Icons.apps_rounded, title: context.l10n.appsCannotList, message: _error)
+              : apps == null
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: DragSelect<String>(
+                    selected: _selected,
+                    keyAt: (i) => i < visible.length ? visible[i].package : null,
+                    onChanged: (next) => setState(
+                      () => _selected
+                        ..clear()
+                        ..addAll(next),
+                    ),
+                    child: ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 32),
+                      itemCount: visible.length + 1,
+                      itemBuilder: (context, i) {
+                        if (i == 0) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                            child: Text(
+                              context.l10n.appsSummary(visible.length, formatBytes(total)),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          );
+                        }
+                        final a = visible[i - 1];
+                        return DragSelectItem(
+                          index: i - 1,
+                          builder: (context, hold) => ListTile(
+                            leading: _AppIcon(a.package),
+                            title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(
+                              '${a.version.isEmpty ? a.package : (RegExp(r'^\d').hasMatch(a.version) ? 'v${a.version}' : a.version)} · ${formatBytes(a.size)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            selected: _selected.contains(a.package),
+                            trailing: selecting
+                                ? Checkbox(
+                                    shape: const CircleBorder(),
+                                    value: _selected.contains(a.package),
+                                    onChanged: (_) => _toggle(a),
+                                  )
+                                : a.system
+                                ? Chip(
+                                    label: Text(context.l10n.appsSystem),
+                                    visualDensity: VisualDensity.compact,
+                                    side: BorderSide.none,
+                                  )
+                                : null,
+                            onTap: () => selecting ? _toggle(a) : _actions(a),
+                            onLongPress: hold,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

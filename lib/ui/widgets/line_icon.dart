@@ -23,6 +23,7 @@ const _wand = 'M5 19L15 9M13 7l4 4M18 3v4M16 5h4M6 5v3M4.5 6.5h3M19 14v3M17.5 15
 
 final Map<IconData, String> _paths = {
   Icons.schedule_rounded: _clock,
+  Icons.hourglass_empty_rounded: 'M6 3h12M6 21h12M7 3v3l5 6 5-6V3M7 21v-3l5-6 5 6v3',
   Icons.auto_awesome_mosaic_rounded: 'M4 4h9v9H4zM16 4h4v5h-4zM16 12h4v8h-4zM4 16h9v4H4z',
   Icons.badge_rounded: 'M6 3h12v18H6zM12 8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4M8.5 17.5a3.5 3 0 0 1 7 0',
   Icons.blur_on_rounded:

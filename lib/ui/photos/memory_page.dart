@@ -42,7 +42,6 @@ class _MemoryPageState extends State<MemoryPage> {
       return;
     }
     app.updateSettings(app.settings.copyWith(memoryNotice: on));
-    await PhotoWidget.dayNotice(on: on);
     if (mounted) showSnack(context, on ? l.memoryNoticeOn : l.memoryNoticeOff);
   }
 

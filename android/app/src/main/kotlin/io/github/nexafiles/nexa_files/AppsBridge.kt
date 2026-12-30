@@ -2,7 +2,9 @@ package io.github.nexafiles.nexa_files
 
 import android.app.Activity
 import android.app.AppOpsManager
+import android.app.admin.DevicePolicyManager
 import android.app.usage.StorageStatsManager
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -16,6 +18,7 @@ import android.media.ThumbnailUtils
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
+import android.view.inputmethod.InputMethodManager
 import android.webkit.MimeTypeMap
 import android.net.Uri
 import android.os.Handler
@@ -103,6 +106,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             "storageAccess" -> result.success(storageAccess())
             "usageAccessSettings" -> openUsageAccess(result)
             "storageStats" -> background(result) { storageStats() }
+            "lastUsed" -> background(result) { lastUsed() }
             "musicLibrary" -> background(result) { musicLibrary() }
             // "Compartilhar o Nexa": o base.apk instalado, servido pela página Wi-Fi.
             "ownApk" -> result.success(activity.applicationInfo.sourceDir)
@@ -198,6 +202,26 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
             }
         }
         return out
+    }
+
+    /** A última vez que cada app foi aberto e os que trabalham sem ser abertos (teclado, tela inicial, acessibilidade). */
+    private fun lastUsed(): Map<String, Any?> {
+        if (storageAccess() != "granted") return mapOf("denied" to true)
+        val usage = activity.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+        val now = System.currentTimeMillis()
+        val last = HashMap<String, Long>()
+        usage.queryUsageStats(UsageStatsManager.INTERVAL_YEARLY, now - 2 * 365 * 24 * 60 * 60 * 1000L, now).orEmpty().forEach {
+            // Antes de 2010 é "nunca": o Android guarda zero, ou a data de fábrica.
+            if (it.lastTimeUsed > 1262304000000L) last.merge(it.packageName, it.lastTimeUsed, ::maxOf)
+        }
+        val working = HashSet<String>()
+        activity.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.forEach { working.add(it.packageName) }
+        Settings.Secure.getString(activity.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?.split(':')?.forEach { working.add(it.substringBefore('/')) }
+        activity.getSystemService(DevicePolicyManager::class.java)?.activeAdmins?.forEach { working.add(it.packageName) }
+        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
+            .forEach { working.add(it.activityInfo.packageName) }
+        return mapOf("last" to last, "working" to working.toList())
     }
 
     private fun storageStats(): Map<String, Any?> {

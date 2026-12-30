@@ -11,8 +11,10 @@ import 'analysis.dart';
 import 'app_state.dart';
 import 'apps.dart';
 import 'fs.dart';
+import '../l10n/l10n.dart';
 import 'insights.dart';
 import 'jobs.dart';
+import 'space_notice.dart';
 import 'storage_index.dart';
 import 'storage_index_service.dart';
 
@@ -143,14 +145,37 @@ class InsightsService extends ChangeNotifier {
     ]);
     final extras = [...?confirmed, ..._apks, ..._trash];
     freeable = insights.freeable + freeableTotal(extras, const []); // provisório, até o isolate somar sem repetir
+    _tellNotice();
     notifyListeners();
     if (extras.isEmpty) return;
     final ask = ++_freeableAsk;
     StorageIndexService.instance.query(root, _freeableQuery(root, extras)).then((total) {
       if (total == null || ask != _freeableAsk || root != _root) return;
       freeable = total;
+      _tellNotice();
       notifyListeners();
     }, onError: (Object e) => debugPrint('Falha ao somar o total a liberar: $e'));
+  }
+
+  /// O aviso de espaço diz os três maiores motivos, com as mesmas palavras dos cartões.
+  void _tellNotice() {
+    final l = currentL10n;
+    final names = [
+      for (final r in recommendations.take(3))
+        switch (r.kind) {
+          RecKind.junk => l.analysisRecJunk,
+          RecKind.duplicates => l.analysisToolDuplicates,
+          RecKind.large => l.analysisToolLarge,
+          RecKind.videos => l.analysisRecVideos,
+          RecKind.oldDownloads => l.analysisRecOldDownloads,
+          RecKind.installedApks => l.analysisRecInstalledApks,
+          RecKind.screenshots => l.analysisRecScreenshots,
+          RecKind.messengers => l.analysisRecMessengers,
+          RecKind.oldFiles => l.analysisRecOldFiles,
+          RecKind.trash => l.analysisRecTrash,
+        }.toLowerCase(),
+    ];
+    SpaceNotice.found(freeable, names.join(', '));
   }
 
   static Future<List<AnalysisItem>> _trashItems(String root) async {

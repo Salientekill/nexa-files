@@ -16,7 +16,6 @@ import 'archive_multi.dart' show PackFormat, PackLevel;
 import 'fs.dart';
 import 'notifications.dart' show notifyTransfer;
 import 'storage_index_service.dart';
-import 'photo_android.dart';
 import 'photo_index.dart';
 import 'platform_bridge.dart';
 import 'saf.dart';
@@ -116,6 +115,7 @@ class Settings {
     this.hideStickers = true,
     this.memoryNotice = false,
     this.photoMap = false,
+    this.spaceNotice = true,
     this.backupBeforeUninstall = false,
     this.appBackupDir = '',
     this.offerCleanAppFolders = true,
@@ -184,6 +184,7 @@ class Settings {
   final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
   final bool hideStickers; // Imagens sem as pastas de figurinhas (WhatsApp Stickers…), que lotam a lista
   final bool memoryNotice; // aviso de manhã quando há fotos deste dia em outros anos
+  final bool spaceNotice; // aviso quando o armazenamento chega a 90%
   final bool photoMap; // a pessoa aceitou que o desenho do mapa venha da internet
   final bool backupBeforeUninstall; // copia o APK antes de desinstalar
   final String appBackupDir; // '' = Download/Nexa Files Apps
@@ -252,6 +253,7 @@ class Settings {
     bool? hideStickers,
     bool? memoryNotice,
     bool? photoMap,
+    bool? spaceNotice,
     bool? backupBeforeUninstall,
     String? appBackupDir,
     bool? offerCleanAppFolders,
@@ -318,6 +320,7 @@ class Settings {
     hideStickers: hideStickers ?? this.hideStickers,
     memoryNotice: memoryNotice ?? this.memoryNotice,
     photoMap: photoMap ?? this.photoMap,
+    spaceNotice: spaceNotice ?? this.spaceNotice,
     backupBeforeUninstall: backupBeforeUninstall ?? this.backupBeforeUninstall,
     appBackupDir: appBackupDir ?? this.appBackupDir,
     offerCleanAppFolders: offerCleanAppFolders ?? this.offerCleanAppFolders,
@@ -386,6 +389,7 @@ class Settings {
     'hideStickers': hideStickers,
     'memoryNotice': memoryNotice,
     'photoMap': photoMap,
+    'spaceNotice': spaceNotice,
     'backupBeforeUninstall': backupBeforeUninstall,
     'appBackupDir': appBackupDir,
     'offerCleanAppFolders': offerCleanAppFolders,
@@ -461,6 +465,7 @@ class Settings {
       hideStickers: j['hideStickers'] as bool? ?? d.hideStickers,
       memoryNotice: j['memoryNotice'] as bool? ?? d.memoryNotice,
       photoMap: j['photoMap'] as bool? ?? d.photoMap,
+      spaceNotice: j['spaceNotice'] as bool? ?? d.spaceNotice,
       backupBeforeUninstall: j['backupBeforeUninstall'] as bool? ?? d.backupBeforeUninstall,
       appBackupDir: j['appBackupDir'] as String? ?? d.appBackupDir,
       offerCleanAppFolders: j['offerCleanAppFolders'] as bool? ?? d.offerCleanAppFolders,
@@ -673,7 +678,6 @@ class AppState extends ChangeNotifier {
     home = await defaultHome(volumes: volumes); // no Android sai dos volumes recém-lidos
     await Tags.instance.load();
     await PhotoIndex.load();
-    if (settings.memoryNotice) PhotoWidget.dayNotice(on: true).ignore(); // "Forçar parada" apaga o que estava agendado
     StorageIndexService.instance.addListener(_checkTags);
   }
 

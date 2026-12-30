@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../core/app_state.dart';
 import '../core/apps.dart' show appBackupPath;
@@ -621,6 +622,17 @@ class CleanupTiles extends StatelessWidget {
         subtitle: Text(context.l10n.settingsClearCacheHint),
         onTap: () => _clearNow(context),
       ),
+      if (Platform.isAndroid)
+        SwitchListTile(
+          secondary: const IconBadge(Icons.sd_card_alert_rounded, Color(0xFFE5484D), size: 36),
+          title: Text(context.l10n.spaceNotice),
+          subtitle: Text(context.l10n.spaceNoticeHint),
+          value: s.spaceNotice,
+          onChanged: (on) async {
+            _set(s.copyWith(spaceNotice: on));
+            if (on) await Permission.notification.request();
+          },
+        ),
       ListTile(
         leading: IconBadge(Icons.auto_delete_rounded, toolColor('trash'), size: 36),
         title: Text(context.l10n.settingsTrashDays),

@@ -9,11 +9,13 @@ import '../../core/fs.dart';
 import '../../core/job_builders.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/vault.dart';
+import '../../core/vault_attempts.dart';
 import '../../l10n/l10n.dart';
 import '../browser/browser_controller.dart';
 import '../browser/entry_actions.dart';
 import '../home/hub_tools.dart';
 import '../widgets/common.dart';
+import 'vault_attempts_card.dart';
 import 'vault_biometric.dart';
 import 'vault_open.dart';
 import '../widgets/error_text.dart';
@@ -66,6 +68,11 @@ String? _passwordRule(String p) => p.length < 8
     : isWeakVaultPassword(p)
     ? currentL10n.vaultPasswordWeak
     : null;
+
+/// Anota a hora de uma senha errada, e só dela: cofre danificado ou sem espaço não é tentativa de ninguém.
+void _noteWrong(Object error) {
+  if ('$error' == currentL10n.coreVaultWrongPassword) VaultAttempts.failed().ignore();
+}
 
 /// Senha nova, digitada duas vezes. null = cancelou.
 Future<String?> _askNewPassword(BuildContext context, String ok) async {
@@ -121,10 +128,14 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
     context,
     creating ? l10n.vaultCreating : l10n.vaultOpening,
     job,
-    onError: (e) => context.mounted ? showSnack(context, '$e') : null,
+    onError: (e) {
+      _noteWrong(e);
+      if (context.mounted) showSnack(context, '$e');
+    },
   );
   if (!ok) return null;
   final key = await job.result;
+  if (!creating) await VaultAttempts.opened();
   await VaultBiometric.forgetOld().catchError((Object e) => debugPrint('Chave antiga da digital não apagada: $e'));
   await _finishOpened(null); // edições pendentes entram antes de a lista aparecer
   VaultSession._unlocked(key);
@@ -291,7 +302,10 @@ class _VaultPageState extends State<VaultPage> {
       context,
       l10n.vaultChangePassword,
       job,
-      onError: (e) => mounted ? showSnack(context, '$e') : null,
+      onError: (e) {
+        _noteWrong(e);
+        if (mounted) showSnack(context, '$e');
+      },
     );
     if (!ok) return;
     final hadBiometric = await VaultBiometric.enabled();
@@ -353,7 +367,14 @@ class _VaultPageState extends State<VaultPage> {
           ),
         ],
       ),
-      body: locked ? _lockedView() : _listView(),
+      body: locked
+          ? _lockedView()
+          : Column(
+              children: [
+                const VaultAttemptsCard(),
+                Expanded(child: _listView()),
+              ],
+            ),
     );
   }
 
