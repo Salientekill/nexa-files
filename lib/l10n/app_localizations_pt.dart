@@ -9764,7 +9764,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get introStart => 'Começar';
 
   @override
-  String get introFilesTitle => 'Seus arquivos em um lugar só';
+  String get introFilesTitle => 'Seus arquivos num lugar só';
 
   @override
   String get introFilesText =>
@@ -9807,7 +9807,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get tipPhotos => 'Junte ou afaste dois dedos na tela para mudar o tamanho das fotos.';
 
   @override
-  String get tipDates => 'Lembra só de quando foi? Toque em \"Modificado\" e escolha os dias, sem digitar nada.';
+  String get tipDates => 'Lembra só de quando foi? Toque em \"Quando\" e escolha os dias, sem digitar nada.';
 
   @override
   String get recTitle => 'Gravador';

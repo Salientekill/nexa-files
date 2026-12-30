@@ -152,8 +152,9 @@ enum Tip { tools, select, photos, dates }
 
 /// Uma dica curta no lugar em que ela serve. Cada uma aparece uma vez, e só uma por vez que o app é aberto.
 class TipCard extends StatefulWidget {
-  const TipCard(this.tip, {super.key});
+  const TipCard(this.tip, {super.key, this.margin = const EdgeInsets.fromLTRB(12, 4, 12, 8)});
   final Tip tip;
+  final EdgeInsets margin;
 
   static Tip? _today; // a desta abertura do app
 
@@ -173,7 +174,7 @@ class _TipCardState extends State<TipCard> {
     if ((TipCard._today ??= tip) != tip) return const SizedBox.shrink();
     final l = context.l10n, scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      margin: widget.margin,
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 0),
       decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(16)),
       child: Row(
@@ -190,7 +191,7 @@ class _TipCardState extends State<TipCard> {
                   Tip.select => l.tipSelect,
                   Tip.photos => l.tipPhotos,
                   Tip.dates => l.tipDates,
-                }, style: TextStyle(color: scheme.onPrimaryContainer, height: 1.35)),
+                }, style: TextStyle(color: scheme.onSurface, height: 1.35)),
                 Wrap(
                   spacing: 16,
                   children: [

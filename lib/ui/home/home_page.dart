@@ -145,7 +145,7 @@ class HomePage extends StatelessWidget {
                     ),
                   ],
                 ),
-                const TipCard(Tip.tools),
+                const TipCard(Tip.tools, margin: EdgeInsets.symmetric(vertical: 8)),
                 const RecentTimeline(),
                 const SizedBox(height: 8),
                 const _Favorites(),

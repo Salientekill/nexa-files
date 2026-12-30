@@ -69,14 +69,14 @@ class _ArrivalCardState extends State<ArrivalCard> {
   Widget build(BuildContext context) {
     final e = _file, app = AppState.instance;
     if (e == null || app.arrivalSeen == arrivalKey(e)) return const SizedBox.shrink();
-    final l = context.l10n, scheme = Theme.of(context).colorScheme, ink = scheme.onPrimaryContainer;
+    final l = context.l10n, scheme = Theme.of(context).colorScheme, ink = scheme.onSurface;
     Widget action(IconData icon, String label, VoidCallback onTap) => ActionChip(
       avatar: LineIcon(icon, size: 16, color: scheme.primary),
       label: Text(
         label,
         style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w600),
       ),
-      backgroundColor: scheme.primary.withValues(alpha: .14),
+      color: WidgetStatePropertyAll(Color.alphaBlend(scheme.primary.withValues(alpha: .16), scheme.primaryContainer)),
       side: BorderSide.none,
       onPressed: onTap,
     );

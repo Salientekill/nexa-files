@@ -15560,7 +15560,7 @@ abstract class AppLocalizations {
   /// No description provided for @introFilesTitle.
   ///
   /// In pt, this message translates to:
-  /// **'Seus arquivos em um lugar só'**
+  /// **'Seus arquivos num lugar só'**
   String get introFilesTitle;
 
   /// No description provided for @introFilesText.
@@ -15644,7 +15644,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipDates.
   ///
   /// In pt, this message translates to:
-  /// **'Lembra só de quando foi? Toque em \"Modificado\" e escolha os dias, sem digitar nada.'**
+  /// **'Lembra só de quando foi? Toque em \"Quando\" e escolha os dias, sem digitar nada.'**
   String get tipDates;
 
   /// No description provided for @recTitle.

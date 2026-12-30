@@ -29,6 +29,16 @@ class SearchFilterBar extends StatelessWidget {
         children: [
           _chip(
             context,
+            icon: Icons.event_rounded,
+            label: f.days == null
+                ? context.l10n.whenTitle
+                : daysLabel(f.days!, context.l10n, Localizations.localeOf(context).toString()),
+            active: f.days != null,
+            onTap: () => _pickDays(context),
+            onClear: () => onChanged(f.copyWith(days: () => null)),
+          ),
+          _chip(
+            context,
             icon: Icons.sell_rounded,
             avatar: tag == null ? null : TagDot(tag.color, size: 12),
             label: tag?.name ?? context.l10n.tag,
@@ -51,16 +61,6 @@ class SearchFilterBar extends StatelessWidget {
             active: f.minBytes != null || f.maxBytes != null,
             onClear: () => onChanged(f.copyWith(minBytes: () => null, maxBytes: () => null)),
             onTap: () => _pickSize(context),
-          ),
-          _chip(
-            context,
-            icon: Icons.event_rounded,
-            label: f.days == null
-                ? context.l10n.analysisModified
-                : daysLabel(f.days!, context.l10n, Localizations.localeOf(context).toString()),
-            active: f.days != null,
-            onTap: () => _pickDays(context),
-            onClear: () => onChanged(f.copyWith(days: () => null)),
           ),
           if (!f.isEmpty)
             Padding(

@@ -9786,7 +9786,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tipPhotos => 'Pinch with two fingers to change the size of the photos.';
 
   @override
-  String get tipDates => 'Only remember when it was? Tap \"Modified\" and choose the days, no typing needed.';
+  String get tipDates => 'Only remember when it was? Tap \"When\" and choose the days, no typing needed.';
 
   @override
   String get recTitle => 'Recorder';

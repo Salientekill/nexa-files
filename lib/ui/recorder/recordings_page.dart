@@ -183,7 +183,12 @@ class _RecordingPageState extends State<RecordingPage> {
     final l = context.l10n, scheme = Theme.of(context).colorScheme, c = _player;
     return Scaffold(
       appBar: AppBar(
-        title: Text(nameWithoutExtension(_path)),
+        title: Text(
+          nameWithoutExtension(_path),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 16),
+        ),
         actions: [
           IconButton(tooltip: l.rename, icon: const LineIcon(Icons.edit_rounded), onPressed: _rename),
           IconButton(tooltip: l.delete, icon: const LineIcon(Icons.delete_outline_rounded), onPressed: _delete),

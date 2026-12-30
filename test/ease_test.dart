@@ -239,6 +239,6 @@ void main() {
     TipCard.reset();
     await tester.pumpWidget(app(const SizedBox()));
     await tester.pumpWidget(app(both));
-    expect(find.textContaining('Modificado'), findsOneWidget);
+    expect(find.textContaining('Quando'), findsOneWidget);
   });
 }

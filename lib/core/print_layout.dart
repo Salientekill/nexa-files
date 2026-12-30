@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 /// Papel da impressão de fotos, em milímetros, em pé.
 enum PrintPaper {
   a4(210, 297),
-  photo(100, 150),
+  photo(102, 152), // o 4 × 6 polegadas, que é o 10 × 15 das impressoras
   letter(216, 279);
 
   const PrintPaper(this.width, this.height);

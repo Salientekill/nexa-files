@@ -172,11 +172,7 @@ class _SimpleHomeState extends State<SimpleHome> {
                   const Expanded(
                     child: Text('Nexa Files', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                   ),
-                  IconButton(
-                    tooltip: l.settings,
-                    icon: const LineIcon(Icons.settings_rounded, size: 26),
-                    onPressed: _more,
-                  ),
+                  IconButton(tooltip: l.settings, icon: const LineIcon(Icons.tune_rounded, size: 26), onPressed: _more),
                 ],
               ),
               const SizedBox(height: 12),

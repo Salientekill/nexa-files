@@ -65,6 +65,10 @@ Toque em cada seção para abrir.
 - Fixar pastas e arquivos no topo, várias de uma vez; nomes em ordem natural
 - Renomear em lote, favoritos, atalho na tela inicial
 - Busca enquanto se digita, sem depender de acentos nem da ordem das palavras, com as últimas buscas
+- Busca pela data: um dia, de um dia a outro ou um atalho (ontem, mês passado), junto com tipo, tamanho e etiqueta
+- O último arquivo baixado fica no alto do início por um dia, para abrir, enviar ou mover
+- Modo simples, com letras e botões grandes e só o essencial
+- Imprimir PDF, textos e fotos, com até 9 fotos por folha (Android)
 - Seleção arrastando o dedo; cópias com pausa, continuação e fila
 - Widget da tela inicial com o espaço livre e atalhos (Android)
 - Organizar as páginas do PDF: mudar a ordem, girar, apagar, duplicar, extrair e inserir de outro PDF, foto ou scanner
@@ -95,6 +99,7 @@ Toque em cada seção para abrir.
 - Dividir um vídeo longo em partes para o status, sem refazer o vídeo (Android)
 - Tirar o áudio do vídeo, inteiro ou um trecho, e cortar uma música para toque, alarme ou notificação (Android)
 - Girar o vídeo gravado deitado, na hora e sem perder qualidade
+- Gravador de voz com a tela apagada, com marcas nos momentos importantes e passagem para texto (Android)
 - Corrigir nome, artista, álbum, faixa e capa de MP3, M4A, FLAC, OGG e Opus, em uma música ou na pasta inteira
 
 </details>

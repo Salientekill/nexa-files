@@ -232,7 +232,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                 title: Text(context.l10n.viewerExtractPages),
               ),
             ),
-          if (printable([widget.path]))
+          if (_pages > 0 && printable([widget.path]))
             PopupMenuItem(
               value: 'print',
               child: ListTile(leading: const LineIcon(Icons.print_rounded), title: Text(context.l10n.printTitle)),

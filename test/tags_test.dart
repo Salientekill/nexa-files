@@ -239,7 +239,7 @@ void main() {
   test('na busca, a etiqueta combina com os outros filtros e aceita pastas', () {
     final now = DateTime(2026, 12, 23);
     bool ok(SearchFilter f, String p, {bool isDir = false}) =>
-        f.matches(path: p, isDir: isDir, size: 10, modified: now, now: now);
+        f.matches(path: p, isDir: isDir, size: 10, modified: now);
     const f = SearchFilter(tag: 1, tagged: {'/a/x.pdf', '/a/pasta'});
     expect(f.isEmpty, isFalse);
     expect([ok(f, '/a/x.pdf'), ok(f, '/a/y.pdf'), ok(f, '/a/pasta', isDir: true)], [true, false, true]);

@@ -225,6 +225,7 @@ class PhotoBridge(private val activity: Activity) : MethodChannel.MethodCallHand
         val document = call.argument<Boolean>("document") == true
         val paper = if (w == 0 || h == 0 || w == 210 && h == 297) PrintAttributes.MediaSize.ISO_A4
         else if (w == 216 && h == 279) PrintAttributes.MediaSize.NA_LETTER
+        else if (w == 102 && h == 152) PrintAttributes.MediaSize.NA_INDEX_4X6
         else PrintAttributes.MediaSize("nexa_${w}x$h", "${w / 10} × ${h / 10} cm", (w * 1000 / 25.4).roundToInt(), (h * 1000 / 25.4).roundToInt())
         val attributes = PrintAttributes.Builder().setMediaSize(paper)
             .setResolution(PrintAttributes.Resolution("photo", "300 dpi", 300, 300))
