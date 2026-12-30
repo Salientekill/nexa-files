@@ -29,6 +29,7 @@ import '../vault/vault_open.dart';
 import '../photo_location_ui.dart' show withoutLocation;
 import '../shrink/shrink_photos_page.dart';
 import '../whatsapp/sticker_page.dart';
+import '../print/print_flow.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
 import '../widgets/line_icon.dart';
@@ -192,6 +193,7 @@ class _ImageViewerState extends State<ImageViewer> {
     'sticker' => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StickerPage(path: _path))),
     'rotate' => _rotate(),
     'ai' => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PhotoAiPage(path: _path))),
+    'print' => printFlow(context, [_path]),
     'setAs' => setAsFlow(context, _path),
     'details' => _details(),
     'delete' => _delete(),
@@ -273,6 +275,7 @@ class _ImageViewerState extends State<ImageViewer> {
                       PopupMenuItem(value: 'rotate', child: Text(context.l10n.viewerImageRotateSave)),
                     if (editableImageExts.contains(ext))
                       PopupMenuItem(value: 'ai', child: Text(context.l10n.photoAiTitle)),
+                    if (printable([path])) PopupMenuItem(value: 'print', child: Text(context.l10n.printTitle)),
                     if (Platform.isAndroid) PopupMenuItem(value: 'setAs', child: Text(context.l10n.viewerSetAs)),
                     PopupMenuItem(value: 'details', child: Text(context.l10n.details)),
                     PopupMenuItem(value: 'delete', child: Text(context.l10n.delete)),

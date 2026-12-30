@@ -145,6 +145,26 @@ FileHits _hits(Iterable<(IndexDir, String)> dirs, bool Function(DirFiles f, int 
 FileHits waFiles(StorageIndex idx, String root, WaKind kind) =>
     _hits(_folders(idx, root).where((f) => waKindOf(f.$1.name) == kind), (_, _) => true);
 
+/// Fotos e vídeos que chegaram (sem os enviados), mais novos primeiro.
+FileHits waReceived(StorageIndex idx, String root) {
+  final out = HitsBuilder();
+  void visit(IndexDir d, String p) {
+    if (d.name == 'Sent') return;
+    for (var i = 0; i < d.files.length; i++) {
+      final kind = d.files.kinds[i];
+      if (d.files.sizes[i] > 0 && (kind == FileKind.image.index || kind == FileKind.video.index)) out.add(d, p, i);
+    }
+    for (final c in d.dirs) {
+      visit(c, joinPath(p, c.name));
+    }
+  }
+
+  for (final (d, p) in _folders(idx, root)) {
+    if (const {WaKind.photos, WaKind.videos}.contains(waKindOf(d.name))) visit(d, p);
+  }
+  return out.done(FileHits.newest);
+}
+
 FileHits waOld(StorageIndex idx, String root, DateTime now) {
   final cutoff = now.subtract(const Duration(days: oldFileDays)).millisecondsSinceEpoch;
   return _hits(_folders(idx, root), (f, i) => f.mtimes[i] < cutoff);

@@ -16,8 +16,10 @@ import '../browser/entry_actions.dart';
 import '../settings_page.dart';
 import '../shell.dart';
 import '../update_prompt.dart';
+import '../tips.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
+import 'arrival_card.dart';
 import 'hub_tools.dart';
 import '../floating_nav_bar.dart';
 import '../../l10n/l10n.dart';
@@ -79,6 +81,7 @@ class HomePage extends StatelessWidget {
             child: ListView(
               padding: EdgeInsets.fromLTRB(12, 8, 12, pageEnd(context, extra: app.tasks.isEmpty ? 24 : 110)),
               children: [
+                const ArrivalCard(),
                 _Library(
                   onOpen: (k) => k == null ? _push(context, const AppsPage()) : _push(context, ItemsPage.kind(root, k)),
                 ),
@@ -142,6 +145,7 @@ class HomePage extends StatelessWidget {
                     ),
                   ],
                 ),
+                const TipCard(Tip.tools),
                 const RecentTimeline(),
                 const SizedBox(height: 8),
                 const _Favorites(),
@@ -399,13 +403,6 @@ class _RecentTimelineState extends State<RecentTimeline> {
     _onScreen = now;
   }
 
-  String _ago(DateTime d) {
-    final m = DateTime.now().difference(d).inMinutes;
-    if (m < 60) return context.l10n.homeMinutesAgo(m < 1 ? 1 : m);
-    if (m < 60 * 24) return context.l10n.homeHoursAgo(m ~/ 60);
-    return formatRelativeDate(d);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -450,7 +447,11 @@ class _RecentTimelineState extends State<RecentTimeline> {
     return LineRow(
       icon: FileIcon(path: e.path, isDir: false, size: 40),
       title: e.name,
-      subtitle: [AppState.instance.displayName(dir), formatBytes(e.size), _ago(e.modified)].join(' · '),
+      subtitle: [
+        AppState.instance.displayName(dir),
+        formatBytes(e.size),
+        agoText(context.l10n, e.modified),
+      ].join(' · '),
       onTap: () => openEntry(context, e, siblings: all),
       trailing: IconButton(
         tooltip: context.l10n.openFolder,

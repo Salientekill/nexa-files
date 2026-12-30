@@ -43,6 +43,7 @@ import '../viewers/text_editor.dart';
 import '../viewers/video_page.dart';
 import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
+import '../print/print_flow.dart';
 import '../widgets/common.dart';
 import '../speech/speech_page.dart';
 import '../widgets/line_icon.dart';
@@ -911,6 +912,15 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 onTap: () {
                   close();
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CastPage(path: e.path)));
+                },
+              ),
+            if (!e.isDir && printable([e.path]))
+              ListTile(
+                leading: const LineIcon(Icons.print_rounded),
+                title: Text(context.l10n.printTitle),
+                onTap: () {
+                  close();
+                  printFlow(context, [e.path]);
                 },
               ),
             ListTile(

@@ -26,6 +26,7 @@ import '../editors/quick_keys.dart';
 import '../editors/ts_check.dart';
 import '../editors/word_complete.dart';
 import '../vault/vault_open.dart';
+import '../print/print_flow.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
 
@@ -633,6 +634,7 @@ class _TextEditorState extends State<TextEditor> {
         'search' => _searchFiles(),
         'comment' => toggleLineComment(_ctrl, _comment!),
         'keys' => _showShortcuts(),
+        'print' => printText(context, _ctrl.text, widget.path),
         'wrap' => setState(() => _wrap = !_wrap),
         'bigger' => setState(() => _fontSize = (_fontSize + 2).clamp(10, 32)),
         'smaller' => setState(() => _fontSize = (_fontSize - 2).clamp(10, 32)),
@@ -710,6 +712,11 @@ class _TextEditorState extends State<TextEditor> {
             child: ListTile(leading: const LineIcon(Icons.history_rounded), title: Text(context.l10n.viewerRecent)),
           ),
         ],
+        if (printable([widget.path]))
+          PopupMenuItem(
+            value: 'print',
+            child: ListTile(leading: const LineIcon(Icons.print_rounded), title: Text(context.l10n.printTitle)),
+          ),
         PopupMenuItem(
           value: 'keys',
           child: ListTile(leading: const LineIcon(Icons.keyboard_rounded), title: Text(context.l10n.editorShortcuts)),

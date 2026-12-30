@@ -35,6 +35,8 @@ import '../network/lan_scan_page.dart';
 import '../network/nearby_page.dart';
 import '../network/wifi_share_page.dart';
 import '../photos/bad_photos_page.dart';
+import '../print/print_page.dart';
+import '../recorder/recorder_page.dart';
 import '../photos/collage_page.dart';
 import '../photos/heic_page.dart';
 import '../photos/hide_faces_page.dart';
@@ -233,6 +235,15 @@ List<HubTool> hubTools() {
         ToolCategory.media,
         speechFlow,
       ),
+      HubTool(
+        'recorder',
+        Icons.mic_rounded,
+        l.recTool,
+        const Color(0xFFF43F5E),
+        ToolCategory.media,
+        (c) => _push(c, const RecorderPage()),
+      ),
+      HubTool('print', Icons.print_rounded, l.printTool, const Color(0xFF3B82F6), ToolCategory.media, printPhotosFlow),
       HubTool(
         'whatsapp',
         Icons.forum_rounded,

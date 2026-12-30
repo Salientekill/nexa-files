@@ -80,12 +80,14 @@ Future<void> extractPdfPages(String path, List<int> pages, String out) async {
 }
 
 /// Um PDF com uma página por foto, cada página na largura do A4 e na proporção da foto.
-Future<void> imagesToPdf(List<PreparedImage> images, String out) async {
+Future<void> imagesToPdf(List<PreparedImage> images, String out) => _pagesToPdf(images, _a4Width, out);
+
+Future<void> _pagesToPdf(List<PreparedImage> images, double width, String out) async {
   await pdfrxFlutterInitialize(); // não é iniciado na abertura do app (main.dart)
   final docs = <PdfDocument>[];
   try {
     for (final (jpeg, w, h) in images) {
-      docs.add(await PdfDocument.createFromJpegData(jpeg, width: _a4Width, height: _a4Width * h / w, sourceName: 'p'));
+      docs.add(await PdfDocument.createFromJpegData(jpeg, width: width, height: width * h / w, sourceName: 'p'));
     }
     final dst = await PdfDocument.createNew(sourceName: baseName(out));
     docs.add(dst);
@@ -96,15 +98,9 @@ Future<void> imagesToPdf(List<PreparedImage> images, String out) async {
   }
 }
 
-/// Um PDF de uma página do tamanho do papel: [width] milímetros de largura, com a foto de ponta a ponta. Impresso em
+/// Um PDF com uma folha por foto, no tamanho do papel: [width] milímetros de largura, de ponta a ponta. Impresso em
 /// 100%, sai na medida certa.
-Future<void> photoToPdf(Uint8List jpeg, int w, int h, int width, String out) async {
-  await pdfrxFlutterInitialize();
-  final points = width / 25.4 * 72;
-  final doc = await PdfDocument.createFromJpegData(jpeg, width: points, height: points * h / w, sourceName: 'foto');
-  try {
-    await writeAtomic(out, await doc.encodePdf());
-  } finally {
-    await doc.dispose();
-  }
-}
+Future<void> sheetsToPdf(List<PreparedImage> sheets, int width, String out) =>
+    _pagesToPdf(sheets, width / 25.4 * 72, out);
+
+Future<void> photoToPdf(Uint8List jpeg, int w, int h, int width, String out) => sheetsToPdf([(jpeg, w, h)], width, out);

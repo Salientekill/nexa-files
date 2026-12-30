@@ -116,6 +116,8 @@ class Settings {
     this.memoryNotice = false,
     this.photoMap = false,
     this.spaceNotice = true,
+    this.simple = false,
+    this.tips = true,
     this.backupBeforeUninstall = false,
     this.appBackupDir = '',
     this.offerCleanAppFolders = true,
@@ -184,6 +186,8 @@ class Settings {
   final bool respectNomedia; // listas de Imagens/Vídeos/Áudio ignoram pastas com .nomedia
   final bool hideStickers; // Imagens sem as pastas de figurinhas (WhatsApp Stickers…), que lotam a lista
   final bool memoryNotice; // aviso de manhã quando há fotos deste dia em outros anos
+  final bool simple; // modo simples: letras e botões grandes, só o essencial
+  final bool tips; // dicas curtas, uma por vez
   final bool spaceNotice; // aviso quando o armazenamento chega a 90%
   final bool photoMap; // a pessoa aceitou que o desenho do mapa venha da internet
   final bool backupBeforeUninstall; // copia o APK antes de desinstalar
@@ -254,6 +258,8 @@ class Settings {
     bool? memoryNotice,
     bool? photoMap,
     bool? spaceNotice,
+    bool? simple,
+    bool? tips,
     bool? backupBeforeUninstall,
     String? appBackupDir,
     bool? offerCleanAppFolders,
@@ -321,6 +327,8 @@ class Settings {
     memoryNotice: memoryNotice ?? this.memoryNotice,
     photoMap: photoMap ?? this.photoMap,
     spaceNotice: spaceNotice ?? this.spaceNotice,
+    simple: simple ?? this.simple,
+    tips: tips ?? this.tips,
     backupBeforeUninstall: backupBeforeUninstall ?? this.backupBeforeUninstall,
     appBackupDir: appBackupDir ?? this.appBackupDir,
     offerCleanAppFolders: offerCleanAppFolders ?? this.offerCleanAppFolders,
@@ -390,6 +398,8 @@ class Settings {
     'memoryNotice': memoryNotice,
     'photoMap': photoMap,
     'spaceNotice': spaceNotice,
+    'simple': simple,
+    'tips': tips,
     'backupBeforeUninstall': backupBeforeUninstall,
     'appBackupDir': appBackupDir,
     'offerCleanAppFolders': offerCleanAppFolders,
@@ -466,6 +476,8 @@ class Settings {
       memoryNotice: j['memoryNotice'] as bool? ?? d.memoryNotice,
       photoMap: j['photoMap'] as bool? ?? d.photoMap,
       spaceNotice: j['spaceNotice'] as bool? ?? d.spaceNotice,
+      simple: j['simple'] as bool? ?? d.simple,
+      tips: j['tips'] as bool? ?? d.tips,
       backupBeforeUninstall: j['backupBeforeUninstall'] as bool? ?? d.backupBeforeUninstall,
       appBackupDir: j['appBackupDir'] as String? ?? d.appBackupDir,
       offerCleanAppFolders: j['offerCleanAppFolders'] as bool? ?? d.offerCleanAppFolders,
@@ -608,6 +620,9 @@ class AppState extends ChangeNotifier {
   int sideTab = -1; // a janela do outro painel, com dois lado a lado
   bool sideLeft = false; // ela fica à esquerda
   List<String> homeHidden = const []; // cartões recolhidos no Início ('recent', 'bookmarks')
+  final firstRun = ValueNotifier(false); // acabou de instalar: mostra as telas de boas-vindas
+  List<String>? tipsSeen; // dicas já vistas; null até carregar
+  String arrivalSeen = ''; // o cartão "Acabou de chegar" que a pessoa fechou
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
@@ -644,8 +659,11 @@ class AppState extends ChangeNotifier {
   Future<void> load() async {
     final dir = await getApplicationSupportDirectory();
     _file = File(joinPath(dir.path, 'settings.json'));
+    tipsSeen = const [];
     try {
-      if (await _file!.exists()) {
+      if (!await _file!.exists()) {
+        firstRun.value = true;
+      } else {
         final j = jsonDecode(await _file!.readAsString()) as Map<String, dynamic>;
         settings = Settings.fromJson((j['settings'] as Map?)?.cast<String, dynamic>() ?? const {});
         knownHosts = readKnownHostsMap(j['knownHosts']);
@@ -665,6 +683,9 @@ class AppState extends ChangeNotifier {
         sideLeft = j['sideLeft'] == true;
         homeTools = (j['homeTools'] as List?)?.cast<String>();
         homeHidden = strings('homeHidden');
+        tipsSeen = strings('tipsSeen');
+        firstRun.value = j['introPending'] == true;
+        arrivalSeen = j['arrivalSeen'] as String? ?? '';
         servers = [for (final s in j['servers'] as List? ?? const []) ?_readServer(s)];
       }
     } on Object catch (e) {
@@ -759,6 +780,9 @@ class AppState extends ChangeNotifier {
       'sideLeft': sideLeft,
       'homeTools': ?homeTools,
       'homeHidden': homeHidden,
+      'arrivalSeen': arrivalSeen,
+      'tipsSeen': tipsSeen ?? const <String>[],
+      if (firstRun.value) 'introPending': true,
       'servers': [for (final s in servers) s.toJson()],
       'knownHosts': knownHosts,
     };
@@ -859,6 +883,24 @@ class AppState extends ChangeNotifier {
   void toggleHomeSection(String id) {
     homeHidden = List.unmodifiable(homeHidden.contains(id) ? homeHidden.where((s) => s != id) : [...homeHidden, id]);
     notifyListeners();
+    _save();
+  }
+
+  void introDone() {
+    firstRun.value = false;
+    _save();
+  }
+
+  bool wantsTip(String id) => settings.tips && tipsSeen != null && !tipsSeen!.contains(id);
+
+  void tipSeen(String id, {bool noMore = false}) {
+    tipsSeen = [...?tipsSeen, id];
+    if (noMore) return updateSettings(settings.copyWith(tips: false));
+    _save();
+  }
+
+  void dismissArrival(String key) {
+    arrivalSeen = key;
     _save();
   }
 

@@ -35,6 +35,8 @@ import '../photos/collage_page.dart';
 import '../photos/memory_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/music_library_page.dart';
+import '../print/print_flow.dart';
+import '../tips.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
 import '../widgets/run_each.dart';
@@ -91,6 +93,8 @@ Iterable<AnalysisItem> Function(StorageIndex) _underList(String path) =>
     (i) => filesUnder(i, path);
 Iterable<AnalysisItem> Function(StorageIndex) _waList(String root, WaKind kind) =>
     (i) => waFiles(i, root, kind);
+Iterable<AnalysisItem> Function(StorageIndex) _waReceivedList(String root) =>
+    (i) => waReceived(i, root);
 Iterable<AnalysisItem> Function(StorageIndex) _waOldList(String root) =>
     (i) => waOld(i, root, DateTime.now());
 Iterable<AnalysisItem> Function(StorageIndex) _waCopiesList(String root) =>
@@ -104,7 +108,7 @@ List<AnalysisItem> Function(StorageIndex, QueryContext) _apkList(String root) =>
     (i, _) => apkFiles(i.nodeAt(root)!, root).page(0, 300);
 
 String _filterKey(SearchFilter f) =>
-    '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.modified.name}:'
+    '${f.kind?.name}:${f.minBytes}:${f.maxBytes}:${f.days?.from.millisecondsSinceEpoch}-${f.days?.to.millisecondsSinceEpoch}:'
     '${f.tag == null ? '' : '${f.tag}@${Tags.instance.revision}'}';
 
 /// O filtro com os caminhos da etiqueta de agora, para levar ao isolate.
@@ -278,6 +282,17 @@ class ItemsPage extends StatefulWidget {
     subtitle,
     (r) => _page(root, 'wa:$root:${kind.name}', _waList(root, kind), r),
     kind: kind == WaKind.photos ? FileKind.image : null,
+    live: true,
+  );
+
+  /// As fotos e os vídeos que chegaram pelo WhatsApp, numa galeria só.
+  factory ItemsPage.whatsAppReceived(String root) => ItemsPage._(
+    ItemsMode.recent,
+    root,
+    'WhatsApp',
+    currentL10n.simpleWhatsApp,
+    (r) => _page(root, 'wareceived:$root', _waReceivedList(root), r),
+    kind: FileKind.image,
     live: true,
   );
 
@@ -1023,11 +1038,19 @@ class _ItemsPageState extends State<ItemsPage> {
               )
             : null,
         body: !widget.filterable
-            ? _body(items)
+            ? widget.mode == ItemsMode.kind && widget.kind == FileKind.image && !selecting
+                  ? Column(
+                      children: [
+                        const TipCard(Tip.photos),
+                        Expanded(child: _body(items)),
+                      ],
+                    )
+                  : _body(items)
             : Column(
                 children: [
                   SearchFilterBar(filter: _filter, onChanged: _setFilter),
                   if (_typed) SizedBox(height: 2, child: _busy ? const LinearProgressIndicator(minHeight: 2) : null),
+                  if (_idle) const TipCard(Tip.dates),
                   Expanded(child: _body(items)),
                 ],
               ),
@@ -1053,6 +1076,7 @@ class _ItemsPageState extends State<ItemsPage> {
             paths.length <= collageMax &&
             paths.every((p) => collageExts.contains(extensionOf(p))))
           (Icons.auto_awesome_mosaic_rounded, context.l10n.collageTitle, () => openCollage(context, paths)),
+        if (printable(paths)) (Icons.print_rounded, context.l10n.printTitle, () => printFlow(context, paths)),
         (Icons.delete_outline_rounded, context.l10n.delete, () => _delete(paths)),
       ]),
     );

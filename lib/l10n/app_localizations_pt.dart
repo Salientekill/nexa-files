@@ -5827,21 +5827,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get coreModifiedAny => 'Qualquer data';
-
-  @override
-  String get coreModifiedToday => 'Hoje';
-
-  @override
-  String get coreModifiedWeek => 'Últimos 7 dias';
-
-  @override
-  String get coreModifiedMonth => 'Últimos 30 dias';
-
-  @override
-  String get coreModifiedYear => 'Último ano';
-
-  @override
   String coreSharedTextName(String date) {
     return 'Texto $date';
   }
@@ -9610,4 +9595,307 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get appsUnusedTool => 'Apps sem uso';
+
+  @override
+  String get whenTitle => 'Quando';
+
+  @override
+  String get whenWeek => 'Esta semana';
+
+  @override
+  String get whenLastMonth => 'Mês passado';
+
+  @override
+  String get whenPick => 'Escolha um dia no calendário';
+
+  @override
+  String whenRange(String from, String to) {
+    return '$from a $to';
+  }
+
+  @override
+  String whenSearchRange(String from, String to) {
+    return 'Buscar de $from a $to';
+  }
+
+  @override
+  String whenSearchDay(String day) {
+    return 'Buscar em $day';
+  }
+
+  @override
+  String get arrivalTitle => 'Acabou de chegar';
+
+  @override
+  String get arrivalDismiss => 'Dispensar';
+
+  @override
+  String get arrivalSend => 'Enviar';
+
+  @override
+  String get arrivalMove => 'Mover';
+
+  @override
+  String get printTitle => 'Imprimir';
+
+  @override
+  String get printTool => 'Imprimir fotos';
+
+  @override
+  String get printPick => 'Escolha as fotos';
+
+  @override
+  String printTooMany(int n) {
+    return 'Só as primeiras $n fotos foram abertas.';
+  }
+
+  @override
+  String get printPerSheet => 'Fotos por folha';
+
+  @override
+  String get printPaper => 'Papel';
+
+  @override
+  String get printLetter => 'Carta';
+
+  @override
+  String get printFill => 'Preencher o espaço';
+
+  @override
+  String get printFillHint => 'Corta um pouco as bordas da foto';
+
+  @override
+  String printCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n fotos', one: '1 foto');
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'em $n folhas.', one: 'em 1 folha.');
+    return '$_temp0';
+  }
+
+  @override
+  String get printNext => 'A impressora é escolhida na próxima tela, do Android.';
+
+  @override
+  String printSheetOf(int n, int total) {
+    return 'Folha $n de $total';
+  }
+
+  @override
+  String get printGo => 'Continuar';
+
+  @override
+  String get printPreparing => 'Preparando a impressão…';
+
+  @override
+  String get printJob => 'Fotos';
+
+  @override
+  String get printCannotOpen => 'Não foi possível abrir as fotos';
+
+  @override
+  String get printTextTooBig => 'Este texto é grande demais para imprimir.';
+
+  @override
+  String get printEmpty => 'Não há nada para imprimir.';
+
+  @override
+  String get printLocked => 'Este PDF tem senha e não pode ser impresso por aqui.';
+
+  @override
+  String printFailed(String reason) {
+    return 'Não foi possível imprimir. $reason';
+  }
+
+  @override
+  String get simpleTitle => 'Modo simples';
+
+  @override
+  String get simpleHint => 'Letras e botões grandes, só com o essencial';
+
+  @override
+  String get simpleLeave => 'Voltar ao modo normal';
+
+  @override
+  String get simpleLeaveHint => 'Com todas as ferramentas';
+
+  @override
+  String get simpleWhatsApp => 'Fotos e vídeos recebidos';
+
+  @override
+  String get simpleClean => 'Limpar';
+
+  @override
+  String get simpleCleanHint => 'Ver o que ocupa espaço';
+
+  @override
+  String simpleCanFree(String size) {
+    return 'Liberar $size';
+  }
+
+  @override
+  String simplePhotos(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text fotos', one: '$text foto');
+    return '$_temp0';
+  }
+
+  @override
+  String simpleVideos(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text vídeos', one: '$text vídeo');
+    return '$_temp0';
+  }
+
+  @override
+  String simpleFiles(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text arquivos', one: '$text arquivo');
+    return '$_temp0';
+  }
+
+  @override
+  String get introSkip => 'Pular';
+
+  @override
+  String get introNext => 'Continuar';
+
+  @override
+  String get introStart => 'Começar';
+
+  @override
+  String get introFilesTitle => 'Seus arquivos em um lugar só';
+
+  @override
+  String get introFilesText =>
+      'Fotos, vídeos, documentos e músicas separados por tipo. A lupa acha qualquer um pelo nome, pelo tipo ou pela data.';
+
+  @override
+  String get introStatusTitle => 'Salve status antes que sumam';
+
+  @override
+  String get introStatusText => 'Veja o status no WhatsApp e volte aqui: ele estará na tela, pronto para guardar.';
+
+  @override
+  String get introSendTitle => 'Passe arquivos para o celular';
+
+  @override
+  String get introSendText => 'Com os dois na mesma rede, sem cabo e sem depender da internet.';
+
+  @override
+  String get introCleanTitle => 'Libere espaço sem medo';
+
+  @override
+  String get introCleanText => 'Veja o que ocupa mais espaço. Nada é apagado sem você conferir.';
+
+  @override
+  String get tipsTitle => 'Dicas';
+
+  @override
+  String get tipsHint => 'Uma dica curta de vez em quando, no lugar em que ela serve';
+
+  @override
+  String get tipNoMore => 'Não mostrar dicas';
+
+  @override
+  String get tipTools => 'Toque em \"Todas\" para ver as outras ferramentas e escolher quais ficam aqui.';
+
+  @override
+  String get tipSelect => 'Segure um arquivo e deslize o dedo para marcar vários de uma vez.';
+
+  @override
+  String get tipPhotos => 'Junte ou afaste dois dedos na tela para mudar o tamanho das fotos.';
+
+  @override
+  String get tipDates => 'Lembra só de quando foi? Toque em \"Modificado\" e escolha os dias, sem digitar nada.';
+
+  @override
+  String get recTitle => 'Gravador';
+
+  @override
+  String get recTool => 'Gravador de voz';
+
+  @override
+  String get recName => 'Gravação';
+
+  @override
+  String get recReady => 'Toque no microfone para gravar';
+
+  @override
+  String get recOn => 'Gravando';
+
+  @override
+  String get recPaused => 'Em pausa';
+
+  @override
+  String get recSaving => 'Salvando…';
+
+  @override
+  String get recSaved => 'Gravação salva.';
+
+  @override
+  String get recStart => 'Gravar';
+
+  @override
+  String get recStop => 'Terminar e salvar';
+
+  @override
+  String get recPause => 'Pausar';
+
+  @override
+  String get recResume => 'Continuar gravando';
+
+  @override
+  String get recListen => 'Ouvir';
+
+  @override
+  String get recMarkNow => 'Marcar este momento';
+
+  @override
+  String recMark(int n) {
+    return 'Marca $n';
+  }
+
+  @override
+  String get recMarkName => 'Nome da marca';
+
+  @override
+  String recMarks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n marcas', one: '1 marca');
+    return '$_temp0';
+  }
+
+  @override
+  String get recList => 'Gravações';
+
+  @override
+  String get recNone => 'Nenhuma gravação ainda';
+
+  @override
+  String recNoneHint(String path) {
+    return 'O que você gravar fica em $path.';
+  }
+
+  @override
+  String get recCannotList => 'Não foi possível abrir as gravações';
+
+  @override
+  String get recToText => 'Transformar em texto';
+
+  @override
+  String get recNeedMic => 'Para gravar, permita o uso do microfone.';
+
+  @override
+  String get recFailed => 'Não foi possível gravar. Outro app pode estar usando o microfone.';
+
+  @override
+  String recRecovered(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n gravações interrompidas foram recuperadas.',
+      one: 'Uma gravação interrompida foi recuperada.',
+    );
+    return '$_temp0';
+  }
 }

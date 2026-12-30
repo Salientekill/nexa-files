@@ -21,6 +21,8 @@ import '../settings_page.dart';
 import '../shell.dart';
 import '../analysis/analysis_page.dart';
 import '../floating_nav_bar.dart';
+import '../print/print_flow.dart';
+import '../tips.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
 import 'browser_controller.dart';
@@ -331,6 +333,7 @@ class _BrowserPaneState extends State<BrowserPane> {
                       },
                     ),
                   // Durante o arrasto ela fica: sumir no meio faria a lista subir debaixo do dedo.
+                  if (!selecting && !_searching && !_desktop) const TipCard(Tip.select),
                   if (_app.clipboard != null && (!selecting || _dragging)) PasteBar(targetDir: t.path),
                   Expanded(
                     child: _split
@@ -513,6 +516,11 @@ class _BrowserPaneState extends State<BrowserPane> {
             },
             child: Text(context.l10n.details),
           ),
+          if (t.selectedEntries.every((e) => !e.isDir) && printable([for (final e in t.selectedEntries) e.path]))
+            PopupMenuItem(
+              value: () => printFlow(context, [for (final e in t.selectedEntries) e.path]),
+              child: Text(context.l10n.printTitle),
+            ),
         ],
       ),
     ],

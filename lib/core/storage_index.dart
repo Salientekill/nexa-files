@@ -216,23 +216,16 @@ class StorageIndex {
   }
 
   /// Busca por nome (sem diferenciar maiúsculas), como [searchByName], mas sem tocar no disco.
-  List<AnalysisItem> search(
-    String path,
-    String query, {
-    SearchFilter filter = const SearchFilter(),
-    int limit = 3000,
-    DateTime? now,
-  }) {
+  List<AnalysisItem> search(String path, String query, {SearchFilter filter = const SearchFilter(), int limit = 3000}) {
     final start = nodeAt(path);
     if (start == null) return const [];
-    final at = now ?? DateTime.now();
     final q = NameQuery(query);
     final out = <AnalysisItem>[];
     _visit(start, path, (d, dirPath) {
       if (out.length >= limit) return;
       if (!identical(d, start) && q.matches(d.name)) {
         final m = _date(d.mtime);
-        if (filter.matches(path: dirPath, isDir: true, size: 0, modified: m, now: at)) {
+        if (filter.matches(path: dirPath, isDir: true, size: 0, modified: m)) {
           out.add(AnalysisItem(path: dirPath, size: 0, isDir: true, modified: m));
         }
       }
@@ -240,7 +233,7 @@ class StorageIndex {
         final name = d.files.name(i);
         if (!q.matches(name)) continue;
         final item = _item(d, dirPath, i);
-        if (filter.matches(path: item.path, isDir: false, size: item.size, modified: item.modified!, now: at)) {
+        if (filter.matches(path: item.path, isDir: false, size: item.size, modified: item.modified!)) {
           out.add(item);
         }
       }

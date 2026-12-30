@@ -7,8 +7,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
 import android.net.wifi.WifiNetworkSuggestion
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +29,8 @@ import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.text.StaticLayout
+import android.text.TextPaint
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -50,7 +57,11 @@ class PhotoBridge(private val activity: Activity) : MethodChannel.MethodCallHand
                 "wifi" -> result.success(wifi(call))
                 "copySecret" -> { copySecret(requireNotNull(call.argument("text"))); result.success(null) }
                 "contact" -> { contact(call); result.success(null) }
-                "print" -> { print(call); result.success(null) }
+                "print" -> print(call, result)
+                "textPdf" -> background(result) {
+                    textPdf(File(need(call, "path")), File(need(call, "out")), call.argument<Boolean>("mono") == true)
+                    null
+                }
                 "widgetPhotos" -> background(result) {
                     PhotoWidget.save(activity, call.argument<List<String>>("favorites").orEmpty(), call.argument<List<String>>("hidden").orEmpty())
                     null
@@ -143,25 +154,92 @@ class PhotoBridge(private val activity: Activity) : MethodChannel.MethodCallHand
     }
 
     /** Abre a tela de impressão com o PDF em "path". "width" e "height": o papel, em milímetros (0 = A4). */
+    private fun need(call: MethodCall, key: String) = requireNotNull(call.argument<String>(key))
+
+    /** O texto em páginas A4, para o papel. Linhas compridas quebram. */
+    private fun textPdf(from: File, out: File, mono: Boolean) {
+        val text = from.readText().replace("\t", "    ")
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = if (mono) 9f else 11f
+            typeface = if (mono) Typeface.MONOSPACE else Typeface.DEFAULT
+            color = Color.BLACK
+        }
+        val width = 595
+        val height = 842
+        val edge = 48f
+        val room = height - 2 * edge
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, (width - 2 * edge).toInt())
+            .setLineSpacing(0f, 1.15f).setIncludePad(false).build()
+        val pdf = PdfDocument()
+        try {
+            var line = 0
+            var number = 1
+            while (line < layout.lineCount) {
+                val top = layout.getLineTop(line)
+                var end = line
+                while (end < layout.lineCount && layout.getLineBottom(end) - top <= room) end++
+                if (end == line) end++
+                val page = pdf.startPage(PdfDocument.PageInfo.Builder(width, height, number++).create())
+                page.canvas.apply {
+                    // Só as linhas desta página: a de baixo não pode aparecer pela metade.
+                    translate(edge, edge - top)
+                    clipRect(0f, top.toFloat(), width - 2 * edge, layout.getLineBottom(end - 1).toFloat())
+                    layout.draw(this)
+                }
+                pdf.finishPage(page)
+                line = end
+            }
+            FileOutputStream(out).use { pdf.writeTo(it) }
+        } finally {
+            pdf.close()
+        }
+    }
+
+    private fun print(call: MethodCall, result: MethodChannel.Result) {
+        if (call.argument<Boolean>("document") != true) {
+            print(call)
+            return result.success(null)
+        }
+        // Um PDF com senha abriria a tela de impressão só para falhar nela.
+        io.execute {
+            val locked = try {
+                PdfRenderer(ParcelFileDescriptor.open(File(need(call, "path")), ParcelFileDescriptor.MODE_READ_ONLY)).close()
+                false
+            } catch (e: SecurityException) {
+                true
+            } catch (e: Exception) {
+                false // o Android decide na tela dele
+            }
+            main.post {
+                if (locked) return@post result.error("locked", null, null)
+                runCatching { print(call) }.fold({ result.success(null) }, { result.error("photos", it.message, null) })
+            }
+        }
+    }
+
     private fun print(call: MethodCall) {
         val file = File(requireNotNull(call.argument<String>("path")))
         val name = call.argument<String>("name") ?: file.name
         val w = call.argument<Int>("width") ?: 0
         val h = call.argument<Int>("height") ?: 0
-        val paper = if (w == 0 || h == 0) PrintAttributes.MediaSize.ISO_A4 else
-            PrintAttributes.MediaSize("nexa_${w}x$h", "${w / 10} × ${h / 10} cm", (w * 1000 / 25.4).roundToInt(), (h * 1000 / 25.4).roundToInt())
+        val document = call.argument<Boolean>("document") == true
+        val paper = if (w == 0 || h == 0 || w == 210 && h == 297) PrintAttributes.MediaSize.ISO_A4
+        else if (w == 216 && h == 279) PrintAttributes.MediaSize.NA_LETTER
+        else PrintAttributes.MediaSize("nexa_${w}x$h", "${w / 10} × ${h / 10} cm", (w * 1000 / 25.4).roundToInt(), (h * 1000 / 25.4).roundToInt())
         val attributes = PrintAttributes.Builder().setMediaSize(paper)
             .setResolution(PrintAttributes.Resolution("photo", "300 dpi", 300, 300))
             .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build()
-        (activity.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(name, FilePrint(file, name), attributes)
+        (activity.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(name, FilePrint(file, name, document), attributes)
     }
 
-    private class FilePrint(private val file: File, private val name: String) : PrintDocumentAdapter() {
+    private class FilePrint(private val file: File, private val name: String, private val document: Boolean) : PrintDocumentAdapter() {
         override fun onLayout(
             old: PrintAttributes?, new: PrintAttributes, cancel: CancellationSignal, callback: LayoutResultCallback, extras: Bundle?,
         ) {
             if (cancel.isCanceled) return callback.onLayoutCancelled()
-            val info = PrintDocumentInfo.Builder(name).setContentType(PrintDocumentInfo.CONTENT_TYPE_PHOTO).build()
+            val info = PrintDocumentInfo.Builder(name).setContentType(
+                if (document) PrintDocumentInfo.CONTENT_TYPE_DOCUMENT else PrintDocumentInfo.CONTENT_TYPE_PHOTO,
+            ).build()
             callback.onLayoutFinished(info, old != new)
         }
 
