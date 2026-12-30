@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show max;
 
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
@@ -28,6 +28,7 @@ import '../widgets/folder_picker_page.dart';
 import 'now_playing.dart';
 import 'player_menu.dart';
 import 'subtitle_files.dart';
+import 'subtitle_style.dart';
 import 'video_controls.dart';
 import 'video_tracks.dart';
 import '../widgets/line_icon.dart';
@@ -58,6 +59,7 @@ class _VideoPageState extends State<VideoPage> {
   // Legendas: arquivo .srt/.vtt ao lado ou faixa embutida (MKV/MP4); áudio: faixa escolhida.
   bool _hasExternalSubs = false;
   String? _externalSubName;
+  List<Caption> _externalSubs = const []; // para mandar junto à TV
   MediaTracks _tracks = const MediaTracks();
   int _audioTrack = 0, _subtitle = subtitleOff;
   String _embeddedText = '';
@@ -223,33 +225,6 @@ class _VideoPageState extends State<VideoPage> {
     ResumeStore.save(_current, v.position, v.duration);
   }
 
-  /// Legenda com o mesmo nome do vídeo (filme.srt, .vtt, .ass, .ssa, .smi), se existir.
-  Future<ClosedCaptionFile>? _subtitleFor(String path) {
-    final dot = path.lastIndexOf('.');
-    final stem = dot > 0 ? path.substring(0, dot) : path;
-    for (final ext in [
-      for (final e in subtitleExts) ...[e, e.toUpperCase()],
-    ]) {
-      final f = File('$stem.$ext');
-      if (!f.existsSync()) continue;
-      _externalSubName = baseName(f.path);
-      return _captionFile(f);
-    }
-    return null;
-  }
-
-  Future<ClosedCaptionFile> _captionFile(File f) => f.readAsBytes().then((bytes) {
-    // Muitas legendas brasileiras antigas são Latin-1, não UTF-8.
-    final text = utf8.decode(bytes, allowMalformed: true);
-    final fixed = text.contains('�') ? latin1.decode(bytes) : text;
-    return switch (extensionOf(f.path)) {
-      'vtt' => WebVTTCaptionFile(fixed),
-      'ass' || 'ssa' => AssCaptionFile(fixed),
-      'smi' || 'sami' => SmiCaptionFile(fixed),
-      _ => SubRipCaptionFile(fixed),
-    };
-  });
-
   /// "Importar legenda…": .srt/.vtt/.ass/.smi de qualquer pasta, aplicada sem reabrir o vídeo.
   Future<void> _importSubtitle(VideoPlayerController c) async {
     final picked = await pickFilesInFolders(
@@ -260,23 +235,43 @@ class _VideoPageState extends State<VideoPage> {
     );
     final path = picked?.firstOrNull;
     if (path == null || !mounted || !identical(c, _ctrl)) return;
-    await c.setClosedCaptionFile(_captionFile(File(path)));
-    if (!mounted) return;
+    final ClosedCaptionFile captions;
+    try {
+      captions = await readCaptions(File(path));
+    } on Object catch (e) {
+      debugPrint('legenda: $e');
+      if (mounted) showSnack(context, context.l10n.timelineOpenFailed(baseName(path)));
+      return;
+    }
+    final video = _current;
+    await c.setClosedCaptionFile(Future.value(captions));
+    // Do cofre: o nome do vídeo e a legenda não podem ficar guardados fora dele. De um stream, o endereço pode levar a
+    // senha da sessão e nunca seria o mesmo.
+    if (!widget.isStream && !VaultOpen.contains(video)) {
+      await SubtitleStore.save(video, path);
+      await TrackStore.save(video, _audioTrack, subtitleExternal);
+    }
+    if (!mounted || !identical(c, _ctrl)) return;
     setState(() {
       _externalSubName = baseName(path);
       _hasExternalSubs = true;
+      _externalSubs = captions.captions;
       _subtitle = subtitleExternal;
     });
     if (_tracks.subtitles.isNotEmpty) c.setSubtitleTracks(const []);
   }
 
+  int _loading = 0;
+
   Future<void> _load(int i, {Duration? at}) async {
+    final load = ++_loading;
     _saveResume();
     final old = _ctrl;
     final path = _queue[i];
     // Do cofre: o nome decifrado não vai para video_seen.json, que não é cifrado.
     if (!widget.isStream && !VaultOpen.contains(path)) unawaited(VideoSeen.markSeen(path));
-    final subs = widget.isStream ? null : _subtitleFor(path);
+    final found = widget.isStream ? null : await captionsFor(path).catchError((_) => null), subs = found?.captions;
+    if (!mounted || load != _loading) return; // trocou de vídeo enquanto a legenda abria
     final c = widget.isStream
         ? VideoPlayerController.networkUrl(
             Uri.parse(path),
@@ -284,13 +279,17 @@ class _VideoPageState extends State<VideoPage> {
           )
         : VideoPlayerController.file(
             File(path),
-            closedCaptionFile: subs,
+            closedCaptionFile: subs == null ? null : Future.value(subs),
             videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _background),
           );
+    // A fila da pasta pode ter chegado durante a espera, com este vídeo em outra posição.
+    final now = _queue.indexOf(path);
     setState(() {
-      _index = i;
+      _index = now < 0 ? i : now;
       _ctrl = c;
       _hasExternalSubs = subs != null;
+      _externalSubName = found?.name;
+      _externalSubs = subs?.captions ?? const [];
       _tracks = const MediaTracks();
       _embeddedText = '';
       _ended = false;
@@ -395,7 +394,10 @@ class _VideoPageState extends State<VideoPage> {
     if (choice == null || !mounted || !identical(c, _ctrl)) return;
     if (choice.$2 == subtitleImport) return _importSubtitle(c);
     _applyTracks(c, choice.$1, choice.$2);
-    if (!VaultOpen.contains(_current)) unawaited(TrackStore.save(_current, choice.$1, choice.$2)); // idem
+    // Idem: nem do cofre, nem de stream.
+    if (!widget.isStream && !VaultOpen.contains(_current)) {
+      unawaited(TrackStore.save(_current, choice.$1, choice.$2));
+    }
   }
 
   String _captionText(VideoPlayerValue v) => switch (_subtitle) {
@@ -643,7 +645,16 @@ class _VideoPageState extends State<VideoPage> {
             child: ClipRect(child: _video(v, c)),
           ),
           if (_captionText(v).isNotEmpty)
-            Positioned(left: 24, right: 24, bottom: _controls && !_pip ? 96 : 24, child: _caption(_captionText(v))),
+            Positioned(
+              left: 24,
+              right: 24,
+              // Até 70% da tela para cima; com os controles à vista, nunca atrás deles.
+              bottom: max(
+                _controls && !_pip ? 96 : 24,
+                24 + AppState.instance.settings.subtitleLift * MediaQuery.sizeOf(context).height * .7,
+              ),
+              child: _caption(_captionText(v)),
+            ),
           if (_feedback != null && !_pip)
             Align(
               alignment: const Alignment(0, -.45), // acima do botão de play
@@ -758,19 +769,8 @@ class _VideoPageState extends State<VideoPage> {
 
   Widget _caption(String text) {
     final s = AppState.instance.settings;
-    final style = TextStyle(
-      color: Color(s.subtitleColor),
-      fontSize: (_pip ? 11 : 18) * s.subtitleScale,
-      shadows: s.subtitleBox ? null : const [Shadow(blurRadius: 4), Shadow(blurRadius: 8)],
-    );
-    final label = Text(text, textAlign: TextAlign.center, style: style);
-    if (!s.subtitleBox) return label;
     return Center(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
-        child: label,
-      ),
+      child: SubtitleText(text, settings: s, base: _pip ? 11 : 18),
     );
   }
 
@@ -972,7 +972,14 @@ class _VideoPageState extends State<VideoPage> {
         if (!mounted) return;
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => CastPage(path: _current, startAt: c.value.position),
+            builder: (_) => CastPage(
+              path: _current,
+              startAt: c.value.position,
+              findSubtitle: false, // vale a escolha feita no player
+              subtitle: _subtitle == subtitleExternal && _externalSubs.isNotEmpty
+                  ? (name: _externalSubName ?? '', srt: toSrt(_externalSubs, delay: _subDelay))
+                  : null,
+            ),
           ),
         );
       case 'info':

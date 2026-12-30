@@ -5,6 +5,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -21,6 +22,7 @@ import androidx.core.content.ContextCompat
 class TaskService : Service() {
     private var anchor = 0 // notificação presa ao serviço
     private var wake: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -51,11 +53,17 @@ class TaskService : Service() {
         wake = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nexa:tarefa")
             .apply { acquire(MAX_MS) }
+        // Com a tela apagada o Wi-Fi economiza e atrasa os pacotes: a TV ou o PC do outro lado desistiria.
+        @Suppress("DEPRECATION")
+        wifi = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "nexa:tarefa").apply { acquire() }
     }
 
     private fun sleep() {
         wake?.let { if (it.isHeld) it.release() }
         wake = null
+        wifi?.let { if (it.isHeld) it.release() }
+        wifi = null
     }
 
     /** [keep]: a notificação fica (vai virar "concluído"); senão sai junto. */

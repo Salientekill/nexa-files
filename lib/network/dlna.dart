@@ -50,9 +50,38 @@ DlnaRenderer? parseDeviceDescription(String xml, Uri location) {
 }
 
 /// Procura TVs e caixas de som DLNA na rede por [timeout].
-Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(seconds: 3)}) async {
+/// [onFound] recebe a lista a cada uma achada: quem responde rápido não espera as lentas.
+Future<List<DlnaRenderer>> discoverRenderers({
+  Duration timeout = const Duration(seconds: 8),
+  void Function(List<DlnaRenderer>)? onFound,
+}) async {
   final sock = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-  final locations = <Uri>{};
+  final locations = <Uri>{}, found = <DlnaRenderer>{}, reading = <Future<void>>[];
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+  List<DlnaRenderer> sorted() => found.toList()..sort((a, b) => a.name.compareTo(b.name));
+
+  Future<void> read(Uri loc) async {
+    // Algumas acordam ao ouvir a busca e recusam o primeiro pedido.
+    for (var i = 0; i < 2; i++) {
+      try {
+        final req = await client.getUrl(loc);
+        // Redirecionamento levaria para fora da rede local.
+        req
+          ..followRedirects = false
+          ..persistentConnection = false;
+        final res = await req.close().timeout(const Duration(seconds: 6));
+        if (res.statusCode != 200) return;
+        final r = parseDeviceDescription(await _readCapped(res, timeout: const Duration(seconds: 6)), loc);
+        if (r != null && found.add(r)) onFound?.call(sorted());
+        return;
+      } on XmlException {
+        return; // não é uma descrição de aparelho
+      } on Object {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+  }
+
   sock.listen((e) {
     if (e != RawSocketEvent.read) return;
     final d = sock.receive();
@@ -64,68 +93,84 @@ Future<List<DlnaRenderer>> discoverRenderers({Duration timeout = const Duration(
     ).firstMatch(utf8.decode(d.data, allowMalformed: true));
     final loc = m == null ? null : Uri.tryParse(m.group(1)!);
     // Só aparelhos da rede local: um LOCATION apontando para fora faria o app buscar qualquer URL.
-    if (loc != null && loc.isScheme('http') && isPrivateIPv4(loc.host)) locations.add(loc);
+    if (loc != null && loc.isScheme('http') && isPrivateIPv4(loc.host) && locations.add(loc)) {
+      reading.add(read(loc));
+    }
   });
-  final search = utf8.encode(
-    'M-SEARCH * HTTP/1.1\r\nHOST: $_ssdpAddr:$_ssdpPort\r\nMAN: "ssdp:discover"\r\nMX: 2\r\nST: $_avTransport\r\n\r\n',
+  List<int> search(String target) => utf8.encode(
+    'M-SEARCH * HTTP/1.1\r\nHOST: $_ssdpAddr:$_ssdpPort\r\nMAN: "ssdp:discover"\r\nMX: 2\r\nST: $target\r\n\r\n',
   );
   try {
-    for (var i = 0; i < 3; i++) {
-      sock.send(search, InternetAddress(_ssdpAddr), _ssdpPort);
-      await Future<void>.delayed(timeout ~/ 3);
+    for (var i = 0; i < 4; i++) {
+      // Umas respondem só pelo serviço, outras só pelo tipo de aparelho.
+      for (final target in const [_avTransport, 'urn:schemas-upnp-org:device:MediaRenderer:1']) {
+        sock.send(search(target), InternetAddress(_ssdpAddr), _ssdpPort);
+      }
+      await Future<void>.delayed(timeout ~/ 4);
     }
+    await Future.wait([...reading]);
   } finally {
     sock.close();
-  }
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 3);
-  final found = <DlnaRenderer>{};
-  try {
-    await Future.wait([
-      for (final loc in locations)
-        () async {
-          try {
-            final req = await client.getUrl(loc);
-            req.followRedirects = false; // redirecionamento levaria para fora da rede local
-            final res = await req.close().timeout(const Duration(seconds: 4));
-            if (res.statusCode != 200) return;
-            final r = parseDeviceDescription(await _readCapped(res).timeout(const Duration(seconds: 4)), loc);
-            if (r != null) found.add(r);
-          } on Object {
-            // aparelho que não responde ou descrição inválida
-          }
-        }(),
-    ]);
-  } finally {
     client.close(force: true);
   }
-  return found.toList()..sort((a, b) => a.name.compareTo(b.name));
+  return sorted();
 }
 
 /// Corpo como texto, abortando acima de [max] bytes (descrição de aparelho é pequena; chunked não traz tamanho).
-Future<String> _readCapped(Stream<List<int>> body, {int max = 512 * 1024}) async {
+/// [timeout] é o prazo total da leitura: estourando, cancela a assinatura e fecha o socket
+/// (um `.timeout()` no Future abandonaria a leitura e a conexão ficaria aberta).
+Future<String> _readCapped(Stream<List<int>> body, {int max = 512 * 1024, Duration? timeout}) {
   final bytes = BytesBuilder(copy: false);
-  await for (final chunk in body) {
-    bytes.add(chunk);
-    if (bytes.length > max) throw HttpException(currentL10n.networkResponseTooLarge);
+  final done = Completer<String>();
+  StreamSubscription<List<int>>? sub;
+  Timer? timer;
+  void finish(void Function() complete) {
+    timer?.cancel();
+    sub?.cancel();
+    if (!done.isCompleted) complete();
   }
-  return utf8.decode(bytes.takeBytes(), allowMalformed: true);
+
+  sub = body.listen(
+    (chunk) {
+      bytes.add(chunk);
+      if (bytes.length > max) {
+        finish(() => done.completeError(DlnaPermanentException(currentL10n.networkResponseTooLarge)));
+      }
+    },
+    onError: (Object e, StackTrace st) => finish(() => done.completeError(e, st)),
+    onDone: () => finish(() => done.complete(utf8.decode(bytes.takeBytes(), allowMalformed: true))),
+  );
+  if (timeout != null) {
+    timer = Timer(timeout, () => finish(() => done.completeError(TimeoutException(null, timeout))));
+  }
+  return done.future;
 }
 
 String _esc(String s) =>
     s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 /// Metadados DIDL-Lite: várias TVs só aceitam o endereço com eles (título e tipo do arquivo).
-String didlFor(String url, String title, String mime) {
+/// [subtitle]: endereço da legenda .srt. Não há um jeito só: cada marca procura num lugar, então vai em todos.
+String didlFor(String url, String title, String mime, {String? subtitle}) {
   final cls = mime.startsWith('video')
       ? 'object.item.videoItem'
       : mime.startsWith('audio')
       ? 'object.item.audioItem.musicTrack'
       : 'object.item.imageItem.photo';
+  final sub = subtitle == null ? null : _esc(subtitle);
+  // LG e Philips leem o atributo ou a marca "pv"; Samsung, as marcas "sec"; Sony, Kodi e outras, o segundo "res".
+  final spaces = sub == null ? '' : ' xmlns:sec="http://www.sec.co.kr/" xmlns:pv="http://www.pv.com/pvns/"';
+  final inside = sub == null ? '' : ' pv:subtitleFileType="srt" pv:subtitleFileUri="$sub"';
+  final beside = sub == null
+      ? ''
+      : '<res protocolInfo="http-get:*:text/srt:*">$sub</res>'
+            '<sec:CaptionInfoEx sec:type="srt">$sub</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">$sub</sec:CaptionInfo>'
+            '<pv:subtitleFileUri>$sub</pv:subtitleFileUri>';
   final didl =
       '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" '
-      'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"><item id="0" parentID="-1" restricted="1">'
+      'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"$spaces><item id="0" parentID="-1" restricted="1">'
       '<dc:title>${_esc(title)}</dc:title><upnp:class>$cls</upnp:class>'
-      '<res protocolInfo="http-get:*:$mime:*">${_esc(url)}</res></item></DIDL-Lite>';
+      '<res protocolInfo="http-get:*:$mime:*"$inside>${_esc(url)}</res>$beside</item></DIDL-Lite>';
   return _esc(didl); // vai dentro de outro XML (o envelope SOAP)
 }
 
@@ -145,38 +190,125 @@ Duration? parseHms(String? s) {
   return Duration(hours: int.parse(m.group(1)!), minutes: int.parse(m.group(2)!), seconds: int.parse(m.group(3)!));
 }
 
+/// Erro que repetir não resolve: recusa da TV (status HTTP) ou resposta grande demais.
+/// Repetir o mesmo comando daria o mesmo resultado, então [retryDlna] não tenta de novo.
+class DlnaPermanentException extends HttpException {
+  const DlnaPermanentException(super.message);
+}
+
+/// Erro de conexão/timeout (TV lenta, acordando ou fora do ar por um instante): repetir pode resolver.
+/// Inclui o [HttpException] de conexão fechada no meio da resposta (TV reiniciando), que não é recusa.
+bool isDlnaRetryable(Object e) =>
+    e is TimeoutException || e is SocketException || (e is HttpException && e is! DlnaPermanentException);
+
+/// Repete [op] após cada espera de [delays] enquanto o erro for de conexão/timeout.
+Future<T> retryDlna<T>(
+  Future<T> Function() op, {
+  List<Duration> delays = const [Duration(seconds: 1), Duration(seconds: 2)],
+}) async {
+  for (var i = 0; ; i++) {
+    try {
+      return await op();
+    } on Object catch (e) {
+      if (!isDlnaRetryable(e) || i >= delays.length) rethrow;
+      await Future<void>.delayed(delays[i]);
+    }
+  }
+}
+
 /// Controle de uma TV. Todas as ações lançam [HttpException] se a TV recusar.
 class DlnaControl {
-  DlnaControl(this.renderer);
+  DlnaControl(
+    this.renderer, {
+    this.responseTimeout = const Duration(seconds: 8),
+    this.loadTimeout = const Duration(seconds: 25),
+    this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 2)],
+  });
   final DlnaRenderer renderer;
-  final _client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
 
-  Future<String> _call(String action, [Map<String, String> args = const {}]) async {
-    final req = await _client.postUrl(renderer.controlUrl);
-    req.followRedirects = false;
+  /// Prazo das consultas e comandos comuns (poll de posição/estado incluso).
+  final Duration responseTimeout;
+
+  /// Prazo de abrir o arquivo: TV acordando do standby demora mais que o normal pra aceitar.
+  final Duration loadTimeout;
+
+  /// Esperas entre repetições de [load] em erro de conexão/timeout (3 tentativas no total).
+  final List<Duration> retryDelays;
+  final _client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  bool _closed = false;
+
+  Future<String> _call(String action, [Map<String, String> args = const {}, Duration? timeout]) async {
+    // Fechado (usuário saiu da tela): não manda mais nada pra TV, nem pela repetição do load.
+    if (_closed) throw StateError('DlnaControl fechado');
+    final limit = timeout ?? responseTimeout;
+    // Prazo único pra ação inteira (conectar + resposta + corpo), não um prazo por etapa.
+    final deadline = DateTime.now().add(limit);
+    Duration remaining() {
+      final r = deadline.difference(DateTime.now());
+      if (r <= Duration.zero) throw TimeoutException(null, limit);
+      return r;
+    }
+
+    final req = await _client.postUrl(renderer.controlUrl).timeout(remaining());
+    req
+      ..followRedirects = false
+      ..persistentConnection = false; // muitas TVs fecham a conexão parada, e o próximo comando se perderia
     req.headers
       ..set('content-type', 'text/xml; charset="utf-8"')
       ..set('soapaction', '"$_avTransport#$action"');
     req.add(utf8.encode(soapEnvelope(action, {'InstanceID': '0', ...args})));
-    final res = await req.close().timeout(const Duration(seconds: 8));
-    final body = await _readCapped(res);
+    final HttpClientResponse res;
+    try {
+      res = await req.close().timeout(remaining());
+    } on TimeoutException {
+      try {
+        req.abort(); // não deixa a conexão pendurada esperando a TV
+      } on Object {
+        // pedido já fechado
+      }
+      rethrow;
+    }
+    final left = deadline.difference(DateTime.now());
+    final body = await _readCapped(res, timeout: left <= Duration.zero ? Duration.zero : left);
     if (res.statusCode != 200) {
       final code = RegExp(r'<errorDescription>([^<]+)').firstMatch(body)?.group(1) ?? 'erro ${res.statusCode}';
-      throw HttpException(currentL10n.networkTvRefused('$action: $code'));
+      throw DlnaPermanentException(currentL10n.networkTvRefused('$action: $code'));
     }
     return body;
   }
 
-  Future<void> load(String url, String title, String mime) async {
-    await _call('Stop').catchError((_) => ''); // algumas TVs exigem parar antes de trocar
-    await _call('SetAVTransportURI', {'CurrentURI': _esc(url), 'CurrentURIMetaData': didlFor(url, title, mime)});
-    await play();
+  /// O mesmo, insistindo em erro de conexão ou demora.
+  Future<String> _sure(String action, [Map<String, String> args = const {}, Duration? timeout]) =>
+      retryDlna(() => _call(action, args, timeout), delays: retryDelays);
+
+  Future<void> load(String url, String title, String mime, {String? subtitle}) async {
+    // Algumas TVs exigem parar antes de trocar. Uma tentativa basta: a de verdade é a seguinte.
+    await _call('Stop').catchError((_) => '');
+    Future<void> open(String? sub) => _sure('SetAVTransportURI', {
+      'CurrentURI': _esc(url),
+      'CurrentURIMetaData': didlFor(url, title, mime, subtitle: sub),
+    }, loadTimeout);
+    try {
+      await open(subtitle);
+    } on DlnaPermanentException {
+      if (subtitle == null) rethrow;
+      await open(null); // modelo que não entende a legenda: melhor o vídeo sem ela do que nada
+    }
+    // Enquanto abre o arquivo, a TV responde que ainda não pode tocar.
+    for (var i = 1; ; i++) {
+      try {
+        return await play();
+      } on DlnaPermanentException {
+        if (_closed || i == 5) rethrow;
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      }
+    }
   }
 
-  Future<void> play() => _call('Play', {'Speed': '1'});
-  Future<void> pause() => _call('Pause');
-  Future<void> stop() => _call('Stop');
-  Future<void> seek(Duration to) => _call('Seek', {'Unit': 'REL_TIME', 'Target': formatHms(to)});
+  Future<void> play() => _sure('Play', {'Speed': '1'}, loadTimeout);
+  Future<void> pause() => _sure('Pause');
+  Future<void> stop() => _sure('Stop');
+  Future<void> seek(Duration to) => _sure('Seek', {'Unit': 'REL_TIME', 'Target': formatHms(to)});
 
   /// (posição, duração) atuais; null se a TV não informar.
   Future<(Duration, Duration)?> position() async {
@@ -190,5 +322,8 @@ class DlnaControl {
   Future<String> state() async =>
       RegExp(r'<CurrentTransportState>([^<]*)').firstMatch(await _call('GetTransportInfo'))?.group(1) ?? '';
 
-  void close() => _client.close(force: true);
+  void close() {
+    _closed = true;
+    _client.close(force: true);
+  }
 }

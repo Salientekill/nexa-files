@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:mime/mime.dart';
 
@@ -13,6 +15,8 @@ class MediaServer {
   HttpServer? _server;
   String? _ip;
   final _files = <String, String>{}; // token -> caminho
+  final _texts = <String, Uint8List>{}; // token -> legenda
+  final _captions = <String, String>{}; // token do vídeo -> endereço da legenda
 
   Future<void> _ensure() async {
     if (_server != null) return;
@@ -30,8 +34,22 @@ class MediaServer {
     return 'http://${host ?? _ip ?? '127.0.0.1'}:${_server!.port}/$token/$name';
   }
 
+  /// Publica [srt] como a legenda do vídeo já publicado em [video] e devolve o endereço dela.
+  Future<String> publishSubtitle(String srt, String video) async {
+    final token = randomToken(16), uri = Uri.parse(video);
+    _texts[token] = Uint8List.fromList(utf8.encode(srt));
+    // Com o nome do vídeo: há TVs que procuram "filme.srt" ao lado de "filme.mp4".
+    final name = uri.pathSegments.last, dot = name.lastIndexOf('.');
+    final url =
+        'http://${uri.authority}/$token/${Uri.encodeComponent('${dot > 0 ? name.substring(0, dot) : name}.srt')}';
+    _captions[uri.pathSegments.first] = url;
+    return url;
+  }
+
   Future<void> close() async {
     _files.clear();
+    _texts.clear();
+    _captions.clear();
     await _server?.close(force: true);
     _server = null;
   }
@@ -55,7 +73,16 @@ class MediaServer {
   }
 
   Future<void> _handle(HttpRequest req) async {
-    final path = _files[tokenOf(req)];
+    final token = tokenOf(req);
+    if (_texts[token] case final text?) {
+      return serveRange(
+        req,
+        size: text.length,
+        mime: 'text/srt; charset=utf-8',
+        open: (start, end) async => Stream.value(Uint8List.sublistView(text, start, end + 1)),
+      );
+    }
+    final path = _files[token];
     if (path == null) {
       req.response.statusCode = HttpStatus.notFound;
       return req.response.close().then<void>((_) {}, onError: (_) {});
@@ -65,6 +92,8 @@ class MediaServer {
     req.response.headers
       ..set('transferMode.dlna.org', 'Streaming')
       ..set('contentFeatures.dlna.org', 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
+    // As da Samsung procuram a legenda aqui.
+    if (_captions[token] case final url?) req.response.headers.set('CaptionInfo.sec', url);
     await serveRange(
       req,
       size: await file.length().catchError((_) => 0),

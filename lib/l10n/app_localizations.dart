@@ -1991,12 +1991,6 @@ abstract class AppLocalizations {
   /// **'Tamanho: {percent}%'**
   String viewerSizePercent(int percent);
 
-  /// No description provided for @viewerSubtitleBox.
-  ///
-  /// In pt, this message translates to:
-  /// **'Fundo escuro atrás do texto'**
-  String get viewerSubtitleBox;
-
   /// No description provided for @viewerEqualizer.
   ///
   /// In pt, this message translates to:
@@ -13960,6 +13954,180 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som.'**
   String get videoSoundLost;
+
+  /// No description provided for @uiOpenRefused.
+  ///
+  /// In pt, this message translates to:
+  /// **'O outro app não deixou o Nexa ler este arquivo. Baixe-o e abra por aqui.'**
+  String get uiOpenRefused;
+
+  /// No description provided for @subFont.
+  ///
+  /// In pt, this message translates to:
+  /// **'Letra'**
+  String get subFont;
+
+  /// No description provided for @subFontApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Padrão'**
+  String get subFontApp;
+
+  /// No description provided for @subFontSerif.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com serifa'**
+  String get subFontSerif;
+
+  /// No description provided for @subFontMono.
+  ///
+  /// In pt, this message translates to:
+  /// **'Máquina'**
+  String get subFontMono;
+
+  /// No description provided for @subFontNarrow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estreita'**
+  String get subFontNarrow;
+
+  /// No description provided for @subFontHand.
+  ///
+  /// In pt, this message translates to:
+  /// **'À mão'**
+  String get subFontHand;
+
+  /// No description provided for @subBold.
+  ///
+  /// In pt, this message translates to:
+  /// **'Negrito'**
+  String get subBold;
+
+  /// No description provided for @subColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor'**
+  String get subColor;
+
+  /// No description provided for @subEdge.
+  ///
+  /// In pt, this message translates to:
+  /// **'Borda'**
+  String get subEdge;
+
+  /// No description provided for @subEdgeNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem'**
+  String get subEdgeNone;
+
+  /// No description provided for @subEdgeShadow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sombra'**
+  String get subEdgeShadow;
+
+  /// No description provided for @subEdgeThin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fina'**
+  String get subEdgeThin;
+
+  /// No description provided for @subEdgeMedium.
+  ///
+  /// In pt, this message translates to:
+  /// **'Média'**
+  String get subEdgeMedium;
+
+  /// No description provided for @subEdgeThick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Grossa'**
+  String get subEdgeThick;
+
+  /// No description provided for @subEdgeColor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cor da borda'**
+  String get subEdgeColor;
+
+  /// No description provided for @subBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fundo'**
+  String get subBack;
+
+  /// No description provided for @subBackNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem'**
+  String get subBackNone;
+
+  /// No description provided for @subBackLight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leve'**
+  String get subBackLight;
+
+  /// No description provided for @subBackDark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escuro'**
+  String get subBackDark;
+
+  /// No description provided for @subBackFull.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preto'**
+  String get subBackFull;
+
+  /// No description provided for @subHeight.
+  ///
+  /// In pt, this message translates to:
+  /// **'Altura na tela'**
+  String get subHeight;
+
+  /// No description provided for @netCastWithSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com a legenda {name}'**
+  String netCastWithSubtitle(String name);
+
+  /// No description provided for @netCastSubtitleHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Se a TV não mostrar, ligue a legenda no controle dela. Alguns modelos não aceitam legenda enviada pelo celular.'**
+  String get netCastSubtitleHint;
+
+  /// No description provided for @netCastNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transmitindo para {name}'**
+  String netCastNotice(String name);
+
+  /// No description provided for @netCastSilent.
+  ///
+  /// In pt, this message translates to:
+  /// **'A TV não está respondendo. Tentando de novo…'**
+  String get netCastSilent;
+
+  /// No description provided for @netCastTimeout.
+  ///
+  /// In pt, this message translates to:
+  /// **'A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi.'**
+  String get netCastTimeout;
+
+  /// No description provided for @netCastReconnecting.
+  ///
+  /// In pt, this message translates to:
+  /// **'A conexão com a TV caiu. Reconectando…'**
+  String get netCastReconnecting;
+
+  /// No description provided for @netCastReconnectFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede.'**
+  String get netCastReconnectFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

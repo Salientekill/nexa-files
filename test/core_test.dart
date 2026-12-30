@@ -1009,6 +1009,96 @@ void main() {
     expect(formatHms(const Duration(hours: 1, minutes: 2, seconds: 3)), '1:02:03');
   });
 
+  test('transmitir: TV lenta no primeiro SetAVTransportURI não derruba o load', () async {
+    // TV acordando: a primeira abertura demora além do prazo; a repetição tem de salvar a transmissão.
+    final actions = <String>[];
+    var slowOnce = true;
+    final tv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(tv.close);
+    tv.listen((r) async {
+      await utf8.decoder.bind(r).join();
+      final action = r.headers.value('soapaction')!.split('#').last.replaceAll('"', '');
+      actions.add(action);
+      if (action == 'SetAVTransportURI' && slowOnce) {
+        slowOnce = false;
+        await Future<void>.delayed(const Duration(seconds: 2)); // passa do prazo curto do teste
+      }
+      try {
+        r.response.write('<ok/>');
+        await r.response.close();
+      } on Object {
+        // o cliente já desistiu dessa tentativa; a próxima é que vale
+      }
+    });
+    final ctl = DlnaControl(
+      DlnaRenderer(name: 'TV Lenta', controlUrl: Uri.parse('http://127.0.0.1:${tv.port}/upnp/av'), host: '127.0.0.1'),
+      loadTimeout: const Duration(milliseconds: 300),
+      retryDelays: const [Duration(milliseconds: 10), Duration(milliseconds: 10)],
+    );
+    addTearDown(ctl.close);
+    await ctl.load('http://127.0.0.1/filme.mp4', 'filme', 'video/mp4');
+    expect(actions, ['Stop', 'SetAVTransportURI', 'SetAVTransportURI', 'Play']);
+  });
+
+  test('transmitir: corpo da resposta travado também estoura o prazo e repete', () async {
+    // TV manda os cabeçalhos e trava no meio do corpo: sem prazo na leitura, o load pendurava pra sempre.
+    final actions = <String>[];
+    var hangOnce = true;
+    final tv = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => tv.close(force: true));
+    tv.listen((r) async {
+      await utf8.decoder.bind(r).join();
+      final action = r.headers.value('soapaction')!.split('#').last.replaceAll('"', '');
+      actions.add(action);
+      if (action == 'SetAVTransportURI' && hangOnce) {
+        hangOnce = false;
+        r.response.write('<parcial');
+        await r.response.flush();
+        await Future<void>.delayed(const Duration(seconds: 2)); // corpo nunca termina dentro do prazo
+      }
+      try {
+        r.response.write('<ok/>');
+        await r.response.close();
+      } on Object {
+        // o cliente já desistiu dessa tentativa; a próxima é que vale
+      }
+    });
+    final ctl = DlnaControl(
+      DlnaRenderer(name: 'TV Travada', controlUrl: Uri.parse('http://127.0.0.1:${tv.port}/upnp/av'), host: '127.0.0.1'),
+      loadTimeout: const Duration(milliseconds: 300),
+      retryDelays: const [Duration(milliseconds: 10), Duration(milliseconds: 10)],
+    );
+    addTearDown(ctl.close);
+    await ctl.load('http://127.0.0.1/filme.mp4', 'filme', 'video/mp4');
+    expect(actions, ['Stop', 'SetAVTransportURI', 'SetAVTransportURI', 'Play']);
+  });
+
+  test('transmitir: recusa da TV não é repetida, erro de conexão é', () async {
+    var calls = 0;
+    await expectLater(
+      retryDlna(() async {
+        calls++;
+        throw const DlnaPermanentException('recusou');
+      }, delays: const [Duration.zero, Duration.zero]),
+      throwsA(isA<DlnaPermanentException>()),
+    );
+    expect(calls, 1);
+    // Conexão fechada no meio da resposta (TV reiniciando) é HttpException, mas repetir resolve.
+    calls = 0;
+    final ok = await retryDlna(() async {
+      if (++calls < 3) throw const HttpException('Connection closed before full header was received');
+      return 'foi';
+    }, delays: const [Duration.zero, Duration.zero]);
+    expect((ok, calls), ('foi', 3));
+    // Controle fechado (usuário saiu da tela) não manda mais nada pra TV, nem repetindo.
+    final ctl = DlnaControl(
+      DlnaRenderer(name: 'TV', controlUrl: Uri.parse('http://127.0.0.1:9/upnp/av'), host: '127.0.0.1'),
+      retryDelays: const [Duration.zero, Duration.zero],
+    );
+    ctl.close();
+    await expectLater(ctl.load('http://127.0.0.1/filme.mp4', 'filme', 'video/mp4'), throwsStateError);
+  });
+
   test('limpador acha restos de apps desinstalados em Android/media', () {
     final root = Directory.systemTemp.createTempSync('nexa_left');
     addTearDown(() => root.deleteSync(recursive: true));

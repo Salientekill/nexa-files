@@ -1,7 +1,6 @@
 import 'package:fvp/mdk.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../l10n/l10n.dart';
 import 'video_controls.dart' show formatClock;
@@ -73,81 +72,6 @@ Future<void> showDelayDialog(
       },
     );
   },
-);
-
-const subtitleColors = [0xFFFFFFFF, 0xFFFFEB3B, 0xFF80DEEA, 0xFFA5D6A7, 0xFFFFAB91];
-
-/// Tamanho, cor e fundo das legendas; salvo nas configurações (vale para todos os vídeos).
-Future<void> showSubtitleStyleSheet(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  builder: (ctx) => ListenableBuilder(
-    listenable: AppState.instance,
-    builder: (ctx, _) {
-      final app = AppState.instance;
-      final s = app.settings;
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(ctx.l10n.viewerSubtitleStyle, style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                color: Colors.black,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    color: s.subtitleBox ? Colors.black54 : null,
-                    child: Text(
-                      ctx.l10n.viewerSubtitleSample,
-                      style: TextStyle(color: Color(s.subtitleColor), fontSize: 18 * s.subtitleScale),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(ctx.l10n.viewerSizePercent((s.subtitleScale * 100).round())),
-              Slider(
-                value: s.subtitleScale,
-                min: .6,
-                max: 2.2,
-                divisions: 16,
-                onChanged: (v) => app.updateSettings(s.copyWith(subtitleScale: v)),
-              ),
-              Row(
-                children: [
-                  for (final c in subtitleColors)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => app.updateSettings(s.copyWith(subtitleColor: c)),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: Color(c),
-                          child: c == s.subtitleColor ? const LineIcon(Icons.check_rounded, color: Colors.black) : null,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(ctx.l10n.viewerSubtitleBox),
-                value: s.subtitleBox,
-                onChanged: (v) => app.updateSettings(s.copyWith(subtitleBox: v)),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  ),
 );
 
 /// Equalizador (predefinições) e reforço de volume até 200%.

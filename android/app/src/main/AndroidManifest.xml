@@ -122,6 +122,16 @@
                 <data android:mimeType="application/json" />
                 <data android:mimeType="application/xml" />
                 <data android:mimeType="application/javascript" />
+                <data android:mimeType="application/x-javascript" />
+                <data android:mimeType="application/ecmascript" />
+                <data android:mimeType="application/typescript" />
+                <data android:mimeType="application/sql" />
+                <data android:mimeType="application/x-sh" />
+                <data android:mimeType="application/x-httpd-php" />
+                <data android:mimeType="application/yaml" />
+                <data android:mimeType="application/x-yaml" />
+                <data android:mimeType="application/toml" />
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <!-- Nexa como seletor de arquivos: devolve content:// do FileProvider (ver IncomingBridge.pick).
                  Sem DocumentsProvider: OPEN_DOCUMENT recebe um URI que não pode virar permissão persistente. -->
@@ -230,6 +240,10 @@
         </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <!-- O endereço de um arquivo não é uma tela do app: quem trata os pedidos de fora é o IncomingBridge. -->
+        <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

@@ -124,7 +124,8 @@ Toque em cada seção para abrir.
 
 - Arrastar para avançar, brilho e volume nas laterais, toque duplo ±10 s, segurar para 2×
 - Prévia do quadro ao arrastar a barra, zoom, proporções fixas, travar controles
-- Legendas .srt, .vtt, .ass/.ssa e .smi; faixas de áudio e legenda embutidas, lembradas por vídeo
+- Legendas .srt, .vtt, .ass/.ssa e .smi, com letra, cor, borda, fundo e altura à escolha; a importada fica guardada no vídeo
+- Faixas de áudio e legenda embutidas, lembradas por vídeo
 - Fila de vídeos, marca NOVO, continua de onde parou, janela flutuante
 - Motor FFmpeg: MKV, AVI, AC3/DTS, vídeos .ts e HLS; stream por link e IPTV
 - Editor de vídeo com linha do tempo, transições, fundo verde, vídeo para GIF
@@ -160,7 +161,7 @@ Toque em cada seção para abrir.
 - SFTP, WebDAV (Nextcloud e outros), S3 (R2, B2, MinIO…), Google Drive, FTP e SMB
 - Vídeos, músicas e fotos da nuvem abrem sem baixar
 - Sincronizar pastas e backup automático, sem nunca apagar nem sobrescrever
-- Transmitir para a TV (DLNA) com controle remoto na tela
+- Transmitir para a TV (DLNA) com controle remoto na tela e a legenda junto, nas TVs que aceitam
 
 </details>
 

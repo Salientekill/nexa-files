@@ -1467,9 +1467,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get viewerSubtitleBox => 'Dark background behind text';
-
-  @override
   String get viewerEqualizer => 'Equalizer';
 
   @override
@@ -8735,4 +8732,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get videoSoundLost => 'This device can\'t read this video\'s sound. The copy would have no sound.';
+
+  @override
+  String get uiOpenRefused => 'The other app did not let Nexa read this file. Download it and open it from here.';
+
+  @override
+  String get subFont => 'Font';
+
+  @override
+  String get subFontApp => 'Default';
+
+  @override
+  String get subFontSerif => 'Serif';
+
+  @override
+  String get subFontMono => 'Typewriter';
+
+  @override
+  String get subFontNarrow => 'Narrow';
+
+  @override
+  String get subFontHand => 'Handwritten';
+
+  @override
+  String get subBold => 'Bold';
+
+  @override
+  String get subColor => 'Color';
+
+  @override
+  String get subEdge => 'Outline';
+
+  @override
+  String get subEdgeNone => 'None';
+
+  @override
+  String get subEdgeShadow => 'Shadow';
+
+  @override
+  String get subEdgeThin => 'Thin';
+
+  @override
+  String get subEdgeMedium => 'Medium';
+
+  @override
+  String get subEdgeThick => 'Thick';
+
+  @override
+  String get subEdgeColor => 'Outline color';
+
+  @override
+  String get subBack => 'Background';
+
+  @override
+  String get subBackNone => 'None';
+
+  @override
+  String get subBackLight => 'Light';
+
+  @override
+  String get subBackDark => 'Dark';
+
+  @override
+  String get subBackFull => 'Black';
+
+  @override
+  String get subHeight => 'Height on screen';
+
+  @override
+  String netCastWithSubtitle(String name) {
+    return 'With subtitle $name';
+  }
+
+  @override
+  String get netCastSubtitleHint =>
+      'If the TV does not show it, turn subtitles on with its remote. Some models do not accept subtitles sent by the phone.';
+
+  @override
+  String netCastNotice(String name) {
+    return 'Casting to $name';
+  }
+
+  @override
+  String get netCastSilent => 'The TV is not responding. Trying again…';
+
+  @override
+  String get netCastTimeout => 'The TV took too long to respond. Check that it is on and on the same Wi-Fi network.';
+
+  @override
+  String get netCastReconnecting => 'Connection to the TV dropped. Reconnecting…';
+
+  @override
+  String get netCastReconnectFailed =>
+      'Could not reconnect to the TV. Check that it is still on and on the same network.';
 }

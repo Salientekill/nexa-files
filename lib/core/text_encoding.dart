@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import '../l10n/l10n.dart';
@@ -32,6 +33,24 @@ const _cp1252 = [
     return (TextEnc.utf8, false);
   } on FormatException {
     return (TextEnc.win1252, false);
+  }
+}
+
+/// O começo do arquivo parece texto (código, configuração)?
+Future<bool> looksLikeText(String path) async {
+  final raf = await File(path).open();
+  try {
+    final b = await raf.read(8192);
+    if (b.isEmpty) return false;
+    if (detectEncoding(b).$2) return true; // tem marca de texto
+    var odd = 0;
+    for (final c in b) {
+      if (c == 0) return false;
+      if (c < 32 && c != 9 && c != 10 && c != 13 && c != 12 && c != 27) odd++;
+    }
+    return odd * 100 < b.length;
+  } finally {
+    await raf.close();
   }
 }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 import 'fs.dart';
@@ -185,4 +186,81 @@ class TrackStore {
       // Sem onde salvar: só não lembra a escolha.
     }
   }
+}
+
+/// Legenda importada em cada vídeo. O arquivo original vale enquanto existir (a pessoa pode corrigi-lo); uma cópia no
+/// app garante a legenda se ele for apagado ou mudar de lugar.
+class SubtitleStore {
+  static Map<String, List<String>>? _cache; // vídeo -> [original, cópia]
+
+  static Future<String> _dir() async => joinPath((await getApplicationSupportDirectory()).path, 'legendas');
+  static Future<File> _file() async => File(joinPath(await _dir(), 'lista.json'));
+
+  static Future<Map<String, List<String>>> _load() async {
+    if (_cache != null) return _cache!;
+    try {
+      final j = jsonDecode(await (await _file()).readAsString()) as Map<String, dynamic>;
+      _cache = {
+        for (final MapEntry(:key, :value) in j.entries)
+          if (value case [final String original, final String copy]) key: [original, copy],
+      };
+    } on Object {
+      _cache = {}; // primeiro uso ou arquivo danificado
+    }
+    return _cache!;
+  }
+
+  /// O arquivo a ler e o nome a mostrar, ou null.
+  static Future<(File, String)?> get(String video) async {
+    final e = (await _load())[video];
+    if (e == null) return null;
+    for (final path in e) {
+      if (await File(path).exists()) return (File(path), baseName(e.first));
+    }
+    return null;
+  }
+
+  static Future<void> save(String video, String subtitle) async {
+    final next = Map.of(await _load()), old = next.remove(video);
+    final dot = subtitle.lastIndexOf('.');
+    final copy = joinPath(await _dir(), '${DateTime.now().microsecondsSinceEpoch}${subtitle.substring(dot)}');
+    try {
+      await Directory(await _dir()).create(recursive: true);
+      await File(subtitle).copy(copy);
+    } on FileSystemException {
+      // Sem espaço para a cópia: fica só o original.
+    }
+    next[video] = [subtitle, copy];
+    final gone = [?old];
+    while (next.length > _maxEntries) {
+      gone.add(next.remove(next.keys.first)!);
+    }
+    await _write(next);
+    for (final e in gone) {
+      await File(e.last).delete().then<void>((_) {}, onError: (_) {});
+    }
+  }
+
+  static Future<void> moved(Map<String, String> moves) async {
+    final now = await _load();
+    final next = {
+      for (final MapEntry(:key, :value) in now.entries)
+        movedPath(key, moves): [movedPath(value.first, moves), value.last],
+    };
+    if (jsonEncode(next) != jsonEncode(now)) await _write(next);
+  }
+
+  static Future<void> _write(Map<String, List<String>> next) async {
+    _cache = next;
+    try {
+      final file = await _file();
+      await file.parent.create(recursive: true);
+      await file.writeAsString(jsonEncode(next));
+    } on FileSystemException {
+      // Sem onde salvar: só não lembra.
+    }
+  }
+
+  @visibleForTesting
+  static void forgetCache() => _cache = null;
 }
