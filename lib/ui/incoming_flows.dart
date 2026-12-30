@@ -12,6 +12,7 @@ import '../core/format.dart';
 import '../core/fs.dart';
 import '../core/jobs.dart';
 import '../core/share_in.dart';
+import '../core/text_encoding.dart' show looksLikeText;
 import '../l10n/l10n.dart';
 import 'browser/entry_actions.dart';
 import 'network/nearby_page.dart';
@@ -96,7 +97,11 @@ Future<void> openReceived(BuildContext context, String path, {required bool from
     page = ZipViewer(path: path, extractTo: downloadDir());
   } else if (fromCache && FileKind.textExts.contains(entry.ext)) {
     page = TextEditor(path: path, copyTo: downloadDir());
+  } else if (entry.kind == FileKind.other && await looksLikeText(path)) {
+    // Extensão que ninguém conhece: melhor mostrar o texto do que uma lista de apps que não o abrem.
+    page = TextEditor(path: path, copyTo: fromCache ? downloadDir() : null);
   }
+  if (!context.mounted) return;
   if (page == null) {
     await openEntry(context, entry);
     return;

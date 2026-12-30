@@ -5,6 +5,26 @@ import 'video_tracks.dart' show cleanSubtitleLine;
 /// Legendas externas que o player lê (ao lado do vídeo ou por "Importar legenda").
 const subtitleExts = {'srt', 'vtt', 'ass', 'ssa', 'smi', 'sami'};
 
+/// [captions] em .srt, o formato que as TVs entendem, já com o atraso acertado no player.
+String toSrt(List<Caption> captions, {Duration delay = Duration.zero}) {
+  String time(Duration d) {
+    String two(int n) => '$n'.padLeft(2, '0');
+    final ms = '${d.inMilliseconds % 1000}'.padLeft(3, '0');
+    return '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)},$ms';
+  }
+
+  final out = StringBuffer();
+  var n = 0;
+  for (final c in captions) {
+    final start = c.start + delay, end = c.end + delay, text = c.text.trim();
+    if (text.isEmpty || end <= Duration.zero) continue;
+    out.write('${++n}\r\n${time(start.isNegative ? Duration.zero : start)} --> ${time(end)}\r\n');
+    // Uma linha vazia encerraria a fala antes da hora.
+    out.write('${text.split(RegExp(r'\s*\n\s*')).join('\r\n')}\r\n\r\n');
+  }
+  return '$out';
+}
+
 /// Legenda .ass/.ssa: só o texto dos "Dialogue:" (estilos, posição e efeitos ficam de fora).
 // shortcut: linhas simultâneas (placas, karaokê) mostram só a primeira; juntar se alguém pedir.
 class AssCaptionFile extends ClosedCaptionFile {

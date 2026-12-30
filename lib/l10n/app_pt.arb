@@ -1029,7 +1029,6 @@
       }
     }
   },
-  "viewerSubtitleBox": "Fundo escuro atrás do texto",
   "viewerEqualizer": "Equalizador",
   "viewerVolumePercent": "Volume: {percent}%",
   "@viewerVolumePercent": {
@@ -4876,5 +4875,34 @@
   "@songSavedSome": {"placeholders":{"n":{"type":"int"},"m":{"type":"int"}}},
   "songUnsupported": "Não dá para editar os dados deste arquivo.",
   "homeCategoryDocs": "Documentos",
-  "videoSoundLost": "Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som."
+  "videoSoundLost": "Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som.",
+  "uiOpenRefused": "O outro app não deixou o Nexa ler este arquivo. Baixe-o e abra por aqui.",
+  "subFont": "Letra",
+  "subFontApp": "Padrão",
+  "subFontSerif": "Com serifa",
+  "subFontMono": "Máquina",
+  "subFontNarrow": "Estreita",
+  "subFontHand": "À mão",
+  "subBold": "Negrito",
+  "subColor": "Cor",
+  "subEdge": "Borda",
+  "subEdgeNone": "Sem",
+  "subEdgeShadow": "Sombra",
+  "subEdgeThin": "Fina",
+  "subEdgeMedium": "Média",
+  "subEdgeThick": "Grossa",
+  "subEdgeColor": "Cor da borda",
+  "subBack": "Fundo",
+  "subBackNone": "Sem",
+  "subBackLight": "Leve",
+  "subBackDark": "Escuro",
+  "subBackFull": "Preto",
+  "subHeight": "Altura na tela",
+  "netCastWithSubtitle": "Com a legenda {name}",
+  "@netCastWithSubtitle": {"placeholders":{"name":{"type":"String"}}},
+  "netCastSubtitleHint": "Se a TV não mostrar, ligue a legenda no controle dela. Alguns modelos não aceitam legenda enviada pelo celular.",
+  "netCastNotice": "Transmitindo para {name}",
+  "@netCastNotice": {"placeholders":{"name":{"type":"String"}}},
+  "netCastSilent": "A TV não está respondendo. Tentando de novo…",
+  "netCastTimeout": "A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi."
 }

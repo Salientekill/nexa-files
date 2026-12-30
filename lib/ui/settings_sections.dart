@@ -14,7 +14,7 @@ import 'hidden_items_page.dart';
 import 'home/hub_tools.dart';
 import 'network/nearby_page.dart';
 import 'tools/downloader_page.dart';
-import 'viewers/player_menu.dart';
+import 'viewers/subtitle_style.dart';
 import 'viewers/video_controls.dart' show playbackSpeeds;
 import 'widgets/common.dart';
 import 'widgets/folder_picker_page.dart';
@@ -227,7 +227,7 @@ class PlayerSection extends StatelessWidget {
           leading: const IconBadge(Icons.subtitles_rounded, Color(0xFFF9A825), size: 36),
           title: Text(context.l10n.settingsSubtitles),
           subtitle: Text(
-            s.subtitleBox
+            s.subtitleBack > 0
                 ? context.l10n.settingsSubtitlesSummaryBox((s.subtitleScale * 100).round())
                 : context.l10n.settingsSubtitlesSummary((s.subtitleScale * 100).round()),
           ),

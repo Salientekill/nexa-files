@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/file_kinds.dart';
 import '../core/fs.dart';
+import '../l10n/l10n.dart';
 import 'analysis/cleaner_page.dart';
 import 'analysis/items_page.dart';
 import 'app_lock.dart';
@@ -16,6 +17,7 @@ import 'network/nearby_page.dart';
 import 'scan/scan_flow.dart';
 import 'shell.dart';
 import 'tools/downloader_page.dart' show downloadDir;
+import 'widgets/common.dart';
 
 const shortcutPrefix = 'nexa-open:'; // igual a IncomingBridge.SHORTCUT_PREFIX
 const viewPrefix = 'nexa-view:'; // igual a IncomingBridge.VIEW_PREFIX (file:// de outro app)
@@ -59,6 +61,8 @@ class _IncomingHandlerState extends State<IncomingHandler> {
         if (items.isEmpty) return;
         final paths = await fetchIncoming(context, items);
         if (paths != null && paths.isNotEmpty && mounted) await openReceived(context, paths.first, fromCache: true);
+      case 'refused':
+        showSnack(context, context.l10n.uiOpenRefused);
       case 'share':
         await showShareSheet(context, items, m['text'] as String?, m['subject'] as String?);
       case 'pick':

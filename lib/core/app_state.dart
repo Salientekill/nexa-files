@@ -31,6 +31,9 @@ enum FolderTint { blue, yellow, accent }
 /// Ao enviar uma foto que diz onde foi tirada: perguntar, sempre tirar o lugar ou enviar como está.
 enum PhotoLocation { ask, remove, keep }
 
+/// O contorno das letras da legenda.
+enum SubtitleEdge { none, shadow, thin, medium, thick }
+
 enum ViewMode {
   list('list'),
   compact('compact'),
@@ -81,7 +84,12 @@ class Settings {
     this.autoCleanDays = 0,
     this.subtitleScale = 1,
     this.subtitleColor = 0xFFFFFFFF,
-    this.subtitleBox = false,
+    this.subtitleBack = 0,
+    this.subtitleFont = '',
+    this.subtitleBold = false,
+    this.subtitleEdge = SubtitleEdge.shadow,
+    this.subtitleEdgeColor = 0xFF000000,
+    this.subtitleLift = 0,
     this.appLock = false,
     this.thumbnails = true,
     this.folderAppIcons = true,
@@ -142,7 +150,12 @@ class Settings {
   // Estilo das legendas no player.
   final double subtitleScale;
   final int subtitleColor;
-  final bool subtitleBox; // fundo escuro atrás do texto
+  final int subtitleBack; // fundo preto atrás do texto, de 0 (sem) a 100%
+  final String subtitleFont; // família de letra; '' = a do app
+  final bool subtitleBold;
+  final SubtitleEdge subtitleEdge;
+  final int subtitleEdgeColor;
+  final double subtitleLift; // quanto sobe a partir de baixo, de 0 a 1
   final bool appLock; // pede digital/PIN para abrir o app
   final bool thumbnails; // miniaturas de fotos, vídeos e APKs nas listas
   final bool folderAppIcons; // ícone do app nas pastas criadas por apps
@@ -203,7 +216,12 @@ class Settings {
     int? autoCleanDays,
     double? subtitleScale,
     int? subtitleColor,
-    bool? subtitleBox,
+    int? subtitleBack,
+    String? subtitleFont,
+    bool? subtitleBold,
+    SubtitleEdge? subtitleEdge,
+    int? subtitleEdgeColor,
+    double? subtitleLift,
     bool? appLock,
     bool? thumbnails,
     bool? folderAppIcons,
@@ -262,7 +280,12 @@ class Settings {
     autoCleanDays: autoCleanDays ?? this.autoCleanDays,
     subtitleScale: subtitleScale ?? this.subtitleScale,
     subtitleColor: subtitleColor ?? this.subtitleColor,
-    subtitleBox: subtitleBox ?? this.subtitleBox,
+    subtitleBack: subtitleBack ?? this.subtitleBack,
+    subtitleFont: subtitleFont ?? this.subtitleFont,
+    subtitleBold: subtitleBold ?? this.subtitleBold,
+    subtitleEdge: subtitleEdge ?? this.subtitleEdge,
+    subtitleEdgeColor: subtitleEdgeColor ?? this.subtitleEdgeColor,
+    subtitleLift: subtitleLift ?? this.subtitleLift,
     appLock: appLock ?? this.appLock,
     thumbnails: thumbnails ?? this.thumbnails,
     folderAppIcons: folderAppIcons ?? this.folderAppIcons,
@@ -323,7 +346,12 @@ class Settings {
     'autoCleanDays': autoCleanDays,
     'subtitleScale': subtitleScale,
     'subtitleColor': subtitleColor,
-    'subtitleBox': subtitleBox,
+    'subtitleBack': subtitleBack,
+    'subtitleFont': subtitleFont,
+    'subtitleBold': subtitleBold,
+    'subtitleEdge': subtitleEdge.name,
+    'subtitleEdgeColor': subtitleEdgeColor,
+    'subtitleLift': subtitleLift,
     'appLock': appLock,
     'thumbnails': thumbnails,
     'folderAppIcons': folderAppIcons,
@@ -390,7 +418,13 @@ class Settings {
       autoCleanDays: (j['autoCleanDays'] as num?)?.toInt() ?? d.autoCleanDays,
       subtitleScale: (j['subtitleScale'] as num?)?.toDouble() ?? d.subtitleScale,
       subtitleColor: (j['subtitleColor'] as num?)?.toInt() ?? d.subtitleColor,
-      subtitleBox: j['subtitleBox'] as bool? ?? d.subtitleBox,
+      // Até a 1.18 o fundo só ligava e desligava.
+      subtitleBack: (j['subtitleBack'] as num?)?.toInt() ?? (j['subtitleBox'] == true ? 55 : d.subtitleBack),
+      subtitleFont: j['subtitleFont'] as String? ?? d.subtitleFont,
+      subtitleBold: j['subtitleBold'] as bool? ?? d.subtitleBold,
+      subtitleEdge: SubtitleEdge.values.asNameMap()[j['subtitleEdge']] ?? d.subtitleEdge,
+      subtitleEdgeColor: (j['subtitleEdgeColor'] as num?)?.toInt() ?? d.subtitleEdgeColor,
+      subtitleLift: (j['subtitleLift'] as num?)?.toDouble() ?? d.subtitleLift,
       appLock: j['appLock'] as bool? ?? d.appLock,
       thumbnails: j['thumbnails'] as bool? ?? d.thumbnails,
       folderAppIcons: j['folderAppIcons'] as bool? ?? d.folderAppIcons,
@@ -911,6 +945,7 @@ class AppState extends ChangeNotifier {
     unawaited(ResumeStore.moved(moves));
     unawaited(VideoSeen.moved(moves));
     unawaited(TrackStore.moved(moves));
+    unawaited(SubtitleStore.moved(moves));
     Tags.instance.moved(moves);
     _followPhotos(moves);
     unawaited(

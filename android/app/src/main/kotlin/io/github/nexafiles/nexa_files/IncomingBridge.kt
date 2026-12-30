@@ -109,7 +109,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             externalStoragePath(uri)?.let { if (isSharedStorage(it)) deliver(VIEW_PREFIX + it) }
             return
         }
-        if (!isAcceptable(uri)) return
+        if (!isAcceptable(uri)) return deliver(mapOf("kind" to "refused")) // calado, pareceria que o app só abriu o início
         describeAndDeliver("view", listOf(uri), null, null)
     }
 
@@ -139,7 +139,7 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
             val items = uris.map { uri ->
                 mapOf(
                     "uri" to uri.toString(),
-                    "name" to safeName(displayName(uri)),
+                    "name" to safeName(runCatching { displayName(uri) }.getOrNull() ?: uri.lastPathSegment ?: "arquivo"),
                     "size" to (runCatching { size(uri) }.getOrNull() ?: -1L),
                     "mime" to runCatching { activity.contentResolver.getType(uri) }.getOrNull(),
                 )
@@ -199,9 +199,9 @@ class IncomingBridge(private val activity: Activity, private val channel: Method
      */
     private fun isAcceptable(uri: Uri): Boolean {
         if (uri.scheme != "content") return false
-        val authority = uri.authority ?: return false
-        // "0@autoridade" (prefixo de usuário) é removido pelo ContentResolver mas não por resolveContentProvider.
-        if ('@' in authority) return false
+        // "95@autoridade" vem de um app clonado ou do perfil de trabalho. O ContentResolver tira o número antes de achar
+        // o provedor; aqui também, senão "0@" na frente da nossa autoridade passaria pela conferência abaixo.
+        val authority = uri.authority?.substringAfterLast('@')?.ifEmpty { null } ?: return false
         val provider = activity.packageManager.resolveContentProvider(authority, 0) ?: return false
         return provider.packageName != activity.packageName &&
             provider.applicationInfo?.uid != android.os.Process.myUid()
