@@ -58,4 +58,11 @@
     <string name="space_free">You can free up %1$s: %2$s.</string>
     <string name="space_see">See what to clean</string>
     <string name="space_later">Not now</string>
+    <!-- Gravador de voz. -->
+    <string name="recorder_channel">Voice recorder</string>
+    <string name="recorder_on">Recording</string>
+    <string name="recorder_paused">Recording paused</string>
+    <string name="recorder_pause">Pause</string>
+    <string name="recorder_resume">Resume</string>
+    <string name="recorder_stop">Stop</string>
 </resources>

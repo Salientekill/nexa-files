@@ -136,7 +136,6 @@ List<AnalysisItem> searchByName(
   int limit = 3000,
   SearchFilter filter = const SearchFilter(),
 }) {
-  final now = DateTime.now();
   final q = NameQuery(query);
   final out = <AnalysisItem>[];
   final stack = [folder];
@@ -157,7 +156,7 @@ List<AnalysisItem> searchByName(
       try {
         final st = e.statSync();
         final size = isDir ? 0 : st.size;
-        if (!filter.matches(path: e.path, isDir: isDir, size: size, modified: st.modified, now: now)) continue;
+        if (!filter.matches(path: e.path, isDir: isDir, size: size, modified: st.modified)) continue;
         out.add(AnalysisItem(path: e.path, size: size, isDir: isDir, modified: st.modified));
       } on FileSystemException {
         continue;
@@ -168,11 +167,11 @@ List<AnalysisItem> searchByName(
 }
 
 /// Itens de "Recentes" que passam em [f] (tipo, tamanho, data); sem filtro, a própria lista.
-Iterable<AnalysisItem> filterRecent(Iterable<AnalysisItem> items, SearchFilter f, {DateTime? now}) => f.isEmpty
+Iterable<AnalysisItem> filterRecent(Iterable<AnalysisItem> items, SearchFilter f) => f.isEmpty
     ? items
     : [
         for (final i in items)
-          if (f.matches(path: i.path, isDir: false, size: i.size, modified: i.modified ?? DateTime(0), now: now)) i,
+          if (f.matches(path: i.path, isDir: false, size: i.size, modified: i.modified ?? DateTime(0))) i,
       ];
 
 /// Bytes, arquivos e pastas de [paths], somando o conteúdo das pastas (sem seguir links). As próprias

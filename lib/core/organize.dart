@@ -50,20 +50,28 @@ OrganizeGroup groupOf(String path) {
 /// Os arquivos soltos em [dir], mais novos primeiro. Ficam de fora os que começam com ponto, os downloads pela metade,
 /// os ocultos no app e os que mudaram há menos de um minuto.
 Future<List<LooseFile>> looseFiles(String dir, {List<String> hidden = const [], DateTime? now}) => Isolate.run(() {
-  final limit = (now ?? DateTime.now()).subtract(const Duration(minutes: 1)), all = <String>{};
-  final out = <LooseFile>[];
+  final limit = (now ?? DateTime.now()).subtract(const Duration(minutes: 1));
+  return [
+    for (final (f, st) in looseEntries(dir, hidden))
+      if (!st.modified.isAfter(limit)) (path: f.path, size: st.size, modified: st.modified, group: groupOf(f.path)),
+  ]..sort((a, b) => b.modified.compareTo(a.modified));
+});
+
+/// Os arquivos soltos em [dir] que já terminaram de chegar, sem os ocultos.
+List<(File, FileStat)> looseEntries(String dir, List<String> hidden) {
+  final all = <String>{}, files = <File>[];
   for (final e in Directory(dir).listSync(followLinks: false)) {
     all.add(e.path);
     final name = baseName(e.path);
     if (e is! File || name.startsWith('.') || _busy.contains(extensionOf(e.path)) || hidden.contains(e.path)) continue;
-    final st = e.statSync();
-    if (st.modified.isAfter(limit)) continue;
-    out.add((path: e.path, size: st.size, modified: st.modified, group: groupOf(e.path)));
+    files.add(e);
   }
-  // "filme.mp4" com um "filme.mp4.part" ao lado ainda está chegando.
-  out.removeWhere((f) => _busy.any((b) => all.contains('${f.path}.$b')));
-  return out..sort((a, b) => b.modified.compareTo(a.modified));
-});
+  return [
+    for (final f in files)
+      // "filme.mp4" com um "filme.mp4.part" ao lado ainda está chegando.
+      if (!_busy.any((b) => all.contains('${f.path}.$b'))) (f, f.statSync()),
+  ];
+}
 
 /// Divide [files] conforme [by]. Por tipo, na ordem de [OrganizeGroup]; por mês, do mais novo ao mais velho.
 List<OrganizePart> organizeParts(List<LooseFile> files, OrganizeBy by) {

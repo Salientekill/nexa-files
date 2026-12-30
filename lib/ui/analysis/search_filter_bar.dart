@@ -7,6 +7,7 @@ import '../../core/tags.dart';
 import '../../l10n/l10n.dart';
 import '../tags/tag_widgets.dart';
 import '../widgets/line_icon.dart';
+import 'when_sheet.dart';
 
 const _mb = 1024 * 1024;
 
@@ -28,10 +29,21 @@ class SearchFilterBar extends StatelessWidget {
         children: [
           _chip(
             context,
+            icon: Icons.event_rounded,
+            label: f.days == null
+                ? context.l10n.whenTitle
+                : daysLabel(f.days!, context.l10n, Localizations.localeOf(context).toString()),
+            active: f.days != null,
+            onTap: () => _pickDays(context),
+            onClear: () => onChanged(f.copyWith(days: () => null)),
+          ),
+          _chip(
+            context,
             icon: Icons.sell_rounded,
             avatar: tag == null ? null : TagDot(tag.color, size: 12),
             label: tag?.name ?? context.l10n.tag,
             active: tag != null,
+            onClear: () => onChanged(f.copyWith(tag: () => null)),
             onTap: () => _pickTag(context),
           ),
           _chip(
@@ -39,6 +51,7 @@ class SearchFilterBar extends StatelessWidget {
             icon: kind?.icon ?? Icons.category_rounded,
             label: kind?.label ?? context.l10n.analysisType,
             active: kind != null,
+            onClear: () => onChanged(f.copyWith(kind: () => null)),
             onTap: () => _pickKind(context),
           ),
           _chip(
@@ -46,14 +59,8 @@ class SearchFilterBar extends StatelessWidget {
             icon: Icons.straighten_rounded,
             label: _sizeLabel(f) ?? context.l10n.size,
             active: f.minBytes != null || f.maxBytes != null,
+            onClear: () => onChanged(f.copyWith(minBytes: () => null, maxBytes: () => null)),
             onTap: () => _pickSize(context),
-          ),
-          _chip(
-            context,
-            icon: Icons.event_rounded,
-            label: f.modified == ModifiedWithin.any ? context.l10n.analysisModified : f.modified.label,
-            active: f.modified != ModifiedWithin.any,
-            onTap: () => _pickModified(context),
           ),
           if (!f.isEmpty)
             Padding(
@@ -71,6 +78,7 @@ class SearchFilterBar extends StatelessWidget {
     required String label,
     required bool active,
     required VoidCallback onTap,
+    required VoidCallback onClear,
     Widget? avatar,
   }) => Padding(
     padding: const EdgeInsets.only(right: 8),
@@ -80,6 +88,8 @@ class SearchFilterBar extends StatelessWidget {
       selected: active,
       showCheckmark: false,
       onSelected: (_) => onTap(),
+      deleteIcon: const LineIcon(Icons.close_rounded, size: 16),
+      onDeleted: active ? onClear : null,
     ),
   );
 
@@ -154,27 +164,9 @@ class SearchFilterBar extends StatelessWidget {
     onChanged(filter.copyWith(kind: () => picked.$1));
   }
 
-  Future<void> _pickModified(BuildContext context) async {
-    final picked = await showModalBottomSheet<ModifiedWithin>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final m in ModifiedWithin.values)
-              ListTile(
-                leading: LineIcon(
-                  m == filter.modified ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                ),
-                title: Text(m.label),
-                selected: m == filter.modified,
-                onTap: () => Navigator.pop(ctx, m),
-              ),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) onChanged(filter.copyWith(modified: picked));
+  Future<void> _pickDays(BuildContext context) async {
+    final picked = await pickDays(context, filter.days);
+    if (picked != null) onChanged(filter.copyWith(days: () => picked));
   }
 
   Future<void> _pickSize(BuildContext context) async {

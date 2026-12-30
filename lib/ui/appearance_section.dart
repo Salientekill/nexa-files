@@ -9,6 +9,7 @@ import '../core/home_widget.dart';
 import '../core/photo_android.dart';
 import '../l10n/l10n.dart';
 import 'quick_tiles_page.dart';
+import 'shell.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 import 'widgets/folder_icon.dart';
@@ -35,6 +36,7 @@ class AppearanceSection extends StatelessWidget {
     return s.copyWith(
       themeMode: d.themeMode,
       oled: d.oled,
+      simple: d.simple,
       dynamicColor: d.dynamicColor,
       seedColor: d.seedColor,
       iconShape: d.iconShape,
@@ -67,6 +69,17 @@ class AppearanceSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Preview(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          secondary: LineIcon(Icons.text_increase_rounded, color: scheme.primary),
+          title: Text(l.simpleTitle),
+          subtitle: Text(l.simpleHint),
+          value: s.simple,
+          onChanged: (on) {
+            _set(s.copyWith(simple: on));
+            Nav.instance.value = Nav.home;
+          },
+        ),
         SectionHeader(l.commonTheme),
         _Options([
           for (final (id, label, ground, card) in [

@@ -8999,36 +8999,6 @@ abstract class AppLocalizations {
   /// **'Disco {root}'**
   String coreVolumeDisk(String root);
 
-  /// No description provided for @coreModifiedAny.
-  ///
-  /// In pt, this message translates to:
-  /// **'Qualquer data'**
-  String get coreModifiedAny;
-
-  /// No description provided for @coreModifiedToday.
-  ///
-  /// In pt, this message translates to:
-  /// **'Hoje'**
-  String get coreModifiedToday;
-
-  /// No description provided for @coreModifiedWeek.
-  ///
-  /// In pt, this message translates to:
-  /// **'Últimos 7 dias'**
-  String get coreModifiedWeek;
-
-  /// No description provided for @coreModifiedMonth.
-  ///
-  /// In pt, this message translates to:
-  /// **'Últimos 30 dias'**
-  String get coreModifiedMonth;
-
-  /// No description provided for @coreModifiedYear.
-  ///
-  /// In pt, this message translates to:
-  /// **'Último ano'**
-  String get coreModifiedYear;
-
   /// No description provided for @coreSharedTextName.
   ///
   /// In pt, this message translates to:
@@ -15310,6 +15280,522 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Apps sem uso'**
   String get appsUnusedTool;
+
+  /// No description provided for @whenTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando'**
+  String get whenTitle;
+
+  /// No description provided for @whenWeek.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta semana'**
+  String get whenWeek;
+
+  /// No description provided for @whenLastMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mês passado'**
+  String get whenLastMonth;
+
+  /// No description provided for @whenPick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha um dia no calendário'**
+  String get whenPick;
+
+  /// No description provided for @whenRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'{from} a {to}'**
+  String whenRange(String from, String to);
+
+  /// No description provided for @whenSearchRange.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar de {from} a {to}'**
+  String whenSearchRange(String from, String to);
+
+  /// No description provided for @whenSearchDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Buscar em {day}'**
+  String whenSearchDay(String day);
+
+  /// No description provided for @arrivalTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Acabou de chegar'**
+  String get arrivalTitle;
+
+  /// No description provided for @arrivalDismiss.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dispensar'**
+  String get arrivalDismiss;
+
+  /// No description provided for @arrivalSend.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar'**
+  String get arrivalSend;
+
+  /// No description provided for @arrivalMove.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover'**
+  String get arrivalMove;
+
+  /// No description provided for @printTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imprimir'**
+  String get printTitle;
+
+  /// No description provided for @printTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imprimir fotos'**
+  String get printTool;
+
+  /// No description provided for @printPick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha as fotos'**
+  String get printPick;
+
+  /// No description provided for @printTooMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'Só as primeiras {n} fotos foram abertas.'**
+  String printTooMany(int n);
+
+  /// No description provided for @printPerSheet.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos por folha'**
+  String get printPerSheet;
+
+  /// No description provided for @printPaper.
+  ///
+  /// In pt, this message translates to:
+  /// **'Papel'**
+  String get printPaper;
+
+  /// No description provided for @printLetter.
+  ///
+  /// In pt, this message translates to:
+  /// **'Carta'**
+  String get printLetter;
+
+  /// No description provided for @printFill.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preencher o espaço'**
+  String get printFill;
+
+  /// No description provided for @printFillHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Corta um pouco as bordas da foto'**
+  String get printFillHint;
+
+  /// No description provided for @printCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 foto} other{{n} fotos}}'**
+  String printCount(int n);
+
+  /// No description provided for @printSheets.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{em 1 folha.} other{em {n} folhas.}}'**
+  String printSheets(int n);
+
+  /// No description provided for @printNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'A impressora é escolhida na próxima tela, do Android.'**
+  String get printNext;
+
+  /// No description provided for @printSheetOf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Folha {n} de {total}'**
+  String printSheetOf(int n, int total);
+
+  /// No description provided for @printGo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get printGo;
+
+  /// No description provided for @printPreparing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Preparando a impressão…'**
+  String get printPreparing;
+
+  /// No description provided for @printJob.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos'**
+  String get printJob;
+
+  /// No description provided for @printCannotOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir as fotos'**
+  String get printCannotOpen;
+
+  /// No description provided for @printTextTooBig.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este texto é grande demais para imprimir.'**
+  String get printTextTooBig;
+
+  /// No description provided for @printEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há nada para imprimir.'**
+  String get printEmpty;
+
+  /// No description provided for @printLocked.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este PDF tem senha e não pode ser impresso por aqui.'**
+  String get printLocked;
+
+  /// No description provided for @printFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível imprimir. {reason}'**
+  String printFailed(String reason);
+
+  /// No description provided for @simpleTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Modo simples'**
+  String get simpleTitle;
+
+  /// No description provided for @simpleHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Letras e botões grandes, só com o essencial'**
+  String get simpleHint;
+
+  /// No description provided for @simpleLeave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao modo normal'**
+  String get simpleLeave;
+
+  /// No description provided for @simpleLeaveHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com todas as ferramentas'**
+  String get simpleLeaveHint;
+
+  /// No description provided for @simpleWhatsApp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos e vídeos recebidos'**
+  String get simpleWhatsApp;
+
+  /// No description provided for @simpleClean.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpar'**
+  String get simpleClean;
+
+  /// No description provided for @simpleCleanHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver o que ocupa espaço'**
+  String get simpleCleanHint;
+
+  /// No description provided for @simpleCanFree.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liberar {size}'**
+  String simpleCanFree(String size);
+
+  /// No description provided for @simplePhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} foto} other{{text} fotos}}'**
+  String simplePhotos(int n, String text);
+
+  /// No description provided for @simpleVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} vídeo} other{{text} vídeos}}'**
+  String simpleVideos(int n, String text);
+
+  /// No description provided for @simpleFiles.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} arquivo} other{{text} arquivos}}'**
+  String simpleFiles(int n, String text);
+
+  /// No description provided for @introSkip.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pular'**
+  String get introSkip;
+
+  /// No description provided for @introNext.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar'**
+  String get introNext;
+
+  /// No description provided for @introStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar'**
+  String get introStart;
+
+  /// No description provided for @introFilesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Seus arquivos num lugar só'**
+  String get introFilesTitle;
+
+  /// No description provided for @introFilesText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fotos, vídeos, documentos e músicas separados por tipo. A lupa acha qualquer um pelo nome, pelo tipo ou pela data.'**
+  String get introFilesText;
+
+  /// No description provided for @introStatusTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salve status antes que sumam'**
+  String get introStatusTitle;
+
+  /// No description provided for @introStatusText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veja o status no WhatsApp e volte aqui: ele estará na tela, pronto para guardar.'**
+  String get introStatusText;
+
+  /// No description provided for @introSendTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Passe arquivos para o celular'**
+  String get introSendTitle;
+
+  /// No description provided for @introSendText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Com os dois na mesma rede, sem cabo e sem depender da internet.'**
+  String get introSendText;
+
+  /// No description provided for @introCleanTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Libere espaço sem medo'**
+  String get introCleanTitle;
+
+  /// No description provided for @introCleanText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Veja o que ocupa mais espaço. Nada é apagado sem você conferir.'**
+  String get introCleanText;
+
+  /// No description provided for @tipsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dicas'**
+  String get tipsTitle;
+
+  /// No description provided for @tipsHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma dica curta de vez em quando, no lugar em que ela serve'**
+  String get tipsHint;
+
+  /// No description provided for @tipNoMore.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não mostrar dicas'**
+  String get tipNoMore;
+
+  /// No description provided for @tipTools.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque em \"Todas\" para ver as outras ferramentas e escolher quais ficam aqui.'**
+  String get tipTools;
+
+  /// No description provided for @tipSelect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Segure um arquivo e deslize o dedo para marcar vários de uma vez.'**
+  String get tipSelect;
+
+  /// No description provided for @tipPhotos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Junte ou afaste dois dedos na tela para mudar o tamanho das fotos.'**
+  String get tipPhotos;
+
+  /// No description provided for @tipDates.
+  ///
+  /// In pt, this message translates to:
+  /// **'Lembra só de quando foi? Toque em \"Quando\" e escolha os dias, sem digitar nada.'**
+  String get tipDates;
+
+  /// No description provided for @recTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravador'**
+  String get recTitle;
+
+  /// No description provided for @recTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravador de voz'**
+  String get recTool;
+
+  /// No description provided for @recName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravação'**
+  String get recName;
+
+  /// No description provided for @recReady.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque no microfone para gravar'**
+  String get recReady;
+
+  /// No description provided for @recOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravando'**
+  String get recOn;
+
+  /// No description provided for @recPaused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Em pausa'**
+  String get recPaused;
+
+  /// No description provided for @recSaving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvando…'**
+  String get recSaving;
+
+  /// No description provided for @recSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravação salva.'**
+  String get recSaved;
+
+  /// No description provided for @recStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravar'**
+  String get recStart;
+
+  /// No description provided for @recStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Terminar e salvar'**
+  String get recStop;
+
+  /// No description provided for @recPause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get recPause;
+
+  /// No description provided for @recResume.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar gravando'**
+  String get recResume;
+
+  /// No description provided for @recListen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ouvir'**
+  String get recListen;
+
+  /// No description provided for @recMarkNow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar este momento'**
+  String get recMarkNow;
+
+  /// No description provided for @recMark.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marca {n}'**
+  String recMark(int n);
+
+  /// No description provided for @recMarkName.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nome da marca'**
+  String get recMarkName;
+
+  /// No description provided for @recMarks.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 marca} other{{n} marcas}}'**
+  String recMarks(int n);
+
+  /// No description provided for @recList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gravações'**
+  String get recList;
+
+  /// No description provided for @recNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhuma gravação ainda'**
+  String get recNone;
+
+  /// No description provided for @recNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'O que você gravar fica em {path}.'**
+  String recNoneHint(String path);
+
+  /// No description provided for @recCannotList.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir as gravações'**
+  String get recCannotList;
+
+  /// No description provided for @recToText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Transformar em texto'**
+  String get recToText;
+
+  /// No description provided for @recNeedMic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para gravar, permita o uso do microfone.'**
+  String get recNeedMic;
+
+  /// No description provided for @recFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível gravar. Outro app pode estar usando o microfone.'**
+  String get recFailed;
+
+  /// No description provided for @recRecovered.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Uma gravação interrompida foi recuperada.} other{{n} gravações interrompidas foram recuperadas.}}'**
+  String recRecovered(int n);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

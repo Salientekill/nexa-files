@@ -29,6 +29,7 @@ import 'ui/network/device_link_gate.dart';
 import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
+import 'ui/tips.dart';
 import 'ui/update_prompt.dart';
 import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
@@ -156,17 +157,40 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             theme: buildTheme(light, style: NexaStyle.of(s)),
             darkTheme: buildTheme(darkSurfaces(dark, oled: s.oled), style: NexaStyle.of(s)),
             // builder: o bloqueio cobre também diálogos e telas abertas por cima do início.
-            builder: (context, child) => SystemBarInset(
-              child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),
+            builder: (context, child) => _BiggerText(
+              on: s.simple,
+              child: SystemBarInset(
+                child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),
+              ),
             ),
-            home: const PermissionGate(
-              child: IncomingHandler(
-                child: DeviceLinkGate(child: UpdateOnStart(child: Shell())),
+            home: const IntroGate(
+              child: PermissionGate(
+                child: IncomingHandler(
+                  child: DeviceLinkGate(child: UpdateOnStart(child: Shell())),
+                ),
               ),
             ),
           );
         },
       ),
+    );
+  }
+}
+
+/// No modo simples a letra cresce no app todo, por cima do tamanho escolhido no sistema.
+class _BiggerText extends StatelessWidget {
+  const _BiggerText({required this.on, required this.child});
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // Quem já usa a letra bem grande no sistema não precisa de mais.
+    final now = media.textScaler.scale(14) / 14, to = on && now < 1.5 ? now * 1.15 : now;
+    return MediaQuery(
+      data: to == now ? media : media.copyWith(textScaler: TextScaler.linear(to)),
+      child: child,
     );
   }
 }

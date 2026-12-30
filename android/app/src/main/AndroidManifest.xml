@@ -27,6 +27,9 @@
          e o processador acordado enquanto durar. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Gravador de voz: só quando a pessoa grava. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- "Definir como toque": o usuário libera em Modificar configurações do sistema. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <!-- Espaço por app (app, dados, cache): o usuário libera em Acesso ao uso; opcional. -->
@@ -260,6 +263,10 @@
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".RecorderService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
         <service
             android:name=".SpaceNotice"
             android:exported="false"

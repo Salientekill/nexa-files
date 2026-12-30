@@ -28,8 +28,13 @@ Future<void> newContact(QrContact c) =>
 bool get canPrint => Platform.isAndroid;
 
 /// Abre a tela de impressão com o PDF. [width] e [height]: o papel, em milímetros (sem eles, A4).
-Future<void> printPdf(String path, String name, {int width = 0, int height = 0}) =>
-    _channel.invokeMethod('print', {'path': path, 'name': name, 'width': width, 'height': height});
+/// [document]: papéis e textos, e não fotos; com senha, falha com o código "locked".
+Future<void> printPdf(String path, String name, {int width = 0, int height = 0, bool document = false}) => _channel
+    .invokeMethod('print', {'path': path, 'name': name, 'width': width, 'height': height, 'document': document});
+
+/// Grava em [out] um PDF com o texto UTF-8 de [path].
+Future<void> textToPdf(String path, String out, {required bool mono}) =>
+    _channel.invokeMethod('textPdf', {'path': path, 'out': out, 'mono': mono});
 
 /// O widget de fotos e o aviso de "Neste dia" (PhotoWidget.kt). Fora do Android nada acontece.
 abstract final class PhotoWidget {

@@ -10,6 +10,7 @@ import '../sign/sign_page.dart';
 import '../sign/sign_sheets.dart' show restoredPdf;
 import '../tools/pdf_flows.dart';
 import '../vault/vault_open.dart';
+import '../print/print_flow.dart';
 import '../widgets/common.dart';
 import '../widgets/line_icon.dart';
 
@@ -194,6 +195,7 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
           ).push(MaterialPageRoute<void>(builder: (_) => ShrinkPdfPage(path: widget.path))),
           'extract' => extractPagesFlow(context, widget.path, _pages),
           'share' => SharePlus.instance.share(ShareParams(files: [XFile(widget.path)])),
+          'print' => printFlow(context, [widget.path]),
           _ => null,
         },
         itemBuilder: (_) => [
@@ -229,6 +231,11 @@ class _PdfViewerPageState extends State<PdfViewerPage> {
                 leading: const LineIcon(Icons.content_copy_rounded),
                 title: Text(context.l10n.viewerExtractPages),
               ),
+            ),
+          if (_pages > 0 && printable([widget.path]))
+            PopupMenuItem(
+              value: 'print',
+              child: ListTile(leading: const LineIcon(Icons.print_rounded), title: Text(context.l10n.printTitle)),
             ),
           PopupMenuItem(
             value: 'share',

@@ -3791,11 +3791,6 @@
       }
     }
   },
-  "coreModifiedAny": "Qualquer data",
-  "coreModifiedToday": "Hoje",
-  "coreModifiedWeek": "Últimos 7 dias",
-  "coreModifiedMonth": "Últimos 30 dias",
-  "coreModifiedYear": "Último ano",
   "coreSharedTextName": "Texto {date}",
   "@coreSharedTextName": {
     "placeholders": {
@@ -5976,26 +5971,68 @@
   "orgArchives": "Compactados",
   "orgOthers": "Outros",
   "orgLoose": "{n, plural, =1{1 arquivo solto} other{{n} arquivos soltos}}",
-  "@orgLoose": {"placeholders":{"n":{"type":"int"}}},
+  "@orgLoose": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgByType": "Por tipo",
   "orgByMonth": "Por mês",
   "orgByBoth": "Os dois",
   "orgStay": "{n, plural, =1{1 fica onde está} other{{n} ficam onde estão}}",
-  "@orgStay": {"placeholders":{"n":{"type":"int"}}},
+  "@orgStay": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgHint": "Cada grupo vai para uma pasta dentro de Downloads.",
   "orgHintBoth": "Cada grupo vai para uma pasta dentro de Downloads, separada por mês.",
   "orgTapHint": "Toque em um grupo para ver os arquivos.",
   "orgPick": "Escolha o que organizar",
   "orgRun": "{n, plural, =1{Organizar 1 arquivo} other{Organizar {n} arquivos}}",
-  "@orgRun": {"placeholders":{"n":{"type":"int"}}},
+  "@orgRun": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgDone": "{n, plural, =1{1 arquivo organizado.} other{{n} arquivos organizados.}}",
-  "@orgDone": {"placeholders":{"n":{"type":"int"}}},
+  "@orgDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgFailed": "{n, plural, =1{1 não pôde ser movido.} other{{n} não puderam ser movidos.}}",
-  "@orgFailed": {"placeholders":{"n":{"type":"int"}}},
+  "@orgFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgUndone": "{n, plural, =1{1 arquivo voltou para o lugar.} other{{n} arquivos voltaram para o lugar.}}",
-  "@orgUndone": {"placeholders":{"n":{"type":"int"}}},
+  "@orgUndone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgGone": "{n, plural, =1{1 já não estava lá.} other{{n} já não estavam lá.}}",
-  "@orgGone": {"placeholders":{"n":{"type":"int"}}},
+  "@orgGone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "orgUndoLast": "Desfazer a última organização",
   "orgNothing": "Nada para organizar",
   "orgNothingHint": "Não há arquivos soltos na pasta de downloads.",
@@ -6005,18 +6042,36 @@
   "prints6m": "6 meses",
   "prints1y": "1 ano",
   "printsCount": "{n, plural, =1{1 print} other{{n} prints}}",
-  "@printsCount": {"placeholders":{"n":{"type":"int"}}},
+  "@printsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printsNone": "Nenhum print antigo",
   "printsNoneHint": "Os prints com favorito ou etiqueta não aparecem aqui.",
   "appsAll": "Todos",
   "appsUnused": "Sem uso",
   "appsLargest": "Maiores",
   "appsUnusedCount": "{n, plural, =1{1 app parado há mais de 3 meses} other{{n} apps parados há mais de 3 meses}}",
-  "@appsUnusedCount": {"placeholders":{"n":{"type":"int"}}},
+  "@appsUnusedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "appsUnusedNone": "Nenhum app esquecido",
   "appsUnusedNoneHint": "Você abriu todos os seus apps nos últimos 3 meses.",
   "appsOpenedMonths": "{n, plural, =1{Aberto há 1 mês} other{Aberto há {n} meses}}",
-  "@appsOpenedMonths": {"placeholders":{"n":{"type":"int"}}},
+  "@appsOpenedMonths": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "appsOpenedYear": "Aberto há mais de 1 ano",
   "appsNeverOpened": "Nunca aberto",
   "appsNoRecord": "Sem registro de uso",
@@ -6025,22 +6080,166 @@
   "appsUsageGrant": "Abrir a permissão",
   "appsSaveApk": "Salvar APK",
   "appsUninstallN": "Desinstalar {n}",
-  "@appsUninstallN": {"placeholders":{"n":{"type":"int"}}},
+  "@appsUninstallN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "spaceNotice": "Avisar quando o espaço acabar",
   "spaceNoticeHint": "Uma notificação ao chegar em 90%, no máximo uma por semana",
   "vaultTries": "{n, plural, =1{1 tentativa com a senha errada} other{{n} tentativas com a senha errada}}",
-  "@vaultTries": {"placeholders":{"n":{"type":"int"}}},
+  "@vaultTries": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "vaultTriesAt": "{day}, às {time}.",
-  "@vaultTriesAt": {"placeholders":{"day":{"type":"String"},"time":{"type":"String"}}},
+  "@vaultTriesAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "vaultTriesBetween": "{day}, entre {from} e {to}.",
-  "@vaultTriesBetween": {"placeholders":{"day":{"type":"String"},"from":{"type":"String"},"to":{"type":"String"}}},
+  "@vaultTriesBetween": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "vaultTriesDays": "De {from} a {to}.",
-  "@vaultTriesDays": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "@vaultTriesDays": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "vaultTriesAll": "Ver todas",
   "vaultTriesOk": "Entendi",
   "vaultTriesTitle": "Senha errada no cofre",
   "vaultTriesNote": "O Nexa sabe quando erraram, mas não quem foi.",
   "dayToday": "Hoje",
   "dayYesterday": "Ontem",
-  "appsUnusedTool": "Apps sem uso"
+  "appsUnusedTool": "Apps sem uso",
+  "whenTitle": "Quando",
+  "whenWeek": "Esta semana",
+  "whenLastMonth": "Mês passado",
+  "whenPick": "Escolha um dia no calendário",
+  "whenRange": "{from} a {to}",
+  "@whenRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "whenSearchRange": "Buscar de {from} a {to}",
+  "@whenSearchRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "whenSearchDay": "Buscar em {day}",
+  "@whenSearchDay": {"placeholders":{"day":{"type":"String"}}},
+  "arrivalTitle": "Acabou de chegar",
+  "arrivalDismiss": "Dispensar",
+  "arrivalSend": "Enviar",
+  "arrivalMove": "Mover",
+  "printTitle": "Imprimir",
+  "printTool": "Imprimir fotos",
+  "printPick": "Escolha as fotos",
+  "printTooMany": "Só as primeiras {n} fotos foram abertas.",
+  "@printTooMany": {"placeholders":{"n":{"type":"int"}}},
+  "printPerSheet": "Fotos por folha",
+  "printPaper": "Papel",
+  "printLetter": "Carta",
+  "printFill": "Preencher o espaço",
+  "printFillHint": "Corta um pouco as bordas da foto",
+  "printCount": "{n, plural, =1{1 foto} other{{n} fotos}}",
+  "@printCount": {"placeholders":{"n":{"type":"int"}}},
+  "printSheets": "{n, plural, =1{em 1 folha.} other{em {n} folhas.}}",
+  "@printSheets": {"placeholders":{"n":{"type":"int"}}},
+  "printNext": "A impressora é escolhida na próxima tela, do Android.",
+  "printSheetOf": "Folha {n} de {total}",
+  "@printSheetOf": {"placeholders":{"n":{"type":"int"},"total":{"type":"int"}}},
+  "printGo": "Continuar",
+  "printPreparing": "Preparando a impressão…",
+  "printJob": "Fotos",
+  "printCannotOpen": "Não foi possível abrir as fotos",
+  "printTextTooBig": "Este texto é grande demais para imprimir.",
+  "printEmpty": "Não há nada para imprimir.",
+  "printLocked": "Este PDF tem senha e não pode ser impresso por aqui.",
+  "printFailed": "Não foi possível imprimir. {reason}",
+  "@printFailed": {"placeholders":{"reason":{"type":"String"}}},
+  "simpleTitle": "Modo simples",
+  "simpleHint": "Letras e botões grandes, só com o essencial",
+  "simpleLeave": "Voltar ao modo normal",
+  "simpleLeaveHint": "Com todas as ferramentas",
+  "simpleWhatsApp": "Fotos e vídeos recebidos",
+  "simpleClean": "Limpar",
+  "simpleCleanHint": "Ver o que ocupa espaço",
+  "simpleCanFree": "Liberar {size}",
+  "@simpleCanFree": {"placeholders":{"size":{"type":"String"}}},
+  "simplePhotos": "{n, plural, =1{{text} foto} other{{text} fotos}}",
+  "@simplePhotos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "simpleVideos": "{n, plural, =1{{text} vídeo} other{{text} vídeos}}",
+  "@simpleVideos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "simpleFiles": "{n, plural, =1{{text} arquivo} other{{text} arquivos}}",
+  "@simpleFiles": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "introSkip": "Pular",
+  "introNext": "Continuar",
+  "introStart": "Começar",
+  "introFilesTitle": "Seus arquivos num lugar só",
+  "introFilesText": "Fotos, vídeos, documentos e músicas separados por tipo. A lupa acha qualquer um pelo nome, pelo tipo ou pela data.",
+  "introStatusTitle": "Salve status antes que sumam",
+  "introStatusText": "Veja o status no WhatsApp e volte aqui: ele estará na tela, pronto para guardar.",
+  "introSendTitle": "Passe arquivos para o celular",
+  "introSendText": "Com os dois na mesma rede, sem cabo e sem depender da internet.",
+  "introCleanTitle": "Libere espaço sem medo",
+  "introCleanText": "Veja o que ocupa mais espaço. Nada é apagado sem você conferir.",
+  "tipsTitle": "Dicas",
+  "tipsHint": "Uma dica curta de vez em quando, no lugar em que ela serve",
+  "tipNoMore": "Não mostrar dicas",
+  "tipTools": "Toque em \"Todas\" para ver as outras ferramentas e escolher quais ficam aqui.",
+  "tipSelect": "Segure um arquivo e deslize o dedo para marcar vários de uma vez.",
+  "tipPhotos": "Junte ou afaste dois dedos na tela para mudar o tamanho das fotos.",
+  "tipDates": "Lembra só de quando foi? Toque em \"Quando\" e escolha os dias, sem digitar nada.",
+  "recTitle": "Gravador",
+  "recTool": "Gravador de voz",
+  "recName": "Gravação",
+  "recReady": "Toque no microfone para gravar",
+  "recOn": "Gravando",
+  "recPaused": "Em pausa",
+  "recSaving": "Salvando…",
+  "recSaved": "Gravação salva.",
+  "recStart": "Gravar",
+  "recStop": "Terminar e salvar",
+  "recPause": "Pausar",
+  "recResume": "Continuar gravando",
+  "recListen": "Ouvir",
+  "recMarkNow": "Marcar este momento",
+  "recMark": "Marca {n}",
+  "@recMark": {"placeholders":{"n":{"type":"int"}}},
+  "recMarkName": "Nome da marca",
+  "recMarks": "{n, plural, =1{1 marca} other{{n} marcas}}",
+  "@recMarks": {"placeholders":{"n":{"type":"int"}}},
+  "recList": "Gravações",
+  "recNone": "Nenhuma gravação ainda",
+  "recNoneHint": "O que você gravar fica em {path}.",
+  "@recNoneHint": {"placeholders":{"path":{"type":"String"}}},
+  "recCannotList": "Não foi possível abrir as gravações",
+  "recToText": "Transformar em texto",
+  "recNeedMic": "Para gravar, permita o uso do microfone.",
+  "recFailed": "Não foi possível gravar. Outro app pode estar usando o microfone.",
+  "recRecovered": "{n, plural, =1{Uma gravação interrompida foi recuperada.} other{{n} gravações interrompidas foram recuperadas.}}",
+  "@recRecovered": {"placeholders":{"n":{"type":"int"}}}
 }

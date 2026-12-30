@@ -93,6 +93,13 @@ class DisplaySection extends StatelessWidget {
           },
         ),
         SwitchListTile(
+          secondary: const IconBadge(Icons.lightbulb_outline_rounded, Color(0xFFF59E0B), size: 36),
+          title: Text(context.l10n.tipsTitle),
+          subtitle: Text(context.l10n.tipsHint),
+          value: s.tips,
+          onChanged: (v) => _set(s.copyWith(tips: v)),
+        ),
+        SwitchListTile(
           secondary: const IconBadge(Icons.usb_rounded, Color(0xFF00897B), size: 36),
           title: Text(context.l10n.settingsVolumeAlerts),
           subtitle: Text(context.l10n.settingsVolumeAlertsHint),

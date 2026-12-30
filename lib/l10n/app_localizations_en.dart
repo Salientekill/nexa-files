@@ -5829,21 +5829,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get coreModifiedAny => 'Any date';
-
-  @override
-  String get coreModifiedToday => 'Today';
-
-  @override
-  String get coreModifiedWeek => 'Last 7 days';
-
-  @override
-  String get coreModifiedMonth => 'Last 30 days';
-
-  @override
-  String get coreModifiedYear => 'Last year';
-
-  @override
   String coreSharedTextName(String date) {
     return 'Text $date';
   }
@@ -9588,4 +9573,308 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appsUnusedTool => 'Unused apps';
+
+  @override
+  String get whenTitle => 'When';
+
+  @override
+  String get whenWeek => 'This week';
+
+  @override
+  String get whenLastMonth => 'Last month';
+
+  @override
+  String get whenPick => 'Pick a day on the calendar';
+
+  @override
+  String whenRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String whenSearchRange(String from, String to) {
+    return 'Search from $from to $to';
+  }
+
+  @override
+  String whenSearchDay(String day) {
+    return 'Search on $day';
+  }
+
+  @override
+  String get arrivalTitle => 'Just arrived';
+
+  @override
+  String get arrivalDismiss => 'Dismiss';
+
+  @override
+  String get arrivalSend => 'Send';
+
+  @override
+  String get arrivalMove => 'Move';
+
+  @override
+  String get printTitle => 'Print';
+
+  @override
+  String get printTool => 'Print photos';
+
+  @override
+  String get printPick => 'Choose the photos';
+
+  @override
+  String printTooMany(int n) {
+    return 'Only the first $n photos were opened.';
+  }
+
+  @override
+  String get printPerSheet => 'Photos per sheet';
+
+  @override
+  String get printPaper => 'Paper';
+
+  @override
+  String get printLetter => 'Letter';
+
+  @override
+  String get printFill => 'Fill the space';
+
+  @override
+  String get printFillHint => 'Crops the edges of the photo a little';
+
+  @override
+  String printCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n photos', one: '1 photo');
+    return '$_temp0';
+  }
+
+  @override
+  String printSheets(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'on $n sheets.', one: 'on 1 sheet.');
+    return '$_temp0';
+  }
+
+  @override
+  String get printNext => 'You choose the printer on the next screen, from Android.';
+
+  @override
+  String printSheetOf(int n, int total) {
+    return 'Sheet $n of $total';
+  }
+
+  @override
+  String get printGo => 'Continue';
+
+  @override
+  String get printPreparing => 'Preparing to print…';
+
+  @override
+  String get printJob => 'Photos';
+
+  @override
+  String get printCannotOpen => 'Could not open the photos';
+
+  @override
+  String get printTextTooBig => 'This text is too large to print.';
+
+  @override
+  String get printEmpty => 'There is nothing to print.';
+
+  @override
+  String get printLocked => 'This PDF has a password and cannot be printed from here.';
+
+  @override
+  String printFailed(String reason) {
+    return 'Could not print. $reason';
+  }
+
+  @override
+  String get simpleTitle => 'Simple mode';
+
+  @override
+  String get simpleHint => 'Large text and buttons, only the essentials';
+
+  @override
+  String get simpleLeave => 'Back to normal mode';
+
+  @override
+  String get simpleLeaveHint => 'With all the tools';
+
+  @override
+  String get simpleWhatsApp => 'Photos and videos received';
+
+  @override
+  String get simpleClean => 'Clean up';
+
+  @override
+  String get simpleCleanHint => 'See what takes up space';
+
+  @override
+  String simpleCanFree(String size) {
+    return 'Free up $size';
+  }
+
+  @override
+  String simplePhotos(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text photos', one: '$text photo');
+    return '$_temp0';
+  }
+
+  @override
+  String simpleVideos(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text videos', one: '$text video');
+    return '$_temp0';
+  }
+
+  @override
+  String simpleFiles(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text files', one: '$text file');
+    return '$_temp0';
+  }
+
+  @override
+  String get introSkip => 'Skip';
+
+  @override
+  String get introNext => 'Continue';
+
+  @override
+  String get introStart => 'Get started';
+
+  @override
+  String get introFilesTitle => 'All your files in one place';
+
+  @override
+  String get introFilesText =>
+      'Photos, videos, documents and music sorted by type. Search finds any of them by name, type or date.';
+
+  @override
+  String get introStatusTitle => 'Save statuses before they disappear';
+
+  @override
+  String get introStatusText =>
+      'Watch the status on WhatsApp and come back here: it will be on the screen, ready to keep.';
+
+  @override
+  String get introSendTitle => 'Send files to your phone';
+
+  @override
+  String get introSendText => 'With both on the same network, no cable and no internet needed.';
+
+  @override
+  String get introCleanTitle => 'Free up space without worry';
+
+  @override
+  String get introCleanText => 'See what takes up the most space. Nothing is deleted without your review.';
+
+  @override
+  String get tipsTitle => 'Tips';
+
+  @override
+  String get tipsHint => 'A short tip now and then, right where it helps';
+
+  @override
+  String get tipNoMore => 'Don\'t show tips';
+
+  @override
+  String get tipTools => 'Tap \"All\" to see the other tools and choose which ones stay here.';
+
+  @override
+  String get tipSelect => 'Hold a file and slide your finger to select several at once.';
+
+  @override
+  String get tipPhotos => 'Pinch with two fingers to change the size of the photos.';
+
+  @override
+  String get tipDates => 'Only remember when it was? Tap \"When\" and choose the days, no typing needed.';
+
+  @override
+  String get recTitle => 'Recorder';
+
+  @override
+  String get recTool => 'Voice recorder';
+
+  @override
+  String get recName => 'Recording';
+
+  @override
+  String get recReady => 'Tap the microphone to record';
+
+  @override
+  String get recOn => 'Recording';
+
+  @override
+  String get recPaused => 'Paused';
+
+  @override
+  String get recSaving => 'Saving…';
+
+  @override
+  String get recSaved => 'Recording saved.';
+
+  @override
+  String get recStart => 'Record';
+
+  @override
+  String get recStop => 'Stop and save';
+
+  @override
+  String get recPause => 'Pause';
+
+  @override
+  String get recResume => 'Resume recording';
+
+  @override
+  String get recListen => 'Play';
+
+  @override
+  String get recMarkNow => 'Mark this moment';
+
+  @override
+  String recMark(int n) {
+    return 'Mark $n';
+  }
+
+  @override
+  String get recMarkName => 'Mark name';
+
+  @override
+  String recMarks(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n marks', one: '1 mark');
+    return '$_temp0';
+  }
+
+  @override
+  String get recList => 'Recordings';
+
+  @override
+  String get recNone => 'No recordings yet';
+
+  @override
+  String recNoneHint(String path) {
+    return 'What you record is kept in $path.';
+  }
+
+  @override
+  String get recCannotList => 'Could not open the recordings';
+
+  @override
+  String get recToText => 'Turn into text';
+
+  @override
+  String get recNeedMic => 'To record, allow microphone use.';
+
+  @override
+  String get recFailed => 'Could not record. Another app may be using the microphone.';
+
+  @override
+  String recRecovered(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n interrupted recordings were recovered.',
+      one: 'An interrupted recording was recovered.',
+    );
+    return '$_temp0';
+  }
 }

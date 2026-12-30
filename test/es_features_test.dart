@@ -28,7 +28,7 @@ void main() {
   group('busca avançada', () {
     final now = DateTime(2026, 12, 12, 15);
     bool match(SearchFilter f, {String path = 'a.jpg', bool isDir = false, int size = 1000, DateTime? modified}) =>
-        f.matches(path: path, isDir: isDir, size: size, modified: modified ?? now, now: now);
+        f.matches(path: path, isDir: isDir, size: size, modified: modified ?? now);
 
     test('sem filtro aceita tudo, inclusive pastas', () {
       const f = SearchFilter();
@@ -40,7 +40,7 @@ void main() {
     test('tipo e tamanho deixam pastas de fora', () {
       expect(match(const SearchFilter(kind: FileKind.image), isDir: true, path: 'x.jpg'), isFalse);
       expect(match(const SearchFilter(minBytes: 1), isDir: true), isFalse);
-      expect(match(const SearchFilter(modified: ModifiedWithin.week), isDir: true), isTrue);
+      expect(match(SearchFilter(days: (from: DateTime(2026, 12, 6), to: DateTime(2026, 12, 12))), isDir: true), isTrue);
     });
 
     test('tipo', () {
@@ -57,16 +57,23 @@ void main() {
       );
     });
 
-    test('modificado: hoje conta desde a meia-noite; os outros, dias corridos', () {
-      const today = SearchFilter(modified: ModifiedWithin.today);
-      expect(match(today, modified: DateTime(2026, 12, 12, 0, 1)), isTrue);
-      expect(match(today, modified: DateTime(2026, 12, 11, 23, 59)), isFalse);
-      const week = SearchFilter(modified: ModifiedWithin.week);
-      expect(match(week, modified: now.subtract(const Duration(days: 6))), isTrue);
-      expect(match(week, modified: now.subtract(const Duration(days: 8))), isFalse);
-      const year = SearchFilter(modified: ModifiedWithin.year);
-      expect(match(year, modified: DateTime(2026, 1, 2)), isTrue);
-      expect(match(year, modified: DateTime(2025, 12, 1)), isFalse);
+    test('de um dia a outro, com os dois inteiros', () {
+      final f = SearchFilter(days: (from: DateTime(2026, 3), to: DateTime(2026, 3, 10)));
+      expect(match(f, modified: DateTime(2026, 2, 28, 23, 59, 59)), isFalse);
+      expect(match(f, modified: DateTime(2026, 3)), isTrue);
+      expect(match(f, modified: DateTime(2026, 3, 10, 23, 59, 59)), isTrue);
+      expect(match(f, modified: DateTime(2026, 3, 11)), isFalse);
+      expect(f.copyWith(days: () => null).isEmpty, isTrue);
+    });
+
+    test('atalhos de data', () {
+      final at = DateTime(2026, 1, 1, 9); // quinta
+      expect(presetDays(DayPreset.today, at), (from: DateTime(2026), to: DateTime(2026)));
+      expect(presetDays(DayPreset.yesterday, at), (from: DateTime(2025, 12, 31), to: DateTime(2025, 12, 31)));
+      expect(presetDays(DayPreset.week, at), (from: DateTime(2025, 12, 28), to: DateTime(2026)));
+      expect(presetDays(DayPreset.week, at, firstWeekday: 1), (from: DateTime(2025, 12, 29), to: DateTime(2026)));
+      expect(presetDays(DayPreset.lastMonth, at), (from: DateTime(2025, 12), to: DateTime(2025, 12, 31)));
+      expect(presetDays(DayPreset.lastYear, at), (from: DateTime(2025), to: DateTime(2025, 12, 31)));
     });
 
     test('copyWith limpa campos com () => null', () {

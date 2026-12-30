@@ -78,18 +78,22 @@ void main() {
 
     test('janela de dias segue o filtro de data', () {
       expect(recentWindowDays(const SearchFilter(), 7), 7);
-      expect(recentWindowDays(const SearchFilter(modified: ModifiedWithin.month), 7), 30);
+      expect(
+        recentWindowDays(SearchFilter(days: (from: DateTime(2026, 11, 13), to: DateTime(2026, 11, 20))), 7, now: now),
+        30,
+      );
     });
 
     test('tipo e período', () {
-      expect(filterRecent(items, const SearchFilter(), now: now), same(items));
-      expect(filterRecent(items, const SearchFilter(kind: FileKind.image), now: now).map((i) => i.path), [
-        '/s/foto.jpg',
-      ]);
-      expect(filterRecent(items, const SearchFilter(modified: ModifiedWithin.week), now: now).map((i) => i.path), [
-        '/s/foto.jpg',
-        '/s/doc.pdf',
-      ]);
+      expect(filterRecent(items, const SearchFilter()), same(items));
+      expect(filterRecent(items, const SearchFilter(kind: FileKind.image)).map((i) => i.path), ['/s/foto.jpg']);
+      expect(
+        filterRecent(
+          items,
+          SearchFilter(days: (from: DateTime(2026, 12, 6), to: DateTime(2026, 12, 12))),
+        ).map((i) => i.path),
+        ['/s/foto.jpg', '/s/doc.pdf'],
+      );
     });
   });
 }
