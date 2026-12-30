@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
+import '../../network/cloud_auth.dart';
 import '../../network/drive_fs.dart';
-import '../../network/dropbox_auth.dart';
 import '../../network/dropbox_fs.dart';
 import '../../network/google_auth.dart';
+import '../../network/onedrive_fs.dart';
+import '../../network/remote_fs.dart' show RemoteFs;
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
 import '../widgets/folder_picker_page.dart';
@@ -24,6 +26,7 @@ import '../widgets/line_icon.dart';
   RemoteKind.s3 => (Icons.inventory_2_rounded, const Color(0xFFEF6C00)),
   RemoteKind.gdrive => (Icons.add_to_drive_rounded, const Color(0xFF1E88E5)),
   RemoteKind.dropbox => (Icons.cloud_circle_rounded, const Color(0xFF0061FF)),
+  RemoteKind.onedrive => (Icons.cloud_rounded, const Color(0xFF0078D4)),
 };
 
 /// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa
@@ -102,7 +105,13 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 runSpacing: 8,
                 children: [
                   for (final k in RemoteKind.values)
-                    ChoiceChip(label: Text(k.label), selected: kind == k, onSelected: (_) => setState(() => kind = k)),
+                    // Sem a chave do serviço nesta versão, o login não abriria.
+                    if (k == start?.kind || (cloudAppOf(k)?.available ?? true))
+                      ChoiceChip(
+                        label: Text(k.label),
+                        selected: kind == k,
+                        onSelected: (_) => setState(() => kind = k),
+                      ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -113,7 +122,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.ftp => ftpSecurity == 'ftp' ? ctx.l10n.netFtpPlainHint : ctx.l10n.netFtpTlsHint,
                 RemoteKind.s3 => ctx.l10n.netS3Hint,
                 RemoteKind.gdrive => ctx.l10n.netGdriveHint,
-                RemoteKind.dropbox => ctx.l10n.netDropboxHint,
+                RemoteKind.dropbox || RemoteKind.onedrive => ctx.l10n.netCloudHint(kind.label),
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
               if (kind == RemoteKind.ftp && ftpSecurity == 'ftp') ...[
                 const SizedBox(height: 8),
@@ -137,7 +146,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 ),
               ],
               const SizedBox(height: 16),
-              if (kind != RemoteKind.gdrive && kind != RemoteKind.dropbox) ...[
+              if (kind != RemoteKind.gdrive && cloudAppOf(kind) == null) ...[
                 TextField(
                   controller: host,
                   keyboardType: kind == RemoteKind.webdav || kind == RemoteKind.s3
@@ -251,8 +260,8 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     if (context.mounted) await _addGoogleDrive(context, label.text.trim(), existing);
     return;
   }
-  if (saved == true && kind == RemoteKind.dropbox) {
-    if (context.mounted) await _addDropbox(context, label.text.trim(), existing);
+  if (cloudAppOf(kind) case final app? when saved == true) {
+    if (context.mounted) await _addCloud(context, kind, app, label.text.trim(), existing);
     return;
   }
   final h = host.text.trim();
@@ -347,41 +356,56 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
   }
 }
 
-/// Login Dropbox com aviso de erro; devolve a credencial ou null (cancelado/erro já avisado).
-Future<String?> _dropboxLogin(BuildContext context) async {
+/// Login pelo navegador, com aviso de erro; devolve a credencial ou null (cancelado/erro já avisado).
+Future<String?> _cloudLogin(BuildContext context, CloudApp app) async {
   try {
-    return await dropboxSignIn();
+    return await cloudSignIn(app);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.netDropboxLoginFailed(describeError(e)));
+    if (context.mounted) showSnack(context, context.l10n.netCloudLoginFailed(app.name, describeError(e)));
     return null;
   }
 }
 
-Future<void> _addDropbox(BuildContext context, String label, RemoteServer? existing) async {
-  final credential = await _dropboxLogin(context);
+Future<void> _addCloud(
+  BuildContext context,
+  RemoteKind kind,
+  CloudApp app,
+  String label,
+  RemoteServer? existing,
+) async {
+  final credential = await _cloudLogin(context, app);
   if (credential == null) return;
-  final fs = DropboxFs(dropboxTokens(credential));
+  final tokens = cloudTokens(app, credential);
+  final RemoteFs fs;
+  final Future<String> Function() email;
+  if (kind == RemoteKind.dropbox) {
+    final d = DropboxFs(tokens);
+    (fs, email) = (d, d.email);
+  } else {
+    final o = OneDriveFs(tokens);
+    (fs, email) = (o, o.email);
+  }
   try {
-    final email = await fs.email();
+    final account = await email();
     final server = RemoteServer(
-      kind: RemoteKind.dropbox,
-      host: 'dropbox.com',
-      user: email,
-      label: label.isEmpty ? 'Dropbox · $email' : label,
+      kind: kind,
+      host: kind == RemoteKind.dropbox ? 'dropbox.com' : 'onedrive.com',
+      user: account,
+      label: label.isEmpty ? '${app.name} · $account' : label,
     );
     await ServerPasswords.save(server, credential);
     AppState.instance.saveServer(server, replacing: existing);
   } on Object catch (e) {
-    if (context.mounted) showSnack(context, context.l10n.netDropboxFailed(describeError(e)));
+    if (context.mounted) showSnack(context, context.l10n.netCloudFailed(app.name, describeError(e)));
   } finally {
     await fs.close();
   }
 }
 
-/// Senha digitada, a senha da chave privada (SFTP) ou, no Drive/Dropbox, o login na conta.
+/// Senha digitada, a senha da chave privada (SFTP) ou, nas nuvens com login, a entrada na conta.
 Future<String?> askCredential(BuildContext context, RemoteServer server) async {
   if (server.kind == RemoteKind.gdrive) return _googleLogin(context);
-  if (server.kind == RemoteKind.dropbox) return _dropboxLogin(context);
+  if (cloudAppOf(server.kind) case final app?) return _cloudLogin(context, app);
   if (server.keyAuth) {
     final pem = await ServerPasswords.readKey(server);
     if (pem != null && !_encrypted(pem)) return ''; // chave sem senha: nada a perguntar

@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
+import 'dart:typed_data';
 
 import '../core/fs.dart';
+import 'cloud_http.dart';
 import 'google_auth.dart' show TokenSource;
 import 'remote_fs.dart';
 import 'remote_stream.dart';
@@ -17,13 +18,13 @@ const _content = 'content.dropboxapi.com';
 /// Caminho do Nexa ("/Pasta") no formato da API (a raiz vira "").
 String dropboxApiPath(String path) => path == '/' ? '' : path;
 
-/// Item da listagem do Dropbox; null para item excluído ou desconhecido.
-RemoteEntry? dropboxEntry(Map<String, dynamic> j) {
-  final tag = j['.tag'] as String?;
-  final path = j['path_display'] as String? ?? j['path_lower'] as String?;
-  if ((tag != 'file' && tag != 'folder') || path == null || path.isEmpty) return null;
+/// Item da listagem de [folder]; null para item excluído ou desconhecido. O caminho sai da pasta aberta: no que a API
+/// devolve, só o último nome tem as maiúsculas garantidas.
+RemoteEntry? dropboxEntry(Map<String, dynamic> j, String folder) {
+  final tag = j['.tag'] as String?, name = j['name'] as String? ?? '';
+  if ((tag != 'file' && tag != 'folder') || name.isEmpty) return null;
   return RemoteEntry(
-    path: path,
+    path: remoteJoin(folder, name),
     isDir: tag == 'folder',
     size: (j['size'] as num?)?.toInt() ?? 0,
     modified: DateTime.tryParse(j['server_modified'] as String? ?? ''),
@@ -32,222 +33,104 @@ RemoteEntry? dropboxEntry(Map<String, dynamic> j) {
 
 /// O cabeçalho Dropbox-API-Arg só aceita ASCII: caracteres fora dele vão escapados como \uXXXX.
 String dropboxApiArg(Map<String, Object?> arg) => jsonEncode(arg)
-    .replaceAllMapped(RegExp(r'[^\x00-\x7f]'), (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}');
+    .replaceAllMapped(RegExp(r'[^\x00-\x7e]'), (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}');
 
 class DropboxFs implements RemoteFs, RangeReader {
-  DropboxFs(this._token);
+  DropboxFs(TokenSource token, {Uri Function(Uri uri)? reroute})
+    : _http = CloudHttp('Dropbox', token, (j) => j['error_summary'] as String?, reroute: reroute);
 
-  final TokenSource _token;
-  final _client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+  final CloudHttp _http;
 
-  Future<HttpClientResponse> _send(
-    String path, {
-    String host = _api,
-    Object? json,
-    Map<String, Object?>? apiArg,
+  /// Pedido comum: vai e volta em JSON.
+  Future<Map<String, dynamic>> _call(String path, [Map<String, Object?>? json]) async =>
+      _http.read(await _http.send('POST', Uri.https(_api, path), json: json));
+
+  /// Pedido com arquivo: os argumentos vão no cabeçalho e os bytes, no corpo.
+  Future<HttpClientResponse> _bytes(
+    String path,
+    Map<String, Object?> arg, {
     Map<String, String> headers = const {},
-    Stream<List<int>>? body,
-    int? bodyLength,
-  }) async {
-    final uri = Uri.https(host, path);
-    String? stale;
-    for (var attempt = 0; ; attempt++) {
-      final token = await _token(stale: stale);
-      final req = await _client.postUrl(uri);
-      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-      headers.forEach(req.headers.set);
-      if (apiArg != null) {
-        req.headers.set('Dropbox-API-Arg', dropboxApiArg(apiArg));
-        req.headers.contentType = ContentType('application', 'octet-stream');
-        if (bodyLength != null) req.contentLength = bodyLength;
-        if (body != null) await req.addStream(body);
-      } else {
-        req.headers.contentType = ContentType.json;
-        req.write(jsonEncode(json)); // null = endpoints sem argumento (ex.: get_current_account)
-      }
-      final res = await req.close();
-      // Com corpo em streaming não dá para repetir: o fluxo já foi consumido no primeiro envio.
-      if (res.statusCode == 401 && attempt == 0 && body == null) {
-        await res.drain<void>();
-        stale = token; // token vencido: renova e tenta uma vez
-        continue;
-      }
-      if (res.statusCode >= 300) throw await _error(res, path);
-      return res;
-    }
-  }
-
-  static Future<FileSystemException> _error(HttpClientResponse res, String path) async {
-    final text = await utf8.decoder.bind(res).join();
-    String? msg;
-    try {
-      msg = (jsonDecode(text) as Map)['error_summary'] as String?;
-    } on Object {
-      // corpo não JSON
-    }
-    return FileSystemException('Dropbox: ${msg ?? 'HTTP ${res.statusCode}'}', path);
-  }
-
-  Future<Map<String, dynamic>> _json(HttpClientResponse res) async =>
-      jsonDecode(await utf8.decoder.bind(res).join()) as Map<String, dynamic>;
+    Uint8List? bytes,
+  }) => _http.send(
+    'POST',
+    Uri.https(_content, path),
+    headers: {...headers, 'Dropbox-API-Arg': dropboxApiArg(arg)},
+    type: ContentType('application', 'octet-stream'),
+    bytes: bytes,
+    path: arg['path'] as String?,
+  );
 
   /// E-mail da conta conectada (nome do servidor salvo).
-  Future<String> email() async {
-    final j = await _json(await _send('/2/users/get_current_account'));
-    return j['email'] as String? ?? '';
-  }
+  Future<String> email() async => (await _call('/2/users/get_current_account'))['email'] as String? ?? '';
 
   @override
   Future<List<RemoteEntry>> list(String path) async {
     final out = <RemoteEntry>[];
-    var j = await _json(
-      await _send('/2/files/list_folder', json: {'path': dropboxApiPath(path), 'include_deleted': false}),
-    );
+    var j = await _call('/2/files/list_folder', {'path': dropboxApiPath(path), 'limit': 2000});
     while (true) {
       for (final e in (j['entries'] as List).cast<Map<String, dynamic>>()) {
-        final entry = dropboxEntry(e);
-        if (entry != null) out.add(entry);
+        if (dropboxEntry(e, path) case final entry?) out.add(entry);
       }
-      if (j['has_more'] != true) break;
-      j = await _json(await _send('/2/files/list_folder/continue', json: {'cursor': j['cursor']}));
+      if (j['has_more'] != true) return sortedEntries(out);
+      j = await _call('/2/files/list_folder/continue', {'cursor': j['cursor']});
     }
-    out.sort((a, b) {
-      if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-    return out;
   }
 
   @override
-  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) async {
-    await saveRemote(
-      entry,
-      localDir,
-      resume: resume,
-      onBytes: onBytes,
-      open: (offset) async => rangeStart(
-        await _send(
-          '/2/files/download',
-          host: _content,
-          apiArg: {'path': entry.path},
-          headers: rangeHeader(offset),
-          bodyLength: 0,
-        ),
-        offset,
-      ),
-    );
-  }
+  Future<void> download(RemoteEntry entry, String localDir, {OnBytes? onBytes, bool resume = false}) => saveRemote(
+    entry,
+    localDir,
+    resume: resume,
+    onBytes: onBytes,
+    open: (offset) async =>
+        rangeStart(await _bytes('/2/files/download', {'path': entry.path}, headers: rangeHeader(offset)), offset),
+  );
 
   @override
-  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async {
-    final res = await _send(
-      '/2/files/download',
-      host: _content,
-      apiArg: {'path': entry.path},
-      headers: rangeOf(start, end),
-      bodyLength: 0,
-    );
-    return partialBody(res, start);
-  }
+  Future<Stream<List<int>>> readRange(RemoteEntry entry, int start, int end) async =>
+      partialBody(await _bytes('/2/files/download', {'path': entry.path}, headers: rangeOf(start, end)), start);
 
   @override
   Future<void> upload(String localFile, String remoteDir, {String? name, OnBytes? onBytes}) async {
-    final file = File(localFile);
-    final length = await file.length();
     final commit = {
       'path': remoteJoin(remoteDir, name ?? baseName(localFile)),
       'mode': 'overwrite',
       'autorename': false,
       'mute': true,
     };
-    // Envio único aceita até 150 MB; acima disso (e já a partir de 32 MB, para não recomeçar do
-    // zero numa queda) vai por sessão em pedaços, em streaming, sem carregar na RAM.
-    const chunk = 8 << 20;
-    if (length <= 32 << 20) {
-      final res = await _send(
-        '/2/files/upload',
-        host: _content,
-        apiArg: commit,
-        body: counted(file.openRead(), onBytes),
-        bodyLength: length,
-      );
-      await res.drain<void>();
-      return;
-    }
-    final raf = await file.open();
-    try {
-      String? session;
-      var offset = 0;
-      while (offset < length) {
-        final size = min(chunk, length - offset);
-        final last = offset + size == length;
-        await raf.setPosition(offset);
-        final data = counted(raf.read(size).asStream(), onBytes);
-        if (session == null && !last) {
-          final j = await _json(
-            await _send(
-              '/2/files/upload_session/start',
-              host: _content,
-              apiArg: {'close': false},
-              body: data,
-              bodyLength: size,
-            ),
-          );
-          session = j['session_id'] as String;
-        } else if (!last) {
-          final res = await _send(
-            '/2/files/upload_session/append_v2',
-            host: _content,
-            apiArg: {
-              'cursor': {'session_id': session, 'offset': offset},
-              'close': false,
-            },
-            body: data,
-            bodyLength: size,
-          );
-          await res.drain<void>();
-        } else {
-          final res = await _send(
-            '/2/files/upload_session/finish',
-            host: _content,
-            apiArg: {
-              'cursor': {'session_id': session, 'offset': offset},
-              'commit': commit,
-            },
-            body: data,
-            bodyLength: size,
-          );
-          await res.drain<void>();
-        }
-        offset += size;
+    String? session;
+    // Um pedaço só vai direto; o resto, por sessão. Nada fica inteiro na memória.
+    await uploadInPieces(localFile, 8 << 20, onBytes, (piece, offset, total) async {
+      final last = offset + piece.length >= total;
+      final cursor = {'session_id': session, 'offset': offset};
+      final res = await switch ((session, last)) {
+        (null, true) => _bytes('/2/files/upload', commit, bytes: piece),
+        (null, false) => _bytes('/2/files/upload_session/start', {'close': false}, bytes: piece),
+        (_, false) => _bytes('/2/files/upload_session/append_v2', {'cursor': cursor, 'close': false}, bytes: piece),
+        (_, true) => _bytes('/2/files/upload_session/finish', {'cursor': cursor, 'commit': commit}, bytes: piece),
+      };
+      if (session == null && !last) {
+        session = (await _http.read(res))['session_id'] as String;
+      } else {
+        await res.drain<void>();
       }
-    } finally {
-      await raf.close();
-    }
+    });
   }
 
   @override
-  Future<void> mkdir(String path) async {
-    final res = await _send('/2/files/create_folder_v2', json: {'path': path, 'autorename': false});
-    await res.drain<void>();
-  }
+  Future<void> mkdir(String path) => _call('/2/files/create_folder_v2', {'path': path, 'autorename': false});
 
   /// Vai para os excluídos do Dropbox (recuperável), como o próprio app do Dropbox faz.
   @override
-  Future<void> delete(RemoteEntry entry) async {
-    final res = await _send('/2/files/delete_v2', json: {'path': entry.path});
-    await res.drain<void>();
-  }
+  Future<void> delete(RemoteEntry entry) => _call('/2/files/delete_v2', {'path': entry.path});
 
   @override
-  Future<void> rename(RemoteEntry entry, String newName) async {
-    final res = await _send(
-      '/2/files/move_v2',
-      json: {'from_path': entry.path, 'to_path': remoteJoin(remoteParent(entry.path), newName), 'autorename': false},
-    );
-    await res.drain<void>();
-  }
+  Future<void> rename(RemoteEntry entry, String newName) => _call('/2/files/move_v2', {
+    'from_path': entry.path,
+    'to_path': remoteJoin(remoteParent(entry.path), newName),
+    'autorename': false,
+  });
 
   @override
-  Future<void> close() async => _client.close(force: true);
+  Future<void> close() async => _http.close();
 }

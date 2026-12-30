@@ -1851,7 +1851,6 @@
   "netFtpTlsHint": "FTP com TLS: criptografado, mas o certificado do servidor não é conferido.",
   "netS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.",
   "netGdriveHint": "Ao salvar, abre o login da sua conta Google.",
-  "netDropboxHint": "Ao salvar, abre o login da sua conta Dropbox.",
   "netAddressWebdav": "Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)",
   "netAddressS3": "Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)",
   "netAddressExample": "Endereço (ex.: 192.168.0.10)",
@@ -1907,22 +1906,6 @@
   "netGoogleOneAccount": "No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.",
   "netDriveFailed": "Falha ao acessar o Google Drive: {error}",
   "@netDriveFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "netDropboxLoginFailed": "Não foi possível entrar no Dropbox: {error}",
-  "@netDropboxLoginFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "netDropboxFailed": "Falha ao acessar o Dropbox: {error}",
-  "@netDropboxFailed": {
     "placeholders": {
       "error": {
         "type": "String"
@@ -3957,18 +3940,6 @@
   },
   "networkGoogleNoCode": "sem código",
   "networkGoogleSignInAgain": "Entre de novo na conta Google",
-  "networkDropboxNoKey": "Build sem a chave do Dropbox",
-  "networkDropboxLoginIncomplete": "O login no Dropbox não foi concluído",
-  "networkDropboxNoAuthorization": "O Dropbox não devolveu a autorização",
-  "networkDropboxLoginCanceled": "Login cancelado ({error})",
-  "@networkDropboxLoginCanceled": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "networkDropboxSignInAgain": "Entre de novo na conta Dropbox",
   "networkNearbyDefaultSender": "Aparelho",
   "networkNearbyNothingToSend": "Nada para enviar",
   "networkNearbyDeclined": "O outro aparelho recusou",
@@ -6174,11 +6145,35 @@
   "whenLastMonth": "Mês passado",
   "whenPick": "Escolha um dia no calendário",
   "whenRange": "{from} a {to}",
-  "@whenRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "@whenRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "whenSearchRange": "Buscar de {from} a {to}",
-  "@whenSearchRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "@whenSearchRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "whenSearchDay": "Buscar em {day}",
-  "@whenSearchDay": {"placeholders":{"day":{"type":"String"}}},
+  "@whenSearchDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "arrivalTitle": "Acabou de chegar",
   "arrivalDismiss": "Dispensar",
   "arrivalSend": "Enviar",
@@ -6187,19 +6182,46 @@
   "printTool": "Imprimir fotos",
   "printPick": "Escolha as fotos",
   "printTooMany": "Só as primeiras {n} fotos foram abertas.",
-  "@printTooMany": {"placeholders":{"n":{"type":"int"}}},
+  "@printTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printPerSheet": "Fotos por folha",
   "printPaper": "Papel",
   "printLetter": "Carta",
   "printFill": "Preencher o espaço",
   "printFillHint": "Corta um pouco as bordas da foto",
   "printCount": "{n, plural, =1{1 foto} other{{n} fotos}}",
-  "@printCount": {"placeholders":{"n":{"type":"int"}}},
+  "@printCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printSheets": "{n, plural, =1{em 1 folha.} other{em {n} folhas.}}",
-  "@printSheets": {"placeholders":{"n":{"type":"int"}}},
+  "@printSheets": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printNext": "A impressora é escolhida na próxima tela, do Android.",
   "printSheetOf": "Folha {n} de {total}",
-  "@printSheetOf": {"placeholders":{"n":{"type":"int"},"total":{"type":"int"}}},
+  "@printSheetOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "printGo": "Continuar",
   "printPreparing": "Preparando a impressão…",
   "printJob": "Fotos",
@@ -6208,7 +6230,13 @@
   "printEmpty": "Não há nada para imprimir.",
   "printLocked": "Este PDF tem senha e não pode ser impresso por aqui.",
   "printFailed": "Não foi possível imprimir. {reason}",
-  "@printFailed": {"placeholders":{"reason":{"type":"String"}}},
+  "@printFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "simpleTitle": "Modo simples",
   "simpleHint": "Letras e botões grandes, só com o essencial",
   "simpleLeave": "Voltar ao modo normal",
@@ -6217,13 +6245,46 @@
   "simpleClean": "Limpar",
   "simpleCleanHint": "Ver o que ocupa espaço",
   "simpleCanFree": "Liberar {size}",
-  "@simpleCanFree": {"placeholders":{"size":{"type":"String"}}},
+  "@simpleCanFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "simplePhotos": "{n, plural, =1{{text} foto} other{{text} fotos}}",
-  "@simplePhotos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simplePhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "simpleVideos": "{n, plural, =1{{text} vídeo} other{{text} vídeos}}",
-  "@simpleVideos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simpleVideos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "simpleFiles": "{n, plural, =1{{text} arquivo} other{{text} arquivos}}",
-  "@simpleFiles": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simpleFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "introSkip": "Pular",
   "introNext": "Continuar",
   "introStart": "Começar",
@@ -6257,18 +6318,63 @@
   "recListen": "Ouvir",
   "recMarkNow": "Marcar este momento",
   "recMark": "Marca {n}",
-  "@recMark": {"placeholders":{"n":{"type":"int"}}},
+  "@recMark": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "recMarkName": "Nome da marca",
   "recMarks": "{n, plural, =1{1 marca} other{{n} marcas}}",
-  "@recMarks": {"placeholders":{"n":{"type":"int"}}},
+  "@recMarks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "recList": "Gravações",
   "recNone": "Nenhuma gravação ainda",
   "recNoneHint": "O que você gravar fica em {path}.",
-  "@recNoneHint": {"placeholders":{"path":{"type":"String"}}},
+  "@recNoneHint": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "recCannotList": "Não foi possível abrir as gravações",
   "recToText": "Transformar em texto",
   "recNeedMic": "Para gravar, permita o uso do microfone.",
   "recFailed": "Não foi possível gravar. Outro app pode estar usando o microfone.",
   "recRecovered": "{n, plural, =1{Uma gravação interrompida foi recuperada.} other{{n} gravações interrompidas foram recuperadas.}}",
-  "@recRecovered": {"placeholders":{"n":{"type":"int"}}}
+  "@recRecovered": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "netCloudHint": "Ao salvar, abre no navegador a entrada na sua conta {name}.",
+  "@netCloudHint": {"placeholders":{"name":{"type":"String"}}},
+  "netCloudLoginFailed": "Não foi possível entrar no {name}: {error}",
+  "@netCloudLoginFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "netCloudFailed": "Falha ao acessar o {name}: {error}",
+  "@netCloudFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "networkCloudNoKey": "Esta versão do Nexa não tem a chave do {name}",
+  "@networkCloudNoKey": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudPortBusy": "Outro app está usando o endereço de que o login do {name} precisa. Feche-o e tente de novo",
+  "@networkCloudPortBusy": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudLoginIncomplete": "A entrada no {name} não foi concluída",
+  "@networkCloudLoginIncomplete": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudNoAuthorization": "O {name} não devolveu a autorização",
+  "@networkCloudNoAuthorization": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudLoginCanceled": "A entrada no {name} foi cancelada",
+  "@networkCloudLoginCanceled": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudSignInAgain": "Entre de novo na conta {name}",
+  "@networkCloudSignInAgain": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudSigningIn": "Entrando no {name}",
+  "@networkCloudSigningIn": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudUseBrowser": "Termine no navegador e volte ao Nexa"
 }
