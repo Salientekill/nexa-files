@@ -15,7 +15,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
-import android.text.format.Formatter
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlin.math.roundToInt
@@ -79,11 +79,11 @@ class SpaceNotice : JobService() {
                     NotificationChannel(CHANNEL, context.getString(R.string.space_channel), NotificationManager.IMPORTANCE_DEFAULT),
                 )
             }
-            val left = context.getString(R.string.space_left, Formatter.formatShortFileSize(context, stat.availableBytes))
+            val left = context.getString(R.string.space_left, StorageWidget.bytes(stat.availableBytes))
             val bytes = prefs.getLong("bytes", 0)
             val what = prefs.getString("what", null).orEmpty()
             val text = if (bytes > 50L * 1024 * 1024 && what.isNotEmpty() && now - prefs.getLong("at", 0) < 2 * WEEK) {
-                left + " " + context.getString(R.string.space_free, Formatter.formatShortFileSize(context, bytes), what)
+                left + " " + context.getString(R.string.space_free, StorageWidget.bytes(bytes), what)
             } else {
                 left
             }
@@ -96,12 +96,18 @@ class SpaceNotice : JobService() {
             val later = PendingIntent.getBroadcast(
                 context, ID, Intent(context, Dismiss::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+            val title = context.getString(R.string.space_title, percent)
+            val full = RemoteViews(context.packageName, R.layout.notice_space).apply {
+                setTextViewText(R.id.space_title, title)
+                setTextViewText(R.id.space_text, text)
+                setProgressBar(R.id.space_bar, 100, percent, false)
+            }
             manager.notify(
                 ID,
                 NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_stat_nexa)
-                    .setContentTitle(context.getString(R.string.space_title, percent)).setContentText(text)
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                    .setProgress(100, percent, false).setColor(0xFFE5484D.toInt()).setAutoCancel(true).setContentIntent(open)
+                    .setContentTitle(title).setContentText(text)
+                    .setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomBigContentView(full)
+                    .setColor(0xFFE5484D.toInt()).setAutoCancel(true).setContentIntent(open)
                     .addAction(0, context.getString(R.string.space_see), open)
                     .addAction(0, context.getString(R.string.space_later), later).build(),
             )

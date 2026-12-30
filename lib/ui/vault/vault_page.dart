@@ -105,6 +105,7 @@ Future<Uint8List?> ensureVaultUnlocked(BuildContext context) async {
   if (!creating && await VaultBiometric.enabled()) {
     final key = await VaultBiometric.unlock(dir);
     if (key != null) {
+      await VaultAttempts.opened();
       await _finishOpened(null); // edições pendentes entram antes de a lista aparecer
       VaultSession._unlocked(key);
       return key;
@@ -308,6 +309,7 @@ class _VaultPageState extends State<VaultPage> {
       },
     );
     if (!ok) return;
+    await VaultAttempts.opened();
     final hadBiometric = await VaultBiometric.enabled();
     if (hadBiometric) await VaultBiometric.disable();
     if (mounted) showSnack(context, hadBiometric ? l10n.vaultPasswordChangedFingerprint : l10n.vaultPasswordChanged);

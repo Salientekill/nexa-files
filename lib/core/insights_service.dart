@@ -173,9 +173,11 @@ class InsightsService extends ChangeNotifier {
           RecKind.messengers => l.analysisRecMessengers,
           RecKind.oldFiles => l.analysisRecOldFiles,
           RecKind.trash => l.analysisRecTrash,
-        }.toLowerCase(),
+        },
     ];
-    SpaceNotice.found(freeable, names.join(', '));
+    // "Vídeos grandes" vira "vídeos grandes" no meio da frase; "APKs" fica.
+    String low(String s) => s.length > 1 && s[1] == s[1].toUpperCase() ? s : s[0].toLowerCase() + s.substring(1);
+    SpaceNotice.found(freeable, names.map(low).join(', '));
   }
 
   static Future<List<AnalysisItem>> _trashItems(String root) async {

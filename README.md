@@ -74,7 +74,7 @@ Toque em cada seção para abrir.
 - Busca no texto das fotos: ache um recibo ou um print pelo que está escrito nele (opcional, tudo no aparelho)
 - Escanear documentos com a câmera: acha a folha, endireita, limpa e salva em PDF ou JPG, tudo no aparelho
 - ZIP, 7z (com AES-256), RAR, TAR e GZ; verificação de MD5/SHA-1/SHA-256
-- Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app
+- Cofre criptografado (AES-256), com digital opcional; tranca ao sair do app e avisa se erraram a senha
 
 </details>
 
@@ -119,6 +119,10 @@ Toque em cada seção para abrir.
 - Mapa de espaço com blocos proporcionais ao tamanho, coloridos por tipo
 - Duplicados (conferidos byte a byte), fotos parecidas e arquivos grandes
 - Limpeza de miniaturas, temporários, logs, APKs e restos de apps desinstalados
+- Organizar Downloads: os arquivos soltos vão para pastas por tipo, por mês ou os dois, com lista antes e desfazer depois
+- Prints antigos, por idade; os que têm favorito ou etiqueta ficam de fora
+- Apps sem uso há mais de 3 meses, para salvar o APK e desinstalar (Android)
+- Aviso quando o armazenamento chega a 90%, com o que dá para liberar; no máximo um por semana (Android)
 - Limpeza automática opcional; nunca toca em pastas de projeto (`.git`, `node_modules`…)
 
 </details>

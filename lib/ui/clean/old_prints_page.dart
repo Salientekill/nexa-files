@@ -178,7 +178,9 @@ class _OldPrintsPageState extends State<OldPrintsPage> {
     final locale = Localizations.localeOf(context).toString();
     final date = p.day.year == DateTime.now().year
         ? DateFormat.Md(locale).format(p.day)
-        : DateFormat.yMd(locale).format(p.day);
+        : DateFormat.yMd(locale)
+              .format(p.day)
+              .replaceFirst('${p.day.year}', '${p.day.year}'.substring(2)); // cabe ao lado do olho
     return Semantics(
       selected: on,
       child: Stack(

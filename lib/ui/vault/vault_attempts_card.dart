@@ -97,7 +97,7 @@ class _VaultAttemptsCardState extends State<VaultAttemptsCard> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
       decoration: BoxDecoration(
-        color: red.withValues(alpha: .1),
+        color: red.withValues(alpha: .2),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: red.withValues(alpha: .4)),
       ),
@@ -117,9 +117,18 @@ class _VaultAttemptsCardState extends State<VaultAttemptsCard> {
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
                 Wrap(
+                  spacing: 20,
                   children: [
-                    TextButton(onPressed: _seeAll, child: Text(l.vaultTriesAll)),
-                    TextButton(onPressed: _dismiss, child: Text(l.vaultTriesOk)),
+                    for (final (label, action) in [(l.vaultTriesAll, _seeAll), (l.vaultTriesOk, _dismiss)])
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          foregroundColor: red,
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(48, 48),
+                        ),
+                        onPressed: action,
+                        child: Text(label),
+                      ),
                   ],
                 ),
               ],

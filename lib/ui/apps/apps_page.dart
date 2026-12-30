@@ -510,12 +510,18 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
                     builder: (context, hold) => ListTile(
                       leading: _AppIcon(a.package),
                       title: Text(a.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('${_lastUse(u, l)} · ${formatBytes(u.size)}'),
+                      subtitle: Text(_lastUse(u, l)),
                       selected: _selected.contains(a.package),
-                      trailing: Checkbox(
-                        semanticLabel: a.label,
-                        value: _selected.contains(a.package),
-                        onChanged: _batchBusy ? null : (_) => _toggle(a),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(formatBytes(u.size), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                          Checkbox(
+                            semanticLabel: a.label,
+                            value: _selected.contains(a.package),
+                            onChanged: _batchBusy ? null : (_) => _toggle(a),
+                          ),
+                        ],
                       ),
                       onTap: _batchBusy ? null : () => _toggle(a),
                       onLongPress: hold,
@@ -534,15 +540,17 @@ class _AppsPageState extends State<AppsPage> with WidgetsBindingObserver {
               spacing: 10,
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: OutlinedButton.icon(
                     onPressed: _selected.isEmpty || _batchBusy ? null : _batchBackup,
-                    child: Text(l.appsSaveApk),
+                    icon: const LineIcon(Icons.save_alt_rounded, size: 20),
+                    label: Text(l.appsSaveApk),
                   ),
                 ),
                 Expanded(
-                  child: FilledButton(
+                  child: FilledButton.icon(
                     onPressed: _selected.isEmpty || _batchBusy ? null : _batchUninstall,
-                    child: Text(_selected.isEmpty ? l.appsUninstall : l.appsUninstallN(_selected.length)),
+                    icon: const LineIcon(Icons.delete_outline_rounded, size: 20),
+                    label: Text(_selected.isEmpty ? l.appsUninstall : l.appsUninstallN(_selected.length)),
                   ),
                 ),
               ],
