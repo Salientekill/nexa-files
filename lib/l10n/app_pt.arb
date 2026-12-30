@@ -1851,6 +1851,7 @@
   "netFtpTlsHint": "FTP com TLS: criptografado, mas o certificado do servidor não é conferido.",
   "netS3Hint": "Amazon S3, Cloudflare R2, Backblaze B2, Wasabi ou MinIO. Usuário = chave de acesso.",
   "netGdriveHint": "Ao salvar, abre o login da sua conta Google.",
+  "netDropboxHint": "Ao salvar, abre o login da sua conta Dropbox.",
   "netAddressWebdav": "Endereço WebDAV (ex.: https://nuvem.com/remote.php/dav/files/usuario/)",
   "netAddressS3": "Endereço (ex.: s3.sa-east-1.amazonaws.com ou …/meu-bucket)",
   "netAddressExample": "Endereço (ex.: 192.168.0.10)",
@@ -1906,6 +1907,22 @@
   "netGoogleOneAccount": "No Android, o Nexa usa uma conta Google por vez. Remova a atual para trocar.",
   "netDriveFailed": "Falha ao acessar o Google Drive: {error}",
   "@netDriveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netDropboxLoginFailed": "Não foi possível entrar no Dropbox: {error}",
+  "@netDropboxLoginFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "netDropboxFailed": "Falha ao acessar o Dropbox: {error}",
+  "@netDropboxFailed": {
     "placeholders": {
       "error": {
         "type": "String"
@@ -3940,6 +3957,18 @@
   },
   "networkGoogleNoCode": "sem código",
   "networkGoogleSignInAgain": "Entre de novo na conta Google",
+  "networkDropboxNoKey": "Build sem a chave do Dropbox",
+  "networkDropboxLoginIncomplete": "O login no Dropbox não foi concluído",
+  "networkDropboxNoAuthorization": "O Dropbox não devolveu a autorização",
+  "networkDropboxLoginCanceled": "Login cancelado ({error})",
+  "@networkDropboxLoginCanceled": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "networkDropboxSignInAgain": "Entre de novo na conta Dropbox",
   "networkNearbyDefaultSender": "Aparelho",
   "networkNearbyNothingToSend": "Nada para enviar",
   "networkNearbyDeclined": "O outro aparelho recusou",

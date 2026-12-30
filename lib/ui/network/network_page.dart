@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../l10n/l10n.dart';
+import '../../network/dropbox_auth.dart';
 import '../../network/google_auth.dart';
 import '../../network/net_util.dart' show networkErrorText;
 import '../../network/remote_fs.dart';
@@ -77,7 +78,10 @@ class NetworkPage extends StatelessWidget {
       Navigator.pop(context);
       // A senha salva pode ter mudado no servidor: esquece e pede de novo na próxima tentativa. No Drive
       // só quando o Google diz que o acesso acabou; queda de rede não pode custar um novo login.
-      final stale = server.kind != RemoteKind.gdrive || (e is GoogleAuthException && e.revoked);
+      final stale =
+          (server.kind != RemoteKind.gdrive && server.kind != RemoteKind.dropbox) ||
+          (e is GoogleAuthException && e.revoked) ||
+          (e is DropboxAuthException && e.revoked);
       if (saved != null && stale) {
         await ServerPasswords.forget(server);
         if (!context.mounted) return;

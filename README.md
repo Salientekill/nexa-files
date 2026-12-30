@@ -30,7 +30,7 @@
 | 🎬 **Player de vídeo** | Gestos, legendas (.srt, .ass, .smi), faixas de áudio, janela flutuante, MKV/HLS/.ts |
 | 🎵 **Player de música** | Tela de bloqueio, artistas e álbuns, letras sincronizadas, ReplayGain |
 | 💻 **Editor de código** | Erros reais de JS/TS, barra de atalhos no celular, pasta do projeto, abas |
-| 🌐 **Rede e nuvem** | Enviar por código, Wi-Fi, FTP, SFTP, WebDAV, S3, Google Drive, TV (DLNA) |
+| 🌐 **Rede e nuvem** | Enviar por código, Wi-Fi, FTP, SFTP, WebDAV, S3, Google Drive, Dropbox, TV (DLNA) |
 
 ## 📥 Instalação
 
@@ -181,7 +181,7 @@ Toque em cada seção para abrir.
 
 - Enviar e receber por código curto, cifrado de ponta a ponta, mesmo em redes diferentes
 - Transferir pelo navegador do PC (Wi-Fi), servidor FTP e enviar para outro aparelho com o Nexa
-- SFTP, WebDAV (Nextcloud e outros), S3 (R2, B2, MinIO…), Google Drive, FTP e SMB
+- SFTP, WebDAV (Nextcloud e outros), S3 (R2, B2, MinIO…), Google Drive, Dropbox, FTP e SMB
 - Vídeos, músicas e fotos da nuvem abrem sem baixar
 - Sincronizar pastas e backup automático, sem nunca apagar nem sobrescrever
 - Transmitir para a TV (DLNA) com controle remoto na tela e a legenda junto, nas TVs que aceitam

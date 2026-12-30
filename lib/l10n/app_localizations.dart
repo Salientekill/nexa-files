@@ -4055,6 +4055,12 @@ abstract class AppLocalizations {
   /// **'Ao salvar, abre o login da sua conta Google.'**
   String get netGdriveHint;
 
+  /// No description provided for @netDropboxHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao salvar, abre o login da sua conta Dropbox.'**
+  String get netDropboxHint;
+
   /// No description provided for @netAddressWebdav.
   ///
   /// In pt, this message translates to:
@@ -4210,6 +4216,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Falha ao acessar o Google Drive: {error}'**
   String netDriveFailed(String error);
+
+  /// No description provided for @netDropboxLoginFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entrar no Dropbox: {error}'**
+  String netDropboxLoginFailed(String error);
+
+  /// No description provided for @netDropboxFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao acessar o Dropbox: {error}'**
+  String netDropboxFailed(String error);
 
   /// No description provided for @netKeyPasswordTitle.
   ///
@@ -9280,6 +9298,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Entre de novo na conta Google'**
   String get networkGoogleSignInAgain;
+
+  /// No description provided for @networkDropboxNoKey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Build sem a chave do Dropbox'**
+  String get networkDropboxNoKey;
+
+  /// No description provided for @networkDropboxLoginIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'O login no Dropbox não foi concluído'**
+  String get networkDropboxLoginIncomplete;
+
+  /// No description provided for @networkDropboxNoAuthorization.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Dropbox não devolveu a autorização'**
+  String get networkDropboxNoAuthorization;
+
+  /// No description provided for @networkDropboxLoginCanceled.
+  ///
+  /// In pt, this message translates to:
+  /// **'Login cancelado ({error})'**
+  String networkDropboxLoginCanceled(String error);
+
+  /// No description provided for @networkDropboxSignInAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre de novo na conta Dropbox'**
+  String get networkDropboxSignInAgain;
 
   /// No description provided for @networkNearbyDefaultSender.
   ///

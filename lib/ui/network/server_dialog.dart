@@ -7,6 +7,8 @@ import '../../core/app_state.dart';
 import '../../core/fs.dart';
 import '../../l10n/l10n.dart';
 import '../../network/drive_fs.dart';
+import '../../network/dropbox_auth.dart';
+import '../../network/dropbox_fs.dart';
 import '../../network/google_auth.dart';
 import '../../network/server_passwords.dart';
 import '../widgets/common.dart';
@@ -21,6 +23,7 @@ import '../widgets/line_icon.dart';
   RemoteKind.ftp => (Icons.dns_rounded, const Color(0xFF8D6E63)),
   RemoteKind.s3 => (Icons.inventory_2_rounded, const Color(0xFFEF6C00)),
   RemoteKind.gdrive => (Icons.add_to_drive_rounded, const Color(0xFF1E88E5)),
+  RemoteKind.dropbox => (Icons.cloud_circle_rounded, const Color(0xFF0061FF)),
 };
 
 /// Primeira conexão SSH: mostra a impressão digital e pergunta. Se mudar depois, recusa
@@ -110,6 +113,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 RemoteKind.ftp => ftpSecurity == 'ftp' ? ctx.l10n.netFtpPlainHint : ctx.l10n.netFtpTlsHint,
                 RemoteKind.s3 => ctx.l10n.netS3Hint,
                 RemoteKind.gdrive => ctx.l10n.netGdriveHint,
+                RemoteKind.dropbox => ctx.l10n.netDropboxHint,
               }, style: TextStyle(fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
               if (kind == RemoteKind.ftp && ftpSecurity == 'ftp') ...[
                 const SizedBox(height: 8),
@@ -133,7 +137,7 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
                 ),
               ],
               const SizedBox(height: 16),
-              if (kind != RemoteKind.gdrive) ...[
+              if (kind != RemoteKind.gdrive && kind != RemoteKind.dropbox) ...[
                 TextField(
                   controller: host,
                   keyboardType: kind == RemoteKind.webdav || kind == RemoteKind.s3
@@ -247,6 +251,10 @@ Future<void> editServer(BuildContext context, {RemoteServer? existing, RemoteSer
     if (context.mounted) await _addGoogleDrive(context, label.text.trim(), existing);
     return;
   }
+  if (saved == true && kind == RemoteKind.dropbox) {
+    if (context.mounted) await _addDropbox(context, label.text.trim(), existing);
+    return;
+  }
   final h = host.text.trim();
   if (saved != true || h.isEmpty) return;
   final p = int.tryParse(port.text.trim());
@@ -339,9 +347,41 @@ Future<void> _addGoogleDrive(BuildContext context, String label, RemoteServer? e
   }
 }
 
-/// Senha digitada, a senha da chave privada (SFTP) ou, no Google Drive, o login na conta.
+/// Login Dropbox com aviso de erro; devolve a credencial ou null (cancelado/erro já avisado).
+Future<String?> _dropboxLogin(BuildContext context) async {
+  try {
+    return await dropboxSignIn();
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, context.l10n.netDropboxLoginFailed(describeError(e)));
+    return null;
+  }
+}
+
+Future<void> _addDropbox(BuildContext context, String label, RemoteServer? existing) async {
+  final credential = await _dropboxLogin(context);
+  if (credential == null) return;
+  final fs = DropboxFs(dropboxTokens(credential));
+  try {
+    final email = await fs.email();
+    final server = RemoteServer(
+      kind: RemoteKind.dropbox,
+      host: 'dropbox.com',
+      user: email,
+      label: label.isEmpty ? 'Dropbox · $email' : label,
+    );
+    await ServerPasswords.save(server, credential);
+    AppState.instance.saveServer(server, replacing: existing);
+  } on Object catch (e) {
+    if (context.mounted) showSnack(context, context.l10n.netDropboxFailed(describeError(e)));
+  } finally {
+    await fs.close();
+  }
+}
+
+/// Senha digitada, a senha da chave privada (SFTP) ou, no Drive/Dropbox, o login na conta.
 Future<String?> askCredential(BuildContext context, RemoteServer server) async {
   if (server.kind == RemoteKind.gdrive) return _googleLogin(context);
+  if (server.kind == RemoteKind.dropbox) return _dropboxLogin(context);
   if (server.keyAuth) {
     final pem = await ServerPasswords.readKey(server);
     if (pem != null && !_encrypted(pem)) return ''; // chave sem senha: nada a perguntar
