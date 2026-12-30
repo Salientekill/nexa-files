@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data' show Endian;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,6 +116,41 @@ void main() {
     eraseLocation(b);
     expect(hasLocation(b), isFalse);
     expect(b.sublist(b.length - 50), everyElement(7));
+  });
+
+  test('WebP e TIFF grandes: a localização no fim do arquivo também é achada', () async {
+    final jpeg = located(), at = latin1.decode(jpeg).indexOf('Exif') + 6;
+    // WebP: o bloco EXIF vem depois da imagem.
+    final webp = File('${dir.path}/a.webp')
+      ..writeAsBytesSync([
+        ...latin1.encode('RIFF....WEBPVP8X'),
+        ...Uint8List(3 << 20),
+        ...latin1.encode('EXIF....'),
+        ...jpeg.sublist(at, at + 400),
+      ]);
+    // TIFF: o começo só aponta para a lista, gravada depois da imagem.
+    const pad = 3 << 20;
+    final tiff = Uint8List(pad + 100), d = ByteData.sublistView(tiff);
+    tiff.setAll(0, [0x49, 0x49, 0x2A, 0]);
+    d.setUint32(4, pad, Endian.little);
+    d
+      ..setUint16(pad, 1, Endian.little)
+      ..setUint16(pad + 2, 0x8825, Endian.little)
+      ..setUint16(pad + 4, 4, Endian.little)
+      ..setUint32(pad + 6, 1, Endian.little)
+      ..setUint32(pad + 10, pad + 20, Endian.little)
+      ..setUint16(pad + 20, 1, Endian.little)
+      ..setUint16(pad + 22, 2, Endian.little)
+      ..setUint16(pad + 24, 5, Endian.little)
+      ..setUint32(pad + 26, 3, Endian.little)
+      ..setUint32(pad + 30, pad + 40, Endian.little);
+    tiff[pad + 40] = 19;
+    final tif = File('${dir.path}/b.tif')..writeAsBytesSync(tiff);
+    final plain = File('${dir.path}/c.webp')..writeAsBytesSync(Uint8List(3 << 20));
+
+    expect(await photosWithLocation([webp.path, tif.path, plain.path]), {webp.path, tif.path});
+    final copies = await copiesWithoutLocation([webp.path, tif.path]);
+    expect(await photosWithLocation([...copies.values]), isEmpty);
   });
 
   test('PNG: continua válido depois de apagar', () {

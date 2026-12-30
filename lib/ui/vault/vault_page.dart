@@ -7,6 +7,7 @@ import '../../core/file_kinds.dart';
 import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/job_builders.dart';
+import '../../core/photo_index.dart';
 import '../../core/platform_bridge.dart';
 import '../../core/vault.dart';
 import '../../core/vault_attempts.dart';
@@ -169,6 +170,7 @@ Future<void> hideFlow(BuildContext context, List<String> paths) async {
   final job = hideJob(key, paths, VaultSession.dir, (_) {});
   final ok = await runJobDialog(context, l10n.vaultEncrypting, job);
   if (ok) removed = await job.result;
+  await PhotoIndex.forgetGone(paths).catchError((Object e) => debugPrint('Texto das fotos: $e'));
   await scanMedia(paths); // some da galeria (inclui o que entrou antes de um erro)
   BrowserController.instance
     ..clearSelection()

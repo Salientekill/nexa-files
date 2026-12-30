@@ -128,6 +128,12 @@ void main() {
     });
   });
 
+  test('envio não cria um arquivo com o nome do cofre ou da lixeira', () async {
+    expect(await upload('', {'.NexaVault': utf8.encode('x'), 'ok.txt': utf8.encode('ok')}), HttpStatus.seeOther);
+    expect(FileSystemEntity.typeSync('${root.path}/.NexaVault'), FileSystemEntityType.notFound);
+    expect(File('${root.path}/ok.txt').existsSync(), isTrue);
+  });
+
   test('envio sem multipart dá erro genérico, sem caminhos do aparelho', () async {
     final req = await http.postUrl(url('/${server.token}/upload', ''));
     req.write('lixo');
