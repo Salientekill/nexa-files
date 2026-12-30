@@ -44,7 +44,7 @@ class CloudApp {
 
 const dropboxApp = CloudApp(
   name: 'Dropbox',
-  key: String.fromEnvironment('DROPBOX_APP_KEY'),
+  key: String.fromEnvironment('DROPBOX_APP_KEY', defaultValue: 'pc74ogxfj1uae2f'),
   authorize: 'https://www.dropbox.com/oauth2/authorize',
   token: 'https://api.dropboxapi.com/oauth2/token',
   scopes: 'account_info.read files.metadata.read files.metadata.write files.content.read files.content.write',
