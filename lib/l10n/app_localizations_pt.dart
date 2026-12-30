@@ -9350,4 +9350,264 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get netCastReconnectFailed => 'Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede.';
+
+  @override
+  String get orgTitle => 'Organizar Downloads';
+
+  @override
+  String get orgDocuments => 'Documentos';
+
+  @override
+  String get orgImages => 'Imagens';
+
+  @override
+  String get orgInstallers => 'Instaladores';
+
+  @override
+  String get orgVideos => 'Vídeos';
+
+  @override
+  String get orgMusic => 'Músicas';
+
+  @override
+  String get orgArchives => 'Compactados';
+
+  @override
+  String get orgOthers => 'Outros';
+
+  @override
+  String orgLoose(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n arquivos soltos', one: '1 arquivo solto');
+    return '$_temp0';
+  }
+
+  @override
+  String get orgByType => 'Por tipo';
+
+  @override
+  String get orgByMonth => 'Por mês';
+
+  @override
+  String get orgByBoth => 'Os dois';
+
+  @override
+  String orgStay(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n ficam onde estão', one: '1 fica onde está');
+    return '$_temp0';
+  }
+
+  @override
+  String get orgHint => 'Cada grupo vai para uma pasta dentro de Downloads.';
+
+  @override
+  String get orgHintBoth => 'Cada grupo vai para uma pasta dentro de Downloads, separada por mês.';
+
+  @override
+  String get orgTapHint => 'Toque em um grupo para ver os arquivos.';
+
+  @override
+  String get orgPick => 'Escolha o que organizar';
+
+  @override
+  String orgRun(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Organizar $n arquivos',
+      one: 'Organizar 1 arquivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orgDone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n arquivos organizados.',
+      one: '1 arquivo organizado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orgFailed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n não puderam ser movidos.',
+      one: '1 não pôde ser movido.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orgUndone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n arquivos voltaram para o lugar.',
+      one: '1 arquivo voltou para o lugar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String orgGone(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n já não estavam lá.',
+      one: '1 já não estava lá.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get orgUndoLast => 'Desfazer a última organização';
+
+  @override
+  String get orgNothing => 'Nada para organizar';
+
+  @override
+  String get orgNothingHint => 'Não há arquivos soltos na pasta de downloads.';
+
+  @override
+  String get orgCannotRead => 'Não foi possível ler a pasta de downloads';
+
+  @override
+  String get printsTitle => 'Prints antigos';
+
+  @override
+  String get prints30 => 'Mais de 30 dias';
+
+  @override
+  String get prints6m => '6 meses';
+
+  @override
+  String get prints1y => '1 ano';
+
+  @override
+  String printsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n prints', one: '1 print');
+    return '$_temp0';
+  }
+
+  @override
+  String get printsNone => 'Nenhum print antigo';
+
+  @override
+  String get printsNoneHint => 'Os prints com favorito ou etiqueta não aparecem aqui.';
+
+  @override
+  String get appsAll => 'Todos';
+
+  @override
+  String get appsUnused => 'Sem uso';
+
+  @override
+  String get appsLargest => 'Maiores';
+
+  @override
+  String appsUnusedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n apps parados há mais de 3 meses',
+      one: '1 app parado há mais de 3 meses',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appsUnusedNone => 'Nenhum app esquecido';
+
+  @override
+  String get appsUnusedNoneHint => 'Você abriu todos os seus apps nos últimos 3 meses.';
+
+  @override
+  String appsOpenedMonths(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Aberto há $n meses', one: 'Aberto há 1 mês');
+    return '$_temp0';
+  }
+
+  @override
+  String get appsOpenedYear => 'Aberto há mais de 1 ano';
+
+  @override
+  String get appsNeverOpened => 'Nunca aberto';
+
+  @override
+  String get appsNoRecord => 'Sem registro de uso';
+
+  @override
+  String get appsUsageTitle => 'Permita ver o uso dos apps';
+
+  @override
+  String get appsUsageBody =>
+      'Para saber quais apps você não abre há meses, o Android pede a permissão \"Acesso ao uso\". O Nexa só olha a data em que cada app foi aberto, e nada sai do aparelho.';
+
+  @override
+  String get appsUsageGrant => 'Abrir a permissão';
+
+  @override
+  String get appsSaveApk => 'Salvar APK';
+
+  @override
+  String appsUninstallN(int n) {
+    return 'Desinstalar $n';
+  }
+
+  @override
+  String get spaceNotice => 'Avisar quando o espaço acabar';
+
+  @override
+  String get spaceNoticeHint => 'Uma notificação ao chegar em 90%, no máximo uma por semana';
+
+  @override
+  String vaultTries(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n tentativas com a senha errada',
+      one: '1 tentativa com a senha errada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String vaultTriesAt(String day, String time) {
+    return '$day, às $time.';
+  }
+
+  @override
+  String vaultTriesBetween(String day, String from, String to) {
+    return '$day, entre $from e $to.';
+  }
+
+  @override
+  String vaultTriesDays(String from, String to) {
+    return 'De $from a $to.';
+  }
+
+  @override
+  String get vaultTriesAll => 'Ver todas';
+
+  @override
+  String get vaultTriesOk => 'Entendi';
+
+  @override
+  String get vaultTriesTitle => 'Senha errada no cofre';
+
+  @override
+  String get vaultTriesNote => 'O Nexa sabe quando erraram, mas não quem foi.';
+
+  @override
+  String get dayToday => 'Hoje';
+
+  @override
+  String get dayYesterday => 'Ontem';
+
+  @override
+  String get appsUnusedTool => 'Apps sem uso';
 }

@@ -261,6 +261,13 @@
             </intent-filter>
         </activity>
         <service
+            android:name=".SpaceNotice"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".SpaceNotice$Dismiss"
+            android:exported="false" />
+        <service
             android:name=".PhotoDayJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />

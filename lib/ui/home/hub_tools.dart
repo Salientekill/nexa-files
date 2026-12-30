@@ -16,6 +16,8 @@ import '../analysis/folder_sizes_page.dart';
 import '../apps/apps_page.dart';
 import '../browser/entry_actions.dart' show shrinkFlow;
 import '../browser/windows_page.dart';
+import '../clean/old_prints_page.dart';
+import '../clean/organize_page.dart';
 import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
 import '../editors/timeline/timeline_page.dart';
@@ -264,6 +266,31 @@ List<HubTool> hubTools() {
       ToolCategory.clean,
       (c) => _push(c, ItemsPage.duplicates(primaryRoot())),
     ),
+    HubTool(
+      'organize',
+      Icons.drive_file_move_rounded,
+      l.orgTitle,
+      const Color(0xFF8B5CF6),
+      ToolCategory.clean,
+      (c) => _push(c, OrganizePage(dir: downloadDir())),
+    ),
+    HubTool(
+      'oldprints',
+      Icons.screenshot_monitor_rounded,
+      l.printsTitle,
+      const Color(0xFF0EA5E9),
+      ToolCategory.clean,
+      (c) => _push(c, OldPrintsPage(root: primaryRoot())),
+    ),
+    if (android)
+      HubTool(
+        'unused',
+        Icons.hourglass_empty_rounded,
+        l.appsUnusedTool,
+        const Color(0xFF64748B),
+        ToolCategory.clean,
+        (c) => _push(c, const AppsPage(show: AppsView.unused)),
+      ),
     HubTool(
       'badphotos',
       Icons.blur_on_rounded,

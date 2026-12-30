@@ -16,6 +16,7 @@ import 'core/launch_args.dart';
 import 'core/perf_log.dart';
 import 'core/auto_clean_scheduler.dart';
 import 'core/resume_store.dart';
+import 'core/space_notice.dart';
 import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
 import 'l10n/l10n.dart';
@@ -136,6 +137,8 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
           final light = useDynamic ? lightDynamic.harmonized() : appScheme(seed, Brightness.light);
           final dark = useDynamic ? darkDynamic.harmonized() : appScheme(seed, Brightness.dark);
           appLocale = resolveAppLocale(s.language);
+          PhotoWidget.dayNotice(on: s.memoryNotice);
+          SpaceNotice.sync(on: s.spaceNotice);
           PhotoWidget.update(AppState.instance.favoritePhotos, AppState.instance.hiddenPaths);
           HomeWidget.style(s.themeMode.name, light: light.primary.toARGB32(), dark: dark.primary.toARGB32());
           return MaterialApp(

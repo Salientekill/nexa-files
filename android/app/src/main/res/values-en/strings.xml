@@ -51,4 +51,11 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
+    <!-- Aviso de espaço. -->
+    <string name="space_channel">Running out of space</string>
+    <string name="space_title">Storage at %1$d%%</string>
+    <string name="space_left">%1$s left.</string>
+    <string name="space_free">You can free up %1$s: %2$s.</string>
+    <string name="space_see">See what to clean</string>
+    <string name="space_later">Not now</string>
 </resources>

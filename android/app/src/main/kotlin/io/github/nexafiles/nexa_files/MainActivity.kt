@@ -193,6 +193,13 @@ class MainActivity : FlutterFragmentActivity() {
                         autoPip = if (call.argument<Boolean>("on") == true) ratioOf(call) else null
                         result.success(null)
                     }
+                    "spaceNotice" -> { SpaceNotice.enable(this, call.argument<Boolean>("on") == true); result.success(null) }
+                    "spaceFound" -> {
+                        SpaceNotice.found(
+                            this, requireNotNull(call.argument<Number>("bytes")).toLong(), call.argument<String>("what").orEmpty(),
+                        )
+                        result.success(null)
+                    }
                     "photoReader" -> { PhotoReader.enable(this, call.argument<Boolean>("on") == true); result.success(null) }
                     "photoReaderNow" -> { PhotoReader.now(this); result.success(null) }
                     "photoReaderStop" -> { PhotoReader.stop(this); result.success(null) }

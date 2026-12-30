@@ -14944,6 +14944,372 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Não foi possível voltar à TV. Veja se ela continua ligada e na mesma rede.'**
   String get netCastReconnectFailed;
+
+  /// No description provided for @orgTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Organizar Downloads'**
+  String get orgTitle;
+
+  /// No description provided for @orgDocuments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Documentos'**
+  String get orgDocuments;
+
+  /// No description provided for @orgImages.
+  ///
+  /// In pt, this message translates to:
+  /// **'Imagens'**
+  String get orgImages;
+
+  /// No description provided for @orgInstallers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instaladores'**
+  String get orgInstallers;
+
+  /// No description provided for @orgVideos.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeos'**
+  String get orgVideos;
+
+  /// No description provided for @orgMusic.
+  ///
+  /// In pt, this message translates to:
+  /// **'Músicas'**
+  String get orgMusic;
+
+  /// No description provided for @orgArchives.
+  ///
+  /// In pt, this message translates to:
+  /// **'Compactados'**
+  String get orgArchives;
+
+  /// No description provided for @orgOthers.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outros'**
+  String get orgOthers;
+
+  /// No description provided for @orgLoose.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 arquivo solto} other{{n} arquivos soltos}}'**
+  String orgLoose(int n);
+
+  /// No description provided for @orgByType.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por tipo'**
+  String get orgByType;
+
+  /// No description provided for @orgByMonth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Por mês'**
+  String get orgByMonth;
+
+  /// No description provided for @orgByBoth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os dois'**
+  String get orgByBoth;
+
+  /// No description provided for @orgStay.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 fica onde está} other{{n} ficam onde estão}}'**
+  String orgStay(int n);
+
+  /// No description provided for @orgHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cada grupo vai para uma pasta dentro de Downloads.'**
+  String get orgHint;
+
+  /// No description provided for @orgHintBoth.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cada grupo vai para uma pasta dentro de Downloads, separada por mês.'**
+  String get orgHintBoth;
+
+  /// No description provided for @orgTapHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Toque em um grupo para ver os arquivos.'**
+  String get orgTapHint;
+
+  /// No description provided for @orgPick.
+  ///
+  /// In pt, this message translates to:
+  /// **'Escolha o que organizar'**
+  String get orgPick;
+
+  /// No description provided for @orgRun.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Organizar 1 arquivo} other{Organizar {n} arquivos}}'**
+  String orgRun(int n);
+
+  /// No description provided for @orgDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 arquivo organizado.} other{{n} arquivos organizados.}}'**
+  String orgDone(int n);
+
+  /// No description provided for @orgFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 não pôde ser movido.} other{{n} não puderam ser movidos.}}'**
+  String orgFailed(int n);
+
+  /// No description provided for @orgUndone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 arquivo voltou para o lugar.} other{{n} arquivos voltaram para o lugar.}}'**
+  String orgUndone(int n);
+
+  /// No description provided for @orgGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 já não estava lá.} other{{n} já não estavam lá.}}'**
+  String orgGone(int n);
+
+  /// No description provided for @orgUndoLast.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desfazer a última organização'**
+  String get orgUndoLast;
+
+  /// No description provided for @orgNothing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada para organizar'**
+  String get orgNothing;
+
+  /// No description provided for @orgNothingHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não há arquivos soltos na pasta de downloads.'**
+  String get orgNothingHint;
+
+  /// No description provided for @orgCannotRead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível ler a pasta de downloads'**
+  String get orgCannotRead;
+
+  /// No description provided for @printsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Prints antigos'**
+  String get printsTitle;
+
+  /// No description provided for @prints30.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mais de 30 dias'**
+  String get prints30;
+
+  /// No description provided for @prints6m.
+  ///
+  /// In pt, this message translates to:
+  /// **'6 meses'**
+  String get prints6m;
+
+  /// No description provided for @prints1y.
+  ///
+  /// In pt, this message translates to:
+  /// **'1 ano'**
+  String get prints1y;
+
+  /// No description provided for @printsCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 print} other{{n} prints}}'**
+  String printsCount(int n);
+
+  /// No description provided for @printsNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum print antigo'**
+  String get printsNone;
+
+  /// No description provided for @printsNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os prints com favorito ou etiqueta não aparecem aqui.'**
+  String get printsNoneHint;
+
+  /// No description provided for @appsAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Todos'**
+  String get appsAll;
+
+  /// No description provided for @appsUnused.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem uso'**
+  String get appsUnused;
+
+  /// No description provided for @appsLargest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Maiores'**
+  String get appsLargest;
+
+  /// No description provided for @appsUnusedCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 app parado há mais de 3 meses} other{{n} apps parados há mais de 3 meses}}'**
+  String appsUnusedCount(int n);
+
+  /// No description provided for @appsUnusedNone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nenhum app esquecido'**
+  String get appsUnusedNone;
+
+  /// No description provided for @appsUnusedNoneHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Você abriu todos os seus apps nos últimos 3 meses.'**
+  String get appsUnusedNoneHint;
+
+  /// No description provided for @appsOpenedMonths.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{Aberto há 1 mês} other{Aberto há {n} meses}}'**
+  String appsOpenedMonths(int n);
+
+  /// No description provided for @appsOpenedYear.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aberto há mais de 1 ano'**
+  String get appsOpenedYear;
+
+  /// No description provided for @appsNeverOpened.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nunca aberto'**
+  String get appsNeverOpened;
+
+  /// No description provided for @appsNoRecord.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem registro de uso'**
+  String get appsNoRecord;
+
+  /// No description provided for @appsUsageTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Permita ver o uso dos apps'**
+  String get appsUsageTitle;
+
+  /// No description provided for @appsUsageBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para saber quais apps você não abre há meses, o Android pede a permissão \"Acesso ao uso\". O Nexa só olha a data em que cada app foi aberto, e nada sai do aparelho.'**
+  String get appsUsageBody;
+
+  /// No description provided for @appsUsageGrant.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir a permissão'**
+  String get appsUsageGrant;
+
+  /// No description provided for @appsSaveApk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Salvar APK'**
+  String get appsSaveApk;
+
+  /// No description provided for @appsUninstallN.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desinstalar {n}'**
+  String appsUninstallN(int n);
+
+  /// No description provided for @spaceNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Avisar quando o espaço acabar'**
+  String get spaceNotice;
+
+  /// No description provided for @spaceNoticeHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Uma notificação ao chegar em 90%, no máximo uma por semana'**
+  String get spaceNoticeHint;
+
+  /// No description provided for @vaultTries.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 tentativa com a senha errada} other{{n} tentativas com a senha errada}}'**
+  String vaultTries(int n);
+
+  /// No description provided for @vaultTriesAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'{day}, às {time}.'**
+  String vaultTriesAt(String day, String time);
+
+  /// No description provided for @vaultTriesBetween.
+  ///
+  /// In pt, this message translates to:
+  /// **'{day}, entre {from} e {to}.'**
+  String vaultTriesBetween(String day, String from, String to);
+
+  /// No description provided for @vaultTriesDays.
+  ///
+  /// In pt, this message translates to:
+  /// **'De {from} a {to}.'**
+  String vaultTriesDays(String from, String to);
+
+  /// No description provided for @vaultTriesAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver todas'**
+  String get vaultTriesAll;
+
+  /// No description provided for @vaultTriesOk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entendi'**
+  String get vaultTriesOk;
+
+  /// No description provided for @vaultTriesTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Senha errada no cofre'**
+  String get vaultTriesTitle;
+
+  /// No description provided for @vaultTriesNote.
+  ///
+  /// In pt, this message translates to:
+  /// **'O Nexa sabe quando erraram, mas não quem foi.'**
+  String get vaultTriesNote;
+
+  /// No description provided for @dayToday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Hoje'**
+  String get dayToday;
+
+  /// No description provided for @dayYesterday.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ontem'**
+  String get dayYesterday;
+
+  /// No description provided for @appsUnusedTool.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apps sem uso'**
+  String get appsUnusedTool;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

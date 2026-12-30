@@ -44,7 +44,14 @@ abstract final class PhotoWidget {
   }
 
   static Future<void> pin() => _call('widgetPin');
-  static Future<void> dayNotice({required bool on}) => _call('dayNotice', {'on': on});
+  static bool? _notice;
+
+  /// Chamado a cada desenho do app: "Forçar parada" apaga o que estava agendado, e restaurar as configurações o desliga.
+  static void dayNotice({required bool on}) {
+    if (on == _notice) return;
+    _notice = on;
+    _call('dayNotice', {'on': on});
+  }
 
   static Future<void> _call(String method, [Object? args]) async {
     if (!Platform.isAndroid) return;

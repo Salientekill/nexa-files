@@ -152,7 +152,8 @@ class StorageWidget : AppWidgetProvider() {
             return bitmap
         }
 
-        private fun bytes(n: Long): String {
+        /** Como o app escreve os tamanhos (o Formatter do Android conta de mil em mil). */
+        fun bytes(n: Long): String {
             var value = n / 1024.0
             var unit = 0
             val units = listOf("KB", "MB", "GB", "TB")
