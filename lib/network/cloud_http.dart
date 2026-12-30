@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../core/fs.dart';
 import 'google_auth.dart' show TokenSource;
 import 'remote_fs.dart';
 
