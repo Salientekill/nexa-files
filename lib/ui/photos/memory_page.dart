@@ -82,8 +82,9 @@ class _MemoryPageState extends State<MemoryPage> {
     final picked = <String>[];
     for (var i = 0; picked.length < 9 && i < all.length; i++) {
       for (final m in memories) {
-        if (i < m.photos.length && collage.contains(m.photos[i].path) && picked.length < 9)
-          picked.add(m.photos[i].path);
+        if (i >= m.photos.length || picked.length >= 9) continue;
+        final path = m.photos[i].path;
+        if (collage.contains(path)) picked.add(path);
       }
     }
     await openCollage(context, picked);

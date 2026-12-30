@@ -19,7 +19,6 @@ import '../analysis/items_page.dart';
 import '../viewers/image_viewer.dart';
 import '../widgets/common.dart';
 import '../widgets/error_text.dart';
-import '../widgets/line_icon.dart';
 import 'photo_parts.dart';
 
 /// Explica o que sai do aparelho e, com o sim da pessoa, abre o mapa.

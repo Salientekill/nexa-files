@@ -16,7 +16,6 @@ import '../../l10n/l10n.dart';
 import '../editors/photo_ai_page.dart' show preparePhotoModel;
 import '../media/media_parts.dart' show MediaButton, MediaPair;
 import '../widgets/common.dart';
-import '../widgets/line_icon.dart';
 import 'photo_parts.dart';
 
 const _backs = [Color(0xFFFFFFFF), Color(0xFFE8EEF7), Color(0xFF5B8FD0), Color(0xFFC9C9C9)];
@@ -166,7 +165,8 @@ class _IdPhotoPageState extends State<IdPhotoPage> with PhotoWork {
   };
 
   Future<void> _save() => doing(() async {
-    await savePhoto(await _sheet(), widget.path, _name(context.l10n, sheet: true));
+    final name = _name(context.l10n, sheet: true);
+    await savePhoto(await _sheet(), widget.path, name);
   }, label: context.l10n.photoAiWorking);
 
   /// Só a foto, para quem vai mandar pela internet.

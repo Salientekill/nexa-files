@@ -99,11 +99,11 @@ class MapTiles {
       if (res.statusCode == HttpStatus.notModified) {
         await res.drain<void>();
         await file.setLastModified(DateTime.now());
-        return file.readAsBytes();
+        return await file.readAsBytes();
       }
       if (res.statusCode != HttpStatus.ok) {
         await res.drain<void>();
-        return have ? file.readAsBytes() : null;
+        return have ? await file.readAsBytes() : null;
       }
       final out = BytesBuilder(copy: false);
       await for (final part in res.timeout(const Duration(seconds: 20))) {
