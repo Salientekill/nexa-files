@@ -92,13 +92,15 @@ void main() {
     expect(find.text('Ver todas'), findsNothing);
     // Gravado: na próxima vez não aparece de novo.
     var fresh = 3;
-    await tester.runAsync(() async {
-      for (var i = 0; i < 100 && fresh > 0; i++) {
+    for (var i = 0; i < 100 && fresh > 0; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 30));
-        // No Windows a leitura pode cair no meio da troca do arquivo.
-        fresh = await VaultAttempts.read().then((r) => r.all.length == 3 ? r.fresh.length : 3, onError: (_) => 3);
-      }
-    });
+        // No Windows a leitura pode cair no meio da troca do arquivo, e então vem vazia.
+        final r = await VaultAttempts.read();
+        if (r.all.length == 3) fresh = r.fresh.length;
+      });
+    }
     expect(fresh, 0);
   });
 }
