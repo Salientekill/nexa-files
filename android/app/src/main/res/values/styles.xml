@@ -18,4 +18,11 @@
              realce de foco padrão (véu branco de 12%) sobre o app inteiro: o preto OLED virava #1F1F1F. -->
         <item name="android:defaultFocusHighlightEnabled">false</item>
     </style>
+    <!-- Só as caixas de escolha do widget de fotos, por cima da tela inicial. -->
+    <style name="PhotoSetupTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+    </style>
 </resources>

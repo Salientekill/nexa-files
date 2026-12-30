@@ -331,6 +331,11 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 }
                 bmp?.let { encode(it, png = false) }
             }
+            "photo" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                encode(ThumbnailUtils.createImageThumbnail(File(path), Size(size, size), null), png = false)
+            } else {
+                null
+            }
             "audio" -> MediaMetadataRetriever().run {
                 try {
                     setDataSource(path)

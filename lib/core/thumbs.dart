@@ -35,6 +35,23 @@ Future<Uint8List?> mediaThumb(String path, int px) {
   return f;
 }
 
+/// A miniatura de uma foto HEIC, já na posição certa. null: o Android não tem como dar. Quando a fila anda antes, pede
+/// de novo: quem espera ainda está na tela.
+Future<Uint8List?> photoThumbBytes(String path, int px) async {
+  for (var i = 0; i < 4; i++) {
+    try {
+      return await _channel.invokeMethod<Uint8List>('thumb', {
+        'path': path,
+        'kind': 'photo',
+        'size': px.clamp(96, 1024),
+      });
+    } on PlatformException catch (e) {
+      if (e.code != 'thumb_dropped') return null;
+    }
+  }
+  return null;
+}
+
 /// O arquivo mudou por dentro (capa nova): pede a miniatura de novo.
 void forgetThumb(String path) {
   _cache

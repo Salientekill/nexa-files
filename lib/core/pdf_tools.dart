@@ -95,3 +95,16 @@ Future<void> imagesToPdf(List<PreparedImage> images, String out) async {
     await _disposeAll(docs);
   }
 }
+
+/// Um PDF de uma página do tamanho do papel: [width] milímetros de largura, com a foto de ponta a ponta. Impresso em
+/// 100%, sai na medida certa.
+Future<void> photoToPdf(Uint8List jpeg, int w, int h, int width, String out) async {
+  await pdfrxFlutterInitialize();
+  final points = width / 25.4 * 72;
+  final doc = await PdfDocument.createFromJpegData(jpeg, width: points, height: points * h / w, sourceName: 'foto');
+  try {
+    await writeAtomic(out, await doc.encodePdf());
+  } finally {
+    await doc.dispose();
+  }
+}

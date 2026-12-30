@@ -26,11 +26,12 @@ Uint8List _jpg((Uint8List, int, int) a) =>
 Future<bool> preparePhotoModel(
   BuildContext context,
   PhotoModel model, {
+  List<PhotoModel> also = const [], // baixados juntos, com uma pergunta só
   required bool Function() cancelled,
   required VoidCallback onDownload,
   required void Function(double) onProgress,
 }) async {
-  final size = await model.missing();
+  final models = [model, ...also], size = await PhotoModel.missingOf(models);
   if (size == 0) return true;
   if (!context.mounted) return false;
   final l = context.l10n;
@@ -39,7 +40,7 @@ Future<bool> preparePhotoModel(
   }
   if (!context.mounted) return false;
   onDownload();
-  await model.download(cancelled: cancelled, onProgress: onProgress);
+  await PhotoModel.download(models, cancelled: cancelled, onProgress: onProgress);
   return context.mounted;
 }
 

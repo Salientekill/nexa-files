@@ -11,6 +11,7 @@ import '../../core/file_kinds.dart';
 import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
 import '../../core/fs.dart';
+import '../../core/heic.dart';
 import '../../core/saf.dart';
 import '../../core/tags.dart';
 import '../../core/vault.dart';
@@ -27,6 +28,10 @@ import '../editors/image_editor_page.dart';
 import '../editors/photo_ai_page.dart';
 import '../editors/video_editor_page.dart';
 import '../media/media_menu.dart';
+import '../photos/collage_page.dart' show collageExts;
+import '../photos/heic_page.dart';
+import '../photos/hide_faces_page.dart';
+import '../photos/qr_page.dart';
 import '../viewers/image_viewer.dart';
 import '../viewers/media_player.dart';
 import '../viewers/music_actions.dart';
@@ -851,6 +856,33 @@ Future<void> showEntryMenu(BuildContext context, FsEntry e) async {
                 onTap: () {
                   close();
                   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PhotoAiPage(path: e.path)));
+                },
+              ),
+            if (!e.isDir && collageExts.contains(e.ext)) ...[
+              ListTile(
+                leading: const LineIcon(Icons.face_retouching_off_rounded),
+                title: Text(context.l10n.facesTitle),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HideFacesPage(path: e.path)));
+                },
+              ),
+              ListTile(
+                leading: const LineIcon(Icons.qr_code_scanner_rounded),
+                title: Text(context.l10n.qrMenu),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => QrPage(path: e.path)));
+                },
+              ),
+            ],
+            if (!e.isDir && heicSupported && heicExts.contains(e.ext))
+              ListTile(
+                leading: const LineIcon(Icons.swap_horiz_rounded),
+                title: Text(context.l10n.heicTitle),
+                onTap: () {
+                  close();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HeicPage(paths: [e.path])));
                 },
               ),
             if (e.kind == FileKind.image && !e.isDir && Platform.isAndroid)

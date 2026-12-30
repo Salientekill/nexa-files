@@ -2055,7 +2055,13 @@
   "musicPlayAll": "Tocar tudo",
   "musicEmpty": "Nenhuma música encontrada",
   "musicSongs": "{count, plural, =1{1 música} other{{count} músicas}}",
-  "@musicSongs": {"placeholders": {"count": {"type": "int"}}},
+  "@musicSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "browserSelectRange": "Selecionar intervalo",
   "browserSelectRangeHint": "Marca tudo entre o primeiro e o último selecionado",
   "browserSendToDevice": "Enviar para aparelho",
@@ -2235,7 +2241,7 @@
   },
   "browserTrashConfirmTitle": "Mover para a lixeira?",
   "browserDeleteConfirmTitle": "Excluir permanentemente?",
-  "browserTrashConfirmBody": "{what} poderá ser restaurado pela Lixeira.",
+  "browserTrashConfirmBody": "{what}: dá para restaurar pela Lixeira.",
   "@browserTrashConfirmBody": {
     "placeholders": {
       "what": {
@@ -2780,10 +2786,22 @@
   "homeMenu": "Menu",
   "homeSearchAll": "Buscar em todo o armazenamento",
   "searchIn": "Buscar em {folder}",
-  "@searchIn": {"placeholders": {"folder": {"type": "String"}}},
+  "@searchIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "searchRecent": "Últimas buscas",
   "searchForget": "Esquecer \"{query}\"",
-  "@searchForget": {"placeholders": {"query": {"type": "String"}}},
+  "@searchForget": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "searchStart": "O que você procura?",
   "searchStartHint": "Digite parte do nome. Acentos e a ordem das palavras não importam.",
   "settingsSearchHistory": "Lembrar as últimas buscas",
@@ -3523,9 +3541,24 @@
   "uiTaskResume": "Continuar",
   "uiTaskStartNow": "Começar agora",
   "uiTaskQueueTo": "{what} para {folder}",
-  "@uiTaskQueueTo": {"placeholders": {"what": {"type": "String"}, "folder": {"type": "String"}}},
+  "@uiTaskQueueTo": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "uiTaskQueueMore": "Mais {count} na fila",
-  "@uiTaskQueueMore": {"placeholders": {"count": {"type": "int"}}},
+  "@uiTaskQueueMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "uiTaskUndone": "Desfeito",
   "coreUndoing": "Desfazendo",
   "uiTaskCopied": "Copiado",
@@ -4046,7 +4079,7 @@
       }
     }
   },
-"linkTitle": "Conectar a um aparelho",
+  "linkTitle": "Conectar a um aparelho",
   "linkSubtitle": "Abra os arquivos do PC ou de outro celular com o Nexa.",
   "linkDevices": "Aparelhos com o Nexa",
   "linkOtherServers": "Outros servidores da rede",
@@ -4055,21 +4088,54 @@
   "linkNoneHint": "Abra o Nexa no outro aparelho, na mesma rede Wi-Fi, e procure de novo.",
   "linkSearchAgain": "Procurar de novo",
   "linkWaiting": "Agora toque em Permitir em {name}",
-  "@linkWaiting": {"placeholders": {"name": {"type": "String"}}},
+  "@linkWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkDenied": "{name} não permitiu o acesso",
-  "@linkDenied": {"placeholders": {"name": {"type": "String"}}},
+  "@linkDenied": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkBusy": "{name} já está respondendo a outro pedido",
-  "@linkBusy": {"placeholders": {"name": {"type": "String"}}},
+  "@linkBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkAskTitle": "Permitir acesso?",
   "linkAskBody": "{name} ({host}) quer abrir os arquivos deste aparelho.",
-  "@linkAskBody": {"placeholders": {"name": {"type": "String"}, "host": {"type": "String"}}},
+  "@linkAskBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "linkCanWrite": "Pode alterar e apagar",
   "linkCanWriteHint": "Desligado, só vê e copia.",
   "linkFolder": "Pasta liberada",
   "linkAllow": "Permitir",
   "linkDeny": "Recusar",
   "linkSharingWith": "{name} está com acesso aos seus arquivos",
-  "@linkSharingWith": {"placeholders": {"name": {"type": "String"}}},
+  "@linkSharingWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkVisible": "Visível para outros aparelhos",
   "linkVisibleHint": "Com o Nexa aberto. Ninguém abre nada sem você permitir.",
   "linkFirewall": "O celular não acha este PC?",
@@ -4077,15 +4143,27 @@
   "linkFirewallDone": "Nexa liberado no firewall",
   "linkFirewallFailed": "O firewall não foi alterado",
   "networkNotSftp": "O servidor não respondeu como SFTP. Confira o tipo (FTP ou SFTP) e a porta",
-"linkAskBack": "Ver também os arquivos de {name}",
-  "@linkAskBack": {"placeholders": {"name": {"type": "String"}}},
+  "linkAskBack": "Ver também os arquivos de {name}",
+  "@linkAskBack": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkAskBackHint": "A permissão aparece na tela do outro aparelho.",
   "linkSeeTheirs": "Ver os arquivos dele também",
-"linkRadarTap": "Toque para abrir os arquivos",
+  "linkRadarTap": "Toque para abrir os arquivos",
   "linkRadarNone": "Nenhum aparelho por perto",
   "linkRadarHint": "Abra o Nexa no PC ou em outro celular, no mesmo Wi-Fi. Ele aparece aqui sozinho.",
   "linkVisibleAs": "Visível como {name}",
-  "@linkVisibleAs": {"placeholders": {"name": {"type": "String"}}},
+  "@linkVisibleAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkHidden": "Invisível para outros aparelhos",
   "netAddShort": "Adicionar",
   "netInBrowser": "No navegador",
@@ -4099,26 +4177,63 @@
   "docNext": "Próximo",
   "docSlidesHint": "Prévia com textos e imagens, sem as cores, os gráficos e as animações.",
   "docPart": "Parte {number}",
-  "@docPart": {"placeholders": {"number": {"type": "int"}}},
+  "@docPart": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "docSheetCut": "Planilha grande: só aparecem as primeiras {rows} linhas e 200 colunas.",
-  "@docSheetCut": {"placeholders": {"rows": {"type": "int", "format": "decimalPattern"}}},
+  "@docSheetCut": {
+    "placeholders": {
+      "rows": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "vaultPasswordWeak": "Fácil de adivinhar. Use uma frase ou misture palavras e números",
   "vaultCurrentPassword": "Senha atual",
   "vaultChangePassword": "Trocar senha",
   "vaultPasswordChanged": "Senha trocada",
   "vaultPasswordChangedFingerprint": "Senha trocada. Ative a digital de novo para usá-la.",
   "homeFree": "{size} livres",
-  "@homeFree": {"placeholders": {"size": {"type": "String"}}},
+  "@homeFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "homeCanFree": "libere {size}",
-  "@homeCanFree": {"placeholders": {"size": {"type": "String"}}},
+  "@homeCanFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "vaultDeleteFromList": "Para apagar do cofre, volte e use o menu ⋮ do arquivo",
   "vaultFolderDeleteTitle": "Isto apaga arquivos do seu cofre",
   "vaultFolderDeleteMessage": "A seleção inclui a pasta do cofre ou arquivos dele. Sem ela, nem a senha recupera o que está guardado.",
   "vaultFolderDeleteAction": "Apagar mesmo assim",
   "vaultEditNotSaved": "A edição não foi guardada no cofre: {error}",
-  "@vaultEditNotSaved": {"placeholders": {"error": {"type": "String"}}},
+  "@vaultEditNotSaved": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "networkTvRefused": "A TV recusou ({detail})",
-  "@networkTvRefused": {"placeholders": {"detail": {"type": "String"}}},
+  "@networkTvRefused": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "settingsLicenses": "Licenças de terceiros",
   "browserTabInternal": "Interno",
   "linkRename": "Nome deste aparelho",
@@ -4126,7 +4241,13 @@
   "netStreamImageError": "Não foi possível abrir esta imagem daqui. Use Baixar no menu dela.",
   "netStreamMeteredTitle": "Você está nos dados móveis",
   "netStreamMeteredBody": "Abrir sem baixar usa a internet do seu plano, até {size} neste arquivo. Continuar?",
-  "@netStreamMeteredBody": {"placeholders": {"size": {"type": "String"}}},
+  "@netStreamMeteredBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "netStreamNoSeek": "Este servidor não deixa abrir sem baixar.",
   "networkFtpCertUntrusted": "A identidade do servidor não foi confirmada. A senha não foi enviada.",
   "wormSendTitle": "Enviar por código",
@@ -4152,11 +4273,29 @@
   "wormLeaveBody": "Sair desta tela interrompe o envio ou o recebimento.",
   "wormPrivacy": "Os arquivos vão cifrados de ponta a ponta. Os servidores públicos do projeto Magic Wormhole só ligam os dois aparelhos e, quando não há caminho direto, repassam os dados sem poder ler. Funciona também com outros apps do Magic Wormhole.",
   "wormMetered": "Enviar por código usa a internet do seu plano: {size}. Continuar?",
-  "@wormMetered": {"placeholders": {"size": {"type": "String"}}},
+  "@wormMetered": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "wormReceived": "Recebido: {name}",
-  "@wormReceived": {"placeholders": {"name": {"type": "String"}}},
+  "@wormReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "wormShareText": "Abra o Nexa Files, toque em Receber > Receber por código e digite: {code}",
-  "@wormShareText": {"placeholders": {"code": {"type": "String"}}},
+  "@wormShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "greenTitle": "Fundo verde",
   "greenNotFound": "Não achei uma cor lisa nas bordas do vídeo. Escolha a cor do fundo abaixo.",
   "greenColor": "Cor a remover",
@@ -4189,13 +4328,31 @@
   "photoAiLeaveTitle": "Sair sem salvar?",
   "photoAiLeaveBody": "As mudanças nesta foto serão perdidas.",
   "photoAiModelBody": "São {size}, só na primeira vez. Depois funciona sem internet, e suas fotos não saem do aparelho.",
-  "@photoAiModelBody": {"placeholders": {"size": {"type": "String"}}},
+  "@photoAiModelBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "photoAiBrush": "Pincel {percent}%",
-  "@photoAiBrush": {"placeholders": {"percent": {"type": "int"}}},
+  "@photoAiBrush": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "photoAiRemoveTitle": "Remover o recurso baixado",
   "photoAiNothingDownloaded": "Nada foi baixado ainda.",
   "photoAiRemoveBody": "Libera {size}. Suas fotos não mudam, e dá para baixar de novo quando quiser.",
-  "@photoAiRemoveBody": {"placeholders": {"size": {"type": "String"}}},
+  "@photoAiRemoveBody": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "coreKeepLargest": "A maior",
   "coreKeepSmallest": "A menor",
   "analysisSelectExcept": "Em cada grupo, marcar todas menos:",
@@ -4203,13 +4360,43 @@
   "analysisStageContent": "Comparando o conteúdo inteiro",
   "analysisStagePhotos": "Comparando as fotos",
   "analysisStageOf": "Etapa {stage} de {stages}",
-  "@analysisStageOf": {"placeholders": {"stage": {"type": "int"}, "stages": {"type": "int"}}},
+  "@analysisStageOf": {
+    "placeholders": {
+      "stage": {
+        "type": "int"
+      },
+      "stages": {
+        "type": "int"
+      }
+    }
+  },
   "analysisDoneOf": "{done} de {total}",
-  "@analysisDoneOf": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@analysisDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "analysisTimeLeftSeconds": "cerca de {count} s restantes",
-  "@analysisTimeLeftSeconds": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisTimeLeftSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisTimeLeftMinutes": "cerca de {count} min restantes",
-  "@analysisTimeLeftMinutes": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisTimeLeftMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisLeaveHint": "Se sair desta tela, a busca para, mas o que já foi lido fica guardado.",
   "showPassword": "Mostrar senha",
   "hidePassword": "Ocultar senha",
@@ -4220,28 +4407,97 @@
   "sortOldest": "Mais antigos primeiro",
   "deleteRunning": "Excluindo…",
   "progressOf": "{done} de {total}",
-  "@progressOf": {"placeholders": {"done": {"type": "String"}, "total": {"type": "String"}}},
+  "@progressOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "analysisCleanTrashNote": "{count, plural, =0{{count} itens vão para a lixeira e podem ser restaurados.} =1{{count} item vai para a lixeira e pode ser restaurado.} other{{count} itens vão para a lixeira e podem ser restaurados.}}",
-  "@analysisCleanTrashNote": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisCleanTrashNote": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisCleanTrashed": "{size} na lixeira",
-  "@analysisCleanTrashed": {"placeholders": {"size": {"type": "String"}}},
+  "@analysisCleanTrashed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "analysisLeftoversWarning": "Podem guardar conversas, fotos e backups que só existem aqui, como os do WhatsApp.",
   "analysisAllCopiesTitle": "Apagar todas as cópias?",
   "analysisAllCopiesMessage": "{count, plural, =0{Em {count} grupos você marcou todas as cópias: não vai sobrar nenhuma.} =1{Em {count} grupo você marcou todas as cópias: não vai sobrar nenhuma.} other{Em {count} grupos você marcou todas as cópias: não vai sobrar nenhuma.}}",
-  "@analysisAllCopiesMessage": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisAllCopiesMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisAllCopiesAction": "Apagar todas",
   "analysisChangedSkipped": "{count, plural, =0{{count} itens mudaram desde a análise e ficaram} =1{{count} item mudou desde a análise e ficou} other{{count} itens mudaram desde a análise e ficaram}}",
-  "@analysisChangedSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "@analysisChangedSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "analysisSelectedFirst": "Marcados os primeiros {shown} de {total}. Depois de excluir, marque de novo.",
-  "@analysisSelectedFirst": {"placeholders": {"shown": {"type": "String"}, "total": {"type": "String"}}},
+  "@analysisSelectedFirst": {
+    "placeholders": {
+      "shown": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "compareUnreadable": "Não deu para ler {path}. O cartão ou pendrive foi removido?",
-  "@compareUnreadable": {"placeholders": {"path": {"type": "String"}}},
+  "@compareUnreadable": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "compareCheckingContentCount": "Conferindo o conteúdo byte a byte: {done} de {total}",
-  "@compareCheckingContentCount": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@compareCheckingContentCount": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "compareIsFolder": "pasta",
   "netCheckCodeTitle": "Confira o código",
   "netCheckCodeBody": "Confira se o outro aparelho ({peer}, {host}) mostra este código:\n\n{code}\n\nSe for diferente, cancele: outro aparelho pode estar se passando por ele.",
-  "@netCheckCodeBody": {"placeholders": {"peer": {"type": "String"}, "host": {"type": "String"}, "code": {"type": "String"}}},
+  "@netCheckCodeBody": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "settingsQuick": "Rápidas",
   "settingsAllTopics": "Todas as configurações",
   "settingsTopicAppearanceHint": "Tema, cor, ícones, pastas e barra",
@@ -4294,7 +4550,17 @@
   "browserClearSelection": "Limpar seleção",
   "browserSelectHint": "selecionar",
   "browserFailedWithReason": "{count, plural, =1{{count} item falhou: {reason}} other{{count} itens falharam: {reason}}}",
-  "@browserFailedWithReason": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "reason": {"type": "String"}}},
+  "@browserFailedWithReason": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "viewerSleepEndOfTrack": "No fim desta música",
   "viewerStopMusic": "Parar música",
   "viewerLyrics": "Letra",
@@ -4307,9 +4573,21 @@
   "editorProblems": "Problemas",
   "editorNoProblems": "Nenhum problema encontrado",
   "editorUnclosed": "“{bracket}” aberto e nunca fechado",
-  "@editorUnclosed": {"placeholders": {"bracket": {"type": "String"}}},
+  "@editorUnclosed": {
+    "placeholders": {
+      "bracket": {
+        "type": "String"
+      }
+    }
+  },
   "editorUnexpected": "“{bracket}” fecha algo que não foi aberto",
-  "@editorUnexpected": {"placeholders": {"bracket": {"type": "String"}}},
+  "@editorUnexpected": {
+    "placeholders": {
+      "bracket": {
+        "type": "String"
+      }
+    }
+  },
   "editorProblemsHint": "Confere colchetes, parênteses e chaves; em JSON, XML e YAML, a sintaxe completa; em JavaScript e TypeScript (Android), os erros e sugestões do compilador do TypeScript.",
   "editorProject": "Pasta do projeto",
   "editorParentFolder": "Usar a pasta de cima",
@@ -4374,13 +4652,31 @@
   "scanDocumentHint": "Fotografe e salve em PDF",
   "scanPickPhotos": "Escolher fotos",
   "scanPhotoFailed": "Não deu para usar a foto: {error}",
-  "@scanPhotoFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@scanPhotoFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "scanFileName": "Documento {date}",
-  "@scanFileName": {"placeholders": {"date": {"type": "String"}}},
+  "@scanFileName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "scanDiscardTitle": "Descartar as páginas?",
   "scanDiscard": "Descartar",
   "scanDiscardMessage": "{count, plural, =1{{count} página ainda não foi salva.} other{{count} páginas ainda não foram salvas.}}",
-  "@scanDiscardMessage": {"placeholders": {"count": {"type": "int"}}},
+  "@scanDiscardMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scanTorch": "Lanterna",
   "scanAuto": "Automático",
   "scanManual": "Manual",
@@ -4400,11 +4696,32 @@
   "scanCorners": "Cantos",
   "scanRetake": "Refazer",
   "scanPagesCount": "{count, plural, =0{Nenhuma página} =1{{count} página} other{{count} páginas}}",
-  "@scanPagesCount": {"placeholders": {"count": {"type": "int"}}},
+  "@scanPagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scanPageOf": "Página {page} de {total}",
-  "@scanPageOf": {"placeholders": {"page": {"type": "int"}, "total": {"type": "int"}}},
+  "@scanPageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "scanPageRemoved": "Página {page} excluída",
-  "@scanPageRemoved": {"placeholders": {"page": {"type": "int"}}},
+  "@scanPageRemoved": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
   "scanMoveBack": "Mover para antes",
   "scanMoveNext": "Mover para depois",
   "scanAddPage": "Outra página",
@@ -4417,19 +4734,52 @@
   "scanSaveWhere": "Salvar em…",
   "scanFormatJpg": "Imagens JPG",
   "scanSaveFailed": "Não deu para salvar: {error}",
-  "@scanSaveFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@scanSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "scanSavedTo": "Salvo em {path}",
-  "@scanSavedTo": {"placeholders": {"path": {"type": "String"}}},
+  "@scanSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "browserCreateIn": "Criar em {folder}",
-  "@browserCreateIn": {"placeholders": {"folder": {"type": "String"}}},
+  "@browserCreateIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
   "scanQuality": "Qualidade",
   "scanQualityHigh": "Alta",
   "scanQualityMedium": "Média",
   "scanQualitySmall": "Arquivo pequeno",
   "scanSize": "{quality} · cerca de {size}",
-  "@scanSize": {"placeholders": {"quality": {"type": "String"}, "size": {"type": "String"}}},
+  "@scanSize": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "scanSizeWorking": "{quality} · calculando o tamanho…",
-  "@scanSizeWorking": {"placeholders": {"quality": {"type": "String"}}},
+  "@scanSizeWorking": {
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
   "signTool": "Assinar PDF",
   "signTitle": "Assinar",
   "signNew": "Nova assinatura",
@@ -4440,7 +4790,13 @@
   "signKeep": "Guardar para usar de novo",
   "signKeepHint": "Protegida, só neste aparelho",
   "signKeepFailed": "Assinatura usada, mas não ficou guardada: {error}",
-  "@signKeepFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@signKeepFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "signClear": "Limpar",
   "signUse": "Usar",
   "signSignature": "Assinatura",
@@ -4463,14 +4819,26 @@
   "signAllPages": "Todas",
   "signPickPages": "Escolher",
   "signApply": "{count, plural, =1{Aplicar em {count} página} other{Aplicar em {count} páginas}}",
-  "@signApply": {"placeholders": {"count": {"type": "int"}}},
+  "@signApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "signFinish": "Concluir",
   "signResize": "Mudar o tamanho",
   "signDiscardTitle": "Sair sem salvar?",
   "signDiscardMessage": "O que você colocou no PDF vai se perder.",
   "signSaveTitle": "Salvar PDF assinado",
   "signFileName": "{name} - assinado",
-  "@signFileName": {"placeholders": {"name": {"type": "String"}}},
+  "@signFileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "signCopy": "Salvar cópia",
   "signReplace": "Trocar o original",
   "signReplaced": "Original trocado pelo assinado",
@@ -4482,9 +4850,21 @@
   "tagsEdit": "Editar",
   "tagsDone": "Pronto",
   "tagsNames": "Etiquetas: {names}",
-  "@tagsNames": {"placeholders":{"names":{"type":"String"}}},
+  "@tagsNames": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "tagsOfItems": "{count, plural, =1{Etiquetas de {count} item} other{Etiquetas de {count} itens}}",
-  "@tagsOfItems": {"placeholders":{"count":{"type":"int"}}},
+  "@tagsOfItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tagNew": "Nova etiqueta",
   "tagEdit": "Editar etiqueta",
   "tagDelete": "Excluir etiqueta",
@@ -4497,18 +4877,48 @@
   "tagNameEmpty": "Dê um nome à etiqueta",
   "tagNameTaken": "Já existe uma etiqueta com esse nome",
   "tagDeleteTitle": "Excluir \"{name}\"?",
-  "@tagDeleteTitle": {"placeholders":{"name":{"type":"String"}}},
+  "@tagDeleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tagDeleteMessage": "{count, plural, =1{{count} item perde esta etiqueta. O arquivo não é apagado.} other{{count} itens perdem esta etiqueta. Os arquivos não são apagados.}}",
-  "@tagDeleteMessage": {"placeholders":{"count":{"type":"int"}}},
+  "@tagDeleteMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tagDeleted": "Etiqueta \"{name}\" excluída",
-  "@tagDeleted": {"placeholders":{"name":{"type":"String"}}},
+  "@tagDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tagUndo": "Desfazer",
   "tagTakeOff": "Tirar desta etiqueta",
   "tagRemovedFrom": "{count, plural, =1{Etiqueta tirada de {count} item} other{Etiqueta tirada de {count} itens}}",
-  "@tagRemovedFrom": {"placeholders":{"count":{"type":"int"}}},
+  "@tagRemovedFrom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tagCopyAll": "Copiar todos",
   "tagCopied": "{count, plural, =1{{count} item copiado. Abra a pasta de destino e toque em Colar.} other{{count} itens copiados. Abra a pasta de destino e toque em Colar.}}",
-  "@tagCopied": {"placeholders":{"count":{"type":"int"}}},
+  "@tagCopied": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tagEmpty": "Nada com esta etiqueta",
   "tagEmptyHint": "Selecione arquivos ou pastas, abra Mais e toque em Etiquetas.",
   "tagsNone": "Nenhuma etiqueta",
@@ -4523,12 +4933,24 @@
   "tagColorGray": "Cinza",
   "readerCopyText": "Copiar texto",
   "readerCopyPages": "{count, plural, =1{Copiar texto da página} other{Copiar texto das páginas}}",
-  "@readerCopyPages": {"placeholders": {"count": {"type": "int"}}},
+  "@readerCopyPages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerGetTitle": "Baixar o leitor de texto?",
   "readerNotNow": "Agora não",
   "readerReading": "Lendo o texto…",
   "readerLines": "{count, plural, =1{{count} linha} other{{count} linhas}}",
-  "@readerLines": {"placeholders": {"count": {"type": "int"}}},
+  "@readerLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "readerSeeText": "Ver como texto",
   "readerTextTitle": "Texto da foto",
   "readerPagesTitle": "Texto das páginas",
@@ -4538,7 +4960,13 @@
   "readerCopyBoleto": "Copiar código do boleto",
   "readerBoletoCopied": "Código do boleto copiado",
   "readerSaved": "Salvo: {name}",
-  "@readerSaved": {"placeholders": {"name": {"type": "String"}}},
+  "@readerSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "readerNothing": "Nenhum texto encontrado",
   "readerNothingHint": "Tente uma foto mais de perto, com luz e sem tremer. Letra de mão pode não ser lida.",
   "readerLeave": "Sair",
@@ -4563,9 +4991,21 @@
   "splitCopy": "Copiar para o outro lado",
   "splitMove": "Mover para o outro lado",
   "splitDropMove": "Solte para mover para {name}",
-  "@splitDropMove": {"placeholders": {"name": {"type": "String"}}},
+  "@splitDropMove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitDropCopy": "Solte para copiar para {name}",
-  "@splitDropCopy": {"placeholders": {"name": {"type": "String"}}},
+  "@splitDropCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "splitKeyOther": "Ir para o outro painel",
   "photoIndexTitle": "Busca no texto das fotos",
   "photoIndexRowHint": "Achar uma foto pelo que está escrito nela",
@@ -4575,7 +5015,18 @@
   "photoIndexAddFolder": "Escolher outra pasta",
   "photoIndexPick": "Ler as fotos de qual pasta?",
   "photoIndexProgress": "{done} de {total} fotos lidas",
-  "@photoIndexProgress": {"placeholders":{"done":{"type":"int","format":"decimalPattern"},"total":{"type":"int","format":"decimalPattern"}}},
+  "@photoIndexProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "photoIndexNoPhotos": "Nenhuma foto nestas pastas",
   "photoIndexAllRead": "Tudo lido. Fotos novas são lidas com o celular carregando e parado.",
   "photoIndexReading": "Lendo agora. Pode sair do app: a leitura continua por alguns minutos.",
@@ -4584,7 +5035,13 @@
   "photoIndexStop": "Parar",
   "photoIndexForget": "Apagar o que foi lido",
   "photoIndexForgetHint": "Libera {size}. As fotos ficam.",
-  "@photoIndexForgetHint": {"placeholders":{"size":{"type":"String"}}},
+  "@photoIndexForgetHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "photoIndexForgetBody": "A busca no texto das fotos é desligada, e o texto lido é apagado. Suas fotos não mudam.",
   "photoIndexInNames": "No nome",
   "photoIndexInPhotos": "No texto das fotos",
@@ -4592,7 +5049,13 @@
   "pdfPagesTool": "Organizar páginas",
   "pdfPagesHint": "Segure uma página e arraste para mudar a ordem.",
   "pdfSelected": "{n, plural, =1{1 selecionada} other{{n} selecionadas}}",
-  "@pdfSelected": {"placeholders":{"n":{"type":"int"}}},
+  "@pdfSelected": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pdfSelectAll": "Todas",
   "pdfRotate": "Girar",
   "pdfExtract": "Extrair",
@@ -4609,9 +5072,21 @@
   "pdfBlank": "Página em branco",
   "pdfPickPages": "Quais páginas?",
   "pdfInsertCount": "{n, plural, =1{Inserir 1 página} other{Inserir {n} páginas}}",
-  "@pdfInsertCount": {"placeholders":{"n":{"type":"int"}}},
+  "@pdfInsertCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "pdfOrganizedName": "{name} (organizado)",
-  "@pdfOrganizedName": {"placeholders":{"name":{"type":"String"}}},
+  "@pdfOrganizedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "pdfSaveNew": "Como um novo PDF",
   "pdfSaveNewHint": "O original não muda",
   "pdfSaveReplace": "No lugar do original",
@@ -4641,37 +5116,100 @@
   "shrinkFitInvalid": "Digite um tamanho em MB, como 3 ou 1,5.",
   "shrinkFitOther": "Outro tamanho",
   "shrinkFits": "Cabe em {size}",
-  "@shrinkFits": {"placeholders":{"size":{"type":"String"}}},
+  "@shrinkFits": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "shrinkSmallest": "Não chega a {size}. Este é o menor possível.",
-  "@shrinkSmallest": {"placeholders":{"size":{"type":"String"}}},
+  "@shrinkSmallest": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "shrinkPercent": "{n}% menor",
-  "@shrinkPercent": {"placeholders":{"n":{"type":"int"}}},
+  "@shrinkPercent": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "shrinkSmall": "Este PDF já está pequeno. Não vale a pena reduzir.",
   "shrinkSmallPhotos": "Já estão pequenas. Não vale a pena reduzir.",
   "shrinkLocked": "PDF com senha",
   "shrinkLockedHint": "Reduzir tiraria a senha do arquivo. Por isso o Nexa não reduz PDFs protegidos.",
   "shrinkFileName": "{name} (reduzido)",
-  "@shrinkFileName": {"placeholders":{"name":{"type":"String"}}},
+  "@shrinkFileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "shrinkPhotoCount": "{n} fotos",
-  "@shrinkPhotoCount": {"placeholders":{"n":{"type":"int"}}},
+  "@shrinkPhotoCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "shrinkAsIs": "Já pequena",
   "shrinkSaved": "{n, plural, =1{1 foto salva em {place}} other{{n} fotos salvas em {place}}}",
-  "@shrinkSaved": {"placeholders":{"n":{"type":"int"},"place":{"type":"String"}}},
+  "@shrinkSaved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "place": {
+        "type": "String"
+      }
+    }
+  },
   "shrinkFailed": "Não foi possível reduzir: {error}",
-  "@shrinkFailed": {"placeholders":{"error":{"type":"String"}}},
+  "@shrinkFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "shrinkFitHint": "A melhor qualidade que couber no limite.",
   "shrinkPhotoName": "{name} (reduzida)",
-  "@shrinkPhotoName": {"placeholders":{"name":{"type":"String"}}},
+  "@shrinkPhotoName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "locationTitle": "Localização nas fotos",
   "locationRowHint": "Tirar o lugar da foto ao enviar",
   "locationAskTitle": "{n, plural, =1{Esta foto mostra onde foi tirada} other{{n} fotos mostram onde foram tiradas}}",
-  "@locationAskTitle": {"placeholders":{"n":{"type":"int"}}},
+  "@locationAskTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "locationAskBody": "Quem receber o arquivo pode ver o lugar exato no mapa.",
   "locationSendWithout": "Enviar sem localização",
   "locationSendAsIs": "Enviar como está",
   "locationRemember": "Não perguntar de novo",
   "locationFailed": "Não foi possível tirar a localização. Nada foi enviado. {error}",
-  "@locationFailed": {"placeholders":{"error":{"type":"String"}}},
+  "@locationFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "locationIntro": "Ao enviar uma foto que mostra onde foi tirada:",
   "locationAsk": "Perguntar",
   "locationAskHint": "Você decide em cada envio",
@@ -4699,19 +5237,49 @@
   "statusPlay": "Tocar",
   "statusSavedTag": "Salvo",
   "statusHint": "{n} status. Para ver mais, abra-os antes no WhatsApp.",
-  "@statusHint": {"placeholders":{"n":{"type":"int"}}},
+  "@statusHint": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "statusPicked": "{n, plural, =1{1 marcado} other{{n} marcados}}",
-  "@statusPicked": {"placeholders":{"n":{"type":"int"}}},
+  "@statusPicked": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "statusPickAll": "Marcar todos",
   "statusSaveN": "Salvar {n}",
-  "@statusSaveN": {"placeholders":{"n":{"type":"int"}}},
+  "@statusSaveN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "statusSaved": "{n, plural, =1{Status salvo na galeria.} other{{n} status salvos na galeria.}}",
-  "@statusSaved": {"placeholders":{"n":{"type":"int"}}},
+  "@statusSaved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "statusAlreadySaved": "Já estava salvo.",
   "statusOpenFolder": "Ver",
   "statusSavedFolder": "Ver os salvos",
   "statusSaveFailed": "Não foi possível salvar. {error}",
-  "@statusSaveFailed": {"placeholders":{"error":{"type":"String"}}},
+  "@statusSaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "statusOpenWhatsApp": "Abrir o WhatsApp",
   "statusNoWhatsApp": "O WhatsApp não está instalado.",
   "statusEmptyTitle": "Nenhum status por aqui",
@@ -4722,7 +5290,13 @@
   "waReading": "Somando os arquivos…",
   "waNothing": "O WhatsApp ainda não guardou arquivos neste aparelho.",
   "waOfStorage": "de {total} do celular",
-  "@waOfStorage": {"placeholders":{"total":{"type":"String"}}},
+  "@waOfStorage": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "waVideos": "Vídeos",
   "waPhotos": "Fotos",
   "waAudios": "Áudios",
@@ -4730,9 +5304,21 @@
   "waDocuments": "Documentos",
   "waOthers": "Outros",
   "waVoice": "{n, plural, =1{1 áudio} other{{n} áudios}}",
-  "@waVoice": {"placeholders":{"n":{"type":"int"}}},
+  "@waVoice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waSent": "{n, plural, =1{1 enviado por você} other{{n} enviados por você}}",
-  "@waSent": {"placeholders":{"n":{"type":"int"}}},
+  "@waSent": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "waStart": "Bom começo",
   "waCopies": "Repetidos",
   "waCopiesHint": "O mesmo arquivo recebido mais de uma vez",
@@ -4753,16 +5339,43 @@
   "stickerCutNote": "Mudar o recorte recomeça a figurinha. Dá para desfazer.",
   "stickerPackName": "Meu pacote",
   "stickerPackNameN": "Meu pacote {n}",
-  "@stickerPackNameN": {"placeholders":{"n":{"type":"int"}}},
+  "@stickerPackNameN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "stickerCount": "{n} de {total}",
-  "@stickerCount": {"placeholders":{"n":{"type":"int"},"total":{"type":"int"}}},
+  "@stickerCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "stickerNew": "Nova figurinha",
   "stickerSaving": "Guardando…",
   "stickerMissing": "{n, plural, =1{Guardada no pacote. O WhatsApp pede 3: falta 1.} other{Guardada no pacote. O WhatsApp pede 3: faltam {n}.}}",
-  "@stickerMissing": {"placeholders":{"n":{"type":"int"}}},
+  "@stickerMissing": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "stickerAdded": "Pacote adicionado ao WhatsApp.",
   "stickerFailed": "Não deu certo. {error}",
-  "@stickerFailed": {"placeholders":{"error":{"type":"String"}}},
+  "@stickerFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "stickerRemoveTitle": "Tirar do pacote?",
   "stickerRemoveBody": "A figurinha é apagada daqui. As que você já enviou continuam nas conversas.",
   "stickerLeaveTitle": "Sair sem guardar?",
@@ -4777,7 +5390,13 @@
   "speechStopped": "O texto deste áudio aparece aqui.",
   "speechNothing": "Nenhuma fala encontrada neste áudio.",
   "speechFailed": "Não foi possível ler este áudio. {error}",
-  "@speechFailed": {"placeholders":{"error":{"type":"String"}}},
+  "@speechFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "speechRetry": "Tentar de novo",
   "speechAgain": "Ler de novo",
   "speechNote": "Pode conter erros. Toque em uma frase para ouvi-la. Nada sai do aparelho.",
@@ -4789,7 +5408,13 @@
   "mediaBadFile": "O arquivo pode estar danificado ou em um formato que este aparelho não abre.",
   "mediaBadVideo": "Não foi possível abrir este vídeo.",
   "mediaFailed": "Não deu certo. {text}",
-  "@mediaFailed": {"placeholders":{"text":{"type":"String"}}},
+  "@mediaFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "mediaStopTitle": "Parar agora?",
   "mediaStopBody": "O que já foi feito se perde. O original continua como está.",
   "mediaStop": "Parar",
@@ -4811,35 +5436,95 @@
   "splitSeconds": "Segundos",
   "splitOther": "Outra duração",
   "splitInvalid": "Digite de 3 a {n} segundos.",
-  "@splitInvalid": {"placeholders":{"n":{"type":"int"}}},
+  "@splitInvalid": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "splitReading": "Calculando as partes…",
   "splitParts": "{n, plural, =1{1 parte} other{{n} partes}}",
-  "@splitParts": {"placeholders":{"n":{"type":"int"}}},
+  "@splitParts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "splitShortEnd": "A última parte tem só {n} s.",
-  "@splitShortEnd": {"placeholders":{"n":{"type":"int"}}},
+  "@splitShortEnd": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "splitJoin": "Juntar com a anterior",
   "splitUnjoin": "Separar a última de novo",
   "splitPlayPart": "Tocar a parte {n}",
-  "@splitPlayPart": {"placeholders":{"n":{"type":"int"}}},
+  "@splitPlayPart": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "splitting": "Dividindo…",
   "splitSave": "Salvar partes",
   "splitName": "{text} - parte {n}",
-  "@splitName": {"placeholders":{"text":{"type":"String"},"n":{"type":"int"}}},
+  "@splitName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "splitSaved": "{n} partes salvas em {text}",
-  "@splitSaved": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@splitSaved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "splitShort": "Este vídeo é curto demais para dividir.",
   "turnTool": "Girar vídeo",
   "turnLeft": "Esquerda",
   "turnRight": "Direita",
   "turning": "Girando…",
   "turnName": "{text} (girado)",
-  "@turnName": {"placeholders":{"text":{"type":"String"}}},
+  "@turnName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "soundTool": "Tirar o áudio",
   "soundPart": "Trecho",
   "soundWhole": "Áudio inteiro · {text}",
-  "@soundWhole": {"placeholders":{"text":{"type":"String"}}},
+  "@soundWhole": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "soundLength": "{n, plural, =1{1 segundo} other{{n} segundos}}",
-  "@soundLength": {"placeholders":{"n":{"type":"int"}}},
+  "@soundLength": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "soundStartAt": "Começa em",
   "soundEndAt": "Termina em",
   "soundRingtone": "Usar como toque",
@@ -4863,19 +5548,382 @@
   "songPickCover": "Escolha a capa",
   "songBadCover": "Não foi possível abrir esta foto.",
   "songAll": "Aplicar artista, álbum e capa às {n} músicas da pasta",
-  "@songAll": {"placeholders":{"n":{"type":"int"}}},
+  "@songAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "songAllTitle": "{n, plural, =1{Mudar mais 1 música?} other{Mudar mais {n} músicas?}}",
-  "@songAllTitle": {"placeholders":{"n":{"type":"int"}}},
+  "@songAllTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "songAllBody": "O artista, o álbum e a capa delas são trocados pelos desta música. Não dá para desfazer.",
   "songAllOk": "Mudar",
   "songSaving": "Salvando…",
   "songSaved": "{n, plural, =1{Música atualizada.} other{{n} músicas atualizadas.}}",
-  "@songSaved": {"placeholders":{"n":{"type":"int"}}},
+  "@songSaved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "songSavedSome": "{n, plural, =1{1 música atualizada} other{{n} músicas atualizadas}}; {m} não puderam ser mudadas.",
-  "@songSavedSome": {"placeholders":{"n":{"type":"int"},"m":{"type":"int"}}},
+  "@songSavedSome": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "m": {
+        "type": "int"
+      }
+    }
+  },
   "songUnsupported": "Não dá para editar os dados deste arquivo.",
   "homeCategoryDocs": "Documentos",
   "videoSoundLost": "Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som.",
+  "photoFailed": "Não deu certo com esta foto. {text}",
+  "@photoFailed": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSavedTo": "Foto salva em {text}",
+  "@photoSavedTo": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSee": "Ver",
+  "nPhotos": "{n, plural, =1{1 foto} other{{n} fotos}}",
+  "@nPhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "print": "Imprimir",
+  "connect": "Conectar",
+  "colorCream": "Creme",
+  "colorBlue": "Azul",
+  "colorPink": "Rosa",
+  "colorIce": "Gelo",
+  "colorGrey": "Cinza",
+  "collageTitle": "Montagem",
+  "collageTool": "Montagem de fotos",
+  "collagePick": "Escolha de 2 a 9 fotos",
+  "collageTooFew": "Escolha pelo menos 2 fotos.",
+  "collageTooMany": "A montagem leva até {n} fotos.",
+  "@collageTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageReset": "Voltar ao começo",
+  "collageHint": "Arraste uma foto para trocar de lugar. Toque nela para ajustar.",
+  "collageAdjustHint": "Arraste para mover e use dois dedos para ampliar.",
+  "collageAdd": "Adicionar",
+  "collageChange": "Trocar foto",
+  "collagePhotoOf": "Foto {a} de {n}",
+  "@collagePhotoOf": {
+    "placeholders": {
+      "a": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageModel": "Modelo",
+  "collageModelN": "Modelo {n}",
+  "@collageModelN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "collageFormat": "Formato",
+  "collageSquare": "Quadrado",
+  "collageStatus": "Status",
+  "collageFree": "Livre",
+  "collageProportion": "Proporção",
+  "collageBorders": "Bordas",
+  "collageGap": "Largura",
+  "collageRound": "Cantos",
+  "collageName": "Montagem {text}",
+  "@collageName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "heicTool": "HEIC para JPG",
+  "heicTitle": "Converter para JPG",
+  "heicCount": "{n, plural, =1{1 foto HEIC selecionada} other{{n} fotos HEIC selecionadas}}",
+  "@heicCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicBest": "Máxima",
+  "heicSmall": "Menor arquivo",
+  "heicTrash": "Mandar os HEIC para a lixeira depois",
+  "heicWorking": "Convertendo…",
+  "heicConvert": "Converter {n}",
+  "@heicConvert": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicDone": "{n, plural, =1{1 foto salva em {text}.} other{{n} fotos salvas em {text}.}}",
+  "@heicDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "heicTrashed": "{n, plural, =1{1 HEIC na lixeira.} other{{n} HEIC na lixeira.}}",
+  "@heicTrashed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "heicFailed": "{n, plural, =1{1 não abriu.} other{{n} não abriram.}}",
+  "@heicFailed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "idTitle": "Foto 3×4",
+  "idBack": "Fundo",
+  "idBackOriginal": "Original",
+  "idSize": "Tamanho",
+  "idInches": "2×2 pol.",
+  "idSheet": "{n, plural, =1{Folha 10×15 com 1 foto} other{Folha 10×15 com {n} fotos}}",
+  "@idSheet": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "idSaveSheet": "Salvar folha",
+  "idSaveOne": "Salvar só a foto",
+  "idHint": "Arraste para enquadrar e use dois dedos para ampliar.",
+  "idNoFace": "Não achei um rosto. Enquadre com os dedos: a cabeça dentro da linha.",
+  "idFrame": "Enquadramento da foto",
+  "idSheetName": "{text} (folha {b})",
+  "@idSheetName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "idPhotoName": "{text} ({b})",
+  "@idPhotoName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "facesTitle": "Esconder rostos",
+  "facesLooking": "Procurando rostos…",
+  "facesFound": "{n, plural, =1{1 rosto achado} other{{n} rostos achados}}",
+  "@facesFound": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesHidden": "{n, plural, =0{nenhum escondido} =1{1 escondido} other{{n} escondidos}}",
+  "@facesHidden": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesNone": "Nenhum rosto achado. Cubra com o dedo o que quiser esconder.",
+  "facesSquares": "Quadradinhos",
+  "facesBlur": "Desfoque",
+  "facesEmoji": "Emoji",
+  "facesMark": "Cobrir outra parte com o dedo",
+  "facesMarkDone": "Pronto",
+  "facesMarkHint": "Arraste sobre o que quer cobrir.",
+  "facesCheck": "Confira antes de enviar: algum rosto pode passar.",
+  "facesFace": "Rosto {n}",
+  "@facesFace": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "facesArea": "Parte coberta",
+  "facesName": "{text} (rostos escondidos)",
+  "@facesName": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "qrTool": "Ler QR Code de foto",
+  "qrMenu": "Ler QR Code",
+  "qrLooking": "Procurando o código…",
+  "qrNone": "Nenhum QR Code achado nesta foto. Se ele estiver pequeno ou torto, corte a foto em volta dele e tente de novo.",
+  "qrCannotOpen": "Não foi possível abrir esta foto.",
+  "qrMany": "{n} códigos nesta foto. Toque em outro para vê-lo.",
+  "@qrMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "qrCopied": "Copiado",
+  "qrCopyAll": "Copiar o texto do código",
+  "qrText": "Texto",
+  "qrOpen": "Abrir",
+  "qrWifi": "Rede Wi-Fi",
+  "qrWifiOpen": "sem senha",
+  "qrWifiSecret": "senha oculta",
+  "qrCopyName": "Copiar nome",
+  "qrCopyPassword": "Copiar senha",
+  "qrPasswordCopied": "Senha copiada",
+  "qrWifiPaste": "Escolha a rede na lista e cole a senha, que já foi copiada.",
+  "qrPix": "Pix para {text}",
+  "@qrPix": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "qrPixAnyAmount": "valor a escolher",
+  "qrPixCopy": "Copiar código Pix",
+  "qrPixCopied": "Código copiado. Cole em Pix Copia e Cola no app do banco.",
+  "qrPixNote": "Confira o nome e o valor no app do banco antes de pagar.",
+  "qrPixBad": "Este código parece alterado ou incompleto. Peça outro a quem enviou.",
+  "qrContact": "Contato",
+  "qrCopyPhone": "Copiar número",
+  "qrSaveContact": "Salvar contato",
+  "qrLinkWarning": "Confira o endereço antes de abrir: ele não usa conexão segura ou tem letras que imitam outras.",
+  "memoryTitle": "Neste dia",
+  "memoryYearsAgo": "{n, plural, =1{Há 1 ano} other{Há {n} anos}}",
+  "@memoryYearsAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryShare": "Compartilhar lembrança",
+  "memoryAsCollage": "Fazer uma montagem",
+  "memoryCollageSome": "Com {n} das fotos",
+  "@memoryCollageSome": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryAsPhotos": "{n, plural, =1{Enviar a foto} other{Enviar as {n} fotos}}",
+  "@memoryAsPhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "memoryNone": "Nenhuma foto deste dia",
+  "memoryNoneHint": "Quando houver fotos desta data em outros anos, elas aparecem aqui.",
+  "memoryNotice": "Avisar de manhã",
+  "memoryNoticeOn": "Você recebe um aviso por volta das 9h nos dias com lembranças.",
+  "memoryNoticeOff": "Aviso desligado",
+  "memoryNeedsNotice": "Permita as notificações do Nexa nas configurações do Android.",
+  "memoryWidget": "Colocar na tela inicial",
+  "photoWidgetAdd": "Widget de fotos",
+  "photoWidgetHint": "Neste dia, favoritas ou um álbum, trocando sozinho",
+  "mapTitle": "Mapa das fotos",
+  "mapAskTitle": "Usar o mapa da internet?",
+  "mapAskBody": "O desenho do mapa vem do OpenStreetMap. Ele recebe o endereço de internet do aparelho e a região que você está olhando. As fotos não são enviadas.",
+  "mapAskOk": "Abrir mapa",
+  "mapReading": "Lendo onde as fotos foram tiradas…",
+  "mapNone": "Nenhuma foto com lugar",
+  "mapNoneHint": "A câmera só grava o lugar quando a localização está ligada nela.",
+  "mapNoName": "Lugar sem nome",
+  "mapSeeAll": "Ver todas",
+  "mapCredit": "© OpenStreetMap · GeoNames",
+  "mapOffline": "Sem internet: o mapa pode ficar incompleto",
+  "badTitle": "Fotos ruins",
+  "badTool": "Fotos tremidas",
+  "badLooking": "Procurando fotos tremidas e escuras…",
+  "badProgress": "{a} de {b}",
+  "@badProgress": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "badNone": "Nenhuma foto ruim",
+  "badNoneHint": "As fotos da câmera parecem boas.",
+  "badShaky": "Tremidas",
+  "badDark": "Escuras",
+  "badFinger": "Dedo na lente",
+  "badHint": "Toque para marcar. O que apagar vai para a lixeira.",
+  "badDelete": "Apagar {n} · {text}",
+  "@badDelete": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "uiOpenRefused": "O outro app não deixou o Nexa ler este arquivo. Baixe-o e abra por aqui.",
   "subFont": "Letra",
   "subFontApp": "Padrão",
@@ -4899,10 +5947,22 @@
   "subBackFull": "Preto",
   "subHeight": "Altura na tela",
   "netCastWithSubtitle": "Com a legenda {name}",
-  "@netCastWithSubtitle": {"placeholders":{"name":{"type":"String"}}},
+  "@netCastWithSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCastSubtitleHint": "Se a TV não mostrar, ligue a legenda no controle dela. Alguns modelos não aceitam legenda enviada pelo celular.",
   "netCastNotice": "Transmitindo para {name}",
-  "@netCastNotice": {"placeholders":{"name":{"type":"String"}}},
+  "@netCastNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCastSilent": "A TV não está respondendo. Tentando de novo…",
   "netCastTimeout": "A TV demorou demais para responder. Veja se ela está ligada e na mesma rede Wi-Fi."
 }

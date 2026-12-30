@@ -23,6 +23,19 @@ const _wand = 'M5 19L15 9M13 7l4 4M18 3v4M16 5h4M6 5v3M4.5 6.5h3M19 14v3M17.5 15
 
 final Map<IconData, String> _paths = {
   Icons.schedule_rounded: _clock,
+  Icons.auto_awesome_mosaic_rounded: 'M4 4h9v9H4zM16 4h4v5h-4zM16 12h4v8h-4zM4 16h9v4H4z',
+  Icons.badge_rounded: 'M6 3h12v18H6zM12 8a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0-4.4M8.5 17.5a3.5 3 0 0 1 7 0',
+  Icons.blur_on_rounded:
+      'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M8 10h.01M12 8h.01M16 10h.01M8 14h.01M12 12h.01M16 14h.01M12 16h.01',
+  Icons.face_retouching_off_rounded: 'M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M7 9h4v4H7zM13 9h4v4h-4zM9.5 16.5h5',
+  Icons.map_rounded: 'M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2zM9 4v14M15 6v14',
+  Icons.payments_rounded: 'M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M6 9v.01M18 15v.01',
+  Icons.person_add_rounded: 'M10 5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M3 20a7 6 0 0 1 14 0M19 8v6M16 11h6',
+  Icons.phone_rounded: 'M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z',
+  Icons.print_rounded: 'M7 8V3h10v5M5 8h14v9h-3M8 17H5V8M8 14h8v7H8zM16 11h.01',
+  Icons.qr_code_scanner_rounded:
+      'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13.5 8H16v3M8 13.5h3V16H8M13.5 13.5H16V16h-2.5',
+  Icons.sms_rounded: 'M4 5h16v11H9l-5 4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01',
   // Desenhos do quadro aprovado
   Icons.photo_rounded: _photo,
   Icons.image_rounded: _photo,

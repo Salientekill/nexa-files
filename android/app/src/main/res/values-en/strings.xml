@@ -34,4 +34,21 @@
     <string name="tile_pc">View on PC</string>
     <string name="tile_clean">Clean</string>
     <string name="tile_send">Send</string>
+    <!-- Fotos: widget e aviso de "Neste dia". -->
+    <string name="photo_widget">Photos</string>
+    <string name="photo_widget_hint">A photo that changes by itself: On this day, favorites or an album</string>
+    <string name="photo_widget_pick">What to show</string>
+    <string name="photo_widget_empty">Mark photos as favorites to see them here</string>
+    <string name="photo_day">On this day</string>
+    <string name="photo_favorites">Favorites</string>
+    <string name="photo_album">An album…</string>
+    <string name="photo_preview_text">1 year ago</string>
+    <plurals name="photo_years_ago">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d years ago</item>
+    </plurals>
+    <plurals name="photo_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
 </resources>

@@ -320,3 +320,59 @@ int _orientation(Uint8List b) {
   }
   return 1;
 }
+
+/// Onde a foto foi tirada, em graus, ou null.
+({double lat, double lon})? photoPoint(Uint8List b) {
+  for (var i = 0; i + 8 < b.length; i++) {
+    final Endian e;
+    if (b[i] == 0x49 && b[i + 1] == 0x49 && b[i + 2] == 0x2A && b[i + 3] == 0) {
+      e = Endian.little;
+    } else if (b[i] == 0x4D && b[i + 1] == 0x4D && b[i + 2] == 0 && b[i + 3] == 0x2A) {
+      e = Endian.big;
+    } else {
+      continue;
+    }
+    if (_pointIn(ByteData.sublistView(b), i, e) case final p?) return p;
+  }
+  return null;
+}
+
+({double lat, double lon})? _pointIn(ByteData d, int start, Endian e) {
+  final ifd = _directory(d, start, d.getUint32(start + 4, e), e);
+  if (ifd == null) return null;
+  final (first, count) = ifd;
+  for (var n = 0; n < count; n++) {
+    if (d.getUint16(first + n * 12, e) != 0x8825) continue;
+    final gps = _directory(d, start, d.getUint32(first + n * 12 + 8, e), e);
+    if (gps == null) return null;
+    double? lat, lon;
+    var south = false, west = false;
+    for (var g = 0; g < gps.$2; g++) {
+      final at = gps.$1 + g * 12;
+      double? degrees() {
+        final v = start + d.getUint32(at + 8, e);
+        if (d.getUint16(at + 2, e) != 5 || d.getUint32(at + 4, e) < 3 || v + 24 > d.lengthInBytes) return null;
+        var sum = 0.0;
+        for (final (k, unit) in const [1, 60, 3600].indexed) {
+          final below = d.getUint32(v + k * 8 + 4, e);
+          if (below != 0) sum += d.getUint32(v + k * 8, e) / below / unit;
+        }
+        return sum;
+      }
+
+      switch (d.getUint16(at, e)) {
+        case 1:
+          south = d.getUint8(at + 8) == 0x53;
+        case 2:
+          lat = degrees();
+        case 3:
+          west = d.getUint8(at + 8) == 0x57;
+        case 4:
+          lon = degrees();
+      }
+    }
+    if (lat == null || lon == null || lat > 90 || lon > 180 || (lat == 0 && lon == 0)) return null;
+    return (lat: south ? -lat : lat, lon: west ? -lon : lon);
+  }
+  return null;
+}

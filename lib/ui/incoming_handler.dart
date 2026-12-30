@@ -14,6 +14,7 @@ import 'home/hub_tools.dart' show primaryRoot;
 import 'incoming_flows.dart';
 import 'network/ftp_server_page.dart';
 import 'network/nearby_page.dart';
+import 'photos/memory_page.dart';
 import 'scan/scan_flow.dart';
 import 'shell.dart';
 import 'tools/downloader_page.dart' show downloadDir;
@@ -102,6 +103,8 @@ class _IncomingHandlerState extends State<IncomingHandler> {
         page = const NearbyPage();
       case 'search':
         page = ItemsPage.search(primaryRoot());
+      case 'day':
+        page = MemoryPage(root: primaryRoot());
       case 'photos':
         page = ItemsPage.kind(primaryRoot(), FileKind.image);
       default:

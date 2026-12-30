@@ -132,6 +132,16 @@ enum PhotoModel {
     ),
   ]),
 
+  /// YuNet (MIT), do OpenCV: acha rostos.
+  faces([
+    _Part(
+      'faces.onnx',
+      'https://huggingface.co/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx',
+      '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4',
+      232589,
+    ),
+  ]),
+
   /// Whisper base (Apache-2.0), da OpenAI, em ONNX de 8 bits: ouve, escreve, e a lista de palavras.
   speech([
     _Part(
@@ -157,16 +167,24 @@ enum PhotoModel {
   const PhotoModel(this._models);
   final List<_Part> _models;
 
-  Future<List<_Part>> _missing() async => [
-    for (final p in [?_engines[Abi.current()], ..._models])
+  static Future<List<_Part>> _missing(List<PhotoModel> models) async => [
+    for (final p in [?_engines[Abi.current()], for (final m in models) ...m._models])
       if (!await p.ready) p,
   ];
 
   /// Quanto falta baixar; zero = pronto para usar.
-  Future<int> missing() async => (await _missing()).fold<int>(0, (n, p) => n + p.size);
+  Future<int> missing() => missingOf([this]);
 
-  Future<void> download({required void Function(double) onProgress, required bool Function() cancelled}) async {
-    final parts = await _missing(), total = await missing();
+  /// O mesmo, para vários de uma vez (o motor conta uma vez só).
+  static Future<int> missingOf(List<PhotoModel> models) async =>
+      (await _missing(models)).fold<int>(0, (n, p) => n + p.size);
+
+  static Future<void> download(
+    List<PhotoModel> models, {
+    required void Function(double) onProgress,
+    required bool Function() cancelled,
+  }) async {
+    final parts = await _missing(models), total = parts.fold<int>(0, (n, p) => n + p.size);
     var before = 0;
     for (final p in parts) {
       await p.download((done) => onProgress((before + done) / total), cancelled);
@@ -193,7 +211,26 @@ enum PhotoModel {
     }
   }
 
-  static Future<List<num>> _infer(OrtSession session, Map<String, (TypedData, List<int>)> inputs) async {
+  /// Deixa o modelo aberto enquanto [work] roda, para vários pedidos seguidos. Devolve todas as saídas, pelo nome.
+  Future<T> use<T>(
+    Future<T> Function(Future<Map<String, List<num>>> Function(Map<String, (TypedData, List<int>)> inputs) infer) work,
+  ) async {
+    final session = await _open(_models.single);
+    try {
+      return await work((inputs) => _inferAll(session, inputs));
+    } finally {
+      await session.close();
+    }
+  }
+
+  static Future<List<num>> _infer(OrtSession session, Map<String, (TypedData, List<int>)> inputs) async =>
+      (await _inferAll(session, inputs, only: session.outputNames.first)).values.first;
+
+  static Future<Map<String, List<num>>> _inferAll(
+    OrtSession session,
+    Map<String, (TypedData, List<int>)> inputs, {
+    String? only,
+  }) async {
     final values = <OrtValue>[];
     try {
       final named = <String, OrtValue>{};
@@ -204,7 +241,10 @@ enum PhotoModel {
       }
       final out = await session.run(named);
       values.addAll(out.values);
-      return (await out[session.outputNames.first]!.asFlattenedList()).cast<num>();
+      return {
+        for (final MapEntry(key: name, value: v) in out.entries)
+          if (only == null || only == name) name: (await v.asFlattenedList()).cast<num>(),
+      };
     } finally {
       for (final v in values) {
         await v.dispose();

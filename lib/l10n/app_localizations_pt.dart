@@ -3432,7 +3432,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String browserTrashConfirmBody(String what) {
-    return '$what poderá ser restaurado pela Lixeira.';
+    return '$what: dá para restaurar pela Lixeira.';
   }
 
   @override
@@ -8759,6 +8759,505 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get videoSoundLost => 'Este aparelho não consegue ler o som deste vídeo. A cópia sairia sem som.';
+
+  @override
+  String photoFailed(String text) {
+    return 'Não deu certo com esta foto. $text';
+  }
+
+  @override
+  String photoSavedTo(String text) {
+    return 'Foto salva em $text';
+  }
+
+  @override
+  String get photoSee => 'Ver';
+
+  @override
+  String nPhotos(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n fotos', one: '1 foto');
+    return '$_temp0';
+  }
+
+  @override
+  String get print => 'Imprimir';
+
+  @override
+  String get connect => 'Conectar';
+
+  @override
+  String get colorCream => 'Creme';
+
+  @override
+  String get colorBlue => 'Azul';
+
+  @override
+  String get colorPink => 'Rosa';
+
+  @override
+  String get colorIce => 'Gelo';
+
+  @override
+  String get colorGrey => 'Cinza';
+
+  @override
+  String get collageTitle => 'Montagem';
+
+  @override
+  String get collageTool => 'Montagem de fotos';
+
+  @override
+  String get collagePick => 'Escolha de 2 a 9 fotos';
+
+  @override
+  String get collageTooFew => 'Escolha pelo menos 2 fotos.';
+
+  @override
+  String collageTooMany(int n) {
+    return 'A montagem leva até $n fotos.';
+  }
+
+  @override
+  String get collageReset => 'Voltar ao começo';
+
+  @override
+  String get collageHint => 'Arraste uma foto para trocar de lugar. Toque nela para ajustar.';
+
+  @override
+  String get collageAdjustHint => 'Arraste para mover e use dois dedos para ampliar.';
+
+  @override
+  String get collageAdd => 'Adicionar';
+
+  @override
+  String get collageChange => 'Trocar foto';
+
+  @override
+  String collagePhotoOf(int a, int n) {
+    return 'Foto $a de $n';
+  }
+
+  @override
+  String get collageModel => 'Modelo';
+
+  @override
+  String collageModelN(int n) {
+    return 'Modelo $n';
+  }
+
+  @override
+  String get collageFormat => 'Formato';
+
+  @override
+  String get collageSquare => 'Quadrado';
+
+  @override
+  String get collageStatus => 'Status';
+
+  @override
+  String get collageFree => 'Livre';
+
+  @override
+  String get collageProportion => 'Proporção';
+
+  @override
+  String get collageBorders => 'Bordas';
+
+  @override
+  String get collageGap => 'Largura';
+
+  @override
+  String get collageRound => 'Cantos';
+
+  @override
+  String collageName(String text) {
+    return 'Montagem $text';
+  }
+
+  @override
+  String get heicTool => 'HEIC para JPG';
+
+  @override
+  String get heicTitle => 'Converter para JPG';
+
+  @override
+  String heicCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fotos HEIC selecionadas',
+      one: '1 foto HEIC selecionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get heicBest => 'Máxima';
+
+  @override
+  String get heicSmall => 'Menor arquivo';
+
+  @override
+  String get heicTrash => 'Mandar os HEIC para a lixeira depois';
+
+  @override
+  String get heicWorking => 'Convertendo…';
+
+  @override
+  String heicConvert(int n) {
+    return 'Converter $n';
+  }
+
+  @override
+  String heicDone(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fotos salvas em $text.',
+      one: '1 foto salva em $text.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heicTrashed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n HEIC na lixeira.',
+      one: '1 HEIC na lixeira.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heicFailed(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n não abriram.', one: '1 não abriu.');
+    return '$_temp0';
+  }
+
+  @override
+  String get idTitle => 'Foto 3×4';
+
+  @override
+  String get idBack => 'Fundo';
+
+  @override
+  String get idBackOriginal => 'Original';
+
+  @override
+  String get idSize => 'Tamanho';
+
+  @override
+  String get idInches => '2×2 pol.';
+
+  @override
+  String idSheet(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Folha 10×15 com $n fotos',
+      one: 'Folha 10×15 com 1 foto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get idSaveSheet => 'Salvar folha';
+
+  @override
+  String get idSaveOne => 'Salvar só a foto';
+
+  @override
+  String get idHint => 'Arraste para enquadrar e use dois dedos para ampliar.';
+
+  @override
+  String get idNoFace => 'Não achei um rosto. Enquadre com os dedos: a cabeça dentro da linha.';
+
+  @override
+  String get idFrame => 'Enquadramento da foto';
+
+  @override
+  String idSheetName(String text, String b) {
+    return '$text (folha $b)';
+  }
+
+  @override
+  String idPhotoName(String text, String b) {
+    return '$text ($b)';
+  }
+
+  @override
+  String get facesTitle => 'Esconder rostos';
+
+  @override
+  String get facesLooking => 'Procurando rostos…';
+
+  @override
+  String facesFound(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n rostos achados', one: '1 rosto achado');
+    return '$_temp0';
+  }
+
+  @override
+  String facesHidden(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n escondidos',
+      one: '1 escondido',
+      zero: 'nenhum escondido',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get facesNone => 'Nenhum rosto achado. Cubra com o dedo o que quiser esconder.';
+
+  @override
+  String get facesSquares => 'Quadradinhos';
+
+  @override
+  String get facesBlur => 'Desfoque';
+
+  @override
+  String get facesEmoji => 'Emoji';
+
+  @override
+  String get facesMark => 'Cobrir outra parte com o dedo';
+
+  @override
+  String get facesMarkDone => 'Pronto';
+
+  @override
+  String get facesMarkHint => 'Arraste sobre o que quer cobrir.';
+
+  @override
+  String get facesCheck => 'Confira antes de enviar: algum rosto pode passar.';
+
+  @override
+  String facesFace(int n) {
+    return 'Rosto $n';
+  }
+
+  @override
+  String get facesArea => 'Parte coberta';
+
+  @override
+  String facesName(String text) {
+    return '$text (rostos escondidos)';
+  }
+
+  @override
+  String get qrTool => 'Ler QR Code de foto';
+
+  @override
+  String get qrMenu => 'Ler QR Code';
+
+  @override
+  String get qrLooking => 'Procurando o código…';
+
+  @override
+  String get qrNone =>
+      'Nenhum QR Code achado nesta foto. Se ele estiver pequeno ou torto, corte a foto em volta dele e tente de novo.';
+
+  @override
+  String get qrCannotOpen => 'Não foi possível abrir esta foto.';
+
+  @override
+  String qrMany(int n) {
+    return '$n códigos nesta foto. Toque em outro para vê-lo.';
+  }
+
+  @override
+  String get qrCopied => 'Copiado';
+
+  @override
+  String get qrCopyAll => 'Copiar o texto do código';
+
+  @override
+  String get qrText => 'Texto';
+
+  @override
+  String get qrOpen => 'Abrir';
+
+  @override
+  String get qrWifi => 'Rede Wi-Fi';
+
+  @override
+  String get qrWifiOpen => 'sem senha';
+
+  @override
+  String get qrWifiSecret => 'senha oculta';
+
+  @override
+  String get qrCopyName => 'Copiar nome';
+
+  @override
+  String get qrCopyPassword => 'Copiar senha';
+
+  @override
+  String get qrPasswordCopied => 'Senha copiada';
+
+  @override
+  String get qrWifiPaste => 'Escolha a rede na lista e cole a senha, que já foi copiada.';
+
+  @override
+  String qrPix(String text) {
+    return 'Pix para $text';
+  }
+
+  @override
+  String get qrPixAnyAmount => 'valor a escolher';
+
+  @override
+  String get qrPixCopy => 'Copiar código Pix';
+
+  @override
+  String get qrPixCopied => 'Código copiado. Cole em Pix Copia e Cola no app do banco.';
+
+  @override
+  String get qrPixNote => 'Confira o nome e o valor no app do banco antes de pagar.';
+
+  @override
+  String get qrPixBad => 'Este código parece alterado ou incompleto. Peça outro a quem enviou.';
+
+  @override
+  String get qrContact => 'Contato';
+
+  @override
+  String get qrCopyPhone => 'Copiar número';
+
+  @override
+  String get qrSaveContact => 'Salvar contato';
+
+  @override
+  String get qrLinkWarning =>
+      'Confira o endereço antes de abrir: ele não usa conexão segura ou tem letras que imitam outras.';
+
+  @override
+  String get memoryTitle => 'Neste dia';
+
+  @override
+  String memoryYearsAgo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Há $n anos', one: 'Há 1 ano');
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryShare => 'Compartilhar lembrança';
+
+  @override
+  String get memoryAsCollage => 'Fazer uma montagem';
+
+  @override
+  String memoryCollageSome(int n) {
+    return 'Com $n das fotos';
+  }
+
+  @override
+  String memoryAsPhotos(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Enviar as $n fotos', one: 'Enviar a foto');
+    return '$_temp0';
+  }
+
+  @override
+  String get memoryNone => 'Nenhuma foto deste dia';
+
+  @override
+  String get memoryNoneHint => 'Quando houver fotos desta data em outros anos, elas aparecem aqui.';
+
+  @override
+  String get memoryNotice => 'Avisar de manhã';
+
+  @override
+  String get memoryNoticeOn => 'Você recebe um aviso por volta das 9h nos dias com lembranças.';
+
+  @override
+  String get memoryNoticeOff => 'Aviso desligado';
+
+  @override
+  String get memoryNeedsNotice => 'Permita as notificações do Nexa nas configurações do Android.';
+
+  @override
+  String get memoryWidget => 'Colocar na tela inicial';
+
+  @override
+  String get photoWidgetAdd => 'Widget de fotos';
+
+  @override
+  String get photoWidgetHint => 'Neste dia, favoritas ou um álbum, trocando sozinho';
+
+  @override
+  String get mapTitle => 'Mapa das fotos';
+
+  @override
+  String get mapAskTitle => 'Usar o mapa da internet?';
+
+  @override
+  String get mapAskBody =>
+      'O desenho do mapa vem do OpenStreetMap. Ele recebe o endereço de internet do aparelho e a região que você está olhando. As fotos não são enviadas.';
+
+  @override
+  String get mapAskOk => 'Abrir mapa';
+
+  @override
+  String get mapReading => 'Lendo onde as fotos foram tiradas…';
+
+  @override
+  String get mapNone => 'Nenhuma foto com lugar';
+
+  @override
+  String get mapNoneHint => 'A câmera só grava o lugar quando a localização está ligada nela.';
+
+  @override
+  String get mapNoName => 'Lugar sem nome';
+
+  @override
+  String get mapSeeAll => 'Ver todas';
+
+  @override
+  String get mapCredit => '© OpenStreetMap · GeoNames';
+
+  @override
+  String get mapOffline => 'Sem internet: o mapa pode ficar incompleto';
+
+  @override
+  String get badTitle => 'Fotos ruins';
+
+  @override
+  String get badTool => 'Fotos tremidas';
+
+  @override
+  String get badLooking => 'Procurando fotos tremidas e escuras…';
+
+  @override
+  String badProgress(String a, String b) {
+    return '$a de $b';
+  }
+
+  @override
+  String get badNone => 'Nenhuma foto ruim';
+
+  @override
+  String get badNoneHint => 'As fotos da câmera parecem boas.';
+
+  @override
+  String get badShaky => 'Tremidas';
+
+  @override
+  String get badDark => 'Escuras';
+
+  @override
+  String get badFinger => 'Dedo na lente';
+
+  @override
+  String get badHint => 'Toque para marcar. O que apagar vai para a lixeira.';
+
+  @override
+  String badDelete(int n, String text) {
+    return 'Apagar $n · $text';
+  }
 
   @override
   String get uiOpenRefused => 'O outro app não deixou o Nexa ler este arquivo. Baixe-o e abra por aqui.';
