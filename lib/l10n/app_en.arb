@@ -3196,11 +3196,35 @@
   "whenLastMonth": "Last month",
   "whenPick": "Pick a day on the calendar",
   "whenRange": "{from} – {to}",
-  "@whenRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "@whenRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "whenSearchRange": "Search from {from} to {to}",
-  "@whenSearchRange": {"placeholders":{"from":{"type":"String"},"to":{"type":"String"}}},
+  "@whenSearchRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "whenSearchDay": "Search on {day}",
-  "@whenSearchDay": {"placeholders":{"day":{"type":"String"}}},
+  "@whenSearchDay": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
   "arrivalTitle": "Just arrived",
   "arrivalDismiss": "Dismiss",
   "arrivalSend": "Send",
@@ -3209,19 +3233,46 @@
   "printTool": "Print photos",
   "printPick": "Choose the photos",
   "printTooMany": "Only the first {n} photos were opened.",
-  "@printTooMany": {"placeholders":{"n":{"type":"int"}}},
+  "@printTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printPerSheet": "Photos per sheet",
   "printPaper": "Paper",
   "printLetter": "Letter",
   "printFill": "Fill the space",
   "printFillHint": "Crops the edges of the photo a little",
   "printCount": "{n, plural, =1{1 photo} other{{n} photos}}",
-  "@printCount": {"placeholders":{"n":{"type":"int"}}},
+  "@printCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printSheets": "{n, plural, =1{on 1 sheet.} other{on {n} sheets.}}",
-  "@printSheets": {"placeholders":{"n":{"type":"int"}}},
+  "@printSheets": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "printNext": "You choose the printer on the next screen, from Android.",
   "printSheetOf": "Sheet {n} of {total}",
-  "@printSheetOf": {"placeholders":{"n":{"type":"int"},"total":{"type":"int"}}},
+  "@printSheetOf": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "printGo": "Continue",
   "printPreparing": "Preparing to print…",
   "printJob": "Photos",
@@ -3230,7 +3281,13 @@
   "printEmpty": "There is nothing to print.",
   "printLocked": "This PDF has a password and cannot be printed from here.",
   "printFailed": "Could not print. {reason}",
-  "@printFailed": {"placeholders":{"reason":{"type":"String"}}},
+  "@printFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "simpleTitle": "Simple mode",
   "simpleHint": "Large text and buttons, only the essentials",
   "simpleLeave": "Back to normal mode",
@@ -3239,13 +3296,46 @@
   "simpleClean": "Clean up",
   "simpleCleanHint": "See what takes up space",
   "simpleCanFree": "Free up {size}",
-  "@simpleCanFree": {"placeholders":{"size":{"type":"String"}}},
+  "@simpleCanFree": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "simplePhotos": "{n, plural, =1{{text} photo} other{{text} photos}}",
-  "@simplePhotos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simplePhotos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "simpleVideos": "{n, plural, =1{{text} video} other{{text} videos}}",
-  "@simpleVideos": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simpleVideos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "simpleFiles": "{n, plural, =1{{text} file} other{{text} files}}",
-  "@simpleFiles": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@simpleFiles": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "introSkip": "Skip",
   "introNext": "Continue",
   "introStart": "Get started",
@@ -3279,18 +3369,63 @@
   "recListen": "Play",
   "recMarkNow": "Mark this moment",
   "recMark": "Mark {n}",
-  "@recMark": {"placeholders":{"n":{"type":"int"}}},
+  "@recMark": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "recMarkName": "Mark name",
   "recMarks": "{n, plural, =1{1 mark} other{{n} marks}}",
-  "@recMarks": {"placeholders":{"n":{"type":"int"}}},
+  "@recMarks": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "recList": "Recordings",
   "recNone": "No recordings yet",
   "recNoneHint": "What you record is kept in {path}.",
-  "@recNoneHint": {"placeholders":{"path":{"type":"String"}}},
+  "@recNoneHint": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
   "recCannotList": "Could not open the recordings",
   "recToText": "Turn into text",
   "recNeedMic": "To record, allow microphone use.",
   "recFailed": "Could not record. Another app may be using the microphone.",
   "recRecovered": "{n, plural, =1{An interrupted recording was recovered.} other{{n} interrupted recordings were recovered.}}",
-  "@recRecovered": {"placeholders":{"n":{"type":"int"}}}
+  "@recRecovered": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "netCloudHint": "Saving opens the sign-in page for your {name} account in the browser.",
+  "@netCloudHint": {"placeholders":{"name":{"type":"String"}}},
+  "netCloudLoginFailed": "Couldn’t sign in to {name}: {error}",
+  "@netCloudLoginFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "netCloudFailed": "Couldn’t access {name}: {error}",
+  "@netCloudFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "networkCloudNoKey": "This version of Nexa doesn’t have the {name} key",
+  "@networkCloudNoKey": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudPortBusy": "Another app is using the address the {name} sign-in needs. Close it and try again",
+  "@networkCloudPortBusy": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudLoginIncomplete": "The {name} sign-in wasn’t completed",
+  "@networkCloudLoginIncomplete": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudNoAuthorization": "{name} didn’t return the authorization",
+  "@networkCloudNoAuthorization": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudLoginCanceled": "The {name} sign-in was canceled",
+  "@networkCloudLoginCanceled": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudSignInAgain": "Sign in to your {name} account again",
+  "@networkCloudSignInAgain": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudSigningIn": "Signing in to {name}",
+  "@networkCloudSigningIn": {"placeholders":{"name":{"type":"String"}}},
+  "networkCloudUseBrowser": "Finish in the browser and come back to Nexa"
 }

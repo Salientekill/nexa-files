@@ -9898,4 +9898,57 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String netCloudHint(String name) {
+    return 'Ao salvar, abre no navegador a entrada na sua conta $name.';
+  }
+
+  @override
+  String netCloudLoginFailed(String name, String error) {
+    return 'Não foi possível entrar no $name: $error';
+  }
+
+  @override
+  String netCloudFailed(String name, String error) {
+    return 'Falha ao acessar o $name: $error';
+  }
+
+  @override
+  String networkCloudNoKey(String name) {
+    return 'Esta versão do Nexa não tem a chave do $name';
+  }
+
+  @override
+  String networkCloudPortBusy(String name) {
+    return 'Outro app está usando o endereço de que o login do $name precisa. Feche-o e tente de novo';
+  }
+
+  @override
+  String networkCloudLoginIncomplete(String name) {
+    return 'A entrada no $name não foi concluída';
+  }
+
+  @override
+  String networkCloudNoAuthorization(String name) {
+    return 'O $name não devolveu a autorização';
+  }
+
+  @override
+  String networkCloudLoginCanceled(String name) {
+    return 'A entrada no $name foi cancelada';
+  }
+
+  @override
+  String networkCloudSignInAgain(String name) {
+    return 'Entre de novo na conta $name';
+  }
+
+  @override
+  String networkCloudSigningIn(String name) {
+    return 'Entrando no $name';
+  }
+
+  @override
+  String get networkCloudUseBrowser => 'Termine no navegador e volte ao Nexa';
 }

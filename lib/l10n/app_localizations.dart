@@ -15796,6 +15796,72 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{n, plural, =1{Uma gravação interrompida foi recuperada.} other{{n} gravações interrompidas foram recuperadas.}}'**
   String recRecovered(int n);
+
+  /// No description provided for @netCloudHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ao salvar, abre no navegador a entrada na sua conta {name}.'**
+  String netCloudHint(String name);
+
+  /// No description provided for @netCloudLoginFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível entrar no {name}: {error}'**
+  String netCloudLoginFailed(String name, String error);
+
+  /// No description provided for @netCloudFailed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Falha ao acessar o {name}: {error}'**
+  String netCloudFailed(String name, String error);
+
+  /// No description provided for @networkCloudNoKey.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta versão do Nexa não tem a chave do {name}'**
+  String networkCloudNoKey(String name);
+
+  /// No description provided for @networkCloudPortBusy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Outro app está usando o endereço de que o login do {name} precisa. Feche-o e tente de novo'**
+  String networkCloudPortBusy(String name);
+
+  /// No description provided for @networkCloudLoginIncomplete.
+  ///
+  /// In pt, this message translates to:
+  /// **'A entrada no {name} não foi concluída'**
+  String networkCloudLoginIncomplete(String name);
+
+  /// No description provided for @networkCloudNoAuthorization.
+  ///
+  /// In pt, this message translates to:
+  /// **'O {name} não devolveu a autorização'**
+  String networkCloudNoAuthorization(String name);
+
+  /// No description provided for @networkCloudLoginCanceled.
+  ///
+  /// In pt, this message translates to:
+  /// **'A entrada no {name} foi cancelada'**
+  String networkCloudLoginCanceled(String name);
+
+  /// No description provided for @networkCloudSignInAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entre de novo na conta {name}'**
+  String networkCloudSignInAgain(String name);
+
+  /// No description provided for @networkCloudSigningIn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Entrando no {name}'**
+  String networkCloudSigningIn(String name);
+
+  /// No description provided for @networkCloudUseBrowser.
+  ///
+  /// In pt, this message translates to:
+  /// **'Termine no navegador e volte ao Nexa'**
+  String get networkCloudUseBrowser;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

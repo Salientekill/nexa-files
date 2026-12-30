@@ -10,7 +10,9 @@ import 'package:smb_connect/smb_connect.dart';
 import '../core/app_state.dart';
 import '../core/fs.dart';
 import '../l10n/l10n.dart';
+import 'cloud_auth.dart';
 import 'drive_fs.dart';
+import 'dropbox_fs.dart';
 import 'ftp_range.dart';
 import 'google_auth.dart';
 import 'remote_stream.dart';
@@ -169,6 +171,10 @@ abstract class RemoteFs {
         return fs;
       case RemoteKind.gdrive:
         final fs = DriveFs(googleTokens(password));
+        await fs.list('/');
+        return fs;
+      case RemoteKind.dropbox:
+        final fs = DropboxFs(cloudTokens(dropboxApp, password));
         await fs.list('/');
         return fs;
       case RemoteKind.ftp:

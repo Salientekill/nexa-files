@@ -9877,4 +9877,57 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String netCloudHint(String name) {
+    return 'Saving opens the sign-in page for your $name account in the browser.';
+  }
+
+  @override
+  String netCloudLoginFailed(String name, String error) {
+    return 'Couldn’t sign in to $name: $error';
+  }
+
+  @override
+  String netCloudFailed(String name, String error) {
+    return 'Couldn’t access $name: $error';
+  }
+
+  @override
+  String networkCloudNoKey(String name) {
+    return 'This version of Nexa doesn’t have the $name key';
+  }
+
+  @override
+  String networkCloudPortBusy(String name) {
+    return 'Another app is using the address the $name sign-in needs. Close it and try again';
+  }
+
+  @override
+  String networkCloudLoginIncomplete(String name) {
+    return 'The $name sign-in wasn’t completed';
+  }
+
+  @override
+  String networkCloudNoAuthorization(String name) {
+    return '$name didn’t return the authorization';
+  }
+
+  @override
+  String networkCloudLoginCanceled(String name) {
+    return 'The $name sign-in was canceled';
+  }
+
+  @override
+  String networkCloudSignInAgain(String name) {
+    return 'Sign in to your $name account again';
+  }
+
+  @override
+  String networkCloudSigningIn(String name) {
+    return 'Signing in to $name';
+  }
+
+  @override
+  String get networkCloudUseBrowser => 'Finish in the browser and come back to Nexa';
 }

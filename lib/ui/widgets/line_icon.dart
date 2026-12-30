@@ -289,6 +289,8 @@ final Map<IconData, String> _paths = {
   Icons.pause_rounded: 'M9 6v12M15 6v12',
   Icons.forum_rounded: 'M4 5h12v8H8l-4 3zM10 16h6l4 3V9',
   Icons.qr_code_2_rounded: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M18 18h2v2',
+  // As caixas do Dropbox.
+  Icons.cloud_circle_rounded: 'M7.5 4L3 7l4.5 3L12 7zM16.5 4L12 7l4.5 3L21 7zM7.5 10L3 13l4.5 3 4.500-3zM16.5 10L12 13l4.5 3 4.500-3zM7.5 18.500l4.500 2.500 4.500-2.500',
   Icons.cloud_off_rounded: 'M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18zM4 20L20 4',
   Icons.cloud_sync_rounded: 'M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18zM9.5 14a2.5 2.5 0 0 1 5-1M14.5 14a2.5 2.5 0 0 1-5 1',
   Icons.backup_rounded:
