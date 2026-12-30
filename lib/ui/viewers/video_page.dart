@@ -318,8 +318,10 @@ class _VideoPageState extends State<VideoPage> {
             closedCaptionFile: subs == null ? null : Future.value(subs),
             videoPlayerOptions: VideoPlayerOptions(allowBackgroundPlayback: _background),
           );
+    // A fila da pasta pode ter chegado durante a espera, com este vídeo em outra posição.
+    final now = _queue.indexOf(path);
     setState(() {
-      _index = i;
+      _index = now < 0 ? i : now;
       _ctrl = c;
       _hasExternalSubs = subs != null;
       _externalSubs = subs?.captions ?? const [];

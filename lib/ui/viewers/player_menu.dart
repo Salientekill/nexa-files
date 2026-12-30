@@ -1,7 +1,6 @@
 import 'package:fvp/mdk.dart' as fvp;
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_state.dart';
 import '../../core/audio_filter.dart';
 import '../../l10n/l10n.dart';
 import 'video_controls.dart' show formatClock;
