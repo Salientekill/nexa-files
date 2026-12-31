@@ -6449,5 +6449,9 @@
   "trashEmptyStopped": "Parado. O que falta continua na Lixeira.",
   "trashFreeing": "Liberando espaço",
   "trashFreeingHint": "Apagando o que saiu da lixeira",
-  "trashMeasuring": "calculando"
+  "trashMeasuring": "calculando",
+  "workStopping": "Parando…",
+  "workShrink": "Encolher",
+  "workShow": "Mostrar o andamento",
+  "deleteAlready": "Já está sendo excluído."
 }

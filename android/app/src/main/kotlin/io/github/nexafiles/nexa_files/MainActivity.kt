@@ -72,6 +72,14 @@ class MainActivity : FlutterFragmentActivity() {
         super.onDestroy()
     }
 
+    /**
+     * "Voltar" no Início só tira o app da frente, como o botão Início. Encerrar a Activity acabaria com o motor Dart e
+     * com o que estivesse andando: exclusão, cópia, download, música.
+     */
+    override fun finish() {
+        if (!isTaskRoot || !moveTaskToBack(true)) super.finish()
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         autoPip?.let { enterPip(it) }

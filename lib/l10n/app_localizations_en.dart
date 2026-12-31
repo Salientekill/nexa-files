@@ -9974,4 +9974,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trashMeasuring => 'calculating';
+
+  @override
+  String get workStopping => 'Stopping…';
+
+  @override
+  String get workShrink => 'Shrink';
+
+  @override
+  String get workShow => 'Show progress';
+
+  @override
+  String get deleteAlready => 'Already being deleted.';
 }

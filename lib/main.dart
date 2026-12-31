@@ -32,6 +32,7 @@ import 'ui/shell.dart';
 import 'ui/theme.dart';
 import 'ui/tips.dart';
 import 'ui/trash_actions.dart';
+import 'ui/widgets/work_cards.dart';
 import 'ui/update_prompt.dart';
 import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
@@ -163,7 +164,9 @@ class _NexaAppState extends State<NexaApp> with WidgetsBindingObserver {
             builder: (context, child) => _BiggerText(
               on: s.simple,
               child: SystemBarInset(
-                child: AppLock(child: MiniPlayerHost(child: child ?? const SizedBox.shrink())),
+                child: AppLock(
+                  child: MiniPlayerHost(child: WorkCards(child: child ?? const SizedBox.shrink())),
+                ),
               ),
             ),
             home: const IntroGate(

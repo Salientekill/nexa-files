@@ -10000,4 +10000,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get trashMeasuring => 'calculando';
+
+  @override
+  String get workStopping => 'Parando…';
+
+  @override
+  String get workShrink => 'Encolher';
+
+  @override
+  String get workShow => 'Mostrar o andamento';
+
+  @override
+  String get deleteAlready => 'Já está sendo excluído.';
 }

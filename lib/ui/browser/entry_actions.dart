@@ -45,6 +45,7 @@ import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../print/print_flow.dart';
 import '../trash_actions.dart';
+import '../viewers/now_playing.dart' show appNavigator;
 import '../widgets/common.dart';
 import '../speech/speech_page.dart';
 import '../widgets/line_icon.dart';
@@ -267,6 +268,8 @@ Future<void> newFileFlow(BuildContext context, String dir) async {
   }
 }
 
+final _leaving = <String>{}; // sendo apagados agora
+
 /// Exclui (para a lixeira por padrão). Devolve o que foi mesmo removido.
 /// [permanent]: apaga de vez mesmo com a lixeira ligada (Shift+Delete).
 Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool permanent = false}) async {
@@ -297,30 +300,45 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool p
     );
     if (!sure || !context.mounted) return const {};
   }
+  // O app segue livre enquanto isto anda: quem já está sendo apagado não entra de novo.
+  final busy = paths.where(_leaving.contains).toSet();
+  if (busy.isNotEmpty) {
+    paths = [
+      for (final p in paths)
+        if (!busy.contains(p)) p,
+    ];
+    if (paths.isEmpty) {
+      showSnack(context, context.l10n.deleteAlready);
+      return const {};
+    }
+  }
+  _leaving.addAll(paths);
+  BrowserController.instance.clearSelection(); // no fim apagaria a seleção que a pessoa fez nesse meio-tempo
   final trashed = <TrashItem>[];
   final title = toTrash ? context.l10n.trashMoving : context.l10n.deleteRunning;
   final r = await runEach(context, title, paths, (p, _) async {
     toTrash ? trashed.add(await app.trash.moveToTrash(p)) : await deletePermanently(p);
     return true;
   });
+  _leaving.removeAll(paths);
   final failed = r.failed, done = r.done.length;
   if (!toTrash) {
     Tags.instance.forget(r.done);
     await scanMedia(r.done);
   }
   StorageIndexService.instance.markDirty(paths);
-  BrowserController.instance
-    ..clearSelection()
-    ..refresh();
-  if (context.mounted) {
-    final l = context.l10n;
+  BrowserController.instance.refresh();
+  // A tela que apagou pode ter fechado: o resultado aparece na que estiver aberta.
+  final shown = context.mounted ? context : appNavigator.currentContext;
+  if (shown != null && shown.mounted) {
+    final l = shown.l10n;
     showSnack(
-      context,
+      shown,
       failed == 0
           ? (toTrash ? l.browserMovedToTrash(done) : l.browserDeletedCount(done))
           : l.browserFailedWithReason(failed, describeError(r.error!, l)),
       // Mandar para a lixeira tem volta: o atalho evita abrir a lixeira só para desfazer um toque errado.
-      action: trashed.isEmpty ? null : (l.viewerUndo, () => restoreFlow(context, trashed, quiet: true)),
+      action: trashed.isEmpty ? null : (l.viewerUndo, () => restoreFlow(shown, trashed, quiet: true)),
     );
   }
   return r.done.toSet();

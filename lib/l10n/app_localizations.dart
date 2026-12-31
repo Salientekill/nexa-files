@@ -15934,6 +15934,30 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'calculando'**
   String get trashMeasuring;
+
+  /// No description provided for @workStopping.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parando…'**
+  String get workStopping;
+
+  /// No description provided for @workShrink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encolher'**
+  String get workShrink;
+
+  /// No description provided for @workShow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar o andamento'**
+  String get workShow;
+
+  /// No description provided for @deleteAlready.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está sendo excluído.'**
+  String get deleteAlready;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

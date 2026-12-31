@@ -6,19 +6,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/jobs.dart';
 import '../../core/notifications.dart';
 import '../../l10n/l10n.dart';
+import 'work_cards.dart';
 
 /// O item da vez em [runEach]: um passo demorado diz por aqui o que já fez e como parar.
 class RunningStep {
-  final _detail = ValueNotifier<String?>(null);
+  RunningStep(this._tell);
+  final void Function(String detail) _tell;
   VoidCallback? onCancel;
 
-  void tell(String detail) => _detail.value = detail;
+  void tell(String detail) => _tell(detail);
 }
 
-/// Roda [step] em cada item, um por vez. Se demorar, mostra o andamento com Cancelar (o que já foi feito fica feito),
-/// na tela e na barra de notificações. [step] devolve false para pular o item (conta em `skipped`); erro de arquivo (em
-/// uso, sem permissão) conta em `failed`, sem interromper os outros; `error` guarda a primeira dessas falhas, para dizer
-/// a causa.
+/// Roda [step] em cada item, um por vez, sem travar o app: se demorar, um cartão flutuante e a notificação mostram o
+/// andamento, com Cancelar (o que já foi feito fica feito). Continua com a tela que o começou fechada e com o app em
+/// segundo plano. [step] devolve false para pular o item (conta em `skipped`); erro de arquivo (em uso, sem permissão)
+/// conta em `failed`, sem interromper os outros; `error` guarda a primeira dessas falhas, para dizer a causa.
 Future<({List<T> done, int failed, int skipped, FileSystemException? error})> runEach<T>(
   BuildContext context,
   String title,
@@ -26,54 +28,40 @@ Future<({List<T> done, int failed, int skipped, FileSystemException? error})> ru
   Future<bool> Function(T item, RunningStep now) step,
 ) async {
   final done = <T>[], l = context.l10n;
-  final at = ValueNotifier(0), now = RunningStep();
   var failed = 0, skipped = 0, cancelled = false;
   FileSystemException? error;
-  final nav = Navigator.of(context, rootNavigator: true);
-  DialogRoute<void>? dialog;
   TaskNotice? notice;
-  // Um item só não tem "1 de 1" para contar: a barra fica andando.
-  double? fraction() => items.length > 1 ? at.value / items.length : null;
-  String text() =>
-      [if (items.length > 1) l.progressOf('${at.value}', '${items.length}'), ?now._detail.value].join(' · ');
-  void notify() => notice?.progress(text(), fraction: fraction());
-  void cancel() {
+  String? detail;
+  late final RunningStep now;
+  final work = Work(title, () {
     cancelled = true;
     now.onCancel?.call();
+  });
+
+  var at = 0;
+  void show() {
+    work.update(
+      [if (items.length > 1) l.progressOf('$at', '${items.length}'), ?detail].join(' · '),
+      items.length > 1 ? at / items.length : null, // um item só não tem "1 de 1" para contar: a barra fica andando
+    );
+    notice?.progress(work.text, fraction: work.fraction);
   }
 
-  final slow = Timer(const Duration(milliseconds: 400), () {
-    notice = TaskNotice(title, onCancel: cancel);
-    notify();
-    if (!context.mounted) return;
-    nav.push(
-      dialog = DialogRoute<void>(
-        context: context,
-        barrierDismissible: false,
-        // PopScope: o "voltar" do Android não fecha o diálogo com o trabalho andando.
-        builder: (ctx) => PopScope(
-          canPop: false,
-          child: ListenableBuilder(
-            listenable: Listenable.merge([at, now._detail]),
-            builder: (_, _) => AlertDialog(
-              title: Text(title),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LinearProgressIndicator(value: fraction()),
-                  if (text().isNotEmpty) ...[const SizedBox(height: 12), Text(text())],
-                ],
-              ),
-              actions: [TextButton(onPressed: cancel, child: Text(ctx.l10n.cancel))],
-            ),
-          ),
-        ),
-      ),
-    );
+  now = RunningStep((d) {
+    detail = d;
+    show();
   });
-  at.addListener(notify);
-  now._detail.addListener(notify);
+  void open() {
+    if (notice != null) return;
+    notice = TaskNotice(title, onCancel: work.cancel);
+    show();
+    Works.instance.add(work);
+  }
+
+  final slow = Timer(const Duration(milliseconds: 400), open);
+  // Saiu do app antes disso: só com a notificação o Android deixa continuar.
+  final life = AppLifecycleListener(onInactive: open);
+  show();
   final shown = Stopwatch()..start();
   try {
     for (final (n, item) in items.indexed) {
@@ -86,18 +74,18 @@ Future<({List<T> done, int failed, int skipped, FileSystemException? error})> ru
       } on JobCancelled {
         break;
       }
+      at = n + 1;
       if (shown.elapsedMilliseconds < 100) continue;
       shown.reset();
-      at.value = n + 1;
+      show();
     }
   } finally {
     slow.cancel();
-    if (dialog case final d? when d.isActive) nav.removeRoute(d);
+    life.dispose();
+    Works.instance.remove(work);
     // Com o app na tela, o resultado aparece nele; fora dela, quem conta é a notificação.
     final away = WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
     notice?.finish(ok: away && !cancelled ? failed == 0 : null, text: failed > 0 ? '${error?.message}' : '');
-    at.dispose();
-    now._detail.dispose();
   }
   return (done: done, failed: failed, skipped: skipped, error: error);
 }

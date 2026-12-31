@@ -9,6 +9,9 @@ import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/l10n/l10n.dart';
 import 'package:nexa_files/ui/widgets/run_each.dart';
+import 'package:nexa_files/ui/widgets/work_cards.dart';
+
+import 'analysis_screens_test.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -81,15 +84,19 @@ void main() {
 
   testWidgets('andamento: título certo, contagem do passo e cancelar', (tester) async {
     late BuildContext context;
+    var taps = 0;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('pt'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder: (_, child) => WorkCards(child: child!),
         home: Builder(
           builder: (c) {
             context = c;
-            return const Scaffold();
+            return Scaffold(
+              body: TextButton(onPressed: () => taps++, child: const Text('outra coisa')),
+            );
           },
         ),
       ),
@@ -109,8 +116,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Movendo para a lixeira…'), findsOneWidget);
     expect(find.text('12 itens de volta'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('outra coisa')); // o app continua livre
+    expect(taps, 1);
+    await tester.tap(findLineIcon(Icons.expand_more_rounded));
+    await tester.pump();
+    expect(find.text('Movendo para a lixeira…'), findsNothing);
+    await tester.tap(findLineIcon(Icons.delete_outline_rounded));
+    await tester.pump();
+    await tester.tap(findLineIcon(Icons.close_rounded));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(stopped, isTrue);
     expect((await run).done, isEmpty);
     expect(find.text('Movendo para a lixeira…'), findsNothing);

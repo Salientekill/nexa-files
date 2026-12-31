@@ -3508,5 +3508,9 @@
   "trashEmptyStopped": "Stopped. What is left is still in the Trash.",
   "trashFreeing": "Freeing up space",
   "trashFreeingHint": "Deleting what left the trash",
-  "trashMeasuring": "calculating"
+  "trashMeasuring": "calculating",
+  "workStopping": "Stopping…",
+  "workShrink": "Shrink",
+  "workShow": "Show progress",
+  "deleteAlready": "Already being deleted."
 }

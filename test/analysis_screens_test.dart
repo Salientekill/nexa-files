@@ -7,6 +7,7 @@ import 'package:nexa_files/ui/widgets/line_icon.dart';
 import 'package:nexa_files/ui/analysis/list_tools.dart';
 import 'package:nexa_files/ui/widgets/common.dart';
 import 'package:nexa_files/ui/widgets/run_each.dart';
+import 'package:nexa_files/ui/widgets/work_cards.dart';
 
 Widget _app(Widget home) => MaterialApp(
   localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -71,26 +72,28 @@ void main() {
     late BuildContext context;
     await tester.pumpWidget(
       _app(
-        Builder(
-          builder: (c) {
-            context = c;
-            return const SizedBox();
-          },
+        WorkCards(
+          child: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
         ),
       ),
     );
-    final run = runEach(context, 'Excluindo', List.generate(100, (i) => i), (i) async {
+    final run = runEach(context, 'Excluindo', List.generate(100, (i) => i), (i, _) async {
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return i != 1;
     });
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(find.byType(TextButton));
+    expect(find.text('Excluindo'), findsOneWidget);
+    await tester.tap(findLineIcon(Icons.close_rounded));
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     final r = await run;
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Excluindo'), findsNothing);
     expect((r.skipped, r.failed), (1, 0));
     expect(r.done.length, inInclusiveRange(5, 40));
   });
