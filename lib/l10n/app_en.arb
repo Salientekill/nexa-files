@@ -3224,10 +3224,6 @@
       }
     }
   },
-  "arrivalTitle": "Just arrived",
-  "arrivalDismiss": "Dismiss",
-  "arrivalSend": "Send",
-  "arrivalMove": "Move",
   "printTitle": "Print",
   "printTool": "Print photos",
   "printPick": "Choose the photos",
@@ -3498,12 +3494,36 @@
   "trashEmptying": "Emptying the trash…",
   "cleanRunning": "Cleaning up…",
   "trashItemsBack": "{n, plural, =1{{text} item back} other{{text} items back}}",
-  "@trashItemsBack": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@trashItemsBack": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "trashMerged": "Restored. The contents went back into the existing folder, replacing nothing.",
   "trashPartly": "{n, plural, =1{1 item couldn’t be restored and is still in the Trash} other{{n} items couldn’t be restored and are still in the Trash}}",
-  "@trashPartly": {"placeholders":{"n":{"type":"int"}}},
+  "@trashPartly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "browserUndoFailedWhy": "{n, plural, =1{1 item wasn’t restored: {reason}} other{{n} items weren’t restored: {reason}}}",
-  "@browserUndoFailedWhy": {"placeholders":{"n":{"type":"int"},"reason":{"type":"String"}}},
+  "@browserUndoFailedWhy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "trashRestoreStopped": "Restore stopped. What is left is still in the Trash.",
   "trashEmptyStopped": "Stopped. What is left is still in the Trash.",
   "trashFreeing": "Freeing up space",
@@ -3514,5 +3534,21 @@
   "workShow": "Show progress",
   "deleteAlready": "Already being deleted.",
   "deleteItemsGone": "{n, plural, =1{{text} file deleted} other{{text} files deleted}}",
-  "@deleteItemsGone": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}}
+  "@deleteItemsGone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "apkInstalledTitle": "{app} was installed",
+  "apkInstalledBody": "The APK is still on your device and takes up {size}. Delete it?",
+  "apkToTrash": "Move to trash",
+  "apkDelete": "Delete",
+  "apkKeep": "Keep",
+  "@apkInstalledTitle": {"placeholders":{"app":{"type":"String"}}},
+  "@apkInstalledBody": {"placeholders":{"size":{"type":"String"}}}
 }

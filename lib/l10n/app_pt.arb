@@ -6165,10 +6165,6 @@
       }
     }
   },
-  "arrivalTitle": "Acabou de chegar",
-  "arrivalDismiss": "Dispensar",
-  "arrivalSend": "Enviar",
-  "arrivalMove": "Mover",
   "printTitle": "Imprimir",
   "printTool": "Imprimir fotos",
   "printPick": "Escolha as fotos",
@@ -6439,12 +6435,36 @@
   "trashEmptying": "Esvaziando a lixeira…",
   "cleanRunning": "Limpando…",
   "trashItemsBack": "{n, plural, =1{{text} item de volta} other{{text} itens de volta}}",
-  "@trashItemsBack": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "@trashItemsBack": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "trashMerged": "Restaurado. O conteúdo voltou para a pasta que já existia, sem trocar nada.",
   "trashPartly": "{n, plural, =1{1 item não pôde voltar e continua na Lixeira} other{{n} itens não puderam voltar e continuam na Lixeira}}",
-  "@trashPartly": {"placeholders":{"n":{"type":"int"}}},
+  "@trashPartly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "browserUndoFailedWhy": "{n, plural, =1{1 item não foi restaurado: {reason}} other{{n} itens não foram restaurados: {reason}}}",
-  "@browserUndoFailedWhy": {"placeholders":{"n":{"type":"int"},"reason":{"type":"String"}}},
+  "@browserUndoFailedWhy": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "trashRestoreStopped": "Restauração interrompida. O que falta continua na Lixeira.",
   "trashEmptyStopped": "Parado. O que falta continua na Lixeira.",
   "trashFreeing": "Liberando espaço",
@@ -6455,5 +6475,21 @@
   "workShow": "Mostrar o andamento",
   "deleteAlready": "Já está sendo excluído.",
   "deleteItemsGone": "{n, plural, =1{{text} arquivo apagado} other{{text} arquivos apagados}}",
-  "@deleteItemsGone": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}}
+  "@deleteItemsGone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "apkInstalledTitle": "{app} foi instalado",
+  "apkInstalledBody": "O APK continua no aparelho e ocupa {size}. Quer apagar?",
+  "apkToTrash": "Mover para a lixeira",
+  "apkDelete": "Apagar",
+  "apkKeep": "Manter",
+  "@apkInstalledTitle": {"placeholders":{"app":{"type":"String"}}},
+  "@apkInstalledBody": {"placeholders":{"size":{"type":"String"}}}
 }

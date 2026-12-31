@@ -5,13 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/app_state.dart';
-import 'package:nexa_files/core/arrival.dart';
 import 'package:nexa_files/core/fs.dart';
+import 'package:nexa_files/core/installed_apk.dart';
 import 'package:nexa_files/core/print_layout.dart';
 import 'package:nexa_files/core/recorder.dart';
 import 'package:nexa_files/core/search_filter.dart';
 import 'package:nexa_files/l10n/l10n.dart';
 import 'package:nexa_files/ui/analysis/when_sheet.dart';
+import 'package:nexa_files/ui/home/installed_apk_card.dart';
 import 'package:nexa_files/ui/recorder/recorder_page.dart';
 import 'package:nexa_files/ui/tips.dart';
 
@@ -48,22 +49,55 @@ void main() {
     tmp.deleteSync(recursive: true);
   });
 
-  test('último baixado: o mais novo de até um dia, sem os que ainda baixam nem os ocultos', () async {
+  test('instalador que sobrou: só o do app que acabou de entrar', () async {
+    const apps = MethodChannel('nexa/apps');
     final now = DateTime(2026, 12, 30, 12);
-    String put(String name, DateTime at) =>
-        (File(joinPath(tmp.path, name))
-              ..writeAsStringSync('x')
-              ..setLastModifiedSync(at))
-            .path;
-    expect(await latestArrival(tmp.path, now: now), isNull);
-    put('velho.pdf', now.subtract(const Duration(hours: 30)));
-    expect(await latestArrival(tmp.path, now: now), isNull);
-    put('boleto.pdf', now.subtract(const Duration(hours: 3)));
-    put('filme.mp4.crdownload', now);
-    final secret = put('oculto.pdf', now);
-    final found = await latestArrival(tmp.path, now: now, hidden: [secret]);
-    expect(found?.name, 'boleto.pdf');
-    expect(await latestArrival(joinPath(tmp.path, 'nada'), now: now), isNull);
+    String put(String name) => (File(joinPath(tmp.path, name))..writeAsStringSync('12345')).path;
+    final fresh = put('novo.apk'), old = put('velho.apk'), secret = put('oculto.apk');
+    put('foto.jpg');
+    late List<Object?> asked;
+    messenger.setMockMethodCallHandler(apps, (call) async {
+      asked = (call.arguments as Map)['paths'] as List<Object?>;
+      return [
+        for (final (path, at) in [
+          (old, now.subtract(const Duration(days: 3))),
+          (fresh, now.subtract(const Duration(minutes: 2))),
+        ])
+          {'path': path, 'label': 'App', 'updated': at.millisecondsSinceEpoch},
+      ];
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(apps, null));
+    final found = await leftoverApks(tmp.path, now: now, hidden: [secret]);
+    expect(asked.toSet(), {fresh, old});
+    expect((found.single.path, found.single.size), (fresh, 5));
+    expect(await leftoverApks(joinPath(tmp.path, 'nada'), now: now), isEmpty);
+  });
+
+  testWidgets('pergunta do instalador: manter some e não volta', (tester) async {
+    const apps = MethodChannel('nexa/apps');
+    final apk = File(joinPath(tmp.path, 'a.apk'))..writeAsStringSync('x');
+    final at = DateTime.now().millisecondsSinceEpoch;
+    messenger.setMockMethodCallHandler(
+      apps,
+      (_) async => [
+        {'path': apk.path, 'label': 'Corrida', 'updated': at},
+      ],
+    );
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(apps, null);
+      AppState.instance.keptApks = const [];
+    });
+    await tester.pumpWidget(app(Scaffold(body: InstalledApkCard(dir: tmp.path))));
+    for (var i = 0; i < 60 && find.text('Manter').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+    }
+    expect(find.text('Corrida foi instalado'), findsOneWidget);
+    await tester.tap(find.text('Manter'));
+    await tester.pump();
+    expect(find.text('Manter'), findsNothing);
+    expect(AppState.instance.keptApks, hasLength(1));
+    expect(apk.existsSync(), isTrue);
   });
 
   group('datas', () {

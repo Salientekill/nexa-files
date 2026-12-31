@@ -623,7 +623,7 @@ class AppState extends ChangeNotifier {
   List<String> homeHidden = const []; // cartões recolhidos no Início ('recent', 'bookmarks')
   final firstRun = ValueNotifier(false); // acabou de instalar: mostra as telas de boas-vindas
   List<String>? tipsSeen; // dicas já vistas; null até carregar
-  String arrivalSeen = ''; // o cartão "Acabou de chegar" que a pessoa fechou
+  List<String> keptApks = const []; // instaladores que a pessoa mandou manter (ver installed_apk.dart)
   List<RemoteServer> servers = const [];
   Map<String, String> knownHosts = const {}; // host:porta -> impressão digital SSH confiável
   List<StorageVolume> volumes = const [];
@@ -686,7 +686,7 @@ class AppState extends ChangeNotifier {
         homeHidden = strings('homeHidden');
         tipsSeen = strings('tipsSeen');
         firstRun.value = j['introPending'] == true;
-        arrivalSeen = j['arrivalSeen'] as String? ?? '';
+        keptApks = strings('keptApks');
         servers = [for (final s in j['servers'] as List? ?? const []) ?_readServer(s)];
       }
     } on Object catch (e) {
@@ -781,7 +781,7 @@ class AppState extends ChangeNotifier {
       'sideLeft': sideLeft,
       'homeTools': ?homeTools,
       'homeHidden': homeHidden,
-      'arrivalSeen': arrivalSeen,
+      'keptApks': keptApks,
       'tipsSeen': tipsSeen ?? const <String>[],
       if (firstRun.value) 'introPending': true,
       'servers': [for (final s in servers) s.toJson()],
@@ -900,8 +900,8 @@ class AppState extends ChangeNotifier {
     _save();
   }
 
-  void dismissArrival(String key) {
-    arrivalSeen = key;
+  void keepApk(String key) {
+    keptApks = pushRecent(keptApks, key, 20);
     _save();
   }
 

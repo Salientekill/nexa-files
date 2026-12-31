@@ -66,7 +66,7 @@ Toque em cada seção para abrir.
 - Renomear em lote, favoritos, atalho na tela inicial
 - Busca enquanto se digita, sem depender de acentos nem da ordem das palavras, com as últimas buscas
 - Busca pela data: um dia, de um dia a outro ou um atalho (ontem, mês passado), junto com tipo, tamanho e etiqueta
-- O último arquivo baixado fica no alto do início por um dia, para abrir, enviar ou mover
+- Depois de instalar um app, pergunta se você quer apagar o APK que ficou (Android)
 - Modo simples, com letras e botões grandes e só o essencial
 - Imprimir PDF, textos e fotos, com até 9 fotos por folha (Android)
 - Seleção arrastando o dedo; cópias com pausa, continuação e fila

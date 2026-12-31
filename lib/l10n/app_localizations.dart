@@ -15317,30 +15317,6 @@ abstract class AppLocalizations {
   /// **'Buscar em {day}'**
   String whenSearchDay(String day);
 
-  /// No description provided for @arrivalTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Acabou de chegar'**
-  String get arrivalTitle;
-
-  /// No description provided for @arrivalDismiss.
-  ///
-  /// In pt, this message translates to:
-  /// **'Dispensar'**
-  String get arrivalDismiss;
-
-  /// No description provided for @arrivalSend.
-  ///
-  /// In pt, this message translates to:
-  /// **'Enviar'**
-  String get arrivalSend;
-
-  /// No description provided for @arrivalMove.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mover'**
-  String get arrivalMove;
-
   /// No description provided for @printTitle.
   ///
   /// In pt, this message translates to:
@@ -15964,6 +15940,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'{n, plural, =1{{text} arquivo apagado} other{{text} arquivos apagados}}'**
   String deleteItemsGone(int n, String text);
+
+  /// No description provided for @apkInstalledTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{app} foi instalado'**
+  String apkInstalledTitle(String app);
+
+  /// No description provided for @apkInstalledBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O APK continua no aparelho e ocupa {size}. Quer apagar?'**
+  String apkInstalledBody(String size);
+
+  /// No description provided for @apkToTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para a lixeira'**
+  String get apkToTrash;
+
+  /// No description provided for @apkDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get apkDelete;
+
+  /// No description provided for @apkKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter'**
+  String get apkKeep;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

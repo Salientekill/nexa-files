@@ -9588,18 +9588,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get arrivalTitle => 'Just arrived';
-
-  @override
-  String get arrivalDismiss => 'Dismiss';
-
-  @override
-  String get arrivalSend => 'Send';
-
-  @override
-  String get arrivalMove => 'Move';
-
-  @override
   String get printTitle => 'Print';
 
   @override
@@ -9997,4 +9985,23 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String apkInstalledTitle(String app) {
+    return '$app was installed';
+  }
+
+  @override
+  String apkInstalledBody(String size) {
+    return 'The APK is still on your device and takes up $size. Delete it?';
+  }
+
+  @override
+  String get apkToTrash => 'Move to trash';
+
+  @override
+  String get apkDelete => 'Delete';
+
+  @override
+  String get apkKeep => 'Keep';
 }

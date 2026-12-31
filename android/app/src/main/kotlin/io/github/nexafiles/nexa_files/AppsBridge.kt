@@ -27,6 +27,7 @@ import android.os.Process
 import android.os.storage.StorageManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -85,6 +86,7 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
                 call.argument<List<String>>("packages").orEmpty()
                     .filter { runCatching { pm.getPackageInfo(it, 0) }.isSuccess }
             }
+            "installedFrom" -> background(result, apkReaders) { installedFrom(call.argument<List<String>>("paths").orEmpty()) }
             "apkInfo" -> background(result, apkReaders) { apkInfo(requireNotNull(call.argument<String>("path"))) }
             // Direto no instalador: um VIEW genérico listaria o próprio Nexa ("Abrir com Nexa") no seletor.
             "install" -> start(result, call.argument<String>("path")?.let { path ->
@@ -253,6 +255,18 @@ class AppsBridge(private val activity: Activity) : MethodChannel.MethodCallHandl
     }
 
     /** Nome, pacote e versão de um .apk, e a versão instalada (se houver). */
+    /** Destes .apk, os que são exatamente a versão instalada agora, com a hora em que ela entrou. */
+    private fun installedFrom(paths: List<String>): List<Map<String, Any?>> = paths.mapNotNull { path ->
+        val apk = pm.getPackageArchiveInfo(path, 0) ?: return@mapNotNull null
+        val now = runCatching { pm.getPackageInfo(apk.packageName, 0) }.getOrNull() ?: return@mapNotNull null
+        if (PackageInfoCompat.getLongVersionCode(apk) != PackageInfoCompat.getLongVersionCode(now)) return@mapNotNull null
+        mapOf(
+            "path" to path,
+            "label" to (now.applicationInfo?.loadLabel(pm)?.toString() ?: apk.packageName),
+            "updated" to now.lastUpdateTime,
+        )
+    }
+
     private fun apkInfo(path: String): Map<String, Any?>? {
         val info = pm.getPackageArchiveInfo(path, 0) ?: return null
         val app = info.applicationInfo?.apply {

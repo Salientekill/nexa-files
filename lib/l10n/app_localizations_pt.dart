@@ -9610,18 +9610,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get arrivalTitle => 'Acabou de chegar';
-
-  @override
-  String get arrivalDismiss => 'Dispensar';
-
-  @override
-  String get arrivalSend => 'Enviar';
-
-  @override
-  String get arrivalMove => 'Mover';
-
-  @override
   String get printTitle => 'Imprimir';
 
   @override
@@ -10023,4 +10011,23 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String apkInstalledTitle(String app) {
+    return '$app foi instalado';
+  }
+
+  @override
+  String apkInstalledBody(String size) {
+    return 'O APK continua no aparelho e ocupa $size. Quer apagar?';
+  }
+
+  @override
+  String get apkToTrash => 'Mover para a lixeira';
+
+  @override
+  String get apkDelete => 'Apagar';
+
+  @override
+  String get apkKeep => 'Manter';
 }
