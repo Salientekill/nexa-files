@@ -2,7 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import 'fs.dart';
+import 'jobs.dart';
+import 'merge_dir.dart';
 import 'tags.dart';
 import 'platform_bridge.dart';
 import '../l10n/l10n.dart';
@@ -17,6 +21,7 @@ class TrashItem {
     required this.deletedAt,
     required this.isDir,
     required this.size,
+    this.sized = true,
   });
 
   final String id;
@@ -25,6 +30,9 @@ class TrashItem {
   final DateTime deletedAt;
   final bool isDir;
   final int size;
+
+  /// Pasta que acabou de chegar ainda está sendo somada: até lá, [size] é 0.
+  final bool sized;
 
   String get storedPath => joinPath(joinPath(trashRoot, 'files'), id);
   String get infoPath => joinPath(joinPath(trashRoot, 'info'), '$id.json');
@@ -66,23 +74,21 @@ class Trash {
     // Como no cofre: galerias e outros apps que varrem o armazenamento não mostram fotos/vídeos excluídos.
     if (Platform.isAndroid) await File(joinPath(root, '.nomedia')).create().catchError((_) => File(root));
     final type = await FileSystemEntity.type(path, followLinks: false);
-    final (size, _) = await measure(path);
+    // A pasta é somada depois, já na lixeira: com milhares de figurinhas a soma levava minutos, e mover é um instante.
+    final isDir = type == FileSystemEntityType.directory;
+    final size = isDir ? 0 : (await measure(path)).$1;
     final item = TrashItem(
       id: '${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(1 << 32).toRadixString(36)}',
       trashRoot: root,
       originalPath: path,
       deletedAt: DateTime.now(),
-      isDir: type == FileSystemEntityType.directory,
+      isDir: isDir,
       size: size,
+      sized: !isDir,
     );
     // Grava o info antes de mover: se o rename falhar, só sobra um .json órfão (inofensivo).
     await File(item.infoPath).writeAsString(
-      jsonEncode({
-        'path': item.originalPath,
-        'deletedAt': item.deletedAt.toIso8601String(),
-        'isDir': item.isDir,
-        'size': item.size,
-      }),
+      _info(item, isDir ? null : size),
       flush: true, // sem o .json o item some da lista (fica no disco, mas ninguém acha para restaurar)
     );
     try {
@@ -93,8 +99,43 @@ class Trash {
     }
     Tags.instance.trashed(path, gone: true);
     await scanMedia([path]);
+    if (isDir) _sizeLater(item);
     return item;
   }
+
+  static String _info(TrashItem item, int? size) => jsonEncode({
+    'path': item.originalPath,
+    'deletedAt': item.deletedAt.toIso8601String(),
+    'isDir': item.isDir,
+    'size': size,
+  });
+
+  /// Muda quando o tamanho de uma pasta fica pronto.
+  static final changes = ValueNotifier(0);
+  static final _sizing = <String, Future<void>>{};
+
+  @visibleForTesting
+  static Future<void> get settled => Future.wait([..._sizing.values]);
+
+  void _sizeLater(TrashItem item) => _sizing[item.id] ??= () async {
+    try {
+      final (size, _) = await measure(item.storedPath);
+      final info = File(item.infoPath);
+      if (!await info.exists()) return; // já voltou, ou saiu de vez
+      final next = File('${item.infoPath}.novo');
+      await next.writeAsString(_info(item, size), flush: true);
+      if (await info.exists()) {
+        await next.rename(info.path);
+        changes.value++;
+      } else {
+        await next.delete();
+      }
+    } on FileSystemException {
+      // Fica para a próxima vez que a lixeira abrir.
+    } finally {
+      _sizing.remove(item.id)?.ignore();
+    }
+  }();
 
   Future<List<TrashItem>> list() async {
     purgeLater().ignore();
@@ -113,10 +154,12 @@ class Trash {
             originalPath: j['path'] as String,
             deletedAt: DateTime.parse(j['deletedAt'] as String),
             isDir: j['isDir'] as bool,
-            size: (j['size'] as num).toInt(),
+            size: (j['size'] as num?)?.toInt() ?? 0,
+            sized: j['size'] != null,
           );
           if (await FileSystemEntity.type(item.storedPath) != FileSystemEntityType.notFound) {
             items.add(item);
+            if (!item.sized) _sizeLater(item); // o app fechou antes de somar
           }
         } on Object {
           // Info corrompido: ignora em vez de esconder o resto da lixeira.
@@ -127,12 +170,34 @@ class Trash {
     return items;
   }
 
-  /// Restaura no local original (com sufixo " (1)" se o nome já estiver em uso). Retorna o caminho final.
-  Future<String> restore(TrashItem item) async {
+  /// A pasta de [item] já existe de novo (o WhatsApp recria as dele): o conteúdo vai voltar para dentro dela.
+  Future<bool> merges(TrashItem item) async =>
+      item.isDir &&
+      await FileSystemEntity.type(item.originalPath, followLinks: false) == FileSystemEntityType.directory;
+
+  /// Restaura no local original e devolve o caminho final. Uma pasta que já existe recebe o conteúdo de volta (ver
+  /// [mergeDir]); um arquivo com o nome já em uso volta com sufixo " (1)". [onJob] recebe a mesclagem, para poder
+  /// parar, e [onProgress], quantos itens já voltaram.
+  Future<String> restore(
+    TrashItem item, {
+    void Function(int done)? onProgress,
+    void Function(Job<int> job)? onJob,
+  }) async {
     final parent = parentOf(item.originalPath);
     await Directory(parent).create(recursive: true);
-    final target = await uniquePath(parent, item.name);
-    await renameAny(item.storedPath, target);
+    final String target;
+    if (await merges(item)) {
+      target = item.originalPath;
+      final from = item.storedPath;
+      final job = Job.start((report) => mergeDir(from, target, report), onProgress: onProgress);
+      onJob?.call(job);
+      final failed = await job.result;
+      if (failed > 0) throw FileSystemException(currentL10n.trashPartly(failed), target); // o resto segue na lixeira
+      await Directory(from).delete();
+    } else {
+      target = await uniquePath(parent, item.name);
+      await renameAny(item.storedPath, target);
+    }
     await File(item.infoPath).delete();
     Tags.instance
       ..moved({item.originalPath: target})
@@ -165,13 +230,20 @@ class Trash {
   /// Apaga o que está em purge/, inclusive o que sobrou se o app fechou no meio. Um por raiz de cada vez.
   Future<void> purgeLater() async {
     final waits = <Future<void>>[];
+    var started = false;
     for (final root in _roots) {
       final running = _purging[root];
+      started |= running == null;
       if (running != null) _again.add(root); // a que está rodando dá mais uma volta antes de terminar
       waits.add(running ?? (_purging[root] = _purge(root)));
     }
-    await Future.wait(waits);
+    final all = Future.wait(waits);
+    if (started) onPurge?.call(all);
+    await all;
   }
+
+  /// Recebe cada limpeza que começa, para mostrar o andamento se ela demorar.
+  static void Function(Future<void> work)? onPurge;
 
   Future<void> _purge(String root) async {
     await Future<void>.value(); // deixa purgeLater gravar no mapa antes do finally poder remover

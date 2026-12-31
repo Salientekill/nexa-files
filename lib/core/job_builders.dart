@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'dart:typed_data';
 
 import 'analysis.dart';
 import 'archive_multi.dart';
 import 'archive_ops.dart';
 import 'jobs.dart';
+import 'merge_dir.dart';
 import 'search_filter.dart';
 import 'vault.dart';
 
@@ -82,3 +85,13 @@ Job<void> absorbVaultJob(
 ) => Job.start((_) => absorbIntoVault(key, vaultDir, item, openedDir, name, modified, size));
 
 Job<void> decryptJob(Uint8List key, String file, String out) => Job.start((_) => decryptFromVault(key, file, out));
+
+/// Apaga uma pasta contando os arquivos. O erro volta como valor: do outro isolate só chegaria o texto dele.
+Job<FileSystemException?> deleteDirJob(String path, void Function(int done) onProgress) => Job.start((report) {
+  try {
+    deleteDir(path, report);
+    return null;
+  } on FileSystemException catch (e) {
+    return e;
+  }
+}, onProgress: onProgress);

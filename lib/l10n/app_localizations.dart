@@ -10901,12 +10901,6 @@ abstract class AppLocalizations {
   /// **'Demorou demais para responder'**
   String get errorTimeout;
 
-  /// No description provided for @browserUndoFailed.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}'**
-  String browserUndoFailed(int count);
-
   /// No description provided for @browserUndoRenamed.
   ///
   /// In pt, this message translates to:
@@ -15323,30 +15317,6 @@ abstract class AppLocalizations {
   /// **'Buscar em {day}'**
   String whenSearchDay(String day);
 
-  /// No description provided for @arrivalTitle.
-  ///
-  /// In pt, this message translates to:
-  /// **'Acabou de chegar'**
-  String get arrivalTitle;
-
-  /// No description provided for @arrivalDismiss.
-  ///
-  /// In pt, this message translates to:
-  /// **'Dispensar'**
-  String get arrivalDismiss;
-
-  /// No description provided for @arrivalSend.
-  ///
-  /// In pt, this message translates to:
-  /// **'Enviar'**
-  String get arrivalSend;
-
-  /// No description provided for @arrivalMove.
-  ///
-  /// In pt, this message translates to:
-  /// **'Mover'**
-  String get arrivalMove;
-
   /// No description provided for @printTitle.
   ///
   /// In pt, this message translates to:
@@ -15862,6 +15832,144 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Termine no navegador e volte ao Nexa'**
   String get networkCloudUseBrowser;
+
+  /// No description provided for @trashMoving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Movendo para a lixeira…'**
+  String get trashMoving;
+
+  /// No description provided for @trashRestoring.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurando…'**
+  String get trashRestoring;
+
+  /// No description provided for @trashEmptying.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esvaziando a lixeira…'**
+  String get trashEmptying;
+
+  /// No description provided for @cleanRunning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpando…'**
+  String get cleanRunning;
+
+  /// No description provided for @trashItemsBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} item de volta} other{{text} itens de volta}}'**
+  String trashItemsBack(int n, String text);
+
+  /// No description provided for @trashMerged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurado. O conteúdo voltou para a pasta que já existia, sem trocar nada.'**
+  String get trashMerged;
+
+  /// No description provided for @trashPartly.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 item não pôde voltar e continua na Lixeira} other{{n} itens não puderam voltar e continuam na Lixeira}}'**
+  String trashPartly(int n);
+
+  /// No description provided for @browserUndoFailedWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 item não foi restaurado: {reason}} other{{n} itens não foram restaurados: {reason}}}'**
+  String browserUndoFailedWhy(int n, String reason);
+
+  /// No description provided for @trashRestoreStopped.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restauração interrompida. O que falta continua na Lixeira.'**
+  String get trashRestoreStopped;
+
+  /// No description provided for @trashEmptyStopped.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parado. O que falta continua na Lixeira.'**
+  String get trashEmptyStopped;
+
+  /// No description provided for @trashFreeing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liberando espaço'**
+  String get trashFreeing;
+
+  /// No description provided for @trashFreeingHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagando o que saiu da lixeira'**
+  String get trashFreeingHint;
+
+  /// No description provided for @trashMeasuring.
+  ///
+  /// In pt, this message translates to:
+  /// **'calculando'**
+  String get trashMeasuring;
+
+  /// No description provided for @workStopping.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parando…'**
+  String get workStopping;
+
+  /// No description provided for @workShrink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Encolher'**
+  String get workShrink;
+
+  /// No description provided for @workShow.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mostrar o andamento'**
+  String get workShow;
+
+  /// No description provided for @deleteAlready.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está sendo excluído.'**
+  String get deleteAlready;
+
+  /// No description provided for @deleteItemsGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} arquivo apagado} other{{text} arquivos apagados}}'**
+  String deleteItemsGone(int n, String text);
+
+  /// No description provided for @apkInstalledTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'{app} foi instalado'**
+  String apkInstalledTitle(String app);
+
+  /// No description provided for @apkInstalledBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'O APK continua no aparelho e ocupa {size}. Quer apagar?'**
+  String apkInstalledBody(String size);
+
+  /// No description provided for @apkToTrash.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mover para a lixeira'**
+  String get apkToTrash;
+
+  /// No description provided for @apkDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar'**
+  String get apkDelete;
+
+  /// No description provided for @apkKeep.
+  ///
+  /// In pt, this message translates to:
+  /// **'Manter'**
+  String get apkKeep;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

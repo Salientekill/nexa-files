@@ -860,7 +860,7 @@ class _ItemsPageState extends State<ItemsPage> {
     if (!ok || !mounted) return;
     final keepers = _keepers;
     setState(() => _cleaning = true);
-    final r = await runEach(context, context.l10n.deleteRunning, plan, (victim) async {
+    final r = await runEach(context, context.l10n.trashMoving, plan, (victim, _) async {
       // A análise pode estar velha, e ela compara resumos do conteúdo: só remove se, agora, os dois arquivos têm
       // mesmo os mesmos bytes.
       final keeper = keepers[victim.group];

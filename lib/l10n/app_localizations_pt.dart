@@ -6935,20 +6935,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get errorTimeout => 'Demorou demais para responder';
 
   @override
-  String browserUndoFailed(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString itens não puderam ser restaurados e continuam na Lixeira',
-      one: '$countString item não pôde ser restaurado e continua na Lixeira',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String browserUndoRenamed(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -9624,18 +9610,6 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get arrivalTitle => 'Acabou de chegar';
-
-  @override
-  String get arrivalDismiss => 'Dispensar';
-
-  @override
-  String get arrivalSend => 'Enviar';
-
-  @override
-  String get arrivalMove => 'Mover';
-
-  @override
   String get printTitle => 'Imprimir';
 
   @override
@@ -9951,4 +9925,109 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get networkCloudUseBrowser => 'Termine no navegador e volte ao Nexa';
+
+  @override
+  String get trashMoving => 'Movendo para a lixeira…';
+
+  @override
+  String get trashRestoring => 'Restaurando…';
+
+  @override
+  String get trashEmptying => 'Esvaziando a lixeira…';
+
+  @override
+  String get cleanRunning => 'Limpando…';
+
+  @override
+  String trashItemsBack(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$text itens de volta',
+      one: '$text item de volta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashMerged => 'Restaurado. O conteúdo voltou para a pasta que já existia, sem trocar nada.';
+
+  @override
+  String trashPartly(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n itens não puderam voltar e continuam na Lixeira',
+      one: '1 item não pôde voltar e continua na Lixeira',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserUndoFailedWhy(int n, String reason) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n itens não foram restaurados: $reason',
+      one: '1 item não foi restaurado: $reason',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestoreStopped => 'Restauração interrompida. O que falta continua na Lixeira.';
+
+  @override
+  String get trashEmptyStopped => 'Parado. O que falta continua na Lixeira.';
+
+  @override
+  String get trashFreeing => 'Liberando espaço';
+
+  @override
+  String get trashFreeingHint => 'Apagando o que saiu da lixeira';
+
+  @override
+  String get trashMeasuring => 'calculando';
+
+  @override
+  String get workStopping => 'Parando…';
+
+  @override
+  String get workShrink => 'Encolher';
+
+  @override
+  String get workShow => 'Mostrar o andamento';
+
+  @override
+  String get deleteAlready => 'Já está sendo excluído.';
+
+  @override
+  String deleteItemsGone(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$text arquivos apagados',
+      one: '$text arquivo apagado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String apkInstalledTitle(String app) {
+    return '$app foi instalado';
+  }
+
+  @override
+  String apkInstalledBody(String size) {
+    return 'O APK continua no aparelho e ocupa $size. Quer apagar?';
+  }
+
+  @override
+  String get apkToTrash => 'Mover para a lixeira';
+
+  @override
+  String get apkDelete => 'Apagar';
+
+  @override
+  String get apkKeep => 'Manter';
 }

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'app_state.dart';
 import 'fs.dart';
+import 'installed_apk.dart' show installedHere;
 
 const _channel = MethodChannel('nexa/apps');
 
@@ -87,7 +88,11 @@ Future<Set<String>> installedAmong(List<String> packages) async {
 }
 
 /// Abre o instalador do Android para o .apk em [path] (só Android).
-Future<void> installApk(String path) => _channel.invokeMethod('install', {'path': path});
+Future<void> installApk(String path) {
+  // Um backup de app é para guardar, e a atualização do próprio Nexa fica na pasta temporária, que se limpa sozinha.
+  if (AppState.instance.volumeOf(path) != null && !isWithin(appBackupPath(), path)) installedHere.add(path);
+  return _channel.invokeMethod('install', {'path': path});
+}
 
 /// Abre um link no navegador (Android: intent; Windows: shell; Linux: xdg-open).
 Future<void> openUrl(String url) async {

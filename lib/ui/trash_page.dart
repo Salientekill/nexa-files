@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/insights_service.dart';
-import '../core/storage_index_service.dart';
 import '../core/trash.dart';
 import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
+import 'trash_actions.dart';
 import 'widgets/common.dart';
 import 'widgets/error_text.dart';
 import 'widgets/line_icon.dart';
@@ -26,7 +26,16 @@ class _TrashPageState extends State<TrashPage> {
   @override
   void initState() {
     super.initState();
+    Trash.changes.addListener(_load); // o tamanho de uma pasta ficou pronto
+    trashBusy.addListener(_busyChanged);
     _load();
+  }
+
+  @override
+  void dispose() {
+    Trash.changes.removeListener(_load);
+    trashBusy.removeListener(_busyChanged);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -48,9 +57,21 @@ class _TrashPageState extends State<TrashPage> {
     await _load();
   }
 
+  void _busyChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _load();
+  }
+
+  /// Os que ainda não estão voltando nem saindo.
+  List<TrashItem> get _free => [
+    for (final i in _items ?? const <TrashItem>[])
+      if (!trashBusy.value.contains(i.id)) i,
+  ];
+
   Future<void> _emptyAll() async {
     final l = context.l10n;
-    final items = _items ?? const [];
+    final items = _free;
     final ok = await confirm(
       context,
       l.uiTrashEmptyTitle,
@@ -59,11 +80,14 @@ class _TrashPageState extends State<TrashPage> {
       destructive: true,
     );
     if (!ok) return;
-    await _run(() async {
-      for (final i in items) {
-        await _trash.deleteForever(i);
-      }
-    }, l.uiTrashEmptied);
+    if (!mounted) return;
+    await emptyFlow(context, items);
+    if (mounted) await _load();
+  }
+
+  Future<void> _restore(TrashItem item) async {
+    await restoreFlow(context, [item]);
+    if (mounted) await _load();
   }
 
   @override
@@ -77,7 +101,7 @@ class _TrashPageState extends State<TrashPage> {
         actions: [
           if (items != null && items.isNotEmpty)
             TextButton.icon(
-              onPressed: _busy ? null : _emptyAll,
+              onPressed: _busy || _free.isEmpty ? null : _emptyAll,
               icon: const LineIcon(Icons.delete_forever_rounded),
               label: Text(l.uiTrashEmptyAction),
             ),
@@ -101,47 +125,48 @@ class _TrashPageState extends State<TrashPage> {
                   );
                 }
                 final it = items[i - 1];
+                final working = trashBusy.value.contains(it.id);
                 return ListTile(
                   leading: FileIcon(path: it.name, isDir: it.isDir, local: false),
                   title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    '${l.uiTrashDeletedAt(formatRelativeDate(it.deletedAt), formatBytes(it.size))}\n${it.originalPath}',
+                    '${l.uiTrashDeletedAt(formatRelativeDate(it.deletedAt), it.sized ? formatBytes(it.size) : l.trashMeasuring)}\n${it.originalPath}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   isThreeLine: true,
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: l.settingsRestore,
-                        icon: const LineIcon(Icons.restore_rounded),
-                        onPressed: _busy
-                            ? null
-                            : () => _run(
-                                () async => StorageIndexService.instance.markDirty([await _trash.restore(it)]),
-                                l.uiTrashRestored,
-                              ),
-                      ),
-                      IconButton(
-                        tooltip: l.uiTrashDeleteForever,
-                        icon: const LineIcon(Icons.delete_forever_rounded),
-                        onPressed: _busy
-                            ? null
-                            : () async {
-                                if (await confirm(
-                                  context,
-                                  l.uiTrashDeleteForeverTitle,
-                                  it.name,
-                                  ok: l.uiTrashDeleteAction,
-                                  destructive: true,
-                                )) {
-                                  await _run(() => _trash.deleteForever(it), l.uiTrashDeleted);
-                                }
-                              },
-                      ),
-                    ],
-                  ),
+                  trailing: working
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                        )
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: l.settingsRestore,
+                              icon: const LineIcon(Icons.restore_rounded),
+                              onPressed: _busy ? null : () => _restore(it),
+                            ),
+                            IconButton(
+                              tooltip: l.uiTrashDeleteForever,
+                              icon: const LineIcon(Icons.delete_forever_rounded),
+                              onPressed: _busy
+                                  ? null
+                                  : () async {
+                                      if (await confirm(
+                                        context,
+                                        l.uiTrashDeleteForeverTitle,
+                                        it.name,
+                                        ok: l.uiTrashDeleteAction,
+                                        destructive: true,
+                                      )) {
+                                        await _run(() => _trash.deleteForever(it), l.uiTrashDeleted);
+                                      }
+                                    },
+                            ),
+                          ],
+                        ),
                 );
               },
             ),
