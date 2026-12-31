@@ -105,15 +105,59 @@ Future<HttpClientResponse> _get(HttpClient client, Uri url, {({int start, int le
 }
 
 /// Última release publicada, ou null se não há versão mais nova que [current].
-Future<ReleaseInfo?> fetchNewerRelease(String current) async {
+///
+/// Pergunta à página do GitHub, e não à API: a API aceita 60 consultas por hora de cada internet, somando todos que
+/// saem por ela, e a da operadora de celular é dividida por muita gente. A API fica de reserva.
+Future<ReleaseInfo?> fetchNewerRelease(
+  String current, {
+  Uri Function(Uri url)? reroute, // testes
+}) async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  Uri at(Uri url) => reroute?.call(url) ?? url;
   try {
-    final res = await _get(client, Uri.https('api.github.com', '/repos/$updateRepo/releases/latest'));
-    final info = parseRelease(jsonDecode(await utf8.decoder.bind(res).join()) as Map<String, dynamic>);
-    return isNewerVersion(info.version, current) ? info : null;
+    try {
+      return await _fromSite(client, current, at);
+    } on Object {
+      final res = await _get(client, at(Uri.https('api.github.com', '/repos/$updateRepo/releases/latest')));
+      final info = parseRelease(jsonDecode(await utf8.decoder.bind(res).join()) as Map<String, dynamic>);
+      return isNewerVersion(info.version, current) ? info : null;
+    }
   } finally {
     client.close();
   }
+}
+
+/// "releases/latest" manda para a página da última versão: a tag está no endereço. Os arquivos saem do SHA256SUMS.txt
+/// e as notas, do repositório.
+Future<ReleaseInfo?> _fromSite(HttpClient client, String current, Uri Function(Uri url) at) async {
+  final req = await client.getUrl(at(Uri.https('github.com', '/$updateRepo/releases/latest')));
+  req
+    ..followRedirects = false
+    ..headers.set(HttpHeaders.userAgentHeader, 'NexaFiles-updater');
+  final res = await req.close().timeout(const Duration(seconds: 20));
+  await res.drain<void>();
+  final tag = RegExp(r'/releases/tag/(v\d+(?:\.\d+)+)$')
+      .firstMatch(res.headers.value(HttpHeaders.locationHeader) ?? '')
+      ?.group(1);
+  if (tag == null) throw HttpException(currentL10n.coreGithubResponded('${res.statusCode}'));
+  final version = tag.substring(1);
+  if (!isNewerVersion(version, current)) return null;
+  Uri file(String name) => Uri.https('github.com', '/$updateRepo/releases/download/$tag/$name');
+  Future<String> text(Uri url) async => utf8.decoder.bind(await _get(client, at(url))).join();
+  const sums = 'SHA256SUMS.txt';
+  final names = [
+    for (final line in const LineSplitter().convert(await text(file(sums))))
+      if (RegExp(r'^[0-9a-fA-F]{64}\s+\*?(.+)$').firstMatch(line.trim())?.group(1) case final name?) name.trim(),
+  ];
+  return ReleaseInfo(
+    version: version,
+    // Sem as notas a atualização continua valendo.
+    notes: await text(Uri.https('raw.githubusercontent.com', '/$updateRepo/$tag/notas/$tag.md')).catchError((_) => ''),
+    page: Uri.https('github.com', '/$updateRepo/releases/tag/$tag'),
+    assets: [
+      for (final name in [...names, sums]) ReleaseAsset(name, file(name), 0),
+    ],
+  );
 }
 
 /// Estado guardado entre aberturas: última consulta e versão que a pessoa mandou ignorar.
