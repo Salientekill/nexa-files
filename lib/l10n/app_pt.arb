@@ -4522,15 +4522,6 @@
   "errorNameTooLong": "Nome ou caminho longo demais",
   "errorNetwork": "Não foi possível falar com o outro aparelho ou servidor",
   "errorTimeout": "Demorou demais para responder",
-  "browserUndoFailed": "{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}",
-  "@browserUndoFailed": {
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "browserUndoRenamed": "{count, plural, =1{{count} item voltou com outro nome} other{{count} itens voltaram com outro nome}}",
   "@browserUndoRenamed": {
     "placeholders": {
@@ -6357,24 +6348,106 @@
     }
   },
   "netCloudHint": "Ao salvar, abre no navegador a entrada na sua conta {name}.",
-  "@netCloudHint": {"placeholders":{"name":{"type":"String"}}},
+  "@netCloudHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCloudLoginFailed": "Não foi possível entrar no {name}: {error}",
-  "@netCloudLoginFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "@netCloudLoginFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "netCloudFailed": "Falha ao acessar o {name}: {error}",
-  "@netCloudFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "@netCloudFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudNoKey": "Esta versão do Nexa não tem a chave do {name}",
-  "@networkCloudNoKey": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudNoKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudPortBusy": "Outro app está usando o endereço de que o login do {name} precisa. Feche-o e tente de novo",
-  "@networkCloudPortBusy": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudPortBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudLoginIncomplete": "A entrada no {name} não foi concluída",
-  "@networkCloudLoginIncomplete": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudLoginIncomplete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudNoAuthorization": "O {name} não devolveu a autorização",
-  "@networkCloudNoAuthorization": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudNoAuthorization": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudLoginCanceled": "A entrada no {name} foi cancelada",
-  "@networkCloudLoginCanceled": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudLoginCanceled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudSignInAgain": "Entre de novo na conta {name}",
-  "@networkCloudSignInAgain": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudSignInAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudSigningIn": "Entrando no {name}",
-  "@networkCloudSigningIn": {"placeholders":{"name":{"type":"String"}}},
-  "networkCloudUseBrowser": "Termine no navegador e volte ao Nexa"
+  "@networkCloudSigningIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCloudUseBrowser": "Termine no navegador e volte ao Nexa",
+  "trashMoving": "Movendo para a lixeira…",
+  "trashRestoring": "Restaurando…",
+  "trashEmptying": "Esvaziando a lixeira…",
+  "cleanRunning": "Limpando…",
+  "trashItemsBack": "{n, plural, =1{{text} item de volta} other{{text} itens de volta}}",
+  "@trashItemsBack": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "trashMerged": "Restaurado. O conteúdo voltou para a pasta que já existia, sem trocar nada.",
+  "trashPartly": "{n, plural, =1{1 item não pôde voltar e continua na Lixeira} other{{n} itens não puderam voltar e continuam na Lixeira}}",
+  "@trashPartly": {"placeholders":{"n":{"type":"int"}}},
+  "browserUndoFailedWhy": "{n, plural, =1{1 item não foi restaurado: {reason}} other{{n} itens não foram restaurados: {reason}}}",
+  "@browserUndoFailedWhy": {"placeholders":{"n":{"type":"int"},"reason":{"type":"String"}}},
+  "trashRestoreStopped": "Restauração interrompida. O que falta continua na Lixeira.",
+  "trashEmptyStopped": "Parado. O que falta continua na Lixeira.",
+  "trashFreeing": "Liberando espaço",
+  "trashFreeingHint": "Apagando o que saiu da lixeira",
+  "trashMeasuring": "calculando"
 }

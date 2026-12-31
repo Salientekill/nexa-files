@@ -2130,7 +2130,6 @@
   "errorNameTooLong": "Name or path is too long",
   "errorNetwork": "Couldn’t reach the other device or server",
   "errorTimeout": "Took too long to respond",
-  "browserUndoFailed": "{count, plural, =1{{count} item could not be restored and is still in the Trash} other{{count} items could not be restored and are still in the Trash}}",
   "browserUndoRenamed": "{count, plural, =1{{count} item was restored under another name} other{{count} items were restored under another name}}",
   "browserUpFolder": "Parent folder",
   "browserCloseSearch": "Close search",
@@ -3408,24 +3407,106 @@
     }
   },
   "netCloudHint": "Saving opens the sign-in page for your {name} account in the browser.",
-  "@netCloudHint": {"placeholders":{"name":{"type":"String"}}},
+  "@netCloudHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "netCloudLoginFailed": "Couldn’t sign in to {name}: {error}",
-  "@netCloudLoginFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "@netCloudLoginFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "netCloudFailed": "Couldn’t access {name}: {error}",
-  "@netCloudFailed": {"placeholders":{"name":{"type":"String"},"error":{"type":"String"}}},
+  "@netCloudFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudNoKey": "This version of Nexa doesn’t have the {name} key",
-  "@networkCloudNoKey": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudNoKey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudPortBusy": "Another app is using the address the {name} sign-in needs. Close it and try again",
-  "@networkCloudPortBusy": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudPortBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudLoginIncomplete": "The {name} sign-in wasn’t completed",
-  "@networkCloudLoginIncomplete": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudLoginIncomplete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudNoAuthorization": "{name} didn’t return the authorization",
-  "@networkCloudNoAuthorization": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudNoAuthorization": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudLoginCanceled": "The {name} sign-in was canceled",
-  "@networkCloudLoginCanceled": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudLoginCanceled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudSignInAgain": "Sign in to your {name} account again",
-  "@networkCloudSignInAgain": {"placeholders":{"name":{"type":"String"}}},
+  "@networkCloudSignInAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "networkCloudSigningIn": "Signing in to {name}",
-  "@networkCloudSigningIn": {"placeholders":{"name":{"type":"String"}}},
-  "networkCloudUseBrowser": "Finish in the browser and come back to Nexa"
+  "@networkCloudSigningIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCloudUseBrowser": "Finish in the browser and come back to Nexa",
+  "trashMoving": "Moving to trash…",
+  "trashRestoring": "Restoring…",
+  "trashEmptying": "Emptying the trash…",
+  "cleanRunning": "Cleaning up…",
+  "trashItemsBack": "{n, plural, =1{{text} item back} other{{text} items back}}",
+  "@trashItemsBack": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}},
+  "trashMerged": "Restored. The contents went back into the existing folder, replacing nothing.",
+  "trashPartly": "{n, plural, =1{1 item couldn’t be restored and is still in the Trash} other{{n} items couldn’t be restored and are still in the Trash}}",
+  "@trashPartly": {"placeholders":{"n":{"type":"int"}}},
+  "browserUndoFailedWhy": "{n, plural, =1{1 item wasn’t restored: {reason}} other{{n} items weren’t restored: {reason}}}",
+  "@browserUndoFailedWhy": {"placeholders":{"n":{"type":"int"},"reason":{"type":"String"}}},
+  "trashRestoreStopped": "Restore stopped. What is left is still in the Trash.",
+  "trashEmptyStopped": "Stopped. What is left is still in the Trash.",
+  "trashFreeing": "Freeing up space",
+  "trashFreeingHint": "Deleting what left the trash",
+  "trashMeasuring": "calculating"
 }

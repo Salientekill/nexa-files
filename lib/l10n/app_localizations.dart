@@ -10901,12 +10901,6 @@ abstract class AppLocalizations {
   /// **'Demorou demais para responder'**
   String get errorTimeout;
 
-  /// No description provided for @browserUndoFailed.
-  ///
-  /// In pt, this message translates to:
-  /// **'{count, plural, =1{{count} item não pôde ser restaurado e continua na Lixeira} other{{count} itens não puderam ser restaurados e continuam na Lixeira}}'**
-  String browserUndoFailed(int count);
-
   /// No description provided for @browserUndoRenamed.
   ///
   /// In pt, this message translates to:
@@ -15862,6 +15856,84 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Termine no navegador e volte ao Nexa'**
   String get networkCloudUseBrowser;
+
+  /// No description provided for @trashMoving.
+  ///
+  /// In pt, this message translates to:
+  /// **'Movendo para a lixeira…'**
+  String get trashMoving;
+
+  /// No description provided for @trashRestoring.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurando…'**
+  String get trashRestoring;
+
+  /// No description provided for @trashEmptying.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esvaziando a lixeira…'**
+  String get trashEmptying;
+
+  /// No description provided for @cleanRunning.
+  ///
+  /// In pt, this message translates to:
+  /// **'Limpando…'**
+  String get cleanRunning;
+
+  /// No description provided for @trashItemsBack.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} item de volta} other{{text} itens de volta}}'**
+  String trashItemsBack(int n, String text);
+
+  /// No description provided for @trashMerged.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restaurado. O conteúdo voltou para a pasta que já existia, sem trocar nada.'**
+  String get trashMerged;
+
+  /// No description provided for @trashPartly.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 item não pôde voltar e continua na Lixeira} other{{n} itens não puderam voltar e continuam na Lixeira}}'**
+  String trashPartly(int n);
+
+  /// No description provided for @browserUndoFailedWhy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{1 item não foi restaurado: {reason}} other{{n} itens não foram restaurados: {reason}}}'**
+  String browserUndoFailedWhy(int n, String reason);
+
+  /// No description provided for @trashRestoreStopped.
+  ///
+  /// In pt, this message translates to:
+  /// **'Restauração interrompida. O que falta continua na Lixeira.'**
+  String get trashRestoreStopped;
+
+  /// No description provided for @trashEmptyStopped.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parado. O que falta continua na Lixeira.'**
+  String get trashEmptyStopped;
+
+  /// No description provided for @trashFreeing.
+  ///
+  /// In pt, this message translates to:
+  /// **'Liberando espaço'**
+  String get trashFreeing;
+
+  /// No description provided for @trashFreeingHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagando o que saiu da lixeira'**
+  String get trashFreeingHint;
+
+  /// No description provided for @trashMeasuring.
+  ///
+  /// In pt, this message translates to:
+  /// **'calculando'**
+  String get trashMeasuring;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -6931,20 +6931,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTimeout => 'Took too long to respond';
 
   @override
-  String browserUndoFailed(int count) {
-    final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
-    final String countString = countNumberFormat.format(count);
-
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$countString items could not be restored and are still in the Trash',
-      one: '$countString item could not be restored and is still in the Trash',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String browserUndoRenamed(int count) {
     final intl.NumberFormat countNumberFormat = intl.NumberFormat.decimalPattern(localeName);
     final String countString = countNumberFormat.format(count);
@@ -9930,4 +9916,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get networkCloudUseBrowser => 'Finish in the browser and come back to Nexa';
+
+  @override
+  String get trashMoving => 'Moving to trash…';
+
+  @override
+  String get trashRestoring => 'Restoring…';
+
+  @override
+  String get trashEmptying => 'Emptying the trash…';
+
+  @override
+  String get cleanRunning => 'Cleaning up…';
+
+  @override
+  String trashItemsBack(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$text items back', one: '$text item back');
+    return '$_temp0';
+  }
+
+  @override
+  String get trashMerged => 'Restored. The contents went back into the existing folder, replacing nothing.';
+
+  @override
+  String trashPartly(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items couldn’t be restored and are still in the Trash',
+      one: '1 item couldn’t be restored and is still in the Trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String browserUndoFailedWhy(int n, String reason) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items weren’t restored: $reason',
+      one: '1 item wasn’t restored: $reason',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trashRestoreStopped => 'Restore stopped. What is left is still in the Trash.';
+
+  @override
+  String get trashEmptyStopped => 'Stopped. What is left is still in the Trash.';
+
+  @override
+  String get trashFreeing => 'Freeing up space';
+
+  @override
+  String get trashFreeingHint => 'Deleting what left the trash';
+
+  @override
+  String get trashMeasuring => 'calculating';
 }

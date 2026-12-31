@@ -19,6 +19,7 @@ import 'core/resume_store.dart';
 import 'core/space_notice.dart';
 import 'core/storage_history.dart';
 import 'core/storage_index_service.dart';
+import 'core/trash.dart';
 import 'l10n/l10n.dart';
 import 'network/server_passwords.dart';
 import 'ui/viewers/mini_player.dart';
@@ -30,6 +31,7 @@ import 'ui/permission_gate.dart';
 import 'ui/shell.dart';
 import 'ui/theme.dart';
 import 'ui/tips.dart';
+import 'ui/trash_actions.dart';
 import 'ui/update_prompt.dart';
 import 'ui/vault/vault_open.dart';
 import 'ui/widgets/system_bar_inset.dart';
@@ -70,6 +72,7 @@ Future<void> main(List<String> args) async {
   StorageHistory.instance.dir = support;
   unawaited(ResumeStore.preload()); // barra de "já assistido" nas miniaturas
   unawaited(VideoSeen.preload()); // marca "NOVO" nos vídeos
+  Trash.onPurge = showPurge;
   // WorkManager e agendamentos fora do caminho da abertura: nada disso aparece na tela inicial.
   unawaited(_scheduleAutoClean());
   unawaited(runOverdueBackups()); // só faz algo no Windows (no Android é o WorkManager)

@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
 import '../core/insights_service.dart';
-import '../core/storage_index_service.dart';
 import '../core/trash.dart';
 import '../l10n/l10n.dart';
 import 'browser/browser_controller.dart';
+import 'trash_actions.dart';
 import 'widgets/common.dart';
 import 'widgets/error_text.dart';
 import 'widgets/line_icon.dart';
+import 'widgets/run_each.dart';
 
 class TrashPage extends StatefulWidget {
   const TrashPage({super.key});
@@ -26,7 +27,14 @@ class _TrashPageState extends State<TrashPage> {
   @override
   void initState() {
     super.initState();
+    Trash.changes.addListener(_load); // o tamanho de uma pasta ficou pronto
     _load();
+  }
+
+  @override
+  void dispose() {
+    Trash.changes.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -59,11 +67,32 @@ class _TrashPageState extends State<TrashPage> {
       destructive: true,
     );
     if (!ok) return;
-    await _run(() async {
-      for (final i in items) {
-        await _trash.deleteForever(i);
-      }
-    }, l.uiTrashEmptied);
+    if (!mounted) return;
+    setState(() => _busy = true);
+    final r = await runEach(context, l.trashEmptying, items, (i, _) async {
+      await _trash.deleteForever(i);
+      return true;
+    });
+    InsightsService.instance.trashChanged().ignore();
+    if (!mounted) return;
+    showSnack(
+      context,
+      r.failed > 0
+          ? l.browserFailedWithReason(r.failed, describeError(r.error!, l))
+          : r.done.length < items.length
+          ? l.trashEmptyStopped
+          : l.uiTrashEmptied,
+    );
+    setState(() => _busy = false);
+    await _load();
+  }
+
+  Future<void> _restore(TrashItem item) async {
+    setState(() => _busy = true);
+    await restoreFlow(context, [item]);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await _load();
   }
 
   @override
@@ -105,7 +134,7 @@ class _TrashPageState extends State<TrashPage> {
                   leading: FileIcon(path: it.name, isDir: it.isDir, local: false),
                   title: Text(it.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    '${l.uiTrashDeletedAt(formatRelativeDate(it.deletedAt), formatBytes(it.size))}\n${it.originalPath}',
+                    '${l.uiTrashDeletedAt(formatRelativeDate(it.deletedAt), it.sized ? formatBytes(it.size) : l.trashMeasuring)}\n${it.originalPath}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -116,12 +145,7 @@ class _TrashPageState extends State<TrashPage> {
                       IconButton(
                         tooltip: l.settingsRestore,
                         icon: const LineIcon(Icons.restore_rounded),
-                        onPressed: _busy
-                            ? null
-                            : () => _run(
-                                () async => StorageIndexService.instance.markDirty([await _trash.restore(it)]),
-                                l.uiTrashRestored,
-                              ),
+                        onPressed: _busy ? null : () => _restore(it),
                       ),
                       IconButton(
                         tooltip: l.uiTrashDeleteForever,

@@ -108,7 +108,12 @@ class _CleanerPageState extends State<CleanerPage> {
     setState(() => _cleaning = true);
     var freed = 0, trashed = 0;
     final trash = AppState.instance.trash;
-    final r = await runEach(context, l.deleteRunning, picked, (p) async {
+    final title = toTrash == 0
+        ? l.deleteRunning
+        : forever == 0
+        ? l.trashMoving
+        : l.cleanRunning;
+    final r = await runEach(context, title, picked, (p, _) async {
       final (kind, i) = p;
       if (kind.disposable) {
         await deletePermanently(i.path);

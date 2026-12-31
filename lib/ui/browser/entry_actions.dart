@@ -44,6 +44,7 @@ import '../viewers/video_page.dart';
 import '../viewers/document_viewer_page.dart';
 import '../viewers/zip_viewer.dart';
 import '../print/print_flow.dart';
+import '../trash_actions.dart';
 import '../widgets/common.dart';
 import '../speech/speech_page.dart';
 import '../widgets/line_icon.dart';
@@ -297,7 +298,8 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool p
     if (!sure || !context.mounted) return const {};
   }
   final trashed = <TrashItem>[];
-  final r = await runEach(context, context.l10n.deleteRunning, paths, (p) async {
+  final title = toTrash ? context.l10n.trashMoving : context.l10n.deleteRunning;
+  final r = await runEach(context, title, paths, (p, _) async {
     toTrash ? trashed.add(await app.trash.moveToTrash(p)) : await deletePermanently(p);
     return true;
   });
@@ -318,34 +320,10 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool p
           ? (toTrash ? l.browserMovedToTrash(done) : l.browserDeletedCount(done))
           : l.browserFailedWithReason(failed, describeError(r.error!, l)),
       // Mandar para a lixeira tem volta: o atalho evita abrir a lixeira só para desfazer um toque errado.
-      action: trashed.isEmpty ? null : (l.viewerUndo, () => _undoTrash(context, trashed)),
+      action: trashed.isEmpty ? null : (l.viewerUndo, () => restoreFlow(context, trashed, quiet: true)),
     );
   }
   return r.done.toSet();
-}
-
-Future<void> _undoTrash(BuildContext context, List<TrashItem> items) async {
-  final back = <String>[];
-  var failed = 0, renamed = 0;
-  for (final it in items) {
-    try {
-      final target = await AppState.instance.trash.restore(it);
-      back.add(target);
-      // O lugar original foi ocupado nesse meio-tempo: o item volta com outro nome, ao lado.
-      if (target != it.originalPath) {
-        renamed++;
-        AppState.instance.pathsMoved({it.originalPath: target});
-      }
-    } on FileSystemException {
-      // O item segue na lixeira, de onde ainda dá para restaurar à mão.
-      failed++;
-    }
-  }
-  StorageIndexService.instance.markDirty(back);
-  BrowserController.instance.refresh();
-  if (!context.mounted || failed + renamed == 0) return;
-  final l = context.l10n;
-  showSnack(context, failed > 0 ? l.browserUndoFailed(failed) : l.browserUndoRenamed(renamed));
 }
 
 Future<void> pasteFlow(BuildContext context, String targetDir) async {
