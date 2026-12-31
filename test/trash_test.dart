@@ -4,14 +4,16 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexa_files/core/fs.dart';
+import 'package:nexa_files/core/job_builders.dart';
 import 'package:nexa_files/core/merge_dir.dart';
 import 'package:nexa_files/core/platform_bridge.dart';
 import 'package:nexa_files/core/trash.dart';
 import 'package:nexa_files/l10n/l10n.dart';
+import 'package:nexa_files/ui/widgets/line_icon.dart';
 import 'package:nexa_files/ui/widgets/run_each.dart';
 import 'package:nexa_files/ui/widgets/work_cards.dart';
 
-import 'analysis_screens_test.dart';
+Finder findLineIcon(IconData icon) => find.byWidgetPredicate((w) => w is LineIcon && w.icon == icon);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +73,16 @@ void main() {
     expect(read('para/nome (1)/a.txt'), '1');
     expect(read('para/b (1).txt'), '2');
     expect(read('para/nome'), 'arquivo');
+  });
+
+  test('apagar de vez leva tudo de dentro', () async {
+    write('p/a/b/1.txt', '1');
+    write('p/2.txt', '2');
+    write('fora.txt', 'x');
+    expect(await deleteDirJob(p('p'), (_) {}).result, isNull);
+    expect(Directory(p('p')).existsSync(), isFalse);
+    expect(read('fora.txt'), 'x');
+    expect(await deleteDirJob(p('nada'), (_) {}).result, isA<FileSystemException>());
   });
 
   test('o tamanho da pasta aparece depois, sem segurar a exclusão', () async {

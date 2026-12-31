@@ -3512,5 +3512,7 @@
   "workStopping": "Stopping…",
   "workShrink": "Shrink",
   "workShow": "Show progress",
-  "deleteAlready": "Already being deleted."
+  "deleteAlready": "Already being deleted.",
+  "deleteItemsGone": "{n, plural, =1{{text} file deleted} other{{text} files deleted}}",
+  "@deleteItemsGone": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}}
 }

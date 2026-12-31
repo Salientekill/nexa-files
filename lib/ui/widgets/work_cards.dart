@@ -56,7 +56,7 @@ class WorkCards extends StatefulWidget {
 }
 
 class _WorkCardsState extends State<WorkCards> {
-  static const _start = 96.0; // acima da barra de baixo e dos botões do pé das telas
+  static const _start = 168.0; // acima da barra de baixo e do botão "+"
   double _bottom = _start;
   bool _small = false;
 

@@ -15958,6 +15958,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Já está sendo excluído.'**
   String get deleteAlready;
+
+  /// No description provided for @deleteItemsGone.
+  ///
+  /// In pt, this message translates to:
+  /// **'{n, plural, =1{{text} arquivo apagado} other{{text} arquivos apagados}}'**
+  String deleteItemsGone(int n, String text);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

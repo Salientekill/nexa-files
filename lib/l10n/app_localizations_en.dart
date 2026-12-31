@@ -9986,4 +9986,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAlready => 'Already being deleted.';
+
+  @override
+  String deleteItemsGone(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$text files deleted',
+      one: '$text file deleted',
+    );
+    return '$_temp0';
+  }
 }

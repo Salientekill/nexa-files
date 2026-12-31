@@ -45,3 +45,28 @@ String _beside(String path, {required bool isDir}) {
     if (FileSystemEntity.typeSync(other, followLinks: false) == FileSystemEntityType.notFound) return other;
   }
 }
+
+/// Apaga a pasta [path] com tudo o que há nela, contando os arquivos. Links saem sem tocar no destino. Parar no meio
+/// deixa o que ainda não foi apagado.
+void deleteDir(String path, [Report? report]) {
+  var done = 0;
+  FileSystemException? error;
+  void clear(Directory dir) {
+    for (final e in dir.listSync(followLinks: false)) {
+      try {
+        if (e is Directory) {
+          clear(e);
+        } else {
+          e.deleteSync();
+          report?.call(++done);
+        }
+      } on FileSystemException catch (err) {
+        error ??= err; // apaga o resto; no fim diz o que segurou
+      }
+    }
+    if (dir.listSync(followLinks: false).isEmpty) dir.deleteSync();
+  }
+
+  clear(Directory(path));
+  if (error case final e?) throw e;
+}

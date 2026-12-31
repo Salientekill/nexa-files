@@ -6453,5 +6453,7 @@
   "workStopping": "Parando…",
   "workShrink": "Encolher",
   "workShow": "Mostrar o andamento",
-  "deleteAlready": "Já está sendo excluído."
+  "deleteAlready": "Já está sendo excluído.",
+  "deleteItemsGone": "{n, plural, =1{{text} arquivo apagado} other{{text} arquivos apagados}}",
+  "@deleteItemsGone": {"placeholders":{"n":{"type":"int"},"text":{"type":"String"}}}
 }

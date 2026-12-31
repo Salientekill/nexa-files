@@ -10012,4 +10012,15 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deleteAlready => 'Já está sendo excluído.';
+
+  @override
+  String deleteItemsGone(int n, String text) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$text arquivos apagados',
+      one: '$text arquivo apagado',
+    );
+    return '$_temp0';
+  }
 }

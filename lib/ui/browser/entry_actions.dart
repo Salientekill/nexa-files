@@ -10,6 +10,7 @@ import '../../core/app_state.dart';
 import '../../core/file_kinds.dart';
 import '../../core/archive_multi.dart' show PackFormat, PackLevel;
 import '../../core/archive_ops.dart';
+import '../../core/format.dart';
 import '../../core/fs.dart';
 import '../../core/heic.dart';
 import '../../core/saf.dart';
@@ -315,9 +316,22 @@ Future<Set<String>> deleteFlow(BuildContext context, List<String> paths, {bool p
   _leaving.addAll(paths);
   BrowserController.instance.clearSelection(); // no fim apagaria a seleção que a pessoa fez nesse meio-tempo
   final trashed = <TrashItem>[];
-  final title = toTrash ? context.l10n.trashMoving : context.l10n.deleteRunning;
-  final r = await runEach(context, title, paths, (p, _) async {
-    toTrash ? trashed.add(await app.trash.moveToTrash(p)) : await deletePermanently(p);
+  final l10n = context.l10n;
+  final title = toTrash ? l10n.trashMoving : l10n.deleteRunning;
+  final r = await runEach(context, title, paths, (p, now) async {
+    if (toTrash) {
+      trashed.add(await app.trash.moveToTrash(p));
+    } else if (await safDoc(p) == null &&
+        await FileSystemEntity.type(p, followLinks: false) == FileSystemEntityType.directory) {
+      // Pasta grande demora: conta os arquivos e pode parar no meio.
+      final job = deleteDirJob(p, (n) => now.tell(l10n.deleteItemsGone(n, formatCount(n))));
+      now.onCancel = job.cancel;
+      final failure = await job.result;
+      now.onCancel = null;
+      if (failure != null) throw failure;
+    } else {
+      await deletePermanently(p);
+    }
     return true;
   });
   _leaving.removeAll(paths);

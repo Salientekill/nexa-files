@@ -53,7 +53,8 @@ Future<({List<T> done, int failed, int skipped, FileSystemException? error})> ru
   });
   void open() {
     if (notice != null) return;
-    notice = TaskNotice(title, onCancel: work.cancel);
+    // Sem as reticências: no fim ela diz "Restaurando: concluído".
+    notice = TaskNotice(title.replaceAll('…', ''), onCancel: work.cancel);
     show();
     Works.instance.add(work);
   }
